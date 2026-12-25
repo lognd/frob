@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = 'Over capacity needs a reason at `cycle assign`. Keep the refusal only as "more than fits needs a reason", and repair the wrong `planned` wording. Decided in FL27 (docs/design/shared/open-points-2026-12/04-frob.md#fl27).'
+at = "2026-12-25T14:46:07Z"
+actor = "lognd"
+rev = 1
