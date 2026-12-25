@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each rule has a page, a fixture that fires, one that stays silent, and one for each exemption of its row", "A rule that rests on a likeness, a shape or a number nobody here chose is judged as in D54 (L21) or ships as a hint", 'A11Y142 is Unresolved, never an Error: a `video` that is not `muted`, has no `<track kind="captions">` and whose row in `design/assets.toml` has no `captions`']
+new = ["Each rule has a page, a fixture that fires, one that stays silent, and one for each exemption of its row", "A rule that rests on a likeness, a shape or a number nobody here chose is judged as in D54 (L21 (~1XEQP1F)) or ships as a hint", 'A11Y142 is Unresolved, never an Error: a `video` that is not `muted`, has no `<track kind="captions">` and whose row in `design/assets.toml` has no `captions`']
+moved = [0, 0, 0]
+at = "2026-12-25T14:40:59Z"
+actor = "lognd"
+rev = 1
