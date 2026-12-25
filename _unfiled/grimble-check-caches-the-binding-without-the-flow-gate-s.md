@@ -4,9 +4,10 @@ title = "grimble check caches the binding without the flow gate's base ref, so c
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-25T09:37:14Z"
-updated = "2026-12-25T09:37:14Z"
+updated = "2026-12-25T10:30:50Z"
 labels = ["standalone"]
 
 [[acceptance]]
