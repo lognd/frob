@@ -8,22 +8,16 @@ points = 2
 parent = "01M3ZX76WPYZQ4Q5WDQ72AWMZQ"
 reporter = "lognd"
 created = "2026-10-03T03:34:39Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:54Z"
 idempotency_key = "m2-sec-ci-trust-rule"
 labels = ["milestone:2", "area:security", "no-story"]
 scope = ["crates/grimble-ci/src/**"]
 
 [[acceptance]]
-text = "Given a pull_request_target workflow running check with a trust flag other than --trust-from a protected ref, when checked, then an Error is reported"
-bound = false
-
-[[acceptance]]
-text = "Given --trust-from origin/main in the same workflow, when checked, then no finding is emitted"
+text = "Fires without it, silent with `--base origin/main`"
 bound = false
 +++
 
-Implements security.md section 2.11 (CI rules); cicd.md.
+Such a workflow must run `check --base <protected ref>`.
 
-Joins CI006 and CI011; the design assigns it no id yet (listed in the planning report).
-
-no-story: internal engineering task in grimble-ci; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: `check` takes `--base`; `--trust-from` is not among its flags. Decided in FL23,FL19 (docs/design/shared/open-points-2026-12/04-frob.md#fl23, #fl19). The old text stands in the history of this ticket.
