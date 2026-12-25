@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Source: frob-audit2-repo.md F11. Remedy: list N ready tickets with disjoint scopes. Files: ticket doable verb."
+new = """
+A coordinator who starts three agents wants three tickets that touch no common file. Files are never held (FL16), so this is only a list.
+
+Why this text is new: `ticket doable` is `ticket list --doable`, and files are never leased. Decided in FL16, FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl16, #fl23). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:42Z"
+actor = "lognd"
+rev = 1

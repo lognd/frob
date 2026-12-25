@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Returns N scope-disjoint tickets (test)"]
+new = ["It lists up to N tickets that can start and name no common file"]
+moved = [0]
+at = "2026-12-25T14:46:42Z"
+actor = "lognd"
+rev = 1
