@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D41; the body and link still say blocked. Drop the blocker on 73E4B3S: `shape` as a piece of a schema file does not wait for the member diff; do OpenAPI, then protobuf. Decided in D41 (docs/design/grimble/review-2026-12/01-decisions.md#d41)."
+at = "2026-12-25T14:47:46Z"
+actor = "lognd"
+rev = 1
