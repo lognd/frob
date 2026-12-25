@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ['Given a ticket that changes `current="1.0.0"` on `contract sibling_document` and leaves the section alone, then DRIFT001 names the item, the section and what changed', "Given the section was edited in the same ticket, then nothing is asked: the one ack at the end of the ticket (6P66K5V) writes the new row", "Given only `accept`, `may`, `verified_by`, `monitored_by`, `evidence N kinds`, `sorry`, comments or the order changed, then nothing is asked", "Given only the page changed, then nothing is asked", '`frob ack SECTION --reason "..."` takes one section per call; when the ticket has a reviewer, the reviewer gives it', "Run over the 1,370 commits from 10 to 24 December 2026, it asks 30 to 50 times"]
+new = ['Given a ticket that changes `current="1.0.0"` on `contract sibling_document` and leaves the section alone, then DRIFT001 names the item, the section and what changed', "Given the section was edited in the same ticket, then nothing is asked and nothing is written", "Given only `accept`, `may`, `verified_by`, `monitored_by`, `evidence N kinds`, `sorry`, comments or the order changed, then nothing is asked", "Given only the page changed, then nothing is asked", """`frob ack SECTION --reason "..."` is one's own look and writes one line in `frob.acks`""", "Run over the 1,370 commits from 10 to 24 December 2026, it asks 30 to 50 times"]
+moved = [0, 0, 0, 0, 0, 0]
+at = "2026-12-25T14:46:01Z"
+actor = "lognd"
+rev = 1

@@ -1,0 +1,17 @@
+kind = "field"
+field = "body"
+old = """
+One more kind of link in docs/design/shared/drift-lock-v2.md 3: from a model item to a section. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG5).
+
+Plan: docs/design/shared/pages-2026-12/README.md, key PN17. The file tickets.json beside it names the ticket behind each key.
+No story: upkeep of this repository's own pages and checks."""
+new = """
+One more kind of link in docs/design/shared/drift-lock-v2.md 3: from a model item to a section. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG5).
+
+Plan: docs/design/shared/pages-2026-12/README.md, key PN17. The file tickets.json beside it names the ticket behind each key.
+No story: upkeep of this repository's own pages and checks.
+
+Why this text is new: FL21: nothing is stored, the check compares with the base. Decided in FL21 (docs/design/shared/open-points-2026-12/04-frob.md#fl21). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:01Z"
+actor = "lognd"
+rev = 1
