@@ -8,7 +8,7 @@ points = 3
 parent = "01M4H0WWHV461NXWVCCNKAH3YP"
 reporter = "lognd"
 created = "2026-12-25T03:33:12Z"
-updated = "2026-12-25T03:33:12Z"
+updated = "2026-12-25T14:45:13Z"
 idempotency_key = "pages-2026-12-PN12"
 labels = ["no-story"]
 scope = ["crates/gob-dev/src/**", "crates/gob-check/src/sibling_doc.rs", "docs/schemas/sibling.json", "docs/design/shared/sibling-contract.md", "docs/design/grimble/LANGUAGE.md"]
@@ -41,4 +41,6 @@ bound = false
 The pattern exists for one list on one page: `<!-- gen:keywords:start -->` in LANGUAGE.md, with the page fixed in the code (crates/gob-dev/src/render/keywords.rs:15). It becomes a table of printers that works on every written page. Decision text with a snippet: docs/design/shared/pages-2026-12/README.md (PG4, PG6).
 
 Plan: docs/design/shared/pages-2026-12/README.md, key PN12. The file tickets.json beside it names the ticket behind each key.
-No story: upkeep of this repository's own pages and checks.
+No story: upkeep of this repository's own pages and checks. Section 3.2 changes with F31 (~VPRDXWY) (`gob.sibling/2`); print the block from the new shape.
+
+Why this text is new: The document between the programs changes first. Decided in FL23 (docs/design/shared/open-points-2026-12/04-frob.md#fl23). The old text stands in the history of this ticket.
