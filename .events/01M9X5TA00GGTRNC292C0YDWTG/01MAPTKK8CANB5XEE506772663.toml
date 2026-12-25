@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Small point 4 decided the mechanism. Implement this by adding the words to the closed list of empty reasons; a reason is refused when nothing is left after taking them out. Decided in small point 4 of docs/design/shared/open-points-2026-12/03-language.md#small."
+at = "2026-12-25T14:45:15Z"
+actor = "lognd"
+rev = 1
