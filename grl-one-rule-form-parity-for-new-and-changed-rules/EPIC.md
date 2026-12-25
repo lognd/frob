@@ -6,12 +6,14 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-22T22:09:18Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:07Z"
 idempotency_key = "ledger-hygiene-epic-grl-v2-parity"
 
 [[acceptance]]
-text = "All GRL v2 slices S1-S17 landed; vocab registry with drift check shipped; frob explain WORD and frob rules parity work; PARITY001 gate green; GRL audit follow-ups closed."
+text = "PARITY001 is green and no shipped rule uses an old form"
 bound = false
 +++
 
-Umbrella for the GRL v2 redesign (S1-S17), the grmb/GRL vocabulary registry, frob explain WORD, frob rules parity and the PARITY001 gate, and the GRL audit follow-ups. Every standard check also exists in GRL with a parity test.
+One form per D49. New or changed native rules need a GRL form (PARITY001); old gaps are a list that only shrinks; procedural rules say why none. Native rules are not replaced.
+
+Why this text is new: Parity for every old check is no longer required. Decided in D49, D17 (docs/design/shared/open-points-2026-12/03-language.md#d49; docs/design/grimble/review-2026-12/01-decisions.md#d17). The old text stands in the history of this ticket.

@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["All GRL v2 slices S1-S17 landed; vocab registry with drift check shipped; frob explain WORD and frob rules parity work; PARITY001 gate green; GRL audit follow-ups closed."]
+new = ["PARITY001 is green and no shipped rule uses an old form"]
+moved = [0]
+at = "2026-12-25T14:48:07Z"
+actor = "lognd"
+rev = 1
