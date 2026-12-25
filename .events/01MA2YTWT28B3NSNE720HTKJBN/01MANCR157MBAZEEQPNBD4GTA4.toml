@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "The language has it: `survives NODE` on a goal. Doing without a single call is a line of the step (N33). Both owe a test."
+at = "2026-12-25T01:23:46Z"
+actor = "lognd"
+rev = 1
