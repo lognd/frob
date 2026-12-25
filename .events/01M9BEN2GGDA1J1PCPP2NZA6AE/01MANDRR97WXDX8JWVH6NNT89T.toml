@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["A test with one good and one bad run on the same commit does not count, and the finding names both runs"]
+moved = []
+at = "2026-12-25T01:41:38Z"
+actor = "lognd"
+rev = 1
