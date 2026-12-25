@@ -14,6 +14,10 @@ updated = "2026-12-25T01:28:00Z"
 kind = "blocks"
 target = "01MA5Q7EBJYZKEX23T5HQDM8HT"
 
+[[links]]
+kind = "blocks"
+target = "01MA7668AFTXSQX5JPG4QAHTQG"
+
 [[acceptance]]
 text = "fixtures 1 to 9 of docs/design/grimble/l9-l12.md section 5 pass; repo checks clean"
 bound = false
