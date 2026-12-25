@@ -8,12 +8,16 @@ points = 3
 parent = "01M9NEN4NMB1D1AH928HNZNW45"
 reporter = "lognd"
 created = "2026-12-12T15:42:51Z"
-updated = "2026-12-25T14:46:17Z"
+updated = "2026-12-25T14:49:03Z"
 persona = "repository owner"
 capability = "be asked before a rule's standing findings are muted or a ticket lands without evidence"
 outcome_text = "the two cheapest ways around the check and the done guard need a person"
 idempotency_key = "rules-gate-w1-t7"
 scope = ["crates/gob-rules/src/baseline.rs", "crates/frob/src/baseline_cmd.rs", "crates/frob-check/src/baseline*", "crates/frob-land/src/verb.rs"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTA22WXCVVB10TWETW1G9M"
 
 [[acceptance]]
 text = "`frob land K --no-evidence` answers as printed in FL29"
