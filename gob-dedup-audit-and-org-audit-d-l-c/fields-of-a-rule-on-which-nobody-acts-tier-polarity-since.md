@@ -8,10 +8,14 @@ points = 2
 parent = "01M61MHM8ER57BA9VVKXDTE2G7"
 reporter = "lognd"
 created = "2026-10-28T21:16:38Z"
-updated = "2026-12-25T14:46:47Z"
+updated = "2026-12-25T14:49:04Z"
 idempotency_key = "org-R8"
 labels = ["no-story"]
 scope = ["crates/gob-rules/**"]
+
+[[links]]
+kind = "blocked-by"
+target = "01MAPTA7GDV9GJSSM6GEF314ME"
 
 [[acceptance]]
 text = "The attributes are gone from `#[rule]` and from the JSON"
