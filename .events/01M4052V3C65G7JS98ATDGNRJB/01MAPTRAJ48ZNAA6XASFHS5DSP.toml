@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a transferred issue, when classified, then it is reported and no write is made", "Given a locked or pinned issue, when reconciled, then the state is reported and no unlock or unpin is attempted"]
+new = ["Given a transferred issue or one converted to a discussion, then it stands in the output of `mirror run` and nothing is written", "Given a locked or pinned issue, when reconciled, then the state is reported and no unlock or unpin is attempted"]
+moved = [0, 0]
+at = "2026-12-25T14:47:50Z"
+actor = "lognd"
+rev = 1
