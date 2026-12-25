@@ -1,5 +1,5 @@
 {
- "about": "Tickets of the throughput plan, December 2026. Same content as 02-tickets.md. Order: built_but_open, close, change, create.",
+ "about": "Tickets of the throughput plan, December 2026. Same content as 02-tickets.md. Entered on 24 December 2026: every new ticket except FN14 (it waits for the owner), all changes, all closings. Left: FN14, close_later and built_but_open. `created_as` is the id of a new ticket.",
  "repository": "lognd/frob",
  "read_at_commit": "8e342db3654",
  "create": [
@@ -26,7 +26,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN01"
+   "idempotency_key": "throughput-2026-12-FN01",
+   "created_as": "01MANH31YZHTRYBF47YNN879KK"
   },
   {
    "key": "FN02",
@@ -55,7 +56,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN02"
+   "idempotency_key": "throughput-2026-12-FN02",
+   "created_as": "01MANH32P6G0R2B7233HK93WQN"
   },
   {
    "key": "FN03",
@@ -91,7 +93,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN03"
+   "idempotency_key": "throughput-2026-12-FN03",
+   "created_as": "01MANH34XFAX6KYPRDC4KRT5SF"
   },
   {
    "key": "FN04",
@@ -133,7 +136,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN04"
+   "idempotency_key": "throughput-2026-12-FN04",
+   "created_as": "01MANH35Q8T3JRXR62RM3C4TJB"
   },
   {
    "key": "FN05",
@@ -166,7 +170,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN05"
+   "idempotency_key": "throughput-2026-12-FN05",
+   "created_as": "01MANH33E5DDQ4264A0PW11PWV"
   },
   {
    "key": "FN06",
@@ -193,7 +198,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN06"
+   "idempotency_key": "throughput-2026-12-FN06",
+   "created_as": "01MANH3479YJ7RCJ620N4YHAN3"
   },
   {
    "key": "FN07",
@@ -227,7 +233,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN07"
+   "idempotency_key": "throughput-2026-12-FN07",
+   "created_as": "01MANH36FEW42SNTQT7R82EFWD"
   },
   {
    "key": "FN08",
@@ -258,7 +265,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN08"
+   "idempotency_key": "throughput-2026-12-FN08",
+   "created_as": "01MANH3734EKTG5NWKWG6771V5"
   },
   {
    "key": "FN09",
@@ -285,7 +293,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN09"
+   "idempotency_key": "throughput-2026-12-FN09",
+   "created_as": "01MANH37QJE816Z8E2TZDY0WXJ"
   },
   {
    "key": "FN10",
@@ -316,7 +325,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN10"
+   "idempotency_key": "throughput-2026-12-FN10",
+   "created_as": "01MANH38DEHX9CY3VPRYM52KS9"
   },
   {
    "key": "FN11",
@@ -344,7 +354,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN11"
+   "idempotency_key": "throughput-2026-12-FN11",
+   "created_as": "01MANH393RN6K5QD4X853BEMST"
   },
   {
    "key": "FN12",
@@ -375,7 +386,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN12"
+   "idempotency_key": "throughput-2026-12-FN12",
+   "created_as": "01MANH3AJZRAP8B8BGHY418002"
   },
   {
    "key": "FN13",
@@ -407,7 +419,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN13"
+   "idempotency_key": "throughput-2026-12-FN13",
+   "created_as": "01MANH3B9WRKY7XYEA1ZWS7PY0"
   },
   {
    "key": "FN16",
@@ -437,7 +450,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN16"
+   "idempotency_key": "throughput-2026-12-FN16",
+   "created_as": "01MANH39V8VT843QNYZ5EVGTB4"
   },
   {
    "key": "FN14",
@@ -490,7 +504,8 @@
    "blocked_by": [
     "FN04"
    ],
-   "old_title": "Train as the only landing path with pipelined CI (throughput c4)"
+   "old_title": "Train as the only landing path with pipelined CI (throughput c4)",
+   "entered": true
   },
   {
    "key": "FR02",
@@ -506,7 +521,8 @@
    ],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "EC15: CI: upload the manifest on every run (never failing the job), `frob test fetch`, the comparison in `remote refresh`"
+   "old_title": "EC15: CI: upload the manifest on every run (never failing the job), `frob test fetch`, the comparison in `remote refresh`",
+   "entered": true
   },
   {
    "key": "FR03",
@@ -521,7 +537,8 @@
    "blocked_by": [
     "A9JS95F"
    ],
-   "old_title": "EC14: Train: `--defer`, one run per candidate, resolve members, red by test name, the `regression.patch` check"
+   "old_title": "EC14: Train: `--defer`, one run per candidate, resolve members, red by test name, the `regression.patch` check",
+   "entered": true
   },
   {
    "key": "FR04",
@@ -536,7 +553,8 @@
    "blocked_by": [
     "FN10"
    ],
-   "old_title": "EC17: Scheduled audit: `frob test prove --audit`, the workflow, `E-DOCTOR-REGRESSION-UNPROVEN`"
+   "old_title": "EC17: Scheduled audit: `frob test prove --audit`, the workflow, `E-DOCTOR-REGRESSION-UNPROVEN`",
+   "entered": true
   },
   {
    "key": "FR05",
@@ -555,7 +573,8 @@
    "blocked_by": [
     "FN07"
    ],
-   "old_title": "land/CI parity manifest"
+   "old_title": "land/CI parity manifest",
+   "entered": true
   },
   {
    "key": "FR06",
@@ -570,7 +589,8 @@
    "blocked_by": [
     "FN12"
    ],
-   "old_title": "Documented fix-forward lane for a red base so tickets touching only files named in the red CI job land without --override-base-ci (lithos friction)"
+   "old_title": "Documented fix-forward lane for a red base so tickets touching only files named in the red CI job land without --override-base-ci (lithos friction)",
+   "entered": true
   },
   {
    "key": "FR07",
@@ -585,7 +605,8 @@
    ],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "CI: nextest retries and flaky list (throughput a6)"
+   "old_title": "CI: nextest retries and flaky list (throughput a6)",
+   "entered": true
   },
   {
    "key": "FR08",
@@ -600,7 +621,8 @@
    ],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "drift lock DL6: batch ack with --reviewed-set, --ticket and DRIFT007, --revoke"
+   "old_title": "drift lock DL6: batch ack with --reviewed-set, --ticket and DRIFT007, --revoke",
+   "entered": true
   },
   {
    "key": "FR09",
@@ -613,7 +635,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "Gen bootstrap placeholder for missing embedded pages (throughput b5)"
+   "old_title": "Gen bootstrap placeholder for missing embedded pages (throughput b5)",
+   "entered": true
   },
   {
    "key": "FR10",
@@ -626,7 +649,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "An agent can mute a whole rule with baseline adopt or a hand-added table, and land with --no-evidence"
+   "old_title": "An agent can mute a whole rule with baseline adopt or a hand-added table, and land with --no-evidence",
+   "entered": true
   },
   {
    "key": "FR11",
@@ -639,7 +663,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "Incremental frob check by content digest (throughput c1)"
+   "old_title": "Incremental frob check by content digest (throughput c1)",
+   "entered": true
   },
   {
    "key": "FR12",
@@ -652,7 +677,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "frob check: bring warm check time down (58s median vs 2s goal); build repo-rule cache"
+   "old_title": "frob check: bring warm check time down (58s median vs 2s goal); build repo-rule cache",
+   "entered": true
   },
   {
    "key": "FR13",
@@ -665,7 +691,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "grimble check recomputes the whole repo after a one-line edit (no incremental analysis)"
+   "old_title": "grimble check recomputes the whole repo after a one-line edit (no incremental analysis)",
+   "entered": true
   },
   {
    "key": "FR14",
@@ -678,7 +705,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "Build: rust-lld linker on Windows (throughput a5)"
+   "old_title": "Build: rust-lld linker on Windows (throughput a5)",
+   "entered": true
   },
   {
    "key": "FR15",
@@ -691,7 +719,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "build speed: measure rust-lld on Windows, dev-profile debug level and path-stable target dirs; sccache hits only 30-45% because workspace crate paths differ per worktree"
+   "old_title": "build speed: measure rust-lld on Windows, dev-profile debug level and path-stable target dirs; sccache hits only 30-45% because workspace crate paths differ per worktree",
+   "entered": true
   },
   {
    "key": "FR16",
@@ -704,7 +733,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "ci: measure compile vs test time, slowest 30 tests, cache hit rates; rank speedups"
+   "old_title": "ci: measure compile vs test time, slowest 30 tests, cache hit rates; rank speedups",
+   "entered": true
   },
   {
    "key": "FR17",
@@ -717,7 +747,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "Fast lands: testmon-style affected-cone checks at land, full check and suite on CI, red CI stops the line, automatic culprit finding"
+   "old_title": "Fast lands: testmon-style affected-cone checks at land, full check and suite on CI, red CI stops the line, automatic culprit finding",
+   "entered": true
   },
   {
    "key": "FR18",
@@ -730,7 +761,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "Land train: batch ready tickets into one rolled-up candidate, check once, bisect (group testing) on failure"
+   "old_title": "Land train: batch ready tickets into one rolled-up candidate, check once, bisect (group testing) on failure",
+   "entered": true
   },
   {
    "key": "FR19",
@@ -743,7 +775,8 @@
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [],
-   "old_title": "EC18: Tutorial steps, agent brief, walk-test rows, edits to the sibling design pages"
+   "old_title": "EC18: Tutorial steps, agent brief, walk-test rows, edits to the sibling design pages",
+   "entered": true
   }
  ],
  "close": [
@@ -751,43 +784,50 @@
    "op": "drop",
    "ulid": "01M9NENH2AD4QA0X3P0FEY9VDS",
    "reason": "Replaced by FN04 and FN07. One batch reaches 75% of all tests (median), so running only the reached ones saves little, and it would bring the heavy build back to the PC. Its last criterion moved to FN03.",
-   "old_title": "frob land runs the affected tests on the merged tree and refuses when one fails"
+   "old_title": "frob land runs the affected tests on the merged tree and refuses when one fails",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01M7EXQXVGH1K278D3HX33ET2X",
    "reason": "EC15 (A9JS95F) does this: a record waits as `unmeasured` until CI's results fill it.",
-   "old_title": "ci-job evidence provider with a pending state"
+   "old_title": "ci-job evidence provider with a pending state",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01MA66P5YP467GPCAJ28H64S4D",
    "reason": "Part of FN08.",
-   "old_title": "CI: profile budget run hourly, coverage on every push (throughput b6)"
+   "old_title": "CI: profile budget run hourly, coverage on every push (throughput b6)",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01MA66WPWMZR9MR5T1GV8R4CDY",
    "reason": "Answered. On the PC the paths of each worktree are part of the cache key, so folders with fixed paths help (AERHPJW). On GitHub 84 to 96% hit when runs follow closely; the store is full and throws the rest out (FN09).",
-   "old_title": "Investigate low sccache hit rate across builder worktrees"
+   "old_title": "Investigate low sccache hit rate across builder worktrees",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01MA66P43GP7WG3Q2AQV8N7WE0",
    "reason": "Same as 3YTQN6P, which is built.",
-   "old_title": "CI: shard Windows nextest from one archive (throughput b4)"
+   "old_title": "CI: shard Windows nextest from one archive (throughput b4)",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01M9X0E4GJ78EFJZM37NV5AHEM",
    "reason": "Same as 3YTQN6P, which is built.",
-   "old_title": "ci: nextest partition/sharding across runners"
+   "old_title": "ci: nextest partition/sharding across runners",
+   "entered": true
   },
   {
    "op": "drop",
    "ulid": "01M8MZASEPEK67JTZB8E5CPFTW",
    "reason": "Same as PJYN7BG.",
-   "old_title": "grimble-bind term_cache test is flaky: process-wide adapter_folds counter is read without serialising other tests"
+   "old_title": "grimble-bind term_cache test is flaky: process-wide adapter_folds counter is read without serialising other tests",
+   "entered": true
   }
  ],
  "close_later": [
