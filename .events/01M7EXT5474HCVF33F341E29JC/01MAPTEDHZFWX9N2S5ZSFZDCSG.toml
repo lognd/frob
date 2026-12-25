@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = """FL20: the description of a tool says for which languages it is recommended and, where a language is not enough, `detect = ["**/*.tf"]`. `init` and `next` suggest from it. There is no command `frob tool`, and the golden test compares with the new output of `init` (FL25), not with today's. init starts at level 0 and a missing tool is one line in `next`, so decide from FL25 which stanzas init still writes before asking for byte-identical output. Decided in FL25 (docs/design/shared/open-points-2026-12/04-frob.md#fl25)."""
+at = "2026-12-25T14:42:26Z"
+actor = "lognd"
+rev = 1
