@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL28, CK10. The first half has landed: every part uploads its list, and `frob test fetch` reads a folder that somebody downloaded. What is left is F54 (~DC6EE48): it downloads by itself, a list says whether it is whole, and the shots come along. Decided in FL23, FL28 (docs/design/shared/open-points-2026-12/04-frob.md#fl23, #fl28)."
+at = "2026-12-25T14:44:52Z"
+actor = "lognd"
+rev = 1
