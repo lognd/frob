@@ -8,7 +8,7 @@ points = 3
 parent = "01M3ZX77302X3HQF4Z4P7WC0WS"
 reporter = "lognd"
 created = "2026-10-03T05:51:39Z"
-updated = "2026-12-17T19:06:42Z"
+updated = "2026-12-25T14:41:51Z"
 idempotency_key = "m2-mirror2-creds-doctor"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/doctor_mirror.rs", "crates/frob-mirror/src/envcheck.rs"]
@@ -18,20 +18,14 @@ kind = "blocked-by"
 target = "01M3ZX85DAD1HTEWWBMSB05K03"
 
 [[acceptance]]
-text = "Given an API answering that the environment's deployment branches are not restricted to the default branch, when doctor runs, then an Error is reported"
+text = "An unrestricted environment or an App key as repository secret is an Error"
 bound = false
 
 [[acceptance]]
-text = "Given an App key or keyring present as a repository secret, when doctor runs, then an Error is reported"
-bound = false
-
-[[acceptance]]
-text = "Given no token or an unreachable API, when doctor runs, then the result is Unresolved, not clean"
+text = "An unreachable API is Unresolved"
 bound = false
 +++
 
-Implements mirror.md section 3.1 (Credentials) and security.md 2.11.
+Only the GitHub App key lives there; there is no marker keyring.
 
-Credentials (the App key, the marker keyring) live in an environment whose deployment branches are restricted to the default branch, never in repository secrets. doctor verifies it through the API: Error where the API answers that it is not so, Unresolved where it cannot answer.
-
-no-story: internal engineering task in frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: The mirror has no key of its own: marker key, kid and key ring go. Decided in FL18 (docs/design/shared/open-points-2026-12/04-frob.md#fl18). The old text stands in the history of this ticket.

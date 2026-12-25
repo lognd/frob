@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given an API answering that the environment's deployment branches are not restricted to the default branch, when doctor runs, then an Error is reported", "Given an App key or keyring present as a repository secret, when doctor runs, then an Error is reported", "Given no token or an unreachable API, when doctor runs, then the result is Unresolved, not clean"]
+new = ["An unrestricted environment or an App key as repository secret is an Error", "An unreachable API is Unresolved"]
+moved = [0, 0, 0]
+at = "2026-12-25T14:41:51Z"
+actor = "lognd"
+rev = 1

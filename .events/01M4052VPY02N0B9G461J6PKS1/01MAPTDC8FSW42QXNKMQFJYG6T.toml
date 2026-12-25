@@ -1,0 +1,15 @@
+kind = "field"
+field = "body"
+old = """
+Implements mirror.md section 3.1 (Credentials) and security.md 2.11.
+
+Credentials (the App key, the marker keyring) live in an environment whose deployment branches are restricted to the default branch, never in repository secrets. doctor verifies it through the API: Error where the API answers that it is not so, Unresolved where it cannot answer.
+
+no-story: internal engineering task in frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+Only the GitHub App key lives there; there is no marker keyring.
+
+Why this text is new: The mirror has no key of its own: marker key, kid and key ring go. Decided in FL18 (docs/design/shared/open-points-2026-12/04-frob.md#fl18). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:41:51Z"
+actor = "lognd"
+rev = 1
