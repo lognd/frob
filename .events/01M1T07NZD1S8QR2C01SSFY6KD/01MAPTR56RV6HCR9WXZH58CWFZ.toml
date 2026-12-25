@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given the RHF aria-invalid lint (part b), when an input registered with RHF has no aria-invalid attribute, then it is flagged", "given an auth form test with no axe assertion after a failed submit, when this ticket's part a ships, then it is flagged as missing error-state a11y coverage", "given T-4034's kind=a11y obligation, when this ticket's design step runs, then it states whether these tests bind under that kind"]
+new = ["An input registered with react-hook-form without `aria-invalid` is a line in `next`, never an Error", 'An input whose message is tied with `aria-describedby` and `role="alert"` is silent']
+moved = [0, 0, 0]
+at = "2026-12-25T14:47:45Z"
+actor = "lognd"
+rev = 1
