@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Each rule has a firing and a clean example, and loads"]
+moved = []
+at = "2026-12-25T14:42:09Z"
+actor = "lognd"
+rev = 1
