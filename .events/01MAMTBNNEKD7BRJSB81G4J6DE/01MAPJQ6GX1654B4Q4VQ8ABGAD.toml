@@ -1,0 +1,35 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:27:21Z"
+digest = "5d692bb78434ab0192ea96f12ab849ac62077ee8631c8c0cdce3f9e7b71cd84e"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 11 tests
+test design::a_graph_without_entities_binds_nothing ... ok
+test attestation::an_attester_at_a_terminal_binds_a_ticket_criterion ... ok
+test bind::s1_a_summary_at_a_landed_commit_binds_and_the_record_carries_the_summary_block ... ok
+test bind::s1_no_summary_stored_is_missing_and_a_ticket_with_no_landed_commit_is_stale ... ok
+test bind::s4_a_failed_test_that_may_reach_the_diff_refuses_and_a_green_run_does_not ... ok
+test bind::a_green_summary_at_a_newer_commit_is_used_when_an_older_one_is_red ... ok
+test tie::close_names_the_unrelated_record_with_a_remedy_and_binds_nothing_else ... ok
+test bind::s5_a_source_outside_summary_sources_or_an_altered_blob_is_refused ... ok
+test bind::s3_a_passing_test_unrelated_to_the_change_is_refused_by_the_tie_check ... ok
+test bind::s1_a_summary_before_the_work_or_an_unknown_oid_is_refused_and_the_landed_one_is_chosen ... ok
+test bind::s2_a_selection_binds_only_passing_tests_the_run_listed_within_the_cap ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 237 filtered out; finished in 2.88s
+
+    Finished `test` profile [unoptimized] target(s) in 0.64s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-79f495422835472d.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-evidence --test it bind"
+size = 1211
+status = "measured"
+at = "2026-12-25T12:27:21Z"
+actor = "lognd"
+rev = 1
