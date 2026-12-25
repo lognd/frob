@@ -8,6 +8,7 @@ COV010|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:408; ticket 0
 COV006|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
 COV007|mapped|an example id in a doc sample (docs/design/shared/rules.md:1046-1356), not a rule claim
 DEAD002|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:481; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
+DOC005|mapped|an example output line in docs/design/shared/throughput-2026-12/01-design.md:125, not a rule claim
 DOC008|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 DOC009|planned|docs/design/shared/pages-2026-12/README.md PG2; ticket 01MANM4Z1BVN60WJE8DVD1HRXM
 DOC010|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticket 01M9NPRJ3Y00TK1NKGQGWVT437

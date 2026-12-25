@@ -76,6 +76,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
             "brief",
             "contention",
             "usage",
+            "backfill",
         ],
     ),
     (
@@ -109,7 +110,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
     ("explain", &[]),
     ("tutorial", &["tour"]),
     ("work", &[]),
-    ("test", &["run"]),
+    ("test", &["prove", "record", "run", "show"]),
     ("ack", &[]),
     ("graph", &["why", "list"]),
     ("land", &[]),
