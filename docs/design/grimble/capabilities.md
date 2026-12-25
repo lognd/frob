@@ -8,7 +8,7 @@ This file specifies the capability and effect language for .grmb models: typed `
 
 Provenance: written under ticket ~T35301F, from the pessimistic audit of the grimble capability layer (findings H1-H10, M1-M14, L1-L6). It is a design: nothing here is enforced until the implementation tickets named in section 14 land. Where this file and an older statement disagree, this file wins for models and grimble/grmb-spec.md 4.1, grimble/binding.md 7.2 and packs-and-plugins.md 8.1 point here.
 
-Implementation status (set by comparing each claim with the code): the grant grammar, typed arguments, `provides ... via`, deny by default with per-use judging, expiry (CAP007), CAP001, CAP002, CAP005 and CAP006 are implemented (crates/grimble-bind/src/caps.rs, grant_ack.rs; crates/grimble-model/src/parse.rs). Taint, never-claims and environment profiles are partial: detector recall exists for Rust and Python only, and the profile comes from the use's file path. Two statements below are contradicted by the code and are kept as the design intent: the header `grimble = "3"` is not read (only major 2 is, grmb-lexical 3.4), and the ids MDL020, MDL021 and MDL022 proposed in section 13 are taken by shipped rules (MDL020 include-outside, MDL021 no-root, MDL022 non-exhaustive: grmb-rules.md); the accept-without-atom and horizon checks are reported today under CAP005.
+Implementation status (set by comparing each claim with the code): the grant grammar, typed arguments, `provides ... via`, deny by default with per-use judging, expiry (CAP007), CAP001, CAP002, CAP004, CAP005, CAP006 (ceiling exceeded) and CAP009 are implemented (crates/grimble-bind/src/caps.rs, grant_ack.rs; crates/grimble-model/src/parse.rs). Taint, never-claims and environment profiles are partial: detector recall exists for Rust and Python only, and the profile comes from the use's file path. Two statements below are contradicted by the code and are kept as the design intent: the header `grimble = "3"` is not read (only major 2 is, grmb-lexical 3.4), and the ids CAP006, MDL020, MDL021 and MDL022 proposed in section 13 are taken by shipped rules with other meanings (CAP006 cap-grant-exceeds-ceiling, MDL020 mdl-include-outside, MDL021 mdl-no-root, MDL022 mdl-nonexhaustive: docs/reference/rules/); an undecidable use is reported as an Unresolved CAP001 verdict, an `accept` without atom, owner or until or beyond the accept horizon (`[grimble] accept_max_days`, 90 days) is MDL013, and an accept that silences nothing is CAP009.
 
 Related: grimble/grmb-spec.md 4.1 (the `node` entity and the `may` clause), 4.4 (claims), 7 (exceptions), grimble/binding.md 7 (the capability matrix), packs-and-plugins.md 8.1 (the core-effects pack).
 
@@ -445,14 +445,16 @@ node api : authenticated {
 | CAP001 | denied use (extended: argument and symbol mismatch, forbid) | per atom, pack severity table |
 | CAP002 | declared-unused grant (only on Exact absence) | warn |
 | CAP005 | grant/exception widening or unattested exception | error |
-| CAP006 | unresolved use: capability use cannot be decided | warn |
-| CAP007 | expired grant or exception | error |
+| CAP004 | template excuse masks a use of the excused capability | error |
+| CAP006 | grant exceeds a trust-level ceiling (shipped meaning) | error |
+| CAP007 | expired exception | error |
+| CAP009 | `accept` silenced nothing | error |
+| MDL013 | malformed exception: `accept` without atom, owner or until, `until=` beyond the accept horizon, or a dated `may` | error |
 | MDL016 | unknown atom, unknown slot, or an argument not matching its slot type under `grimble = "3"` | error |
-| MDL020 | grant exceeds a trust ceiling or conflicts with a forbid | error |
-| MDL021 | `accept` of a CAP rule without atom, at, owner, until | error |
-| MDL022 | `until=` beyond the maximum horizon | error |
 
-CAP003 stays retired; CAP004 (template exemption) is unchanged. Rule ids CAP006, CAP007 and MDL020-022 are proposed here and are registered by the implementation tickets (section 14).
+An undecidable use has no rule id of its own: it is an Unresolved verdict of CAP001 (binding.md 7.2, the summary Unresolved count). The ids proposed earlier for it (CAP006) and for ceiling, accept-shape and horizon checks (MDL020-022) were taken by shipped rules or folded into CAP006, MDL013 and CAP009 above.
+
+CAP003 stays retired; CAP004 (template exemption) is unchanged.
 
 ## 14. Prior art and implementation split
 
@@ -486,7 +488,7 @@ src/api/handlers.rs:42:13: error CAP001 `node/api` connects to `https://evil.exa
 An unresolved use renders with its reason and slot instead of a pass:
 
 ```
-src/api/handlers.rs:58:9: warn CAP006 `node/api` net.connect target cannot be decided
+src/api/handlers.rs:58:9: unresolved CAP001 `node/api` net.connect target cannot be decided
   seen:    client.get(&url) where url = std::env::var("U")  (extraction: unknown)
   reason:  arg-unresolved, slot host
   allowed: net.connect(host="api.stripe.com") at StripeClient.* (does not apply at this symbol)
