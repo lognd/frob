@@ -7,7 +7,7 @@ priority = "low"
 parent = "01M38BCP8YSPMT8SG9Y3VM7F8C"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-23T04:04:23Z"
+updated = "2026-12-25T14:47:43Z"
 aliases = ["T-6453"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted"]
 +++

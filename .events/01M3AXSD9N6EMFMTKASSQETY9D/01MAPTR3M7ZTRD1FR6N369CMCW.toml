@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Config and DDL facts have one reader. Read config files as `Key`s and SQL through the one reader; detection comes from client rows, not from a scaffold or own DDL scans. Decided in D52,D53,D59 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d53, #d59)."
+at = "2026-12-25T14:47:43Z"
+actor = "lognd"
+rev = 1
