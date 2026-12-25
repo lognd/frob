@@ -8,12 +8,14 @@ points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-11-15T06:21:21Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:42:06Z"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "A syntactically broken source file yields Unresolved for each COH rule"
+text = "A broken source file yields exactly that line"
 bound = false
 +++
 
-Audit: ~/projects/frob-audit-grimble-crunk.md M7. coh_pass.rs:125-139,401-433 silently drops unparsable files. Remedy: return failures and emit one Unresolved per failed file per COH rule.
+One Unresolved per unreadable file names how many rules did not look at it; COH rules that became hints add none.
+
+Why this text is new: D52: one cause, one Unresolved. D54: a hint is never Unresolved. Decided in D52, D54 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d54). The old text stands in the history of this ticket.

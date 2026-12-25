@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A syntactically broken source file yields Unresolved for each COH rule"]
+new = ["A broken source file yields exactly that line"]
+moved = [0]
+at = "2026-12-25T14:42:06Z"
+actor = "lognd"
+rev = 1
