@@ -8,7 +8,7 @@ points = 2
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-15T15:40:54Z"
-updated = "2026-12-23T08:21:08Z"
+updated = "2026-12-25T01:38:12Z"
 +++
 
 Reject accept owners that do not resolve to a recorded principal.

@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided: `owner=` is who has to act. Where the approvals file lists people it must be one of them; without that file any name will do. Who wrote the line comes from git (this settles 1EM9WA3). (Language review of December 2026: D44.)"
+at = "2026-12-25T01:38:12Z"
+actor = "lognd"
+rev = 1
