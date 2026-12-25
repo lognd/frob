@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-25T14:39:36Z"
-updated = "2026-12-25T14:39:36Z"
+updated = "2026-12-25T14:40:49Z"
 idempotency_key = "open-2026-12-F15"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/gob-check/src/gate001.rs", "crates/gob-check/src/trust_from.rs", "crates/frob-check/**", "crates/frob/src/config_cmd.rs"]
@@ -46,7 +46,7 @@ text = "The list of files that could blind the tests ships with the program, one
 bound = false
 
 [[acceptance]]
-text = "The stage `cargo dev gen all --check` leaves `frob.toml` in this change; until F16 the workflow runs it as a step"
+text = "The stage `cargo dev gen all --check` leaves `frob.toml` in this change; until F16 (~CTBW2QM) the workflow runs it as a step"
 bound = false
 
 [[acceptance]]
