@@ -7,12 +7,18 @@ priority = "medium"
 points = 5
 reporter = "lognd"
 created = "2026-12-24T02:02:40Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:12Z"
 labels = ["standalone"]
 
 [[acceptance]]
-text = "frob refactor rename plans (default) and applies (--apply) a symbol rename: rewrites frob:tests, frob:doc, accept-at and baseline text pins; lock rows are reapprove when sig changes; --source-done; E-REFACTOR-PLAN-STALE; tests positive and negative; docs and breadcrumbs"
+text = "A fixture rename applied from its plan leaves check with no new finding"
+bound = false
+
+[[acceptance]]
+text = "A changed tree gives E-PLAN-STALE"
 bound = false
 +++
 
-Standalone: refactoring.md slice gap found by the refactor capability audit 2026-12-23
+Plans by default; writes with --apply-plan ID (E-PLAN-STALE, E-PLAN-DIRTY, never commits). Rewrites frob:tests, frob:doc, accept sites and baseline places. No lock rows.
+
+Why this text is new: --apply becomes --apply-plan; no lock rows; the baseline is PLACE = N. Decided in FL23, FL21, FL22 (docs/design/shared/open-points-2026-12/04-frob.md#fl23, #fl21, #fl22). The old text stands in the history of this ticket.
