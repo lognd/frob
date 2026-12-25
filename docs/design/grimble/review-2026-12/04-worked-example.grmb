@@ -87,36 +87,37 @@ node ledger_db    : trusted { kind store;  clearance Pii;  owns "bank/migrations
 node paynet       : foreign { kind external;  clearance Pii; }
 node repo_support : trusted { owns "tools/**" | ".github/**";  clearance Internal; }
 
-contract payout_request    { shape "bank/shapes.py::PayoutRequest";
+contract payout_request    : Pii { shape "bank/shapes.py::PayoutRequest";                  // D36: the label stands here, no longer on every flow
   versioning(scheme=semver, current="2.0.0", compat=backward); }
-contract payout_request_v1 { shape "bank/shapes.py::PayoutRequestV1";
+contract payout_request_v1 : Pii { shape "bank/shapes.py::PayoutRequestV1";
   versioning(scheme=semver, current="1.4.0", compat=backward);
   deprecated until=2027-06-30 replaced_by=payout_request because="v1 has no currency"; }           // D22: no new users, gone by then
-contract payout_row        { shape "bank/shapes.py::PayoutRow";
+contract payout_row        : Pii { shape "bank/shapes.py::PayoutRow";
   versioning(scheme=semver, current="2.1.0", compat=full); }                           // D26: old code must also read new rows
-contract account_row       { shape "bank/shapes.py::AccountRow";
+contract account_row       : Pii { shape "bank/shapes.py::AccountRow";
   versioning(scheme=semver, current="1.2.0", compat=full); }
-contract audit_row         { shape "bank/shapes.py::AuditRow"; }
-contract payout_job        { shape "bank/shapes.py::PayoutJob"; }
-contract bank_order        { shape "bank/payout/paynet.py::Order"; }
-contract bank_answer       { shape "bank/payout/paynet.py::Answer"; }
+contract audit_row         : Pii { shape "bank/shapes.py::AuditRow"; }
+contract payout_job        : Internal { shape "bank/shapes.py::PayoutJob"; }
+contract bank_order        : Pii { shape "bank/payout/paynet.py::Order"; }
+contract bank_answer       : Internal { shape "bank/payout/paynet.py::Answer"; }
 
-flow f_ask     : web calls api                 { sends Pii contract payout_request;     returns Pii contract payout_row;  rate 5 req/min per customer; }
-flow f_ask_old : phone_app calls api           { sends Pii contract payout_request_v1;  returns Pii contract payout_row;  rate 5 req/s; }
-flow f_enqueue : api writes payout_queue       { sends Internal contract payout_job;    taken within 30 s; }   // D30: the longest a message may wait
-flow f_take    : payout_svc reads payout_queue { returns Internal contract payout_job; }
+flow f_ask     : web calls api                 { sends payout_request;     returns payout_row;  rate 5 req/min per customer; }     // `rate`: the load we expect
+flow f_ask_old : phone_app calls api           { sends payout_request_v1;  returns payout_row;  rate 5 req/s; }
+flow f_orders  : web calls api                 { sends Internal;           returns Internal;    rate 1 req/s; }                    // a refund, closing an account: an id, no contract
+flow f_enqueue : api writes payout_queue       { sends payout_job;         taken within 30 s; }                                    // D30: the longest a message may wait
+flow f_take    : payout_svc reads payout_queue { returns payout_job; }
 flow f_record  : api writes ledger_db {
-  sends Pii contract payout_row, account_row, audit_row;                               // D31: a list wherever one name can stand
+  sends payout_row, account_row, audit_row;                                            // D31: a list wherever one name can stand
   may store.write because="a request is recorded before it is queued";
 }
 flow f_show    : api reads ledger_db {
-  returns Pii contract payout_row, account_row;
+  returns payout_row, account_row;
   reads only payout, account;                                                          // D31: was `only (table="payouts")`; the entity knows its table
 }
-flow f_move    : payout_svc writes ledger_db   { sends Pii contract payout_row, account_row; }
-flow f_look    : payout_svc reads ledger_db    { returns Pii contract payout_row; }
+flow f_move    : payout_svc writes ledger_db   { sends payout_row, account_row; }
+flow f_look    : payout_svc reads ledger_db    { returns payout_row; }
 flow f_bank    : payout_svc calls paynet {
-  sends Pii contract bank_order;  returns Internal contract bank_answer;  rate 10 req/s;
+  sends bank_order;  returns bank_answer;  rate 10 req/s;
   calls only "bank/payout/paynet.py::submit", "bank/payout/paynet.py::ask";            // D31: was `only "..."`
   may net.connect(host="api.paynet.example", port=443) because="the bank's only address";
 }
@@ -124,19 +125,27 @@ flow f_bank    : payout_svc calls paynet {
 boundary parsed_request endorse f_ask for sends : authenticated -> trusted {
   via "bank/api/parse.py::payout_request";                                             // D09: a boundary keeps `via`
   verified_by "tests/test_api.py::a_bad_request_is_refused";
+  limit 10 req/min per customer enforced_by "bank/api/limits.py::ASK"                  // D40: what is above it we refuse. The number is compared with the code (D38)
+                                verified_by "tests/test_limits.py::the_eleventh_is_refused";
 }
 boundary parsed_old_request endorse f_ask_old for sends : authenticated -> trusted {
   via "bank/api/parse.py::payout_request_v1";
   verified_by "tests/test_api.py::a_bad_old_request_is_refused";
+  limit 20 req/s enforced_by "bank/api/limits.py::OLD_PHONES" verified_by "tests/test_limits.py::old_phones_wait";
 }
-boundary signed_answer endorse f_bank for returns : foreign -> trusted {
+boundary parsed_order endorse f_orders for sends : authenticated -> trusted {
+  via "bank/api/parse.py::known_id";
+  verified_by "tests/test_api.py::an_unknown_id_is_refused";
+  limit 5 req/s enforced_by "bank/api/limits.py::ORDERS" verified_by "tests/test_limits.py::orders_wait";
+}
+boundary signed_answer endorse f_bank for returns : foreign -> trusted {               // the answer to our own call: no `limit`
   via "bank/payout/paynet.py::check_signature";
   verified_by "tests/test_paynet.py::an_unsigned_answer_is_refused";
 }
 
 /// One withdrawal, from the request to the bank's last word.
 entity payout {                                                                        // D01: a stored thing with a life
-  in node ledger_db;  holds contract payout_row;  code_name "payouts";  key payout_id;
+  in node ledger_db;  holds payout_row;  code_name "payouts";  key payout_id;
   only api, payout_svc writes;
   states "bank/payout/state.py::State" {                                               //      the code must have the same states
     initial requested      by system.records_payout.ok;
@@ -164,13 +173,18 @@ entity payout {                                                                 
 }
 
 entity account {                                                                       //      no states: a key, writers, a truth
-  in node ledger_db;  holds contract account_row;  code_name "accounts";  key account_id;
+  in node ledger_db;  holds account_row;  code_name "accounts";  key account_id;
   owner customer key customer_id;                                                      // D08: whose it is, and the field that says so
   only api, payout_svc writes;
   invariant never_overdrawn "a balance is never below zero"
     satisfies   need_money_is_safe
     enforced_by "bank/migrations/0002_accounts.sql::balance_not_negative"
     verified_by "tests/prop_account.py::never_below_zero";
+}
+
+entity audit_line {                                                                    // D37: lines are added. Nobody changes or deletes one
+  in node ledger_db;  holds audit_row;  code_name "audit";  key line_id;
+  only api adds enforced_by "bank/migrations/0051_audit.sql::insert_only";
 }
 
 // ================================================================ 4. HOW: pages and steps
@@ -200,6 +214,7 @@ step system {
   }
   sends_payout : { ok, refused, timeout } idempotent per payout within 10 s {
     handler "bank/payout/worker.py::send";
+    "bank/payout/paynet.py::Refused", 422 => refused;  else => timeout;                // D34: only a clear "no" is `refused`, all else is doubt
     ok      verified_by "tests/test_worker.py::sends_one_order";
     refused verified_by "tests/test_worker.py::a_no_is_a_no";
     timeout verified_by "tests/test_worker.py::silence_is_doubt";

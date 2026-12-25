@@ -27,14 +27,14 @@ rule BANK002 "no-refund-while-in-doubt" {
      and d REACHES r VIA move+ AVOIDING f: State where f.name = "failed"      # D15: reach over the model's own edges
   report d "a payout in doubt can be refunded although the bank never said no"
   example fire { model """
-    entity payout { in node db;  holds contract row;  key id;  only api writes;
+    entity payout { in node db;  holds row;  key id;  only api writes;
       states "p.py::State" {
         initial in_doubt by system.sends.timeout;                             //~ error
         in_doubt -> refunded by system.refunds.ok;
         final refunded;
       } }""" }
   example clean { model """
-    entity payout { in node db;  holds contract row;  key id;  only api writes;
+    entity payout { in node db;  holds row;  key id;  only api writes;
       states "p.py::State" {
         initial in_doubt by system.sends.timeout;
         in_doubt -> failed   by system.asks.not_paid;
@@ -53,13 +53,13 @@ rule BANK003 "money-moves-one-at-a-time" {
   example fire {
     file "a.py" """def pay(db): db.execute("UPDATE accounts SET balance = balance - 1")"""
     model """
-      entity account { in node db;  holds contract row;  code_name "accounts";  key id;  only api writes; }
+      entity account { in node db;  holds row;  code_name "accounts";  key id;  only api writes; }
       step system { pays within 1 s { api "a.py::pay"; } }                    //~ error"""
   }
   example clean {
     file "a.py" """def pay(db): db.execute("UPDATE accounts SET balance = balance - 1")"""
     model """
-      entity account { in node db;  holds contract row;  code_name "accounts";  key id;  only api writes; }
+      entity account { in node db;  holds row;  code_name "accounts";  key id;  only api writes; }
       step system { pays serialized per account within 1 s { api "a.py::pay"; } }"""
   }
 }
