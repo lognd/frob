@@ -1,0 +1,19 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T10:06:59Z"
+digest = "313ee14b5b3427599d327c44a503d6f41c57669e81be193451ded0a858bd2b68"
+head = "a359cad3a4c15ea516d4a83d52fb319d5ae86276"
+passed = true
+provider = "commit"
+ref = "632697075fa01427e40a491830743e9a07b486ab"
+size = 0
+status = "measured"
+at = "2026-12-25T10:06:59Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["docs/design/README.md", "docs/design/grimble/review-2026-12/00-START-HERE.md", "docs/design/grimble/review-2026-12/01-decisions.md", "docs/design/shared/throughput-2026-12/00-START-HERE.md", "docs/design/shared/throughput-2026-12/01-design.md", "docs/design/shared/throughput-2026-12/02-tickets.md", "docs/design/shared/throughput-2026-12/03-evidence.md", "docs/design/shared/throughput-2026-12/tickets.json"]
+scope_lines = 27
+surviving = 27
