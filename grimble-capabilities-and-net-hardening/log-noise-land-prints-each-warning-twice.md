@@ -8,7 +8,9 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T17:40:30Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:39Z"
 +++
 
-On Windows every work/land prints WARN 'automatic gc is report-only on this platform; nothing is deleted'; doctor prints WARN version probe failed for python3, python and pytest (status 9009) above a report that already shows the tools missing. land prints each warning twice (Warnings section and warning: lines), and labels PM003 'story ~ID is not a structured user story' as 'pre-existing finding on the base, not blocking' though it is about the ticket just landed. Pilot 2026-12g finding 10.
+land prints each warning twice (Warnings section and warning: lines). Pilot 2026-12g finding 10.
+
+Why this text is new: The gc line is debug since d52d5936ca9 and doctor's probe line is info since 92fb09c5129. PM003 goes with F27 (~614SC7T). The double print is still there (land_view.rs Warnings section and render.rs `warning:`). Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
