@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:27:01Z"
+digest = "57fd0404f8da2c7f5d33afd8fdb1a0ad514594604bb508452cf0cdc8fc000930"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 6 tests
+test review_attest::review_needs_the_attestation_provider_and_a_criterion ... ok
+test review_attest::no_configured_runner_is_refused ... ok
+test review_attest::an_unlisted_reviewer_is_refused ... ok
+test review_attest::a_reviewer_that_authored_the_change_is_refused ... ok
+test review_attest::a_rejecting_verdict_writes_nothing ... ok
+test review_attest::a_listed_reviewer_agent_attests_through_the_runner ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 242 filtered out; finished in 1.82s
+
+    Finished `test` profile [unoptimized] target(s) in 0.58s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-79f495422835472d.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-evidence --test it review_attest"
+size = 667
+status = "measured"
+at = "2026-12-25T12:27:01Z"
+actor = "lognd"
+rev = 1
