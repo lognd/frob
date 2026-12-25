@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given an open bug whose base commit names it and that has no measured record, when ticket backfill runs, then it is listed under needs-stronger-evidence naming the measured requirement, not as closable or refused", "ticket backfill report groups refused tickets by the E- code of the host-land comment"]
+new = ["After the first complete full run the list holds only tickets without a test that shows them", "A listed reviewer has read it and checked 20 of it, drawn by lot, against the code, with at most one wrong", 'Each closed one says "closed on its landing, never measured (clean-up)", and the quality view counts these apart', "What was reverted or is mostly gone from the code stays open", "The command `ticket backfill` is gone"]
+moved = [0, 0]
+at = "2026-12-25T14:44:12Z"
+actor = "lognd"
+rev = 1

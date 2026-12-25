@@ -7,18 +7,30 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-24T23:38:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:12Z"
 labels = ["standalone"]
 
 [[acceptance]]
-text = "Given an open bug whose base commit names it and that has no measured record, when ticket backfill runs, then it is listed under needs-stronger-evidence naming the measured requirement, not as closable or refused"
+text = "After the first complete full run the list holds only tickets without a test that shows them"
 bound = false
 
 [[acceptance]]
-text = "ticket backfill report groups refused tickets by the E- code of the host-land comment"
+text = "A listed reviewer has read it and checked 20 of it, drawn by lot, against the code, with at most one wrong"
+bound = false
+
+[[acceptance]]
+text = 'Each closed one says "closed on its landing, never measured (clean-up)", and the quality view counts these apart'
+bound = false
+
+[[acceptance]]
+text = "What was reverted or is mostly gone from the code stays open"
+bound = false
+
+[[acceptance]]
+text = "The command `ticket backfill` is gone"
 bound = false
 +++
 
-Real run 2026-12-24 on a full-history clone (base experimental): 414 open tickets have work on the base, 0 would close, 140 need stronger evidence, 274 'refused earlier'. Of those 274, 270 were refused by E-EVIDENCE-MISSING (closing a bug/task/security ticket needs a measured record recorded by frob test against a lease), 4 by E-DONE-CRITERIA-UNBOUND / OPEN-CHILDREN / CHANGELOG-FRAGMENT. Applying backfill explicitly to one (a bug) wrote nothing closable: 'E-EVIDENCE-MISSING: run frob work first ... needs a measured evidence record'. So backfill's needs_more floor check (per criterion class) passes while the type-level close guard still refuses; the dry run's 'refused earlier' bucket and explicit --apply both overpromise. Fix: have plan fold the type-level measured requirement into Verdict::Needs (naming frob work + frob test), and report refused reasons from the comment grouped by code; decide separately whether landed commit evidence may satisfy the measured floor for already-landed backlog (owner policy).
+`ticket backfill` cannot close them, because its record never is a measurement. With F39 (~ETW1G9M) the same door serves all: of the 446, 47 need only the landing and 187 are shown by the tests they brought. About 212 are left (193 whose sentence needs a reader, 19 without a test). This ticket carries their list. See FL29.
 
-Standalone: found while running backfill on the real ledger; follow-up to 01MAMTBPBH9BR9BS8E8VJ24QYR
+Why this text is new: FL29. Decided in FL15, FL28 (docs/design/shared/open-points-2026-12/04-frob.md#fl15, #fl28). Takes away: `frob ticket backfill`. The old text stands in the history of this ticket.

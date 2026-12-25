@@ -1,0 +1,13 @@
+kind = "field"
+field = "body"
+old = """
+Real run 2026-12-24 on a full-history clone (base experimental): 414 open tickets have work on the base, 0 would close, 140 need stronger evidence, 274 'refused earlier'. Of those 274, 270 were refused by E-EVIDENCE-MISSING (closing a bug/task/security ticket needs a measured record recorded by frob test against a lease), 4 by E-DONE-CRITERIA-UNBOUND / OPEN-CHILDREN / CHANGELOG-FRAGMENT. Applying backfill explicitly to one (a bug) wrote nothing closable: 'E-EVIDENCE-MISSING: run frob work first ... needs a measured evidence record'. So backfill's needs_more floor check (per criterion class) passes while the type-level close guard still refuses; the dry run's 'refused earlier' bucket and explicit --apply both overpromise. Fix: have plan fold the type-level measured requirement into Verdict::Needs (naming frob work + frob test), and report refused reasons from the comment grouped by code; decide separately whether landed commit evidence may satisfy the measured floor for already-landed backlog (owner policy).
+
+Standalone: found while running backfill on the real ledger; follow-up to 01MAMTBPBH9BR9BS8E8VJ24QYR"""
+new = """
+`ticket backfill` cannot close them, because its record never is a measurement. With F39 (~ETW1G9M) the same door serves all: of the 446, 47 need only the landing and 187 are shown by the tests they brought. About 212 are left (193 whose sentence needs a reader, 19 without a test). This ticket carries their list. See FL29.
+
+Why this text is new: FL29. Decided in FL15, FL28 (docs/design/shared/open-points-2026-12/04-frob.md#fl15, #fl28). Takes away: `frob ticket backfill`. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:12Z"
+actor = "lognd"
+rev = 1
