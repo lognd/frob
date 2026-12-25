@@ -7,7 +7,7 @@ priority = "low"
 parent = "01MA2PTEEZQ1FNMDY69W21HZDX"
 reporter = "human"
 created = "2026-09-05T00:00:00Z"
-updated = "2026-12-17T19:30:51Z"
+updated = "2026-12-25T14:45:12Z"
 aliases = ["T-3919"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 +++
