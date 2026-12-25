@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "The batch no longer checks on the PC and no longer waits for or searches after a red run; FN13 does the search."
+at = "2026-12-25T02:38:50Z"
+actor = "lognd"
+rev = 1
