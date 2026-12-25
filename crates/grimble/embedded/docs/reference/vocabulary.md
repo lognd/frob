@@ -61,7 +61,6 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `rate` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `shape` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `size` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
-| `transport` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `versioning` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 
 ## grl common fields
@@ -244,7 +243,6 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 
 | Word | Kind | Status | Owner | Documented in |
 |---|---|---|---|---|
-| `always` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `carried` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `compensate` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `config` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
@@ -309,9 +307,13 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 
 | Word | Kind | Status | Owner | Documented in |
 |---|---|---|---|---|
+| `allocates` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `always` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `ambient` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#32-item-heads-and-planning-words) |
 | `attests` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `blocked_by` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `colocated` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `condition` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `consumer` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `defer` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `degrades` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
@@ -323,9 +325,11 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `excuses` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `exports` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `exposes` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `fanout` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `forbid` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `forbids` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `forgets` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `growth` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `hotfix` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `label` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `must` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
@@ -337,9 +341,12 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `purges` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `reach` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `realizes` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#32-item-heads-and-planning-words) |
+| `refines` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `retention` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `same` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `tolerates` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `transport` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `utilization` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `waive` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `works` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 
