@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Source: frob-audit2-repo.md M7/F9. Evidence: land.rs and gob-symbols rust.rs oversized. Remedy: rule with per-file baseline. Files: rule crate, baseline."
+new = """
+An agent gets about 25,000 tokens in one read, and from about 1,500 lines on it sees only a part. See the small point.
+
+Why this text is new: Small point 15 of page 03. Decided in FL22 (docs/design/shared/open-points-2026-12/04-frob.md#fl22). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:51Z"
+actor = "lognd"
+rev = 1
