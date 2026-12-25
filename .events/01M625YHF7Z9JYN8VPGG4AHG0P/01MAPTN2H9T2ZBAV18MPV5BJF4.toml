@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["UNITY and WEBPERF2xx owned by one product each; old ids resolve through tested aliases incl. frob:accept and config overrides"]
+new = ["No rule named WEBPERF201 to WEBPERF204 is left; ROUTE108, ROUTE109 and SQL108 each fire on their own example", "UNITY rules run in grimble and in no other program"]
+moved = [0]
+at = "2026-12-25T14:46:04Z"
+actor = "lognd"
+rev = 1

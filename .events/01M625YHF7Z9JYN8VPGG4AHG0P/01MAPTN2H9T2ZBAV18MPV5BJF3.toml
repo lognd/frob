@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "HIGH RISK: do last, not early. Owner decision needed on target names. Depends on R3 and R4. Org audit section 4.7 (scratchpad org-audit.md). Deferred and sequenced, not dropped."
+new = """
+UNITY goes to grimble; what WEBPERF says about markup stays with crunk. WEBPERF201 becomes ROUTE108, WEBPERF204 becomes ROUTE109, WEBPERF202 and WEBPERF203 go into the hint SQL108 (L17 (~YWJN5RY)).
+
+Why this text is new: Names are decided (small point 3); no old names resolve. Decided in small point 3 of docs/design/shared/open-points-2026-12/04-frob.md#small. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:04Z"
+actor = "lognd"
+rev = 1
