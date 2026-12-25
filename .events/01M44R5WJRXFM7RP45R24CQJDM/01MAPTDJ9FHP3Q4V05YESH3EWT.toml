@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "rules.md 3.2 (D93): TIME003 test-date-vs-wall-clock: a test that builds or asserts a calendar date or timestamp literal while code it reaches (call graph) reads the wall clock with no clock injected, the exact shape of ~AAZFNR5. Advisory by default; Unresolved where reach is undecided, with a fidelity row. Must-fire fixture reproducing ~AAZFNR5 (hardcoded future date vs a today() read), must-stay-quiet fixtures for relative dates and for an injected fixed clock."
+new = """
+A test holds a calendar date, and code that it reaches reads the clock without a clock being handed in. That is a hint (D54); where the reach cannot be decided it says nothing. It may become a report after the draw of 40 places.
+
+Why this text is new: D54: a date beside a clock is a likeness, no proof that the two meet. Decided in D17,D54 (docs/design/grimble/review-2026-12/01-decisions.md#d17; docs/design/shared/open-points-2026-12/03-language.md#d54). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:41:58Z"
+actor = "lognd"
+rev = 1

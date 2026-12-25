@@ -8,18 +8,24 @@ points = 5
 parent = "01M44R5D47XBH3E2N3B8FNMT9F"
 reporter = "lognd"
 created = "2026-10-05T00:42:19Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:41:58Z"
 persona = "a developer writing tests"
 capability = "be warned when a test date literal meets wall clock code"
 outcome_text = "time dependent tests do not rot silently"
 
 [[acceptance]]
-text = "Given a test with a hardcoded future date reaching a today() read with no clock injected, when grimble checks it, then TIME003 fires"
+text = "A fixture with a future date and a `today()` behind it gives the hint"
 bound = false
 
 [[acceptance]]
-text = "Given a test whose dates are relative to an injected clock, when grimble checks it, then TIME003 stays quiet"
+text = "Relative dates and a clock that is handed in give none"
+bound = false
+
+[[acceptance]]
+text = "`frob check` does not fail because of it"
 bound = false
 +++
 
-rules.md 3.2 (D93): TIME003 test-date-vs-wall-clock: a test that builds or asserts a calendar date or timestamp literal while code it reaches (call graph) reads the wall clock with no clock injected, the exact shape of ~AAZFNR5. Advisory by default; Unresolved where reach is undecided, with a fidelity row. Must-fire fixture reproducing ~AAZFNR5 (hardcoded future date vs a today() read), must-stay-quiet fixtures for relative dates and for an injected fixed clock.
+A test holds a calendar date, and code that it reaches reads the clock without a clock being handed in. That is a hint (D54); where the reach cannot be decided it says nothing. It may become a report after the draw of 40 places.
+
+Why this text is new: D54: a date beside a clock is a likeness, no proof that the two meet. Decided in D17,D54 (docs/design/grimble/review-2026-12/01-decisions.md#d17; docs/design/shared/open-points-2026-12/03-language.md#d54). The old text stands in the history of this ticket.

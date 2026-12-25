@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given a test with a hardcoded future date reaching a today() read with no clock injected, when grimble checks it, then TIME003 fires", "Given a test whose dates are relative to an injected clock, when grimble checks it, then TIME003 stays quiet"]
+new = ["A fixture with a future date and a `today()` behind it gives the hint", "Relative dates and a clock that is handed in give none", "`frob check` does not fail because of it"]
+moved = [0, 0]
+at = "2026-12-25T14:41:58Z"
+actor = "lognd"
+rev = 1
