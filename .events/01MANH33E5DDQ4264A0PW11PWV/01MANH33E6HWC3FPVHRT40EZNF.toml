@@ -1,0 +1,22 @@
+kind = "create"
+title = "Pinned checker: a green full run saves the self-check program and its cache"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MAGAR54YDQTVZHSXT30KA66Z"
+idempotency_key = "throughput-2026-12-FN05"
+labels = ["no-story"]
+scope = [".github/workflows/**", "crates/gob-dev/**", "docs/design/shared/security.md"]
+acceptance = ["A green full run on `dev-next` saves it; a red one and a run on another branch do not", "Given the artifact on another machine, when the self-check runs with it, then it reports hits; with another key it reports none", "The self-check of an unchanged tree takes under 60 seconds in the job `text`", "The job that builds it does not use the shared build cache; a test reads the workflow file for that", "security.md 2.2 names this way beside the one with a secret", "No artifact found: the job builds one and says so"]
+body = """
+Optimised frob, grimble and crunk, the analysis cache they filled and the key that signed it, saved as one artifact `pinned` (a tar, because an artifact loses file rights and the key must be readable by its owner only). Whoever needs it takes it from the last green full run on `dev-next` (`--event push`). No secret. The first one comes from a run started by hand, because no green run exists yet. Solves Y2BMZGN and BGJZZQT. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL3).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL3) and 02-tickets.md, key FN05."""
+at = "2026-12-25T02:39:43Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MANH32P6G0R2B7233HK93WQN"
