@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["the flags are removed from frob check and from the sibling check contract, and docs and tests are updated"]
+new = ["The flag is gone and --base changes what the siblings compare against"]
+moved = [0]
+at = "2026-12-25T14:48:49Z"
+actor = "lognd"
+rev = 1
