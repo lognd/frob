@@ -1,6 +1,6 @@
 # Repairs: pages that contradict each other
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here, none accepted yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here; the owner said yes to D48, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 In each row two design pages say different things, or a page still shows a form that was already ruled out. Every line was read at commit `d115f8a6a39`. Paths are under `docs/design/grimble/` unless they
 start with `shared/`. Ticket keys (`N02`, `N03`) are in [02-tickets.md](02-tickets.md).

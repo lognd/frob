@@ -1,6 +1,6 @@
 # Evidence
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here, none accepted yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here; the owner said yes to D48, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 What the decisions rest on: tests of the words (sections 1 to 4) and published work (sections 5 and 6). Section 7 says what nobody has shown.
 

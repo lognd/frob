@@ -1,6 +1,6 @@
 # Decisions
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here, none accepted yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here; the owner said yes to D48, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 48 decisions. Each one has the question, the best case for it, the best case against it, why it goes this way, a snippet that is complicated enough to show
 the hard part, and the exact rules. "What it means for the tickets" is in [02-tickets.md](02-tickets.md).

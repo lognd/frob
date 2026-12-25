@@ -1,6 +1,6 @@
 # Does it fit together?
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here, none accepted yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here; the owner said yes to D48, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 This page checks three things: whether the parts join (sections 2 and 3), whether a step of software development is missing (section 4), and what
 the language should say about deployment and operations (section 5). The checks were done by hand on [04-worked-example.grmb](04-worked-example.grmb.txt).

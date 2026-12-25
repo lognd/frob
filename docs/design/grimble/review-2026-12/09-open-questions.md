@@ -1,6 +1,6 @@
 # Open questions, all answered
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here, none accepted yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here; the owner said yes to D48, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 About sixty lists on the design pages still say "open decisions" or "questions for the owner". Most of them were settled on 2026-12-17: the owner gave
 every open item to the coordinator, who takes the recommended default (`language-v2.md:373`). This page says for each list whether the default

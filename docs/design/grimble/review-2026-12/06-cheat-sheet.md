@@ -1,6 +1,6 @@
 # grimble on one page
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here, none accepted yet | **Audience:** contributor | **Implementation:** planned
+> **Status:** draft | **Owner:** grimble | **Decisions:** proposed here; the owner said yes to D48, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 Proposed content for the page that `frob explain grimble` should print, generated from the word list (D13).
 It describes the language **after** the decisions in this review. No tool has parsed it yet.
