@@ -8,7 +8,7 @@ points = 5
 parent = "01M7ET180AEP11G148VAGD0PHX"
 reporter = "lognd"
 created = "2026-11-15T06:21:32Z"
-updated = "2026-12-25T01:24:43Z"
+updated = "2026-12-25T14:48:20Z"
 labels = ["no-story"]
 
 [[links]]
@@ -26,14 +26,6 @@ target = "01MAN76ZT7DGAH2XX1229G9NQE"
 [[links]]
 kind = "relates"
 target = "01M1T07NY7WADPN0G6N1M6NZ7K"
-
-[[acceptance]]
-text = "state set parses; a step may reference a transition"
-bound = false
-
-[[acceptance]]
-text = "An unreachable state raises a finding"
-bound = false
 
 [[acceptance]]
 text = "SPEC 19 item 15 closed"
@@ -64,4 +56,6 @@ text = "The word list, the one-page sheet and the formatter know the new words"
 bound = false
 +++
 
-Child of H5 (~AGD0PHX), ~/projects/frob-audit2-grimble.md H5 lifecycle coverage. Evidence: requirement/state/field/deployment/risk/glossary all give MDL000, kind host MDL009. Piece 3. Overlaps existing story ~1M6NZ7K (unreachable-exit lifecycle states): link rather than duplicate. Crates: grimble-model.
+States stand on `entity`, not on `contract`. Lines: `initial S by STEP.OUTCOME;`, `A -> B by STEP.OUTCOME;`, `final S, T;`. Needs 0AWK372. Decision text: docs/design/grimble/review-2026-12/01-decisions.md (D01).
+
+Why this text is new: The old body and criteria 1 and 2 predate the decision that states stand on `entity` and that transitions name the step. Criteria 4 and 6 already cover parsing and unreachable states. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
