@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["docs/design/grimble/review-2026-12/ holds the pages 00 to 07, the two example files and tickets.json", "The README of docs/design/grimble links to it in one line that calls it a proposal, and docs/design/pages.toml lists its pages", "The first lines also say where the four stress-test files are"]
+new = ["docs/design/grimble/review-2026-12/ holds the pages 00 to 09, the two example files and tickets.json", "The README of docs/design/grimble links to it in one line that calls it a proposal, and docs/design/pages.toml lists its pages", "The first lines also say where the four stress-test files are"]
+moved = [0, 0, 0]
+at = "2026-12-25T01:19:56Z"
+actor = "lognd"
+rev = 1

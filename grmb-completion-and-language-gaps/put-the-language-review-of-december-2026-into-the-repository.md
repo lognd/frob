@@ -8,7 +8,7 @@ points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:46:53Z"
-updated = "2026-12-24T23:47:21Z"
+updated = "2026-12-25T01:19:56Z"
 idempotency_key = "review-2026-12-N01"
 labels = ["no-story", "creates:docs/design/grimble/review-2026-12/**"]
 scope = ["docs/design/grimble/README.md", "docs/design/pages.toml", "docs/design/grimble/review-2026-12/**"]
@@ -22,7 +22,7 @@ kind = "blocks"
 target = "01MAN76NVAGEGWPVNDPKB68QEB"
 
 [[acceptance]]
-text = "docs/design/grimble/review-2026-12/ holds the pages 00 to 07, the two example files and tickets.json"
+text = "docs/design/grimble/review-2026-12/ holds the pages 00 to 09, the two example files and tickets.json"
 bound = false
 
 [[acceptance]]
