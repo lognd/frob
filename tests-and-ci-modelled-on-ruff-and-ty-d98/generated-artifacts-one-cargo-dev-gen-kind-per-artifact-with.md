@@ -8,7 +8,7 @@ points = 3
 parent = "01M47QTS14TAZQ67NN2M9NHDJP"
 reporter = "lognd"
 created = "2026-10-06T12:59:21Z"
-updated = "2026-10-28T12:55:55Z"
+updated = "2026-12-25T14:46:33Z"
 labels = ["no-story"]
 scope = ["crates/gob-dev/**", "crates/gob-symbols/src/languages_page.rs", "docs/reference/**"]
 

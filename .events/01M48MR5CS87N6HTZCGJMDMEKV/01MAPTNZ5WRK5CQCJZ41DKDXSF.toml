@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "`[generated.NAME]` tables already list what writes which files. The manifest of generated files is the `writes` of the `[generated.NAME]` tables, not a second list. Decided in FL20 (docs/design/shared/open-points-2026-12/04-frob.md#fl20)."
+at = "2026-12-25T14:46:33Z"
+actor = "lognd"
+rev = 1
