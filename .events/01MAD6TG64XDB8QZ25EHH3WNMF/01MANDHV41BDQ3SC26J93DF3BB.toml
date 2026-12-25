@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided with R48: SYS013 uses the same answer, the node that wrote the function. (Language review of December 2026: D43.)"
+at = "2026-12-25T01:37:52Z"
+actor = "lognd"
+rev = 1
