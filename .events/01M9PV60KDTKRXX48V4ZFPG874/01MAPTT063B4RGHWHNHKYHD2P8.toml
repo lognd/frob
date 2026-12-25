@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["The first three lines of the output in D63 are a test", "Whether a call only reads the row says, in Python `?mode=ro` only together with `uri=True`", "`:memory:` is nothing, `-journal`, `-wal` and `-shm` belong to the file", "`ATTACH`, `VACUUM INTO`, `COPY ... TO` and `read_csv('x')` are effects on the file they name, and with a web address `net.connect`", "SQL rules and `never` still see each statement, and `db.admin` needs its own line", "The short form holds only for tables that no entity names, and once one does, a permission on the file does not cover the call and the file lines are CAP002", "`code.interact` is `code.eval`"]
+moved = []
+at = "2026-12-25T14:48:45Z"
+actor = "lognd"
+rev = 1

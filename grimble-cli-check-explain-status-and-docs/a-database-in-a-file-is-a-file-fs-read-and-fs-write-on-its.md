@@ -8,7 +8,37 @@ points = 3
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-12-13T04:39:37Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:45Z"
+
+[[acceptance]]
+text = "The first three lines of the output in D63 are a test"
+bound = false
+
+[[acceptance]]
+text = "Whether a call only reads the row says, in Python `?mode=ro` only together with `uri=True`"
+bound = false
+
+[[acceptance]]
+text = "`:memory:` is nothing, `-journal`, `-wal` and `-shm` belong to the file"
+bound = false
+
+[[acceptance]]
+text = "`ATTACH`, `VACUUM INTO`, `COPY ... TO` and `read_csv('x')` are effects on the file they name, and with a web address `net.connect`"
+bound = false
+
+[[acceptance]]
+text = "SQL rules and `never` still see each statement, and `db.admin` needs its own line"
+bound = false
+
+[[acceptance]]
+text = "The short form holds only for tables that no entity names, and once one does, a permission on the file does not cover the call and the file lines are CAP002"
+bound = false
+
+[[acceptance]]
+text = "`code.interact` is `code.eval`"
+bound = false
 +++
 
-Repro: store.py uses sqlite3.connect(path) and conn.execute; node store has may fs.read("links.db") and may fs.write("links.db"). grimble check: error CAP002 'node/store grants fs.read but no use of it is observed' and the same for fs.write; grimble matrix lists declared-unused; grimble shrink proposes removing both grants. Adding a plain open("links.db","w") in the same file makes the grants count. grimble doctor says python fs.read/fs.write are lexical. Expected: sqlite3.connect (file path) counted as fs.read+fs.write, or the CAP002 message says the adapter cannot see database libraries and there is no error-level path to keep the grant. Also urllib.request.urlopen("https://"+url) is only Unresolved net.connect (fine).
+Rows for sqlite3, aiosqlite, apsw, shelve and dbm in Python, `node:sqlite` and better-sqlite3, Go, `jdbc:sqlite:`, DuckDB and LMDB. See D63.
+
+Why this text is new: D63. Decided in D52, D53 (docs/design/shared/open-points-2026-12/03-language.md#d52, #d53). The old text stands in the history of this ticket.
