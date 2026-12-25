@@ -8,12 +8,8 @@ points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:35Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:42:00Z"
 labels = ["grimble", "redteam"]
-
-[[acceptance]]
-text = "<std::process::Command>::new(x).status() is process.spawn"
-bound = false
 
 [[acceptance]]
 text = "use std::process::*; does not produce an exit unresolved on std::process itself"
@@ -21,3 +17,5 @@ bound = false
 +++
 
 Measured s26 in the shadowing scratch repo.
+
+Why this text is new: The open ticket B7DEW9J carries the qualified-path call `<Command>::new(..).status()`. Only the glob-import half is this ticket's own. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
