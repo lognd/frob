@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Each of the ten ranked gaps in survey section 6 is implemented with a rule and a test, or dropped with a recorded reason", "Section 5 and 8 claims-versus-checks mismatches are fixed in docs or code"]
+new = ["Each of the ten ranked gaps in survey section 6 is implemented with a rule and a test, or dropped with a recorded reason", "Section 5 and 8 claims-versus-checks mismatches are fixed in docs or code", "The survey page is on dev-next before any criterion that names one of its sections is judged"]
+moved = [0, 0]
+at = "2026-12-25T14:45:39Z"
+actor = "lognd"
+rev = 1
