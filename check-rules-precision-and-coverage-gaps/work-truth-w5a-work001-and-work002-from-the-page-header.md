@@ -2,13 +2,14 @@
 id = "01MA57MR6CG7JMT33JF374814W"
 title = "work-truth W5a: WORK001 and WORK002 from the page header claim"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-12-18T18:46:45Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-25T03:33:37Z"
 labels = ["standalone"]
 
 [[acceptance]]
