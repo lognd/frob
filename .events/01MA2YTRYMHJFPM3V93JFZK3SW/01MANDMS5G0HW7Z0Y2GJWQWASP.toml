@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "best-practices gap: bounded queues: a queue or channel without a declared bound and overflow policy is a finding"
+new = "Lint: a queue in memory without a limit"
+at = "2026-12-25T01:39:28Z"
+actor = "lognd"
+rev = 1

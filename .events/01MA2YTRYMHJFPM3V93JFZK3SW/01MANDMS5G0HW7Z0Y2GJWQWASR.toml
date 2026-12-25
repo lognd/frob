@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A rule with a rule page, a positive and a negative fixture and a skirting test per survey section 9 lands, or the gap is dropped with a recorded reason"]
+new = ["A rule with a rule page, a positive and a negative fixture and a skirting test per survey section 9 lands, or the gap is dropped with a recorded reason", "`unbounded_channel()`, `asyncio.Queue()` and `new Array` used as a queue between tasks are named, with the bounded form"]
+moved = [1]
+at = "2026-12-25T01:39:28Z"
+actor = "lognd"
+rev = 1
