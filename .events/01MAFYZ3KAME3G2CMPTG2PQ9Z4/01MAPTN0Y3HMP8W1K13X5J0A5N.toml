@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "No planning rule may fail a check. The guard is a refusal where a ticket is written, never a planning rule that fails a check. Decided in FL27 (docs/design/shared/open-points-2026-12/04-frob.md#fl27)."
+at = "2026-12-25T14:46:02Z"
+actor = "lognd"
+rev = 1
