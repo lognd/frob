@@ -217,6 +217,17 @@ pub enum EvidenceError {
         scope: String,
     },
     // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    /// L3: a criterion quotes a tracked path the commit does not touch.
+    #[error(
+        "E-EVIDENCE-COMMIT-OFF-SCOPE: commit {commit} does not touch {path}, which a criterion it is offered for quotes in backticks; nothing was recorded"
+    )]
+    CommitMissesQuoted {
+        /// The commit as recorded.
+        commit: String,
+        /// The tracked path the criterion quotes.
+        path: String,
+    },
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
     /// L4: fewer than half of the commit's substantive scope lines are in the base tip.
     #[error(
         "E-EVIDENCE-COMMIT-GONE: only {surviving} of the {total} substantive lines commit {commit} added in scope are still in the tip of {base}; nothing was recorded"
@@ -495,6 +506,11 @@ impl EvidenceError {
                     ),
             ),
             // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+            Self::CommitMissesQuoted { .. } => Some(
+                Refusal::new("E-EVIDENCE-COMMIT-OFF-SCOPE", GuardNeedsAction, self.to_string())
+                    .with_remedy(self.commit_remedy()),
+            ),
+            // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
             Self::CommitGone { base, .. } => Some(
                 Refusal::new("E-EVIDENCE-COMMIT-GONE", GuardNeedsAction, self.to_string())
                     .with_remedy(format!(
@@ -615,18 +631,35 @@ impl EvidenceError {
         }
     }
 
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    /// The remedy of a `commit` provider check failure (L3 to L5) met at close or land; empty for other errors.
+    fn commit_remedy(&self) -> String {
+        match self {
+            Self::CommitOffScope { .. } | Self::CommitMissesQuoted { .. } => "cite the commit that changed the ticket's own files and every path its criteria quote (frob ticket show <ticket> lists the scope), or widen the scope with frob ticket update <ticket> --add-scope GLOB; then frob ticket evidence add <ticket> --provider commit --commit SHA --accepts N".to_owned(),
+            Self::CommitGone { base, .. } => format!("the change was rewritten away; cite the newer commit on {base} that carries it, or use a measured provider such as a test run instead of `commit`"),
+            Self::CommitReverted { by, .. } => format!("the revert {by} undid the work; land it again in a new commit and cite that one with --commit SHA, or open a new ticket if the revert was intended"),
+            _ => String::new(),
+        }
+    }
+
     // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
-    /// This tie failure as a close guard failure; `None` for any other error.
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    /// This tie (M2 to M4) or `commit` check (L3 to L5) failure as a close guard failure; `None` for any other error.
     pub fn guard_failure(&self) -> Option<frob_ledger::guards::GuardFailure> {
-        let code = match self {
-            Self::Unrelated { .. } => "E-EVIDENCE-UNRELATED",
-            Self::StaleHead { .. } => "E-EVIDENCE-STALE-HEAD",
+        let (code, remedy) = match self {
+            Self::Unrelated { .. } => ("E-EVIDENCE-UNRELATED", self.tie_remedy()),
+            Self::StaleHead { .. } => ("E-EVIDENCE-STALE-HEAD", self.tie_remedy()),
+            Self::CommitOffScope { .. } | Self::CommitMissesQuoted { .. } => {
+                ("E-EVIDENCE-COMMIT-OFF-SCOPE", self.commit_remedy())
+            }
+            Self::CommitGone { .. } => ("E-EVIDENCE-COMMIT-GONE", self.commit_remedy()),
+            Self::CommitReverted { .. } => ("E-EVIDENCE-COMMIT-REVERTED", self.commit_remedy()),
             _ => return None,
         };
         Some(frob_ledger::guards::GuardFailure {
             code: code.to_owned(),
             message: self.to_string(),
-            remedy: Some(self.tie_remedy()),
+            remedy: Some(remedy),
         })
     }
 }

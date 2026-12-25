@@ -1,0 +1,1 @@
+A failing measured evidence record now stays the newest verdict of its criterion until a measured pass: a later `commit`, `file` or attestation record no longer rebinds it, so the criterion stays unbound and the close is refused (rule M5 of the evidence classes).

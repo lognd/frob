@@ -175,19 +175,55 @@ fn is_forged_attestation(record: &toml::Table) -> bool {
     is_attestation && !record.get("attestation").is_some_and(toml::Value::is_table)
 }
 
+// frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+/// True when the record is a test run's: not an attestation, `commit` or `file` record, and it executed a test.
+fn is_measured_class(record: &toml::Table) -> bool {
+    let provider = record.get("provider").and_then(toml::Value::as_str);
+    let ran = record
+        .get("test_count")
+        .and_then(toml::Value::as_integer)
+        .map_or_else(
+            || {
+                record
+                    .get("tests")
+                    .and_then(toml::Value::as_array)
+                    .is_some_and(|t| !t.is_empty())
+            },
+            |n| n > 0,
+        );
+    !matches!(provider, Some("attestation" | "commit" | "file")) && ran
+}
+
+// frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+/// Rule M5: the new `(bound, failing_measured)` of a criterion after one record; a landed or attested record never overrides a failing measured one, only a measured pass does.
+fn next_binding(prev: Option<(bool, bool)>, data: &crate::event::EvidenceData) -> (bool, bool) {
+    let passes = evidence_passes(data);
+    let measured = is_measured_class(&data.record);
+    let failed = data.record.get("passed").and_then(toml::Value::as_bool) == Some(false);
+    let status_ok = data.record.get("status").and_then(toml::Value::as_str) == Some("measured");
+    if measured && status_ok && failed {
+        return (false, true);
+    }
+    if prev.is_some_and(|p| p.1) && !(measured && passes) {
+        return (false, true);
+    }
+    (passes, false)
+}
+
 /// Set each criterion's `bound` from the evidence offered for it, through the remap.
 ///
 /// Rule: an evidence event offered for criterion N when it was written counts
 /// for whatever N became after later acceptance edits, and for nothing when N
 /// was removed. The newest record for a criterion in fold order decides,
 /// whatever its provider or reference: it binds only when it is measured and
-/// passed, so a later failing or unmeasured record unbinds an earlier pass.
+/// passed, so a later failing or unmeasured record unbinds an earlier pass. Rule M5 is the one exception: a failing measured record stays until a measured pass, so a later `commit`, `file` or attestation record cannot rebind it.
 fn bind_acceptance(t: &mut Ticket, events: &[Event]) {
     let mut ordered: Vec<&Event> = events.iter().collect();
     ordered.sort_by_key(|e| e.order_key());
     // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
     // The newest record for a criterion decides, whatever its provider or reference.
-    let mut latest: std::collections::BTreeMap<usize, bool> = std::collections::BTreeMap::new();
+    let mut latest: std::collections::BTreeMap<usize, (bool, bool)> =
+        std::collections::BTreeMap::new();
     // frob:ticket 01M915H6S7V0YZ9C9Y0ASNFYG9
     // Only acceptance edits move positions: collect them once, with where they sit in fold order,
     // so an evidence event walks the edits after it and not every event after it.
@@ -202,7 +238,6 @@ fn bind_acceptance(t: &mut Ticket, events: &[Event]) {
         let EventBody::Evidence(data) = &ev.body else {
             continue;
         };
-        let passes = evidence_passes(data);
         let first_later = edits.partition_point(|(at, _)| *at <= i);
         let mut accepts = data.accepts.clone();
         accepts.sort_unstable();
@@ -211,11 +246,12 @@ fn bind_acceptance(t: &mut Ticket, events: &[Event]) {
             .into_iter()
             .flatten()
         {
-            latest.insert(now, passes);
+            let next = next_binding(latest.get(&now).copied(), data);
+            latest.insert(now, next);
         }
     }
     for (i, a) in t.front.acceptance.iter_mut().enumerate() {
-        a.bound = latest.get(&(i + 1)).copied().unwrap_or(false);
+        a.bound = latest.get(&(i + 1)).is_some_and(|b| b.0);
     }
 }
 
@@ -389,6 +425,25 @@ passed = true
 ",
         );
         assert!(!evidence_passes(&forged));
+    }
+
+    // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
+    // frob:tests crates/frob-ledger/src/fold.rs::next_binding
+    #[test]
+    fn a_commit_pass_never_overrides_a_failing_measured_record() {
+        let fail = evidence_of(
+            "provider = \"nextest\"\nstatus = \"measured\"\npassed = false\ntest_count = 3\n",
+        );
+        let commit = evidence_of("provider = \"commit\"\nstatus = \"measured\"\npassed = true\n");
+        let pass = evidence_of(
+            "provider = \"nextest\"\nstatus = \"measured\"\npassed = true\ntest_count = 3\n",
+        );
+        let failed = next_binding(None, &fail);
+        assert_eq!(failed, (false, true));
+        let held = next_binding(Some(failed), &commit);
+        assert_eq!(held, (false, true));
+        assert_eq!(next_binding(Some(held), &pass), (true, false));
+        assert_eq!(next_binding(None, &commit), (true, false));
     }
 
     // frob:ticket 01M93FY1V1FBRAKSNANYRQ4BT2

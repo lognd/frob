@@ -391,8 +391,9 @@ pub fn record(
         resolve(ws.ledger.repo(), reference.trim())?
     };
     let (commit, by, cited) = admit(&ctx, &sha)?;
-    let scope = ws.ledger.show(id)?.ticket.front.scope;
-    let verdict = checks::run(&ctx, &commit, &scope)?;
+    let front = ws.ledger.show(id)?.ticket.front;
+    let quoted = checks::quoted_paths(&ctx, &criteria_texts(&front.acceptance, accepts));
+    let verdict = checks::run(&ctx, &commit, &front.scope, &quoted)?;
     tracing::info!(commit = %commit, named_by = by.as_str(), substituted = cited.is_some(), "commit evidence admitted");
     let fingerprint = patch_fingerprint(&ctx.probe.patch(&commit)?);
     let digest = fingerprint.map_or_else(
@@ -413,6 +414,49 @@ pub fn record(
             unscoped: verdict.unscoped,
         },
     ))
+}
+
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// The text of the acceptance criteria `accepts` (1-based) names.
+fn criteria_texts(acceptance: &[frob_ledger::model::Acceptance], accepts: &[usize]) -> Vec<String> {
+    accepts
+        .iter()
+        .filter_map(|n| acceptance.get(n.checked_sub(1)?))
+        .map(|a| a.text.clone())
+        .collect()
+}
+
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// L3 to L5 again for the `commit` records that still decide a criterion of ticket `id`: the first that no longer holds, as a close guard failure.
+///
+/// A commit can be reverted, rewritten away or lose its scope after `evidence add` admitted it; close and land call this so the record stops counting.
+///
+/// # Errors
+///
+/// Ledger and git failures reading the ticket.
+pub fn close_failure(
+    ledger: &frob_ledger::Ledger,
+    id: TicketId,
+) -> Result<Option<frob_ledger::guards::GuardFailure>> {
+    let front = ledger.show(id)?.ticket.front;
+    let Ok(ctx) = context_of(ledger, id) else {
+        tracing::debug!("base ref absent; commit re-check skipped");
+        return Ok(None);
+    };
+    for (record, criteria) in tie::newest_records(ledger, id)? {
+        if record.provider != Provider::Commit {
+            continue;
+        }
+        let texts = criteria_texts(&front.acceptance, &criteria);
+        let quoted = checks::quoted_paths(&ctx, &texts);
+        if let Err(e) = checks::run(&ctx, &record.reference, &front.scope, &quoted) {
+            return match e.guard_failure() {
+                Some(failure) => Ok(Some(failure)),
+                None => Err(e),
+            };
+        }
+    }
+    Ok(None)
 }
 
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP

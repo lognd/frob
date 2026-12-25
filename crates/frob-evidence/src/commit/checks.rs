@@ -225,10 +225,69 @@ pub(super) fn reverted_by(ctx: &Ctx<'_>, commit: &str) -> Result<Option<String>>
 }
 
 // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
-/// Checks L3 to L5 for `commit` against the ticket's `scope`.
-pub(super) fn run(ctx: &Ctx<'_>, commit: &str, scope: &[String]) -> Result<Verdict> {
+/// The backtick-quoted tokens of `text` that could name a path: no whitespace, no call or path-separator oddities.
+fn quoted_tokens(text: &str) -> Vec<String> {
+    let parts: Vec<&str> = text.split('`').collect();
+    let closed = parts.len().saturating_sub(1);
+    parts
+        .into_iter()
+        .take(closed)
+        .skip(1)
+        .step_by(2)
+        .map(str::trim)
+        .filter(|t| !t.is_empty() && !t.contains(char::is_whitespace) && !t.contains("::"))
+        .map(str::to_owned)
+        .collect()
+}
+
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// Whether `path` is a file tracked at the base tip.
+fn tracked_at_base(ctx: &Ctx<'_>, path: &str) -> bool {
+    ctx.probe
+        .out(&["ls-tree", "-r", "--name-only", &ctx.base, "--", path])
+        .is_ok_and(|t| t.lines().any(|l| l == path))
+}
+
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// The tracked paths the criteria `texts` quote in backticks.
+pub(super) fn quoted_paths(ctx: &Ctx<'_>, texts: &[String]) -> Vec<String> {
+    let mut paths: Vec<String> = texts
+        .iter()
+        .flat_map(|t| quoted_tokens(t))
+        .filter(|t| tracked_at_base(ctx, t))
+        .collect();
+    paths.sort();
+    paths.dedup();
+    paths
+}
+
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// L3: every tracked path a criterion quotes is among the files `commit` touched.
+fn quoted_in_diff(ctx: &Ctx<'_>, commit: &str, quoted: &[String]) -> Result<()> {
+    if quoted.is_empty() {
+        return Ok(());
+    }
+    let touched = ctx.probe.paths(commit)?;
+    match quoted.iter().find(|q| !touched.contains(q)) {
+        Some(path) => Err(EvidenceError::CommitMissesQuoted {
+            commit: commit.to_owned(),
+            path: path.clone(),
+        }),
+        None => Ok(()),
+    }
+}
+
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// Checks L3 to L5 for `commit` against the ticket's `scope` and the tracked paths its criteria `quoted`.
+pub(super) fn run(
+    ctx: &Ctx<'_>,
+    commit: &str,
+    scope: &[String],
+    quoted: &[String],
+) -> Result<Verdict> {
     let all = substantive_lines(&ctx.probe.patch(commit)?);
     let lines = in_scope(commit, scope, all)?;
+    quoted_in_diff(ctx, commit, quoted)?;
     if let Some(by) = reverted_by(ctx, commit)? {
         return Err(EvidenceError::CommitReverted {
             commit: commit.to_owned(),
@@ -268,6 +327,17 @@ mod tests {
             got["src/a.rs"],
             ["let x = 1;", "++ not a header", "#[test]"]
         );
+    }
+
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    // frob:tests crates/frob-evidence/src/commit/checks.rs::quoted_tokens
+    #[test]
+    fn only_backticked_tokens_without_spaces_or_symbol_paths_can_name_a_file() {
+        assert_eq!(
+            quoted_tokens("`src/a.rs` reads `b c` and `x::y` and `docs/d.md`."),
+            ["src/a.rs", "docs/d.md"]
+        );
+        assert!(quoted_tokens("no ticks `open").is_empty());
     }
 
     // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY

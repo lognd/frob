@@ -185,6 +185,18 @@ fn tie_failure(
     }
 }
 
+// frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+/// The verdict of L3 to L5 re-run on the ticket's `commit` records; a check that cannot run is logged and does not refuse.
+fn commit_recheck(ledger: &Ledger, id: TicketId) -> Option<GuardFailure> {
+    match crate::commit::close_failure(ledger, id) {
+        Ok(f) => f,
+        Err(e) => {
+            tracing::warn!(error = %e, "commit re-check could not run at close");
+            None
+        }
+    }
+}
+
 /// What the ticket's changelog fragment looks like on disk, judged by the compile's own validator.
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum FragmentState {
@@ -200,6 +212,9 @@ enum FragmentState {
 #[derive(Debug, Clone)]
 pub struct DoneGuard {
     tie: Option<GuardFailure>,
+    // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+    /// L3 to L5 re-run on the `commit` records that decide a criterion, when one no longer holds.
+    commit_recheck: Option<GuardFailure>,
     /// The bug rule's verdict (`E-DONE-REGRESSION-MISSING`), when the ticket's type is asked a regression test.
     regression: Option<GuardFailure>,
     /// `--no-regression KIND --reason TEXT` of this close.
@@ -299,8 +314,11 @@ impl DoneGuard {
         // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
         let waiver =
             crate::waiver::Policy::load(ledger, id, root, (ty, &view.summary.handle), &pm)?;
+        // frob:ticket 01MAMTBHDXRDBZDGGVS182S5BY
+        let commit_recheck = commit_recheck(ledger, id);
         Ok(Self {
             tie,
+            commit_recheck,
             regression,
             waiver,
             no_regression: None,
@@ -463,7 +481,7 @@ impl DoneGuard {
             .map(|(i, a)| format!("{}. {}", i + 1, a.text))
             .collect();
         if unbound.is_empty() {
-            if let Some(failure) = &self.tie {
+            if let Some(failure) = self.tie.as_ref().or(self.commit_recheck.as_ref()) {
                 return Err(failure.clone());
             }
             return self.floors.check(cx);

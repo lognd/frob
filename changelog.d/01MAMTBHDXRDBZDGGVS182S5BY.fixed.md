@@ -1,0 +1,1 @@
+Closing a ticket re-runs the `commit` provider checks (off scope, gone, reverted) on the commit records that decide a criterion, failing with the same E-EVIDENCE-COMMIT-* codes; a criterion that quotes a tracked path in backticks now needs that file in the commit, at add and at close.

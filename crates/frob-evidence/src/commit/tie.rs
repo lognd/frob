@@ -615,7 +615,10 @@ pub fn judge(
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// The newest record per criterion of ticket `id`, with the criteria (current numbering) it is newest for.
-fn newest_records(ledger: &Ledger, id: TicketId) -> Result<Vec<(EvidenceRecord, Vec<usize>)>> {
+pub(super) fn newest_records(
+    ledger: &Ledger,
+    id: TicketId,
+) -> Result<Vec<(EvidenceRecord, Vec<usize>)>> {
     let stored = crate::events::list(ledger, id)?;
     let mut newest: BTreeMap<usize, usize> = BTreeMap::new();
     for (i, s) in stored.iter().enumerate() {
