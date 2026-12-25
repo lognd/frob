@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Fires on the per-row loop fixture, clean on a batched write"]
+moved = []
+at = "2026-12-25T14:41:37Z"
+actor = "lognd"
+rev = 1
