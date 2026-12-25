@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A scenario may write erases LABEL everywhere within Q; FLOW013 flow-rest-unanswered fires no-erasure when Pii rests with no erases, and no-delete or external-unacknowledged per resting node when it does; a declassify boundary removes the node from the closure; grimble explain rest prints each resting node"]
+new = ["A scenario may write erases LABEL everywhere within Q; FLOW013 flow-rest-unanswered fires no-erasure when Pii rests with no erases, and no-delete or external-unacknowledged per resting node when it does; a declassify boundary removes the node from the closure; grimble explain rest prints each resting node", "From the older slice ticket ~347FDQ4: DG bank rows 4 and 5", "From the older slice ticket ~347FDQ4: A `declassify` boundary removes the node from the closure", "From the older slice ticket ~347FDQ4: Deleting `erases` gives `no-erasure`"]
+moved = [1]
+at = "2026-12-25T01:28:27Z"
+actor = "lognd"
+rev = 1
