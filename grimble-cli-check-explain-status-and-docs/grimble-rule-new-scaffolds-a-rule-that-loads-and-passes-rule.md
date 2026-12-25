@@ -8,7 +8,13 @@ points = 2
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-12-13T04:39:38Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:05Z"
+
+[[acceptance]]
+text = "`rule new` then `rule test` passes, and `check --only ID` on a broken file names the load error"
+bound = false
 +++
 
-Repro: grimble rule new NOURL001 --from src/shortener/api.py:25 writes rules/NOURL001.grl with find check_alive($$$ARGS) and example fire 'def check_alive(url):  #~ error'. Next: grimble check warns 'rules/NOURL001.grl does not compile ... has no clean example', and grimble check --only NOURL001 errors E-CHECK-ONLY 'check does not load project rules in this build' which contradicts docs/guides/grimble.md ('every rules/**/*.grl runs in grimble check'). After adding a clean example, --only NOURL001 is accepted, so the message is wrong, it should say the rule file failed to compile. grimble rule test then fails 'NOURL001 fire FAIL (expected the rule to fire)' because the pattern call-form does not match the def line it was built from, and grimble rule why NOURL001 src/shortener/api.py:24 says 'no node matches the find'. Expected: scaffold passes rule test out of the box or states what to edit.
+The scaffold is in the new form (`catalog`, `for`, `forbid`, `report`, a fire and a clean example); `check` runs project rules, and a file that does not load says so.
+
+Why this text is new: D49 replaces the scaffolded form; D56 decides check runs project rules. Decided in D49, D51, D56 (docs/design/shared/open-points-2026-12/03-language.md#d49, #d51, #d56). The old text stands in the history of this ticket.
