@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The ignored live probe passes against a real repository and is bound as evidence."]
+new = ["The ignored live probe passes against a real repository; its log, seen by a listed reviewer, shows this"]
+moved = [0]
+at = "2026-12-25T14:44:48Z"
+actor = "lognd"
+rev = 1
