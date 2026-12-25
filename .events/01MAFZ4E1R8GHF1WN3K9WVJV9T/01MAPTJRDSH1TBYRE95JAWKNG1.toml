@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL23: the grammar and the list of page 08 replace the number in the criterion. Done means: the first words are those of page 08, and the test that freezes the grammar refuses any other. F20 (~HQNBX4F), F41 (~TQ11TP4) and C25 (~CPFSV1Y) do most of the renaming; the column *goes with* names the ticket of every command. Decided in docs/design/shared/open-points-2026-12/01-crunk.md."
+at = "2026-12-25T14:44:48Z"
+actor = "lognd"
+rev = 1
