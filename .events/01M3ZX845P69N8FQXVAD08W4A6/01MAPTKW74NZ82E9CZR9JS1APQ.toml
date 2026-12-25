@@ -1,0 +1,15 @@
+kind = "field"
+field = "body"
+old = """
+Implements mirror.md sections 3.1 and 3.2.
+
+The verb that performs a live run; local pushes are opt-in and use the person's own token. It takes the writer lock, honours the budget, and --dry-run prints the plan: work classes in order, calls and mutations budgeted, and nothing is sent.
+
+no-story: internal engineering task in frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes."""
+new = """
+See FL18. Needs F14 (~HEETH8G).
+
+Why this text is new: Decided on 25 December 2026. Decided in FL18 (docs/design/shared/open-points-2026-12/04-frob.md#fl18). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:45:24Z"
+actor = "lognd"
+rev = 1

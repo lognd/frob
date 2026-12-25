@@ -8,7 +8,7 @@ points = 2
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-10-03T03:34:43Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:45:24Z"
 idempotency_key = "m2-mirror-push-verb"
 labels = ["milestone:2", "area:mirror", "no-story"]
 scope = ["crates/frob/src/mirror_cmd.rs"]
@@ -18,16 +18,14 @@ kind = "blocked-by"
 target = "01M4052VPY02N0B9G461J6PKS1"
 
 [[acceptance]]
-text = "Given pending events, when `frob mirror push --dry-run` runs, then the planned operations are printed and nothing is sent"
+text = "On a computer it prints what it would write and writes nothing"
 bound = false
 
 [[acceptance]]
-text = "Given `frob mirror push --full-resync`, when run, then every ticket is diffed against the tracker"
+text = "In the workflow it writes, and `--resync` compares every ticket"
 bound = false
 +++
 
-Implements mirror.md sections 3.1 and 3.2.
+See FL18. Needs F14 (~HEETH8G).
 
-The verb that performs a live run; local pushes are opt-in and use the person's own token. It takes the writer lock, honours the budget, and --dry-run prints the plan: work classes in order, calls and mutations budgeted, and nothing is sent.
-
-no-story: internal engineering task in frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: Decided on 25 December 2026. Decided in FL18 (docs/design/shared/open-points-2026-12/04-frob.md#fl18). The old text stands in the history of this ticket.

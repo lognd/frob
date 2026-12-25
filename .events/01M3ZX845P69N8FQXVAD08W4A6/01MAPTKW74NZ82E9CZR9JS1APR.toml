@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given pending events, when `frob mirror push --dry-run` runs, then the planned operations are printed and nothing is sent", "Given `frob mirror push --full-resync`, when run, then every ticket is diffed against the tracker"]
+new = ["On a computer it prints what it would write and writes nothing", "In the workflow it writes, and `--resync` compares every ticket"]
+moved = [0, 0]
+at = "2026-12-25T14:45:24Z"
+actor = "lognd"
+rev = 1
