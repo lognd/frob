@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "No directive in comments. A failure is an outcome of the step or a line of its map, and both owe a test (N33, N34). Words of promise in comments are R66."
+at = "2026-12-25T01:23:43Z"
+actor = "lognd"
+rev = 1
