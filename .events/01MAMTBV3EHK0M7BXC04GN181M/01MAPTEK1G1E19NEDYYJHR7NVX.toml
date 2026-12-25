@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL28. Landed for proofs of bugs, once a week. F55 (~JXJ3HB1) moves it into the slow lane, adds bugs without a proof and tests of other tickets, and gives a finding a consequence. Decided in FL28 (docs/design/shared/open-points-2026-12/04-frob.md#fl28)."
+at = "2026-12-25T14:42:31Z"
+actor = "lognd"
+rev = 1
