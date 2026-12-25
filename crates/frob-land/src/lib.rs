@@ -33,6 +33,7 @@ pub mod train;
 pub mod train_check;
 pub mod train_close;
 pub mod train_state;
+pub mod train_tests;
 pub mod verb;
 
 pub use base_ci::{CiReader, GhCli, LandConfig};

@@ -75,9 +75,8 @@ impl Rig {
         header: &summary::Header,
         sources: &[String],
     ) -> Result<Verdict, EvidenceError> {
-        let m = match summary::load(&self.ws.store, header) {
-            summary::Loaded::Manifest(m) => m,
-            _ => panic!("manifest unreadable"),
+        let summary::Loaded::Manifest(m) = summary::load(&self.ws.store, header) else {
+            panic!("manifest unreadable");
         };
         let run = TrainRun {
             header,
@@ -212,4 +211,28 @@ fn a_ticket_with_nothing_deferred_resolves_to_nothing_and_has_no_stale_proof() {
         Verdict::Nothing
     );
     assert!(stale::check_unchanged(&r.ws.ledger, r.id, &r.handle, &sha).is_ok());
+}
+
+#[test]
+fn the_trains_filterset_covers_every_named_test_and_unnamed_failures_are_found() {
+    // frob:tests crates/frob-evidence/src/commit/defer.rs::unnamed_failures
+    let expr = defer::nextest_expression(&[
+        "test(=a::one) | test(~two)".to_owned(),
+        "-E 'bare'".to_owned(),
+    ])
+    .expect("expression");
+    assert_eq!(expr, "test(=a::one) | test(~two) | test(~bare)");
+    assert!(defer::nextest_expression(&["package(=x)".to_owned()]).is_err());
+
+    let mut m = Manifest::default();
+    m.note("bin a::one", Outcome::Fail);
+    m.note("b::other", Outcome::Fail);
+    m.note("c::fine", Outcome::Pass);
+    let filters = ["test(=a::one)".to_owned()];
+    assert_eq!(defer::unnamed_failures(&m, &filters), ["b::other"]);
+    assert_eq!(
+        defer::unnamed_failures(&m, &["???(".to_owned()]),
+        ["b::other", "bin a::one"],
+        "an unreadable filter names nothing: unknown fails closed"
+    );
 }

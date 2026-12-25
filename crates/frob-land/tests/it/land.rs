@@ -4425,13 +4425,13 @@ fn backfill_apply_closes_a_docs_ticket_through_the_commit_record() {
 /// A started ticket whose only evidence is a `--defer` record naming criterion 1.
 fn deferred_ticket(fx: &Fixture) -> Started {
     let s = fx.start_with("Deferred", &["d/**"], &["it works"]);
-    Fixture::commit_in(&s.wt, "d/d.rs", "fn d() {}\n");
+    Fixture::commit_in(&s.wt, "d/d.rs", "fn d() {}\n#[test]\nfn works() {}\n");
     let ws = frob_evidence::Workspace::open(&s.wt, Arc::new(gob_time::SystemClock)).expect("ws");
     let rec = frob_evidence::commit::defer::deferred_record(
         &ws,
         &s.handle,
         frob_evidence::record::Provider::Nextest,
-        "test(=d::works)",
+        "test(=works)",
         &[1],
     )
     .expect("deferred record");
@@ -4484,4 +4484,182 @@ fn a_train_with_no_stored_run_evicts_a_deferred_member_instead_of_landing_it() {
         "{res:?}"
     );
     assert!(res.reason.unwrap_or_default().contains("deferred evidence"));
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// A train test runner that answers with a fixed manifest (or a fixed failure) and remembers what it was asked.
+#[derive(Debug)]
+struct FakeTests {
+    outcomes: Vec<(&'static str, frob_evidence::summary::Outcome)>,
+    refuse: Option<&'static str>,
+    asked: std::sync::Mutex<Vec<String>>,
+}
+
+impl frob_land::train_tests::TrainTestRunner for FakeTests {
+    fn run(
+        &self,
+        req: &frob_land::train_tests::TrainTestRequest<'_>,
+    ) -> Result<frob_evidence::summary::Manifest, String> {
+        self.asked
+            .lock()
+            .expect("asked")
+            .extend(req.filters.iter().map(|(_, f)| f.clone()));
+        if let Some(why) = self.refuse {
+            return Err(why.to_owned());
+        }
+        let mut m = frob_evidence::summary::Manifest::default();
+        for (id, outcome) in &self.outcomes {
+            m.note(id, *outcome);
+        }
+        Ok(m)
+    }
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// Drain the train with `fake` as its test runner; the drain result and the runner.
+fn drain_with(
+    fx: &Fixture,
+    fake: FakeTests,
+) -> (Result<frob_land::TrainRunReport, LandError>, Arc<FakeTests>) {
+    let fake = Arc::new(fake);
+    let opts = frob_land::TrainOptions {
+        land: LandOptions {
+            train_tests: Some(fake.clone()),
+            ..LandOptions::default()
+        },
+        runner: None,
+        enqueue_only: false,
+    };
+    (
+        frob_land::train_drain(&fx.root, &opts, &train_clock()),
+        fake,
+    )
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The recorded result of `s` in the train store.
+fn train_result(fx: &Fixture, s: &Started) -> frob_land::train_state::TicketResult {
+    let store = frob_land::train_state::TrainStore::new(fx.repo().common_dir());
+    store.result(&s.id).expect("result").expect("recorded")
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+// frob:tests crates/frob-land/src/train.rs::run_train_tests
+#[test]
+fn a_red_named_test_in_the_trains_own_run_sends_the_member_back_with_the_test_name_and_stores_the_run()
+ {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = deferred_ticket(&fx);
+    train_enqueue(&s).expect("enqueue");
+    let fake = FakeTests {
+        outcomes: vec![("works", frob_evidence::summary::Outcome::Fail)],
+        refuse: None,
+        asked: std::sync::Mutex::default(),
+    };
+    let (report, fake) = drain_with(&fx, fake);
+    let report = report.expect("drain");
+    let landed: usize = report.rounds.iter().map(|r| r.landed.len()).sum();
+    assert_eq!(landed, 0, "{report:?}");
+    assert_eq!(
+        fake.asked.lock().expect("asked").as_slice(),
+        ["test(=works)"]
+    );
+    let res = train_result(&fx, &s);
+    assert_eq!(
+        res.status,
+        frob_land::train_state::MemberStatus::Red,
+        "{res:?}"
+    );
+    assert!(res.reason.unwrap_or_default().contains("works"));
+    let ws = frob_evidence::Workspace::open(&fx.root, Arc::new(gob_time::SystemClock)).expect("ws");
+    let stored = frob_evidence::summary::all(&ws.store);
+    assert!(
+        stored
+            .iter()
+            .any(|h| h.source == frob_evidence::summary::Source::Train && h.counts.total() == 1),
+        "the train stored its run: {stored:?}"
+    );
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+// frob:tests crates/frob-land/src/train.rs::run_train_tests
+#[test]
+fn a_failed_test_no_member_named_refuses_the_round_and_keeps_the_member_queued() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = deferred_ticket(&fx);
+    train_enqueue(&s).expect("enqueue");
+    let fake = FakeTests {
+        outcomes: vec![
+            ("works", frob_evidence::summary::Outcome::Pass),
+            ("other::broken", frob_evidence::summary::Outcome::Fail),
+        ],
+        refuse: None,
+        asked: std::sync::Mutex::default(),
+    };
+    let (report, _) = drain_with(&fx, fake);
+    let err = report.expect_err("an unowned failure fails closed");
+    assert_eq!(refusal(&err).code, "E-LAND-TRAIN-UNNAMED-FAILURE", "{err}");
+    assert!(refusal(&err).message.contains("other::broken"), "{err}");
+    let store = frob_land::train_state::TrainStore::new(fx.repo().common_dir());
+    assert_eq!(store.queue().expect("queue").len(), 1, "still queued");
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+// frob:tests crates/frob-land/src/train.rs::run_train_tests
+#[test]
+fn a_runner_that_cannot_run_the_deferred_tests_evicts_the_member_with_the_reason() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = deferred_ticket(&fx);
+    train_enqueue(&s).expect("enqueue");
+    let fake = FakeTests {
+        outcomes: Vec::new(),
+        refuse: Some("no cargo here"),
+        asked: std::sync::Mutex::default(),
+    };
+    let (report, _) = drain_with(&fx, fake);
+    let report = report.expect("drain");
+    let warned: Vec<&String> = report.rounds.iter().flat_map(|r| &r.warnings).collect();
+    assert!(
+        warned.iter().any(|w| w.contains("no cargo here")),
+        "{warned:?}"
+    );
+    let res = train_result(&fx, &s);
+    assert_eq!(
+        res.status,
+        frob_land::train_state::MemberStatus::Evicted,
+        "{res:?}"
+    );
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+// frob:tests crates/frob-land/src/train.rs::run_train_tests
+#[test]
+fn a_green_train_run_resolves_the_deferred_record_instead_of_evicting_the_member() {
+    if !git_available() {
+        return;
+    }
+    let fx = Fixture::new();
+    let s = deferred_ticket(&fx);
+    train_enqueue(&s).expect("enqueue");
+    let fake = FakeTests {
+        outcomes: vec![("works", frob_evidence::summary::Outcome::Pass)],
+        refuse: None,
+        asked: std::sync::Mutex::default(),
+    };
+    let (report, _) = drain_with(&fx, fake);
+    let report = report.expect("drain");
+    let landed: usize = report.rounds.iter().map(|r| r.landed.len()).sum();
+    assert_eq!(landed, 1, "{report:?}");
+    let ws = frob_evidence::Workspace::open(&fx.root, Arc::new(gob_time::SystemClock)).expect("ws");
+    let pending = frob_evidence::commit::defer::pending(&ws.ledger, s.id).expect("pending");
+    assert!(pending.is_empty(), "the record was written as measured");
 }

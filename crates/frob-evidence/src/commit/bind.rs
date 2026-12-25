@@ -598,6 +598,46 @@ pub(super) fn check_filter(filter: &str, handle: &str) -> Result<()> {
 }
 
 // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// One nextest filterset (`-E`) that selects everything `filters` name, for the train's own run.
+///
+/// A bare word selects by containment (a superset of what the binder takes), so the run always covers it.
+///
+/// # Errors
+///
+/// The reason a filter cannot be read.
+pub(super) fn nextest_expression(filters: &[String]) -> std::result::Result<String, String> {
+    let mut parts = Vec::new();
+    for filter in filters {
+        for term in parse_filter(filter)? {
+            parts.push(match term {
+                Term::Exact(x) => format!("test(={x})"),
+                Term::Contains(x) | Term::Bare(x) => format!("test(~{x})"),
+            });
+        }
+    }
+    parts.dedup();
+    Ok(parts.join(" | "))
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// Tests of `manifest` that failed and that no filter of `filters` names.
+///
+/// An unreadable filter names nothing, so what it would have covered counts as unnamed: unknown fails closed.
+pub(super) fn unnamed_failures(manifest: &Manifest, filters: &[String]) -> Vec<String> {
+    let mut named = BTreeSet::new();
+    for filter in filters {
+        for term in parse_filter(filter).unwrap_or_default() {
+            named.extend(matches(manifest, &term));
+        }
+    }
+    manifest
+        .iter()
+        .filter(|(id, outcome)| outcome == &Outcome::Fail && !named.contains(*id))
+        .map(|(id, _)| id.to_owned())
+        .collect()
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
 /// The names `filter` selected in `manifest` that do not bind: a term matching no listed test, or a test that did not pass.
 ///
 /// An unreadable filter is one entry saying so: unknown fails closed.

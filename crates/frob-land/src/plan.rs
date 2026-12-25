@@ -90,6 +90,9 @@ pub struct LandOptions {
     // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
     /// Treat criteria promised by a pending `--defer` record as bound: only the merge train (enqueue and its round) sets it, because only it runs the tests.
     pub admit_deferred: bool,
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Runs the train's own tests for deferred evidence; the runner the product installed ([`crate::train_tests::install`]) when absent.
+    pub train_tests: Option<Arc<dyn crate::train_tests::TrainTestRunner>>,
     /// Decides which `[[check.tool]]` stages may run; the user's trust store when absent (tests inject a grant).
     pub tool_trust: Option<Arc<dyn frob_check::tool_trust::ToolTrust>>,
 }
@@ -113,6 +116,7 @@ impl Default for LandOptions {
             override_base_ci: None,
             prechecked: false,
             admit_deferred: false,
+            train_tests: None,
             tool_trust: None,
         }
     }

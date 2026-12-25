@@ -90,6 +90,36 @@ pub fn pending(ledger: &Ledger, id: TicketId) -> Result<Vec<StoredEvidence>> {
 }
 
 // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The provider and filter of every pending deferred record: what the train must run for this ticket.
+///
+/// # Errors
+///
+/// As [`pending`].
+pub fn pending_filters(ledger: &Ledger, id: TicketId) -> Result<Vec<(Provider, String)>> {
+    Ok(pending(ledger, id)?
+        .into_iter()
+        .map(|s| (s.record.provider, s.record.reference))
+        .collect())
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The nextest filterset the train runs for `filters` (see [`pending_filters`]).
+///
+/// # Errors
+///
+/// The reason a filter cannot be read, as text.
+pub fn nextest_expression(filters: &[String]) -> std::result::Result<String, String> {
+    bind::nextest_expression(filters)
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// S4 for the train's run: the tests that failed in `manifest` and that no member's `filters` name (fail closed).
+#[must_use]
+pub fn unnamed_failures(manifest: &Manifest, filters: &[String]) -> Vec<String> {
+    bind::unnamed_failures(manifest, filters)
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
 /// The criteria (1-based, numbered now) a pending deferred record is waiting to bind: what enqueue admits as promised.
 ///
 /// # Errors

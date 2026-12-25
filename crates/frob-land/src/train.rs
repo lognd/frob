@@ -15,6 +15,7 @@
 use gob_path::Shown;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -32,7 +33,7 @@ use crate::base_ci::{CachedCi, LandConfig, read_config};
 use crate::baseline_prune::mute_notes;
 use crate::batch_size::{self, Outcome as SizeOutcome};
 use crate::bisect::{self, CheckFault, Plan, Runner, Verdict};
-use crate::candidate::{CandidateMember, Skipped, build_candidate, scopes_overlap};
+use crate::candidate::{Candidate, CandidateMember, Skipped, build_candidate, scopes_overlap};
 use crate::error::{LandError, needs_action};
 use crate::hunk_presence::{self, DroppedHunk};
 use crate::land::{
@@ -50,6 +51,7 @@ use crate::train_state::{
     BatchSize, Bypass, Member, MemberStatus, Phase, QueueEntry, SCHEMA_VERSION, TicketResult,
     TrainRun, TrainStore, resume_phase,
 };
+use crate::train_tests::{self, TrainTestRequest};
 
 /// Finished results kept for waiting enqueuers.
 const KEEP_RESULTS: usize = 256;
@@ -279,6 +281,10 @@ enum Unfit {
     Evict(String),
 }
 
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// Seconds the closer may spend folding the ledger commits the round itself wrote into the candidate.
+const FOLD_OWN_WRITES_SECS: u64 = 10;
+
 /// Refusal codes that say the base, not the ticket, is the problem: they abort the round.
 fn is_base_problem(e: &LandError) -> bool {
     e.refusal()
@@ -302,6 +308,9 @@ struct Driver<'a> {
     handbacks: Mutex<Vec<(TicketId, MemberStatus, Option<String>)>>,
     /// Base CI read once per round and shared by every member's preconditions.
     ci: Arc<CachedCi>,
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// This round resolved deferred records into the ledger, which moves a base that also carries the ledger.
+    wrote_ledger: AtomicBool,
 }
 
 impl<'a> Driver<'a> {
@@ -328,6 +337,7 @@ impl<'a> Driver<'a> {
             seq: 0,
             handbacks: Mutex::new(Vec::new()),
             ci: Arc::new(CachedCi::new(opts.land.ci_reader.clone())),
+            wrote_ledger: AtomicBool::new(false),
         })
     }
 
@@ -582,6 +592,77 @@ impl<'a> Driver<'a> {
     }
 
     // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// The land options the closer publishes with: when the round's own resolution commits moved the base, allow the closer to
+    /// fold that ledger-only move into the candidate instead of refusing with `E-LAND-STALE`.
+    fn close_opts(&self) -> LandOptions {
+        let mut opts = self.opts.land.clone();
+        if self.wrote_ledger.load(Ordering::SeqCst) {
+            opts.wait_secs = opts.wait_secs.max(FOLD_OWN_WRITES_SECS);
+        }
+        opts
+    }
+
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    /// Run the tests members deferred (and the `--base` selection) on the final candidate and store the `train` run summary.
+    ///
+    /// Nothing runs when no member deferred anything or no runner is installed; a runner that cannot run, or a summary that
+    /// cannot be stored, is a warning and the members are then evicted by [`Self::resolve_deferred`] (never landed on a promise).
+    ///
+    /// # Errors
+    ///
+    /// `E-LAND-TRAIN-UNNAMED-FAILURE` when a test failed that no member named (S4).
+    fn run_train_tests(
+        &self,
+        landable: &[&Chosen],
+        candidate: &Candidate,
+        base_oid: &str,
+        report: &mut RoundReport,
+    ) -> Result<(), LandError> {
+        let ids: Vec<TicketId> = landable.iter().map(|c| c.pre.id).collect();
+        let filters = train_tests::member_filters(&self.site.ws, &ids)?;
+        let runner = self
+            .opts
+            .land
+            .train_tests
+            .clone()
+            .or_else(train_tests::installed);
+        let (false, Some(runner)) = (filters.is_empty(), runner) else {
+            return Ok(());
+        };
+        self.lock.progress("train-test");
+        let req = TrainTestRequest {
+            root: candidate.checkout(),
+            base: base_oid,
+            filters: &filters,
+            clock: self.clock,
+        };
+        let manifest = match runner.run(&req) {
+            Ok(m) => m,
+            Err(why) => {
+                tracing::warn!(%why, "train test run failed");
+                report
+                    .warnings
+                    .push(format!("the train could not run the deferred tests: {why}"));
+                return Ok(());
+            }
+        };
+        if let Some(refusal) = train_tests::unnamed_failure(&manifest, &filters) {
+            return Err(refusal);
+        }
+        let stored = train_tests::store_summary(
+            &self.site.ws,
+            &self.site.repo,
+            &candidate.oid,
+            &manifest,
+            self.clock,
+        );
+        if let Err(why) = stored {
+            report.warnings.push(why);
+        }
+        Ok(())
+    }
+
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
     /// Resolve every member's `--defer` records against the train's run of `candidate`; `false` when a member was sent back.
     ///
     /// A named test that failed or did not run makes the member red (`E-LAND-CHECK-RED`, with the test names); a member whose
@@ -603,7 +684,10 @@ impl<'a> Driver<'a> {
                 &report.run,
             )?;
             match verdict {
-                Some(Defer::Nothing | Defer::Resolved(_)) => {}
+                Some(Defer::Nothing) => {}
+                Some(Defer::Resolved(n)) => {
+                    self.wrote_ledger.fetch_or(n > 0, Ordering::SeqCst);
+                }
                 Some(Defer::Red(red)) => {
                     all_clear = false;
                     let why = red_message(&red);
@@ -687,13 +771,14 @@ impl<'a> Driver<'a> {
                 bypass: c.entry.bypass.clone(),
             })
             .collect();
+        let opts = self.close_opts();
         let closer = TrainCloser {
             repo: &self.site.repo,
             primary: &self.site.primary,
             ledger: &self.site.ws.ledger,
             store: &self.site.store,
             base: &self.site.base,
-            opts: &self.opts.land,
+            opts: &opts,
         };
         let done = closer.close_run(run, &members)?;
         for id in &done.landed {
@@ -800,6 +885,7 @@ impl<'a> Driver<'a> {
             ..RoundReport::default()
         };
         self.ci.reset();
+        self.wrote_ledger.store(false, Ordering::SeqCst);
         self.lock.progress("train-select");
         let mut chosen = self.select(size as usize, &mut report)?;
         let base_oid = self
@@ -872,6 +958,7 @@ impl<'a> Driver<'a> {
                 return Ok(report);
             }
             // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+            self.run_train_tests(&landable, &candidate, &base_oid, &mut report)?;
             if !self.resolve_deferred(&landable, &candidate.oid, &mut report)? {
                 drop(candidate);
                 return Ok(report);
@@ -1207,7 +1294,7 @@ fn red_message(red: &DeferRed) -> String {
 /// Why a member with deferred evidence cannot land when the train stored no run of its candidate.
 fn no_train_run_message(handle: &str, candidate: &str) -> String {
     format!(
-        "{handle} has deferred evidence but the train stored no readable `train` run summary at candidate {candidate}, so nothing resolved it; the train does not run the tests itself yet, so add measured evidence with `frob test run` and `frob ticket evidence add {handle}`, then `frob land {handle} --train` again"
+        "{handle} has deferred evidence but the train stored no readable `train` run summary at candidate {candidate}, so nothing resolved it; see the round's warnings for why the train's test run did not store one; add measured evidence with `frob test run` and `frob ticket evidence add {handle}`, then `frob land {handle} --train` again"
     )
 }
 
