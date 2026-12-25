@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Stays the web epic. The note about memory safety does not hold: no rules of our own (small point 14 of page 03). WEBSEC and SQL in grimble packs, A11Y, SEO and WEBPERF in crunk, law as duty rows; no LAUNCH checklist as errors and no policy entries in frob.toml. Acceptance: every rule cites its source and has a firing fixture. Decided in CK9, D54, D57, D60 (docs/design/shared/open-points-2026-12/01-crunk.md#ck9; docs/design/shared/open-points-2026-12/03-language.md#d54, #d57, #d60)."
+at = "2026-12-25T14:46:52Z"
+actor = "lognd"
+rev = 1
