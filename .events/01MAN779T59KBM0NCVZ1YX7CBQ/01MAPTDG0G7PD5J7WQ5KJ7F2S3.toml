@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Shipped packs move into the crate that carries them. The rows go into crates/gob-packs/shipped/sysdesign (and the CI pack), not packs/grimble-sysdesign. Decided in D57 (docs/design/shared/open-points-2026-12/03-language.md#d57)."
+at = "2026-12-25T14:41:56Z"
+actor = "lognd"
+rev = 1
