@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["grimble ack flow/NAME pins the seam; FLOW021 fires when a pinned unit's signature changes, Unresolved when unreadable; rule page, explain, tests"]
+new = ["grimble ack flow/NAME pins the seam; FLOW021 fires when a pinned unit's signature changes, Unresolved when unreadable; rule page, explain, tests", "From the older slice ticket ~594CC2D: Designed after L5 has run on this repository"]
+moved = [1]
+at = "2026-12-25T01:28:44Z"
+actor = "lognd"
+rev = 1
