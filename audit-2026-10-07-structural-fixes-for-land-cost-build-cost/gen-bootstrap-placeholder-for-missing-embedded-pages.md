@@ -3,12 +3,12 @@ id = "01MA66P51DS0M8GDRG18E4NFRH"
 title = "Gen bootstrap placeholder for missing embedded pages (throughput b5)"
 type = "task"
 category = "todo"
-priority = "medium"
+priority = "high"
 points = 1
 parent = "01M4D6NB00MBEV0PRHN15CXZP8"
 reporter = "lognd"
 created = "2026-12-19T03:49:17Z"
-updated = "2026-12-23T09:14:09Z"
+updated = "2026-12-25T02:39:05Z"
 labels = ["standalone"]
 
 [[acceptance]]
