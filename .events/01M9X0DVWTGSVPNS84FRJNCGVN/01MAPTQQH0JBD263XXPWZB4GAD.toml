@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D53 fixes the closed list of operations that `idempotent` reads. The clause is `idempotent per K` (D02), and the proven-by-shape list reads the `op` of an `Effect` (D53): `set` may be repeated, `incr` may not. Decided in D02, D53 (docs/design/grimble/review-2026-12/01-decisions.md#d02; docs/design/shared/open-points-2026-12/03-language.md#d53)."
+at = "2026-12-25T14:47:31Z"
+actor = "lognd"
+rev = 1

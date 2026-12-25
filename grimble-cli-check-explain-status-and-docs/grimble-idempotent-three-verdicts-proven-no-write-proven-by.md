@@ -8,7 +8,7 @@ points = 5
 parent = "01MAGAR0M8AB7HZV8EJHJJ1EHH"
 reporter = "lognd"
 created = "2026-12-15T14:06:44Z"
-updated = "2026-12-23T09:07:25Z"
+updated = "2026-12-25T14:47:31Z"
 +++
 
 See docs/design/grimble/step-properties.md (when committed).
