@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Measured 12h B03 B17 B20-B22 B24 B26 B27 B29 B30 B32 B34-B36 (B03 and B24 only partially). System.out/err and Random/currentTimeMillis not detected either."
+new = """
+Measured 12h B03 B17 B20-B22 B24 B26 B27 B29 B30 B32 B34-B36 (B03 and B24 only partially). System.out/err and Random/currentTimeMillis not detected either.
+
+Why this text is new: ObjectInputStream.readObject, DriverManager.getConnection, ClassLoader.loadClass and Method.invoke are already rows in crates/gob-symbols/src/capvocab.rs. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:07Z"
+actor = "lognd"
+rev = 1

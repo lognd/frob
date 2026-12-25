@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["ObjectInputStream.readObject and XMLDecoder.readObject are code.eval; Scanner(System.in) is stdio.read; DriverManager.getConnection, OkHttpClient.newCall.execute and HttpClients.createDefault().execute are net.connect", "ClassLoader.loadClass, ServiceLoader.load, native method declarations and getMethod(..).invoke are code.eval, ffi or unresolved"]
+new = ["XMLDecoder.readObject is code.eval; Scanner(System.in) is stdio.read; OkHttpClient.newCall.execute and HttpClients.createDefault().execute are net.connect", "ServiceLoader.load and native method declarations are code.eval, ffi or unresolved"]
+moved = [0, 0]
+at = "2026-12-25T14:44:07Z"
+actor = "lognd"
+rev = 1
