@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Measure on GitHub's Windows machine, not on the PC: compiling takes 5 to 13 minutes in each part of the full run, and that is what everybody waits for now."
+at = "2026-12-25T02:39:10Z"
+actor = "lognd"
+rev = 1
