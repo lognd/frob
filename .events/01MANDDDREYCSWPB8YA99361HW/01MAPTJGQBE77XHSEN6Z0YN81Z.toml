@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["The four lines of the Python snippet in D36 are a fixture: one clean, three FLOW025. The last one, a hash in the audit log, comes from an audit (BSGQXJJ)", "`if row.pickup_code == request.code` without a label on `request.code` is FLOW026", "A value that gets lost on a way that still leads to a log is Unresolved, a value that gets lost elsewhere is nothing", "CLAIM005 goes: its cases are FLOW025", "The planned `taint` item is struck from capabilities.md 9, LANGUAGE.md:44 and :302", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+new = ["The four lines of the Python snippet in D36 are a fixture: one clean, three FLOW025. The last one, a hash in the audit log, comes from an audit (BSGQXJJ)", "`if row.pickup_code == request.code` without a label on `request.code` is FLOW026", "A value that gets lost on a way that still leads to a log is Unresolved, a value that gets lost elsewhere is nothing", "CLAIM005 goes: its cases are FLOW025", "The planned `taint` item is struck from capabilities.md 9, LANGUAGE.md:44 and :302", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write", 'A secret in the arguments of a command is a finding, also in a shell script: `pg_dump "postgres://app:$DB_PASSWORD@db/shop"` is one, `PGPASSWORD="$DB_PASSWORD" pg_dump ...` is none']
+moved = [0, 0, 0, 0, 0, 0]
+at = "2026-12-25T14:44:40Z"
+actor = "lognd"
+rev = 1
