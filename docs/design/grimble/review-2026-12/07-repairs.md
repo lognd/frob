@@ -42,7 +42,7 @@ ticket is done there instead, so that each page is only touched once.
 |---|---|---|---|
 | 18 | `shared/grl-v2/04-surface-syntax.md:426` | `for s: Source, k: Sink` | One subject, as the grammar at `:589` says: `for k: Sink forbid exists s: Source where ...` (D15). |
 | 19 *done* | `shared/grl-v2/04-surface-syntax.md:429` | `d.declassifies` on a node | A declassify boundary sits on a flow, not on a node. Use the edge, or a field the catalog has. |
-| 20 | `shared/grl-v2/04-surface-syntax.md:584-588` | the reserved words leave out `unresolved when`, which `:197` needs | Add it (D17). |
+| 20 | `shared/grl-v2/04-surface-syntax.md:584-588` | the reserved words leave out `unresolved when`, which `:197` needs | Add `cannot_tell when` in its place (D17, [D65](../../shared/open-points-2026-12/03-language.md#d65)). |
 | 21 *done* | `shared/grl-v2/08-migration.md:138-139` | `reads` and `def` keep their meaning | `04-surface-syntax.md:586` removes both: `let` replaces `def`, typed tables replace `reads`. |
 | 22 *done* | `shared/grl-v2/03-core.md:378-379` and `shared/grl-spec.md:310` | fixes are `safe` / `review` / `unsafe`, or `machine` / `maybe-incorrect` / `has-placeholders` | One list. Take the first: it is shorter, and `review` is already the word for approval. |
 | 23 | `shared/grl-spec.md:578` | an uncertain finding is "capped at Advisory" | There is no Advisory. Results are Error and Unresolved (D17). |

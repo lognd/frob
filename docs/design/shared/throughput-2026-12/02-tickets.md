@@ -10,8 +10,8 @@ Compared with the ledger on 24 December 2026. Where the ledger or the code has m
 | Step | New tickets | Existing ones that belong to it |
 |---|---|---|
 | 0. First: one line again | FN02 (3) | - |
-| 1. Settings and text | FN01 (1), FN03 (2), FN14 (3) | 0P0JKSZ, 6P66K5V |
-| 2. Quick checks on GitHub | FN04 (5), FN05 (3), FN06 (3) | 8E4NFRH, H4C0KCZ |
+| 1. Settings and text | FN01 (1), FN03 (2), FN14 (3) | 0P0JKSZ |
+| 2. Quick checks on GitHub | FN04 (5), FN05 (3), FN06 (3) | 8E4NFRH |
 | 3. The full test run | FN07 (5), FN08 (3), FN09 (1) | 47XN44N |
 | 4. Tickets close by themselves | FN10 (3), FN11 (2), FN16 (3) | A9JS95F, JD9KGJA, 4GN181M |
 | 5. Limit and search | FN12 (5), FN13 (5) | TTT7E5Z, V2F3AGK |
@@ -194,10 +194,10 @@ Scope: `crates/frob-evidence/**`, `crates/frob-tests/**`
 
 `[land] untested_max` counts the landed tickets that change code and are not in the newest tested commit. It starts to count with the first green full run. The words come from tests with readers: landed, tests pending, tested up to, untested limit, "you may build on them".
 
-- [ ] Given 24 untested tickets and a limit of 24, when an ordinary ticket lands, then it is refused with a code of its own that names the running full run. A repair and a revert land
+- [ ] Given 24 untested tickets and a limit of 24, when an ordinary ticket lands, then it is refused with `E-LAND-WAITS limit`, which names the running full run. A repair and a revert land
 - [ ] 0 switches the limit off. Its value on the base decides, not the one in the ticket
-- [ ] `frob train status` prints the block shown in FL7, and `--json` has the same facts
-- [ ] The first full run that holds the repair is still red for the same test: ordinary tickets are refused until a run is green
+- [ ] `frob status --view landing` prints the block shown in FL7, and `--json` has the same facts
+- [ ] The first full run that holds the repair is still red for the same test: ordinary tickets are refused with `E-LAND-WAITS repair-failed` until a run is green
 
 Scope: `crates/frob-land/**`, `crates/frob/**`
 
@@ -209,22 +209,23 @@ Scope: `crates/frob-land/**`, `crates/frob/**`
 - [ ] Given a test that broke with the third of five tickets, when the search ends, then it names that ticket, after one round of at most 12 small jobs
 - [ ] Given a test that fails everywhere or nowhere, when the search ends, then it says "cause not found" and lists who comes into question
 - [ ] Time limits, command timing and tests that passed on the second try are never blamed
-- [ ] The result is a comment on the ticket and a line in `frob train status`
+- [ ] The result is a comment on the ticket and a line in `frob status --view landing`
 
 Scope: `.github/workflows/**`, `crates/frob-release/**`, `crates/frob-land/**`
 
 ## 2. Change
 
 **FR01** `01MA66P7P10ZVZVHKD7TTT7E5Z` Train as the only landing path with pipelined CI (throughput c4)<br>
-points 8 -> 5; needs FN04<br>
-New title: **`frob land --train` lands through GitHub: batch branch, quick checks, fast-forward**<br>
+8 points; needs FN04 and F48 of the plan [open points](../open-points-2026-12/05-tickets.md)<br>
+New title: **`frob land` remembers nothing: each call looks, takes the next step and returns**<br>
 Comment: The batch no longer checks on the PC and no longer waits for or searches after a red run; FN13 does the search.
+How one call follows the other: [FL30](../open-points-2026-12/04-frob.md#fl30).
 
 Take out: the old criterion about the only landing path, the fast gate and bisecting.
 
-Add:
+Add, among others (the ledger has them all):
 
-- [ ] Given four green tries, when `frob land --train` runs, then it builds one batch branch, starts the quick checks, waits, and moves `dev-next` to exactly the checked commit
+- [ ] Given four green tries, when `frob land` is called until it says `ok`, then there was one batch branch, one start of the quick checks, and `dev-next` stands on exactly the checked commit
 - [ ] Given an error in a file that one ticket changed, when the batch is red, then that ticket goes back and the rest starts again without a question
 - [ ] Given somebody else landed meanwhile, when the push is refused, then the batch is built again on the new tip
 - [ ] Nothing is compiled on the PC
@@ -259,7 +260,7 @@ Add:
 
 **FR06** `01MA35S68CVW5GN5JF1V2F3AGK` Documented fix-forward lane for a red base so tickets touching only files named in the red CI job land without --override-base-ci (lithos ...<br>
 needs FN12<br>
-Comment: On `dev-next` this is solved by the rule that repairs always land (FN12). The ticket stays for `main`, where a red base still refuses.
+Comment: Solved by the rule that repairs always land, on every branch ([FL30](../open-points-2026-12/04-frob.md#fl30)). The ticket is merged into F49 of the plan open points.
 
 **FR07** `01MA66P0FFJ4QCNA6JH0P0JKSZ` CI: nextest retries and flaky list (throughput a6)<br>
 priority high<br>
@@ -368,7 +369,7 @@ Two procedures outside the repository steer the coordinator and the builders. Th
 
 ```
 1. Fetch. Untested tickets that change code (24 or more: only repairs and reverts land):
-   frob train status, or until it exists:
+   frob status --view landing, or until it exists:
    git log --format=%B origin/experimental..origin/dev-next -- crates | grep -oE '01[0-9A-HJKMNP-TV-Z]{24}' | sort -u | wc -l
 2. Take every try whose quick checks are green, at most 8. A repair goes alone and first; nothing else lands while it is checked.
    Accepts, grants and model changes need a SEPARATE reviewer first, as before.

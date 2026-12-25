@@ -2128,7 +2128,7 @@
    "decisions": [
     "D17"
    ],
-   "comment": "Decided: switch to the new surface in one step, without aliases. `unresolved when` joins the reserved words. `severity error` lines go.",
+   "comment": "Decided: switch to the new surface in one step, without aliases. `cannot_tell when` joins the reserved words. `severity error` lines go.",
    "add_acceptance": [
     "No shipped rule and no example uses the first surface",
     "The old forms are errors that print the new form"
@@ -2168,7 +2168,7 @@
    ],
    "comment": "Decided: remove. There are only two results, Error and Unresolved. The sentence `capped at Advisory` (grl-spec.md:578) goes too.",
    "add_acceptance": [
-    "`accept ... reason=budget` parks a rule that ran out of time, with `at=` and a date"
+    "`accept budget ...` parks a rule that ran out of time, with `at=` and a date"
    ],
    "blocked_by": [],
    "rules": "",

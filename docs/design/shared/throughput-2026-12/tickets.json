@@ -376,7 +376,7 @@
    "acceptance": [
     "Given 24 untested tickets and a limit of 24, when an ordinary ticket lands, then it is refused with a code of its own that names the running full run. A repair and a revert land",
     "0 switches the limit off. Its value on the base decides, not the one in the ticket",
-    "`frob train status` prints the block shown in FL7, and `--json` has the same facts",
+    "`frob status --view landing` prints the block shown in FL7, and `--json` has the same facts",
     "The first full run that holds the repair is still red for the same test: ordinary tickets are refused until a run is green"
    ],
    "scope": [
@@ -409,7 +409,7 @@
     "Given a test that broke with the third of five tickets, when the search ends, then it names that ticket, after one round of at most 12 small jobs",
     "Given a test that fails everywhere or nowhere, when the search ends, then it says \"cause not found\" and lists who comes into question",
     "Time limits, command timing and tests that passed on the second try are never blamed",
-    "The result is a comment on the ticket and a line in `frob train status`"
+    "The result is a comment on the ticket and a line in `frob status --view landing`"
    ],
    "scope": [
     ".github/workflows/**",
@@ -489,12 +489,12 @@
    "key": "FR01",
    "op": "revise",
    "ulid": "01MA66P7P10ZVZVHKD7TTT7E5Z",
-   "title": "`frob land --train` lands through GitHub: batch branch, quick checks, fast-forward",
-   "points": 5,
+   "title": "`frob land` remembers nothing: each call looks, takes the next step and returns",
+   "points": 8,
    "priority": null,
    "comment": "The batch no longer checks on the PC and no longer waits for or searches after a red run; FN13 does the search.",
    "add_acceptance": [
-    "Given four green tries, when `frob land --train` runs, then it builds one batch branch, starts the quick checks, waits, and moves `dev-next` to exactly the checked commit",
+    "Given four green tries, when `frob land` is called until it says `ok`, then there was one batch branch, one start of the quick checks, and `dev-next` stands on exactly the checked commit",
     "Given an error in a file that one ticket changed, when the batch is red, then that ticket goes back and the rest starts again without a question",
     "Given somebody else landed meanwhile, when the push is refused, then the batch is built again on the new tip",
     "Nothing is compiled on the PC"
@@ -584,7 +584,7 @@
    "title": null,
    "points": null,
    "priority": null,
-   "comment": "On `dev-next` this is solved by the rule that repairs always land (FN12). The ticket stays for `main`, where a red base still refuses.",
+   "comment": "Solved by the rule that repairs always land, on every branch (FL30). The ticket is merged into F49 of the plan open points.",
    "add_acceptance": [],
    "drop_acceptance": [],
    "blocked_by": [

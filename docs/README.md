@@ -221,6 +221,15 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/grl-v2/07-roadmap.md](design/shared/grl-v2/07-roadmap.md) | 07. Implementation roadmap and experiments | draft | grimble |
 | [design/shared/grl-v2/08-migration.md](design/shared/grl-v2/08-migration.md) | 08. Migrating a v1 rule to the v2 surface | draft | grimble |
 | [design/shared/grl-v2/README.md](design/shared/grl-v2/README.md) | GRL v2: design from first principles | draft | grimble |
+| [design/shared/open-points-2026-12/00-START-HERE.md](design/shared/open-points-2026-12/00-START-HERE.md) | Start here: what is decided, what to build, what the owner has to say | draft | frob |
+| [design/shared/open-points-2026-12/01-crunk.md](design/shared/open-points-2026-12/01-crunk.md) | Crunk: sixteen decisions | draft | crunk |
+| [design/shared/open-points-2026-12/02-crunk-rules.md](design/shared/open-points-2026-12/02-crunk-rules.md) | Crunk: the rules | draft | crunk |
+| [design/shared/open-points-2026-12/03-language.md](design/shared/open-points-2026-12/03-language.md) | Rules, packs and laws: the design | draft | grimble |
+| [design/shared/open-points-2026-12/04-frob.md](design/shared/open-points-2026-12/04-frob.md) | Tickets, landing and releases: what was still open | draft | frob |
+| [design/shared/open-points-2026-12/05-tickets.md](design/shared/open-points-2026-12/05-tickets.md) | Tickets: what to build, and in which order | draft | frob |
+| [design/shared/open-points-2026-12/06-evidence.md](design/shared/open-points-2026-12/06-evidence.md) | Where the numbers, the words and the outside advice come from | draft | frob |
+| [design/shared/open-points-2026-12/07-rule-language.md](design/shared/open-points-2026-12/07-rule-language.md) | The rule language on one page | draft | grimble |
+| [design/shared/open-points-2026-12/08-commands.md](design/shared/open-points-2026-12/08-commands.md) | Every command and what becomes of it | draft | frob |
 | [design/shared/packs-and-plugins.md](design/shared/packs-and-plugins.md) | Packs and plugins: one extension mechanism, data packs and the drift-lock | draft | gob |
 | [design/shared/pages-2026-12/README.md](design/shared/pages-2026-12/README.md) | One home for every fact: how the pages stay few and true | draft | frob |
 | [design/shared/refactoring.md](design/shared/refactoring.md) | Refactoring: are we locked in, and which verbs get us out | draft | frob |
@@ -285,7 +294,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (441 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (443 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 | [reference/vocabulary.md](reference/vocabulary.md) | Vocabulary cheat sheet | generated | - |
 
@@ -307,11 +316,12 @@ The older plain form, one `Key: value` line per key, is still read.
 - [design/grimble/review-2026-12/](design/grimble/review-2026-12/): 3 files that are not documents.
 - [design/mirror/](design/mirror/): 31 files that are not documents.
 - [design/shared/grl-v2/experiments/](design/shared/grl-v2/experiments/): 1 files that are not documents.
+- [design/shared/open-points-2026-12/](design/shared/open-points-2026-12/): 1 files that are not documents.
 - [design/shared/pages-2026-12/](design/shared/pages-2026-12/): 1 files that are not documents.
 - [design/shared/throughput-2026-12/](design/shared/throughput-2026-12/): 1 files that are not documents.
 - [migration/](migration/): 2 files that are not documents.
 - [schemas/](schemas/): 11 files that are not documents.
 - [tutorial/](tutorial/): 2 files that are not documents.
 - [tutorial/crunk/](tutorial/crunk/): 6 files that are not documents.
-- [tutorial/frob/](tutorial/frob/): 15 files that are not documents.
+- [tutorial/frob/](tutorial/frob/): 18 files that are not documents.
 - [tutorial/grimble/](tutorial/grimble/): 12 files that are not documents.

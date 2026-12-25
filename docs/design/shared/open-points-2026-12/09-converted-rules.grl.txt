@@ -1,0 +1,1683 @@
+# The 66 shipped rule files that stay, in the form of 07-rule-language.md, for the builder of ticket L22, who splits this file and deletes it.
+# Each part was read by the test reader of the grammar with exactly one meaning. None has run on its fixtures yet.
+# Four files are missing on purpose: SCOPE001 goes (04-frob.md, small point 17), and what GRL101, GRL102 and GRL104 ask the loader asks by itself (GRL011, GRL020).
+# GRL105 becomes a hint, because a project may look at its own names; in a pack PACK005 refuses the same thing.
+# The rules that only count what they cannot judge (03-language.md, D65) say so in the line after `report`. A line `# ==== PATH` begins a file.
+# Two files still read a setting of today, LAYER001 `[[layers]]` and ORG002 `[org]`, because their settings move later (01-crunk.md, CK6). Ticket C04 changes them:
+# LAYER001 then looks for `Key`s of the kind `layer` in design/tokens/, and ORG002 has `knob class_case: text = "kebab"`. No other table is filled from anywhere but `[[tables.NAME]]`.
+
+# ==== packs/crunk-core/rules/LAYER001.grl
+catalog 1
+
+table layers(name: text, value: number) from config
+
+rule LAYER001 "z-index-off-layers" {
+  lang css, scss
+  for d: Declaration where d.property = "z-index" and is_integer(d.value)
+  forbid no l: layers where l.value = number(d.value)
+  report d "z-index is not among the declared [layers] values"
+
+  example fire {
+    config """
+      [[layers]]
+      name = "modal"
+      value = 10
+    """
+    file "a.css" """
+      .modal { z-index: 77; }
+    """
+    expect "line 1: error"
+  }
+  example clean {
+    config """
+      [[layers]]
+      name = "modal"
+      value = 10
+    """
+    file "a.css" """
+      .modal { z-index: 10; }
+      .base { z-index: auto; }
+    """
+  }
+  explain """
+    A z-index outside the declared layers breaks the stacking scale.
+    ## Remedy
+    Use one of the integers declared under `[layers]` in crunk.toml, or declare a new layer.
+  """
+}
+
+# ==== packs/crunk-core/rules/ORG002.grl
+catalog 1
+
+table org(class_case: text) from config
+
+rule ORG002 "class-case" {
+  lang css, scss
+  for c: ClassSelector
+  forbid not is_bem_kebab(c.name) and exists o: org where o.class_case = "kebab"
+      or not is_bem_snake(c.name) and exists o: org where o.class_case = "snake"
+      or not is_bem_camel(c.name) and exists o: org where o.class_case = "camel"
+  report c "class '{c.name}' violates the configured [org] class_case"
+
+  example fire {
+    config """
+      [org]
+      class_case = "kebab"
+    """
+    file "a.css" """
+      .FooBar { color: red; }
+    """
+    expect "line 1: error"
+  }
+  example clean {
+    config """
+      [org]
+      class_case = "kebab"
+    """
+    file "a.css" """
+      .foo-bar__item--on { color: red; }
+    """
+  }
+  explain """
+    A class name must be written in the casing chosen under [org] class_case.
+    ## Remedy
+    Rename the class, or change class_case with a decision.
+  """
+}
+
+# ==== packs/crunk-web/rules/A11Y101.grl
+catalog 1
+
+rule A11Y101 "img-missing-alt" {
+  lang typescript, html
+  for e: Element where e.tag = "img"
+  forbid no e.attr.alt
+  report e "image has no alt text: add alt=\"...\" (alt=\"\" for a decorative image)"
+
+  example fire html """
+    <img src="logo.png">           <!--~ error -->
+  """
+  example clean html """
+    <img src="logo.png" alt="Company logo">
+  """
+  explain """
+    A screen reader announces an image without alt text by its file name, or skips it.
+    ## Remedy
+    Describe the image in `alt`, or write `alt=""` when it is purely decorative.
+  """
+}
+
+# ==== packs/crunk-web/rules/LAUNCH101.grl
+catalog 1
+
+rule LAUNCH101 "placeholder-copy" {
+  lang typescript, html
+  for l: Literal
+  forbid l.text ~ /[Ll]orem [Ii]psum/
+  report l "placeholder copy left in the page: write the real text before launch"
+
+  example fire html """
+    <p>Lorem ipsum dolor sit amet</p>  <!--~ error -->
+  """
+  example clean html """
+    <p>Ship faster with fewer surprises.</p>
+  """
+  explain """
+    Placeholder text that reaches production is a launch blocker.
+    ## Remedy
+    Replace the placeholder with the final copy.
+  """
+}
+
+# ==== packs/crunk-web/rules/SEO101.grl
+catalog 1
+
+rule SEO101 "anchor-without-href" {
+  lang typescript, html
+  for e: Element where e.tag = "a"
+  forbid no e.attr.href
+  report e "anchor has no href: crawlers do not follow it"
+  cannot_tell only counts because "found less often, but nothing is lost"
+
+  example fire html """
+    <a onclick="go()">Pricing</a>  <!--~ error -->
+  """
+  example clean html """
+    <a href="/pricing">Pricing</a>
+  """
+  explain """
+    Search engines follow links through the href attribute; a script-only anchor is a dead end.
+    ## Remedy
+    Give the anchor an `href`, or use a `button` for an action that is not navigation.
+  """
+}
+
+# ==== packs/crunk-web/rules/WEBPERF101.grl
+catalog 1
+
+rule WEBPERF101 "img-without-dimensions" {
+  lang typescript, html
+  for e: Element where e.tag = "img"
+  forbid no e.attr.width
+  report e "image has no width: the layout shifts when it loads"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire html """
+    <img src="hero.png" alt="Hero">  <!--~ error -->
+  """
+  example clean html """
+    <img src="hero.png" alt="Hero" width="640" height="360">
+  """
+  explain """
+    An image without reserved size moves the content below it when it loads (layout shift).
+    ## Remedy
+    Set `width` and `height` on the image, or reserve its box with CSS aspect-ratio.
+  """
+}
+
+# ==== packs/crunk-web/rules/a11y/A11Y102.grl
+catalog 1
+
+rule A11Y102 "html-missing-lang" {
+  lang typescript, html
+  for e: Element where e.tag = "html"
+  forbid no e.attr.lang
+  report e "page has no lang: add lang=\"en\" (or the page language) to <html>"
+
+  example fire html """
+    <html><body>Hi</body></html>           <!--~ error -->
+  """
+  example clean html """
+    <html lang="en"><body>Hi</body></html>
+  """
+  explain """
+    Screen readers pick a pronunciation voice from the lang attribute; without it they guess.
+    ## Remedy
+    Set `lang` on the root `html` element to the primary language of the page.
+  """
+}
+
+# ==== packs/crunk-web/rules/a11y/A11Y103.grl
+catalog 1
+
+rule A11Y103 "iframe-missing-title" {
+  lang typescript, html
+  for e: Element where e.tag = "iframe"
+  forbid no e.attr.title
+  report e "iframe has no title: add title=\"...\" naming its content"
+
+  example fire html """
+    <iframe src="map.html"></iframe>           <!--~ error -->
+  """
+  example clean html """
+    <iframe src="map.html" title="Office map"></iframe>
+  """
+  explain """
+    Assistive technology lists frames by title; an untitled frame is announced only as "frame".
+    ## Remedy
+    Add a short `title` that says what the frame contains.
+  """
+}
+
+# ==== packs/crunk-web/rules/launch/LAUNCH102.grl
+catalog 1
+
+rule LAUNCH102 "favicon-link-without-href" {
+  lang typescript, html
+  for e: Element where e.tag = "link" and e.attr.rel = "icon"
+  forbid no e.attr.href
+  report e "favicon link has no href: browsers show the generic tab icon"
+
+  example fire html """
+    <link rel="icon">  <!--~ error -->
+  """
+  example clean html """
+    <link rel="icon" href="/favicon.ico">
+  """
+  explain """
+    A favicon link without `href` declares an icon the browser can never fetch.
+    ## Remedy
+    Add an `href` attribute pointing at the icon file.
+  """
+}
+
+# ==== packs/crunk-web/rules/launch/LAUNCH103.grl
+catalog 1
+
+rule LAUNCH103 "manifest-link-without-href" {
+  lang typescript, html
+  for e: Element where e.tag = "link" and e.attr.rel = "manifest"
+  forbid no e.attr.href
+  report e "web app manifest link has no href: the site is not installable"
+
+  example fire html """
+    <link rel="manifest">  <!--~ error -->
+  """
+  example clean html """
+    <link rel="manifest" href="/site.webmanifest">
+  """
+  explain """
+    A manifest link without `href` leaves the app name, icons and theme unset for installs.
+    ## Remedy
+    Add an `href` attribute pointing at the web app manifest.
+  """
+}
+
+# ==== packs/crunk-web/rules/launch/LAUNCH104.grl
+catalog 1
+
+rule LAUNCH104 "social-image-without-content" {
+  lang typescript, html
+  for e: Element where e.tag = "meta" and e.attr.property = "og:image"
+  forbid no e.attr.content
+  report e "og:image has no content: shared links render without a preview image"
+
+  example fire html """
+    <meta property="og:image">  <!--~ error -->
+  """
+  example clean html """
+    <meta property="og:image" content="https://example.com/share.png">
+  """
+  explain """
+    The Open Graph image is the picture chat and social apps show when the page is shared; without `content` it is empty.
+    ## Remedy
+    Add a `content` attribute holding the absolute URL of the share image.
+  """
+}
+
+# ==== packs/crunk-web/rules/launch/LAUNCH105.grl
+catalog 1
+
+rule LAUNCH105 "javascript-url-href" {
+  lang typescript, html
+  for a: Attribute where a.name = "href"
+  forbid a.value ~ /^\s*javascript:/i
+  report a "href runs script from a javascript: URL: it bypasses a strict content security policy and is an injection sink"
+
+  example fire html """
+    <a href="javascript:void(0)">menu</a>  <!--~ error -->
+  """
+  example clean html """
+    <a href="/menu">menu</a>
+  """
+  explain """
+    A `javascript:` URL in `href` executes script when the link is followed. It cannot be allowed without `unsafe-inline` in a content security policy, and any user-controlled text reaching it becomes script injection.
+    ## Remedy
+    Link to a real URL, or use a `<button type="button">` with an event listener attached from script.
+  """
+}
+
+# ==== packs/crunk-web/rules/launch/LAUNCH106.grl
+catalog 1
+
+rule LAUNCH106 "blank-target-without-noopener" {
+  lang typescript, html
+  for e: Element where e.tag = "a" and e.attr.target = "_blank"
+  forbid not e.attr.rel ~ /\b(noopener|noreferrer)\b/i
+  report e "a target=\"_blank\" link has no rel=\"noopener\": the opened page can reach back through window.opener"
+
+  example fire html """
+    <a href="https://example.com" target="_blank">docs</a>  <!--~ error -->
+  """
+  example clean html """
+    <a href="https://example.com" target="_blank" rel="noopener noreferrer">docs</a>
+  """
+  explain """
+    A link that opens a new browsing context without `rel="noopener"` hands that page a reference to this one (`window.opener`), which it can navigate (reverse tabnabbing).
+    ## Remedy
+    Add `rel="noopener noreferrer"` to the link.
+  """
+}
+
+# ==== packs/crunk-web/rules/launch/LAUNCH107.grl
+catalog 1
+
+rule LAUNCH107 "insecure-script-src" {
+  lang typescript, html
+  for e: Element where e.tag = "script"
+  forbid e.attr.src ~ /^\s*http:\/\//i
+  report e "script loads over http://: anyone on the network path can replace it"
+
+  example fire html """
+    <script src="http://cdn.example.com/app.js"></script>  <!--~ error -->
+  """
+  example clean html """
+    <script src="https://cdn.example.com/app.js"></script>
+  """
+  explain """
+    A script fetched over plain HTTP can be rewritten in transit, and browsers block it as mixed content on an HTTPS page.
+    ## Remedy
+    Load the script over `https://`, or serve it from the same origin.
+  """
+}
+
+# ==== packs/crunk-web/rules/launch/LAUNCH108.grl
+catalog 1
+
+rule LAUNCH108 "inline-event-handler" {
+  lang html
+  for a: Attribute
+  forbid a.name ~ /^on[a-z]+$/i
+  report a "inline event handler attribute: it needs unsafe-inline in a content security policy"
+
+  example fire html """
+    <button onclick="save()">Save</button>  <!--~ error -->
+  """
+  example clean html """
+    <button id="save">Save</button>
+  """
+  explain """
+    An `on*` attribute such as `onclick` runs script from markup, so a content security policy that forbids inline script must be weakened with `unsafe-inline` for the page to work.
+    ## Remedy
+    Attach the handler from a script with `addEventListener`.
+  """
+}
+
+# ==== packs/crunk-web/rules/seo/SEO102.grl
+catalog 1
+
+rule SEO102 "canonical-link-without-href" {
+  lang typescript, html
+  for e: Element where e.tag = "link" and e.attr.rel = "canonical"
+  forbid no e.attr.href
+  report e "canonical link has no href: search engines ignore it and may index duplicates"
+  cannot_tell only counts because "found less often, but nothing is lost"
+
+  example fire html """
+    <link rel="canonical">  <!--~ error -->
+  """
+  example clean html """
+    <link rel="canonical" href="https://example.com/pricing">
+  """
+  explain """
+    The canonical URL tells crawlers which address is the preferred copy of a page; without an `href` the hint carries nothing.
+    ## Remedy
+    Add the absolute canonical URL as the `href` attribute.
+  """
+}
+
+# ==== packs/crunk-web/rules/seo/SEO103.grl
+catalog 1
+
+rule SEO103 "meta-description-without-content" {
+  lang typescript, html
+  for e: Element where e.tag = "meta" and e.attr.name = "description"
+  forbid no e.attr.content
+  report e "meta description has no content: search results fall back to scraped page text"
+  cannot_tell only counts because "found less often, but nothing is lost"
+
+  example fire html """
+    <meta name="description">  <!--~ error -->
+  """
+  example clean html """
+    <meta name="description" content="Plans and pricing for every team size.">
+  """
+  explain """
+    The meta description is the snippet engines show under the page title; without `content` it is empty.
+    ## Remedy
+    Add a `content` attribute holding a one or two sentence summary of the page.
+  """
+}
+
+# ==== packs/crunk-web/rules/webperf-assets/WEBPERF102.grl
+catalog 1
+
+rule WEBPERF102 "img-without-height" {
+  lang typescript, html
+  for e: Element where e.tag = "img"
+  forbid no e.attr.height
+  report e "image has no height: the layout shifts when it loads"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire html """
+    <img src="hero.png" alt="Hero" width="640">  <!--~ error -->
+  """
+  example clean html """
+    <img src="hero.png" alt="Hero" width="640" height="360">
+  """
+  explain """
+    An image without a reserved height moves the content below it when it loads (cumulative layout shift).
+    ## Remedy
+    Set `height` next to `width`, or reserve the box with CSS aspect-ratio.
+  """
+}
+
+# ==== packs/crunk-web/rules/webperf-assets/WEBPERF103.grl
+catalog 1
+
+rule WEBPERF103 "img-without-loading" {
+  lang typescript, html
+  for e: Element where e.tag = "img"
+  forbid no e.attr.loading
+  report e "image has no loading attribute: offscreen images are fetched eagerly"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire html """
+    <img src="gallery.png" alt="Gallery" width="640" height="360">  <!--~ error -->
+  """
+  example clean html """
+    <img src="gallery.png" alt="Gallery" width="640" height="360" loading="lazy">
+  """
+  explain """
+    Without a `loading` hint the browser fetches every image up front, including those far below the fold, which competes with the content the visitor sees first.
+    ## Remedy
+    Add `loading="lazy"` to below-the-fold images; keep `loading="eager"` (with `fetchpriority="high"`) on the hero image.
+  """
+}
+
+# ==== packs/crunk-web/rules/webperf-assets/WEBPERF104.grl
+catalog 1
+
+rule WEBPERF104 "render-blocking-script" {
+  lang typescript, html
+  for e: Element where e.tag = "script" and exists e.attr.src
+  forbid no e.attr.async and no e.attr.defer and not e.attr.type = "module"
+  report e "script blocks rendering: it has neither async nor defer"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire html """
+    <script src="app.js"></script>  <!--~ error -->
+  """
+  example clean html """
+    <script src="app.js" defer></script>
+  """
+  explain """
+    A classic external script without `async` or `defer` stops HTML parsing while it downloads and runs, delaying first paint.
+    ## Remedy
+    Add `defer` (ordered, after parsing) or `async` (independent), or load it as `type="module"`.
+  """
+}
+
+# ==== packs/crunk-web/rules/webperf-assets/WEBPERF105.grl
+catalog 1
+
+rule WEBPERF105 "font-preload-without-crossorigin" {
+  lang typescript, html
+  for e: Element where e.tag = "link" and e.attr.rel = "preload" and e.attr.as = "font"
+  forbid no e.attr.crossorigin
+  report e "font preload has no crossorigin: the font is fetched twice"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire html """
+    <link rel="preload" href="inter.woff2" as="font" type="font/woff2">  <!--~ error -->
+  """
+  example clean html """
+    <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin>
+  """
+  explain """
+    Fonts are always fetched in anonymous CORS mode, so a preload without `crossorigin` is not reused and the file downloads twice.
+    ## Remedy
+    Add the `crossorigin` attribute to the font preload link.
+  """
+}
+
+# ==== packs/crunk-web/rules/webperf-assets/WEBPERF106.grl
+catalog 1
+
+rule WEBPERF106 "legacy-image-format" {
+  lang typescript, html
+  for a: Attribute where a.name = "src"
+  forbid a.value ~ /\.(png|jpe?g|gif)([?#].*)?$/i
+  report a "image uses a legacy format: serve WebP or AVIF through picture and source"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire html """
+    <img src="hero.png" alt="Hero">  <!--~ error -->
+    <img src="HERO.PNG" alt="Hero">  <!--~ error -->
+    <img src="hero.jpg?v=2" alt="Hero">  <!--~ error -->
+  """
+  example clean html """
+    <img src="hero.webp" alt="Hero">
+  """
+  explain """
+    PNG, JPEG and GIF files are several times larger than WebP or AVIF at the same quality, which slows the largest contentful paint.
+    ## Remedy
+    Serve a modern format, with a `picture` element and `source type="image/avif"` or `image/webp` falling back to the legacy file.
+  """
+}
+
+# ==== packs/crunk-web/rules/webperf-assets/WEBPERF107.grl
+catalog 1
+
+rule WEBPERF107 "render-blocking-stylesheet" {
+  lang typescript, html
+  for e: Element where e.tag = "link" and e.attr.rel = "stylesheet"
+  forbid no e.attr.disabled and (no e.attr.media or e.attr.media = "all")
+  report e "stylesheet blocks rendering: it has no media query that scopes it (media=\"all\" matches every device, so it changes nothing)"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire html """
+    <link rel="stylesheet" href="print.css">  <!--~ error -->
+    <link rel="stylesheet" href="site.css" media="all">  <!--~ error -->
+  """
+  example clean html """
+    <link rel="stylesheet" href="print.css" media="print">
+  """
+  explain """
+    A stylesheet link without `media` blocks first paint until the file downloads and parses, even when only some devices need it.
+    ## Remedy
+    Give a stylesheet only some devices need a `media` query that scopes it (`print`, `(min-width: 60em)`), so the browser loads it without blocking. `media="all"` matches every device and fixes nothing. For the one stylesheet every page needs, inline its critical rules and load the rest asynchronously, or waive the rule with a reason.
+  """
+}
+
+# ==== packs/crunk-web/rules/webperf-assets/WEBPERF108.grl
+catalog 1
+
+rule WEBPERF108 "font-face-without-font-display" {
+  lang css, html
+  for a: AtRule where a.name = "font-face"
+  forbid no Declaration(property = "font-display") inside a
+  report a "@font-face declares no font-display: text stays invisible while the font loads"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire {
+    file "a.css" """
+      @font-face { font-family: "Inter"; src: url("inter.woff2"); }
+    """
+    expect "line 1: error"
+  }
+  example fire {
+    file "a.html" """
+      <style>@font-face { font-family: "Inter"; src: url("inter.woff2"); }</style>
+    """
+    expect "line 1: error"
+  }
+  example clean {
+    file "a.css" """
+      @font-face { font-family: "Inter"; src: url("inter.woff2"); font-display: swap; }
+    """
+  }
+  explain """
+    Without `font-display` the browser hides text in the font until it loads, which delays the first meaningful paint and shifts the layout on arrival.
+    ## Remedy
+    Add `font-display: swap` (or `optional`) to the `@font-face` block.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/GRAMMAR101.grl
+catalog 1
+
+rule GRAMMAR101 "unknown-node-kind" {
+  for n: Node
+  forbid not n.kind in "component", "store", "queue", "cache", "gateway", "external"
+  report n "node {n.name} has kind {n.kind}, which is not a core kind: enable the pack that adds it"
+
+  example fire {
+    model """node w { kind widget; }"""
+  }
+  example clean {
+    model """node q { kind queue; }"""
+  }
+  explain """
+    The core node kinds are component, store, queue, cache, gateway and external; any other kind needs a pack that declares it.
+    ## Remedy
+    Use a core kind, or enable the pack that adds the kind.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/STORE101.grl
+catalog 1
+
+rule STORE101 "redis-keys-command" {
+  lang python, typescript
+  for c: Call
+  forbid c.name in "keys"
+  report c "KEYS walks the whole keyspace and blocks the server: use SCAN"
+  cannot_tell only counts because "slow, but nothing is lost"
+
+  example fire python """
+    r.keys("session:*")  #~ error
+  """
+  example clean python """
+    def purge(r):
+        return list(r.scan_iter("session:*"))
+  """
+  explain """
+    Redis `KEYS pattern` is O(N) over every key and blocks the single-threaded server while it runs.
+    ## Remedy
+    Iterate with `SCAN` (`scan_iter` in redis-py), or keep an index set of the keys you need.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/SYSDESIGN101.grl
+catalog 1
+
+rule SYSDESIGN101 "node-owns-whole-tree" {
+  for s: Selector
+  forbid s.selector ~ /^"?\*\*"?$/
+  report s "node {s.node} owns the whole tree: scope it to the code it is accountable for"
+
+  example fire {
+    model """node db { kind store; owns "**"; }"""
+  }
+  example clean {
+    model """node db { kind store; owns "src/db/**"; }"""
+  }
+  explain """
+    A node that owns every file has no boundary, so design drift in any module is attributed to it and ownership review means nothing.
+    ## Remedy
+    Narrow the `owns` selector to the directories the node is accountable for.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/grammar/GRAMMAR102.grl
+catalog 1
+
+rule GRAMMAR102 "node-name-not-snake-case" {
+  for n: Node
+  forbid not n.name ~ /^[a-z][a-z0-9_]*$/
+  report n "node {n.name} is not lower snake_case: rename it so references stay uniform"
+
+  example fire {
+    model """node UserDB { kind store; }"""
+  }
+  example clean {
+    model """node user_db { kind store; }"""
+  }
+  explain """
+    A model whose node names mix cases and separators is hard to grep and invites two spellings of one node (`UserDB`, `user_db`); the vocabulary of a language is only as good as its naming rule.
+    ## Remedy
+    Rename the node to lower snake_case: a lowercase letter first, then lowercase letters, digits and underscores.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/grammar/GRAMMAR103.grl
+catalog 1
+
+rule GRAMMAR103 "node-name-generic" {
+  for n: Node
+  forbid n.name in "node", "thing", "misc", "other", "stuff", "tmp"
+  report n "node {n.name} has a placeholder name: name it for what it is"
+
+  example fire {
+    model """node misc { kind component; }"""
+  }
+  example clean {
+    model """node billing { kind component; }"""
+  }
+  explain """
+    A placeholder name says nothing about the node's role, so every reader must open the node to learn what it is, and the name collides as soon as a second placeholder appears.
+    ## Remedy
+    Name the node for its responsibility, such as `billing` or `session_cache`.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/grammar/GRAMMAR104.grl
+catalog 1
+
+rule GRAMMAR104 "node-name-repeats-kind" {
+  for n: Node
+  forbid n.name = n.kind
+  report n "node {n.name} is named after its own kind: say what it holds or does"
+
+  example fire {
+    model """node queue { kind queue; }"""
+  }
+  example clean {
+    model """node jobs { kind queue; }"""
+  }
+  explain """
+    A node called `queue` of kind `queue` repeats what the kind already says and adds no information; a second queue forces an arbitrary suffix.
+    ## Remedy
+    Rename the node for the data or work it carries, such as `jobs` for a queue.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/store/STORE102.grl
+catalog 1
+
+rule STORE102 "redis-flush-command" {
+  lang python
+  for c: Call
+  forbid c.name in "flushall", "flushdb"
+  report c "FLUSHALL/FLUSHDB drops every key in the store: delete the keys you own instead"
+
+  example fire python """
+    r.flushall()  #~ error
+  """
+  example clean python """
+    r.delete("session:1")
+  """
+  explain """
+    `FLUSHALL` and `FLUSHDB` erase every key in the server or database, including keys other services own, and cannot be undone.
+    ## Remedy
+    Delete only the keys the code owns (`delete`, or `unlink` for large values), or give tests a throwaway database and flush that.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/store/STORE103.grl
+catalog 1
+
+rule STORE103 "select-star-query" {
+  lang python
+  for c: Call where c.name in "execute", "executemany"
+  forbid c.arg0 ~ /^\s*select\s+(distinct\s+)?\*/i
+  report c "SELECT * couples the code to the table layout: name the columns"
+  cannot_tell only counts because "more columns than needed, but nothing is lost"
+
+  example fire python """
+    cur.execute("SELECT * FROM users")  #~ error
+    q = '''
+        SELECT * FROM users
+    '''
+    cur.execute(q)  #~ error
+    cur.execute(f"select * from {table}")  #~ error
+    def load(cur):
+        q = "SELECT * FROM users"
+        cur.execute(q)  #~ error
+  """
+  example clean python """
+    cur.execute("SELECT id, name FROM users")
+    cur.execute("SELECT count(*) FROM users")
+    log("SELECT * is banned")
+  """
+  explain """
+    `SELECT *` returns every column, so adding a wide or sensitive column silently changes what the code reads and defeats covering indexes. The rule reads the parsed first argument of `execute` or `executemany` (`c.arg0`): a triple-quoted or indented string, an f-string, and a name bound once in the same function are all read; a query built in another function is not followed.
+    ## Remedy
+    List the columns the caller needs.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/store/STORE104.grl
+catalog 1
+
+rule STORE104 "unfiltered-delete-or-update" {
+  lang python
+  for c: Call where c.name in "execute", "executemany"
+  forbid c.arg0.shape = "literal" and c.arg0 ~ /^\s*(delete\s+from|update\s+\w+\s+set)\b/i and not c.arg0 ~ /\bwhere\b/i
+  report c "this DELETE or UPDATE has no WHERE clause and rewrites every row"
+
+  example fire python """
+    cur.execute("DELETE FROM sessions")  #~ error
+    stmt = '''
+        UPDATE accounts
+        SET active = 0
+    '''
+    cur.execute(stmt)  #~ error
+    cur.execute("Delete From sessions")  #~ error
+    def purge(cur):
+        q = "DELETE FROM sessions"
+        cur.execute(q)  #~ error
+  """
+  example clean python """
+    cur.execute("DELETE FROM sessions WHERE expires < now()")
+    cur.execute('''
+        DELETE FROM sessions
+        WHERE expires < now()
+    ''')
+    cur.execute("DELETE FROM sessions WHERE id = %s", (sid,))
+  """
+  explain """
+    A `DELETE` or `UPDATE` without `WHERE` touches every row of the table; a forgotten filter is the classic way to lose a table. The rule reads the parsed first argument of `execute` or `executemany` (`c.arg0`) when it is a plain string, read through a name bound once in the same function; a statement that is built from pieces may add its `WHERE` later, so it is not judged.
+    ## Remedy
+    Add the `WHERE` clause, or say `TRUNCATE` (or a documented maintenance script) when emptying the table is the intent.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/store/STORE105.grl
+catalog 1
+
+rule STORE105 "mongo-where-operator" {
+  lang python
+  for c: Call where c.name in "find", "find_one", "count_documents"
+  forbid c.text ~ /\$where/
+  report c "$where runs JavaScript per document and cannot use an index: use query operators"
+
+  example fire python """
+    db.users.find({"$where": "this.age > 30"})  #~ error
+  """
+  example clean python """
+    db.users.find({"age": {"$gt": 30}})
+  """
+  explain """
+    `$where` evaluates a JavaScript expression against every document, skips indexes, and opens an injection path when the string is built from input.
+    ## Remedy
+    Express the filter with query operators such as `$gt` and `$in`, or use an aggregation `$expr`.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN102.grl
+catalog 1
+
+rule SYSDESIGN102 "node-owns-test-tree" {
+  for s: Selector
+  forbid s.selector ~ /(^|[\/"])tests?(\/|"|$)/
+  report s "node {s.node} owns a test tree: tests verify the design, they are not part of a node"
+
+  example fire {
+    model """node billing { kind component; owns "tests/billing/**"; }"""
+  }
+  example clean {
+    model """node billing { kind component; owns "src/billing/**"; }"""
+  }
+  explain """
+    A node that owns a `tests` directory mixes the code under design with the code that checks it, so a test-only change reads as a design change of the node and its drift review fires on noise.
+    ## Remedy
+    Narrow the `owns` selector to the production directories, and bind tests to the node through coverage rather than ownership.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN103.grl
+catalog 1
+
+rule SYSDESIGN103 "node-owns-vendored-tree" {
+  for s: Selector
+  forbid s.selector ~ /(^|[\/"])(node_modules|vendor|third_party|target|dist|build)(\/|"|$)/
+  report s "node {s.node} owns a vendored or generated tree: own the code you write, not what you fetch or build"
+
+  example fire {
+    model """node ui { kind component; owns "vendor/ui/**"; }"""
+  }
+  example clean {
+    model """node ui { kind component; owns "src/ui/**"; }"""
+  }
+  explain """
+    Vendored and generated directories change when a dependency or a build changes, so a node that owns them is blamed for drift nobody on the team wrote.
+    ## Remedy
+    Own the source directory that produces the output, or model the dependency as an `external` node.
+  """
+}
+
+# ==== packs/grimble-sysdesign/rules/sysdesign/SYSDESIGN104.grl
+catalog 1
+
+rule SYSDESIGN104 "owns-selector-not-anchored" {
+  for s: Selector
+  forbid not s.selector ~ /^"[A-Za-z0-9_.-]+\//
+  report s "node {s.node} owns a selector that is not anchored to a top-level directory: start it with the directory"
+  cannot_tell when s.selector ~ /\(/ because "the selector is an expression, not a path: the rule cannot tell whether it is anchored to a directory"
+
+  example fire {
+    model """node db { kind store; owns "**/*.sql"; }"""
+  }
+  example clean {
+    model """node db { kind store; owns "src/db/**"; }"""
+  }
+  example cannot_tell {
+    model """node db { kind store; owns lang(python); }"""
+    expect "line 0: cannot_tell"
+  }
+  explain """
+    A selector such as `**/*.sql` matches files anywhere, so the node's boundary moves whenever a file with that shape appears in an unrelated module.
+    ## Remedy
+    Anchor the selector to the directory the node is accountable for, such as `src/db/**`.
+  """
+}
+
+# ==== packs/grimble-websec/rules/COMPLY101.grl
+catalog 1
+
+rule COMPLY101 "personal-data-in-log" {
+  lang python
+  for c: Call where c.name in "info", "debug", "warning", "error"
+  forbid c.code ~ /\b(ssn|password|credit_card)\b/
+  report c "a log call carries personal or secret data (PII)"
+
+  example fire python """
+    logger.info(f"login {user.email} {user.password}")  #~ error
+  """
+  example clean python """
+    logger.info("login user_id=%s", user.id)
+  """
+  explain """
+    Logs outlive the request and are copied to many systems; personal data in them breaks
+    retention and erasure promises (COMPLY, with PII).
+    ## Remedy
+    Log an opaque identifier, never the value; redact before the call.
+  """
+}
+
+# ==== packs/grimble-websec/rules/ROUTE101.grl
+catalog 1
+
+rule ROUTE101 "unsafe-method-on-get-route" {
+  lang python
+  for c: Call where c.name = "add_url_rule"
+  forbid c.kw.methods ~ /["']GET["']/ and c.kw.methods ~ /["'](POST|PUT|DELETE)["']/
+  report c "one route serves GET and a state-changing method"
+
+  example fire python """
+    app.add_url_rule("/item", view_func=item, methods=["GET", "DELETE"])  #~ error
+    app.add_url_rule("/item", view_func=item, methods=['POST', 'GET'])  #~ error
+    app.add_url_rule(  #~ error
+        "/item",
+        view_func=item,
+        methods=["DELETE", "GET"],
+    )
+  """
+  example clean python """
+    app.add_url_rule("/item", view_func=item, methods=["GET"])
+  """
+  explain """
+    A GET handler that also changes state can be triggered by a link, a prefetch or a crawler. The rule reads the parsed `methods` argument of the `add_url_rule` call: either quote style, any order, and a call split over several lines.
+    ## Remedy
+    Split the route: GET reads, and POST, PUT or DELETE changes state.
+  """
+}
+
+# ==== packs/grimble-websec/rules/SEC101.grl
+catalog 1
+
+rule SEC101 "tls-verification-disabled" {
+  lang python
+  for c: Call
+  forbid c.kw.verify = "False"
+  report c "TLS certificate verification is switched off for this request"
+
+  example fire python """
+    resp = requests.get(url, verify=False)  #~ error
+    handle(
+        requests.get(url, verify=False),  #~ error
+    )
+  """
+  example clean python """
+    resp = requests.get(url, timeout=5)
+    resp = requests.get(url, headers={"X-Note": "verify=False"})
+  """
+  explain """
+    Disabling certificate verification lets anyone on the path impersonate the server (WEBSEC,
+    registered in the SEC namespace). The rule reads the parsed `verify` keyword argument of each call, so it reports the call that passes it, not a call that merely contains it, and ignores `verify=False` inside a string.
+    ## Remedy
+    Keep verification on and trust the right CA bundle with `verify="/path/ca.pem"`.
+  """
+}
+
+# ==== packs/grimble-websec/rules/SQL101.grl
+catalog 1
+
+rule SQL101 "sql-built-by-interpolation" {
+  lang python
+  for c: Call where c.name in "execute", "executemany"
+  forbid c.arg0.shape = "fstring"
+  report c "SQL text is built with an f-string: parameters are not separated from the query"
+
+  example fire python """
+    cur.execute(f"SELECT * FROM users WHERE id = {uid}")  #~ error
+    cur.execute(F"SELECT * FROM users WHERE id = {uid}")  #~ error
+    cur.execute(rf"SELECT * FROM users WHERE id = {uid}")  #~ error
+    cur.executemany(f"INSERT INTO {table} VALUES (%s)", rows)  #~ error
+    def load(cur, uid):
+        q = f"SELECT * FROM users WHERE id = {uid}"
+        cur.execute(q)  #~ error
+  """
+  example clean python """
+    cur.execute("SELECT * FROM users WHERE id = %s", (uid,))
+    def load(cur, uid):
+        q = f"SELECT * FROM users"
+        cur.execute(q)
+  """
+  explain """
+    Interpolating values into SQL text lets input rewrite the query (injection). The rule reads the parsed first argument of `execute` or `executemany`: an f-string with a substitution (any prefix case, `F""` and `rf""` included), directly or through a name bound once in the same function (`q = f"..."; cur.execute(q)`). A name bound twice, a parameter, or a query built in another function is not followed.
+    ## Remedy
+    Pass the values as bound parameters: `execute("... WHERE id = %s", (uid,))`.
+  """
+}
+
+# ==== packs/grimble-websec/rules/WEBPERF201.grl
+catalog 1
+
+rule WEBPERF201 "blocking-sleep-in-async-handler" {
+  lang python
+  for c: Call where c.code ~ /^time\.sleep\(/
+  forbid exists fn: Function where c.unit = fn and fn.name ~ /handler/
+  report c "time.sleep blocks the event loop inside an async handler"
+
+  example fire python """
+    async def handler():
+        time.sleep(1)  #~ error
+  """
+  example clean python """
+    async def handler():
+        await asyncio.sleep(1)
+  """
+  explain """
+    A blocking sleep in an async handler stalls every other request on the same loop
+    (WEBPERF, server side; the crunk-web WEBPERF1xx rules cover markup).
+    ## Remedy
+    Use `await asyncio.sleep(...)`, or move blocking work to a thread executor.
+  """
+}
+
+# ==== packs/grimble-websec/rules/comply-pii/PII101.grl
+catalog 1
+
+rule PII101 "personal-data-sent-to-third-party" {
+  lang python
+  for c: Call
+  forbid c.code ~ /\b(analytics|mixpanel|segment|sentry_sdk)\.(track|identify|capture_message|set_user)\(.*\b(ssn|email|phone|date_of_birth|credit_card)\b/
+  report c "personal data is sent to a third-party service"
+
+  example fire python """
+    analytics.track("signup", {"email": user.email})  #~ error
+  """
+  example clean python """
+    analytics.track("signup", {"user_id": user.public_id})
+  """
+  explain """
+    Third-party processors receive the data outside your retention and erasure controls, and each one needs a lawful basis and a data-processing agreement.
+    ## Remedy
+    Send a pseudonymous identifier or an aggregate count; if the value must leave, route it through a reviewed, consented processor call.
+  """
+}
+
+# ==== packs/grimble-websec/rules/comply-pii/PII102.grl
+catalog 1
+
+rule PII102 "personal-data-in-exception-message" {
+  lang python
+  for c: Call
+  forbid c.code ~ /^(\w+\.)*(\w+(Error|Exception)|abort)\(.*\b(ssn|email|phone|date_of_birth|credit_card)\b/
+  report c "an exception or error response carries personal data"
+
+  example fire python """
+    raise ValueError(f"bad email {user.email}")  #~ error
+  """
+  example clean python """
+    raise ValueError(f"bad user id {user.id}")
+  """
+  explain """
+    Exception messages reach logs, error trackers and API responses, so personal data in them is copied well past the request.
+    ## Remedy
+    Name the field or the opaque id in the message, never the value.
+  """
+}
+
+# ==== packs/grimble-websec/rules/comply-pii/PII103.grl
+catalog 1
+
+rule PII103 "personal-data-cached-without-expiry" {
+  lang python
+  for c: Call where c.name = "set"
+  forbid c.code ~ /\bcache\b.*\b(ssn|email|phone|date_of_birth|credit_card)\b.*timeout=None/
+  report c "personal data is cached with no expiry"
+
+  example fire python """
+    cache.set("profile", user.email, timeout=None)    #~ error
+  """
+  example clean python """
+    cache.set("profile", user.public_id, timeout=300)
+  """
+  explain """
+    Personal data with no expiry outlives its purpose, which breaks retention limits and erasure requests.
+    ## Remedy
+    Give every cached personal value a finite timeout, or cache an opaque id and keep the value in the primary store.
+  """
+}
+
+# ==== packs/grimble-websec/rules/route/ROUTE102.grl
+catalog 1
+
+rule ROUTE102 "debug-server-exposed" {
+  lang python
+  for c: Call where c.name = "run"
+  forbid c.kw.debug = "True"
+  report c "the web server starts with debug=True: the interactive debugger is reachable over HTTP"
+
+  example fire python """
+    app.run(host="0.0.0.0", debug=True)  #~ error
+    app.run(  #~ error
+        host="0.0.0.0",
+        debug=True,
+    )
+  """
+  example clean python """
+    app.run(host="127.0.0.1", debug=False)
+  """
+  explain """
+    Flask-style frameworks answer debug=True with a console that executes code for any client that can reach the port. The check reads the parsed `debug` keyword argument of Flask-style `run(...)` calls, so a call split over several lines is found; other frameworks and languages need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Drop `debug=True` and read the flag from configuration that is off in production.
+  """
+}
+
+# ==== packs/grimble-websec/rules/route/ROUTE103.grl
+catalog 1
+
+rule ROUTE103 "trace-method-exposed" {
+  lang python
+  for c: Call where c.name = "add_url_rule"
+  forbid c.kw.methods ~ /["'](TRACE|CONNECT)["']/i
+  report c "a route accepts TRACE or CONNECT, which application handlers should never serve"
+
+  example fire python """
+    app.add_url_rule("/echo", view_func=echo, methods=["GET", "TRACE"])  #~ error
+    app.add_url_rule("/echo", view_func=echo, methods=['GET', 'trace'])  #~ error
+    app.add_url_rule(  #~ error
+        "/echo",
+        view_func=echo,
+        methods=["CONNECT"],
+    )
+  """
+  example clean python """
+    app.add_url_rule("/echo", view_func=echo, methods=["GET"])
+  """
+  explain """
+    TRACE echoes the request back, including credentials added by proxies, and CONNECT opens tunnels. Neither belongs on an application route. The rule reads the parsed `methods` argument of the `add_url_rule` call: either quote style, any case, and a call split over several lines.
+    ## Remedy
+    List only the methods the handler needs, for example `methods=["GET", "POST"]`.
+  """
+}
+
+# ==== packs/grimble-websec/rules/route/ROUTE104.grl
+catalog 1
+
+rule ROUTE104 "csrf-protection-exempted" {
+  lang python
+  for c: Call
+  forbid c.code ~ /csrf(_protect)?\.exempt\(/
+  report c "a view is exempted from CSRF protection"
+
+  example fire python """
+    csrf.exempt(transfer_view)  #~ error
+  """
+  example clean python """
+    csrf.init_app(app)
+  """
+  explain """
+    A state-changing view that skips the CSRF check can be driven by any page the user visits while signed in.
+    ## Remedy
+    Remove the exemption and send the CSRF token with the request; for a token-authenticated API, authenticate with the header token instead of the cookie.
+  """
+}
+
+# ==== packs/grimble-websec/rules/route/ROUTE105.grl
+catalog 1
+
+rule ROUTE105 "admin-route-without-auth" {
+  lang python
+  for fn: Function where fn.code ~ /@\w+\.(route|get|post|put|patch|delete)\(\s*["']\/(admin|internal)/
+  forbid not fn.code ~ /(@\w*(login|auth|permission|role|admin)\w*|Depends\(\s*\w*(auth|user|admin|login|permission)\w*)/
+  report fn "an admin or internal route has no authentication decorator"
+
+  example fire python """
+    @app.route("/admin/users")  #~ error
+    def list_users():
+        return users()
+  """
+  example clean python """
+    @router.get("/admin/users")
+    def list_users(user=Depends(current_admin)):
+        return users()
+  """
+  explain """
+    An admin or internal route that nothing guards is open to every client that can reach the server. The check reads Flask-style `@app.route("/admin...")` decorators and Flask and FastAPI verb decorators, and any decorator or `Depends(...)` whose name carries login, auth, permission, role or admin; frameworks with no route table (Django urlconf, Express, Spring) need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Add the framework's authentication decorator (for example `@login_required`) below the route decorator, and check the caller's role inside the handler.
+  """
+}
+
+# ==== packs/grimble-websec/rules/route/ROUTE106.grl
+catalog 1
+
+rule ROUTE106 "handler-exposes-internals" {
+  lang python
+  for c: Call
+  forbid c.code ~ /jsonify\(\s*(dict\()?(os\.environ|app\.config|traceback\.format_exc\(\))/
+  report c "a handler returns process environment, configuration or a traceback to the client"
+
+  example fire python """
+    return jsonify(dict(os.environ))  #~ error
+  """
+  example clean python """
+    return jsonify({"status": "ok"})
+  """
+  explain """
+    Environment variables, application config and tracebacks carry secrets, paths and library versions that help an attacker. The check reads Flask-style `jsonify(...)` calls; other frameworks and languages need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Return a fixed, minimal payload, log the detail server side, and answer errors with a generic message and an error id.
+  """
+}
+
+# ==== packs/grimble-websec/rules/route/ROUTE107.grl
+catalog 1
+
+rule ROUTE107 "handler-returns-exception-text" {
+  lang python
+  for fn: Function
+  forbid fn.code ~ /return\s+(str|repr)\(\s*(e|ex|exc|err|error|exception)\s*\)/
+  report fn "a handler returns the text of a caught exception to the client"
+
+  example fire python """
+    def view():  #~ error
+        try:
+            return work()
+        except Exception as e:
+            return str(e), 500
+  """
+  example clean python """
+    def view():
+        try:
+            return work()
+        except Exception:
+            log.exception("work failed")
+            return "internal error", 500
+  """
+  explain """
+    The text of an exception names files, queries and library internals. Returning it to the client leaks them. The check reads `return str(e)` and `return repr(e)` by text inside any Python function; other languages and frameworks need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Log the exception server side and return a generic message with an error id.
+  """
+}
+
+# ==== packs/grimble-websec/rules/sql/SQL102.grl
+catalog 1
+
+rule SQL102 "sql-built-by-format" {
+  lang python
+  for c: Call where c.name in "execute", "executemany"
+  forbid c.arg0.shape = "format"
+  report c "SQL text is built with str.format: parameters are not separated from the query"
+
+  example fire python """
+    cur.execute("SELECT * FROM users WHERE id = {}".format(uid))  #~ error
+    cur.execute("SELECT * FROM users WHERE name = 'a' AND id = {}".format(uid))  #~ error
+    def load(cur, uid):
+        q = "SELECT * FROM users WHERE id = {}".format(uid)
+        cur.execute(q)  #~ error
+  """
+  example clean python """
+    cur.execute("SELECT * FROM users WHERE id = %s", (uid,))
+  """
+  explain """
+    Formatting values into SQL text with `.format()` lets input rewrite the query (injection), the same sink SQL101 flags for f-strings. The rule reads the parsed first argument of `execute` or `executemany`, directly or through a name bound once in the same function, so a query holding quote characters or bound to a name is still found. Other languages and drivers need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Pass the values as bound parameters: `execute("... WHERE id = %s", (uid,))`.
+  """
+}
+
+# ==== packs/grimble-websec/rules/sql/SQL103.grl
+catalog 1
+
+rule SQL103 "sql-built-by-concatenation" {
+  lang python
+  for c: Call where c.name in "execute", "executemany"
+  forbid c.arg0.shape in "concat", "percent"
+  report c "SQL text is built by concatenation or percent formatting: parameters are not separated from the query"
+
+  example fire python """
+    cur.execute("SELECT * FROM users WHERE id = " + uid)  #~ error
+    cur.execute("SELECT * FROM users WHERE id = %s" % uid)  #~ error
+    cur.executemany("INSERT INTO " + table + " VALUES (%s)", rows)  #~ error
+    def load(cur, uid):
+        q = "SELECT * FROM users WHERE id = " + uid
+        cur.execute(q)  #~ error
+  """
+  example clean python """
+    cur.execute("SELECT * FROM users WHERE id = %s", (uid,))
+  """
+  explain """
+    Joining a literal query with `+` or formatting it with `%` before it reaches the driver lets input rewrite the query (injection). The rule reads the parsed first argument of `execute` or `executemany`, directly or through a name bound once in the same function (a name grown with `+=` counts as concatenation). A tuple passed as the second argument is the safe form and does not match. A name bound twice, a parameter, or a query built in another function is not followed. Other languages and drivers need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Keep the query a literal and pass values as the second argument: `execute("... WHERE id = %s", (uid,))`.
+  """
+}
+
+# ==== packs/grimble-websec/rules/sql/SQL104.grl
+catalog 1
+
+rule SQL104 "orm-raw-sql-interpolated" {
+  lang python
+  for c: Call where c.name in "raw", "text"
+  forbid c.arg0.shape = "fstring"
+  report c "Raw ORM SQL is built with an f-string: parameters are not separated from the query"
+
+  example fire python """
+    User.objects.raw(f"SELECT * FROM users WHERE id = {uid}")  #~ error
+    session.execute(text(rf"SELECT * FROM users WHERE id = {uid}"))  #~ error
+    def load(uid):
+        q = f"SELECT * FROM users WHERE id = {uid}"
+        return User.objects.raw(q)  #~ error
+  """
+  example clean python """
+    User.objects.raw("SELECT * FROM users WHERE id = %s", [uid])
+  """
+  explain """
+    ORM escape hatches (`raw()` in Django, `text()` in SQLAlchemy) run the string as written (the rule reads the parsed first argument, directly or through a name bound once in the same function), so an interpolated value is an injection sink even though the ORM is in use. Other languages and drivers need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Pass bound parameters: `raw("... WHERE id = %s", [uid])` or `text("... WHERE id = :id").bindparams(id=uid)`.
+  """
+}
+
+# ==== packs/grimble-websec/rules/webperf-server/WEBPERF202.grl
+catalog 1
+
+rule WEBPERF202 "unbounded-fetchall" {
+  lang python
+  for c: Call
+  forbid c.name = "fetchall"
+  report c "fetchall() loads every matching row into memory in one response"
+
+  example fire python """
+    rows = cur.fetchall()  #~ error
+    rows = sorted(
+        cur.fetchall()  #~ error
+    )
+  """
+  example clean python """
+    rows = cur.fetchmany(100)
+  """
+  explain """
+    A handler that reads a whole result set grows its memory and response time with the table, so one large table makes every request slow (WEBPERF, server side). The rule matches the parsed callee `fetchall`, so it reports the call itself and not an enclosing call that merely contains it.
+    ## Remedy
+    Page the query with LIMIT and OFFSET (or a keyset), or read it with `fetchmany(n)` or a cursor iterator and stream the rows.
+  """
+}
+
+# ==== packs/grimble-websec/rules/webperf-server/WEBPERF203.grl
+catalog 1
+
+rule WEBPERF203 "orm-all-without-limit" {
+  lang python
+  for c: Call
+  forbid c.code ~ /\.objects\.all\(\)$/
+  report c "objects.all() returns an unbounded queryset"
+
+  example fire python """
+    items = Item.objects.all()  #~ error
+  """
+  example clean python """
+    items = Item.objects.filter(active=True)[:100]
+  """
+  explain """
+    An unbounded queryset serialised into a response makes latency and memory grow with the table (WEBPERF, server side).
+    ## Remedy
+    Filter and slice the queryset, `Item.objects.filter(active=True)[:100]`, or paginate it with a Paginator.
+  """
+}
+
+# ==== packs/grimble-websec/rules/webperf-server/WEBPERF204.grl
+catalog 1
+
+rule WEBPERF204 "static-file-without-cache-age" {
+  lang python
+  for c: Call where c.code ~ /^(\w+\.)*send_file\([^)]*\)$/
+  forbid not c.code ~ /max_age/
+  report c "send_file() sets no max_age, so clients cannot cache the response"
+
+  example fire python """
+    return send_file("logo.png")  #~ error
+  """
+  example clean python """
+    return send_file("logo.png", max_age=86400)
+  """
+  explain """
+    Without a caching header every client refetches the file on each visit and the server pays for the bytes again (WEBPERF, server side).
+    ## Remedy
+    Pass `max_age=` (or set `Cache-Control` and an ETag) for files that change rarely.
+  """
+}
+
+# ==== packs/grimble-websec/rules/websec/SEC102.grl
+catalog 1
+
+rule SEC102 "cookie-without-protection-flags" {
+  lang python
+  for c: Call where c.name = "set_cookie"
+  forbid c.kw.secure = "False" or c.kw.httponly = "False"
+  report c "the cookie is set with Secure or HttpOnly switched off"
+
+  example fire python """
+    resp.set_cookie("session", token, httponly=False)  #~ error
+    resp.set_cookie(  #~ error
+        "session",
+        token,
+        secure=False,
+    )
+  """
+  example clean python """
+    resp.set_cookie("session", token, secure=True, httponly=True, samesite="Lax")
+    resp.set_cookie("note", "secure=False", secure=True, httponly=True)
+  """
+  explain """
+    A cookie without Secure travels over plain HTTP, and one without HttpOnly is readable by any script that runs in the page (WEBSEC, registered in the SEC namespace). The check reads the parsed `secure` and `httponly` keyword arguments of Flask-style `set_cookie(...)` calls; other frameworks and languages need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Pass `secure=True, httponly=True` and a `samesite` value for every session or credential cookie.
+  """
+}
+
+# ==== packs/grimble-websec/rules/websec/SEC103.grl
+catalog 1
+
+rule SEC103 "cors-allows-any-origin" {
+  lang python
+  for c: Call where c.name = "CORS"
+  forbid c.code ~ /origins?\s*=\s*(\[\s*)?["']\*["']/
+  report c "CORS is configured to allow any origin"
+
+  example fire python """
+    CORS(app, origins="*")  #~ error
+  """
+  example clean python """
+    CORS(app, origins=["https://app.example.com"])
+  """
+  explain """
+    A wildcard origin lets every site read responses from the browser, and combined with credentials it hands session-bound data to any page the user visits (WEBSEC, registered in the SEC namespace). The check reads flask-cors style `CORS(...)` calls; other frameworks and languages need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    List the exact origins that need access, read from configuration that differs per environment.
+  """
+}
+
+# ==== packs/grimble-websec/rules/websec/SEC104.grl
+catalog 1
+
+rule SEC104 "unsafe-deserialization" {
+  lang python
+  for c: Call where c.code ~ /\b(pickle\.loads?|marshal\.loads?|yaml\.load)\(/
+  forbid not c.code ~ /SafeLoader/
+  report c "untrusted data may reach an unsafe deserializer"
+
+  example fire python """
+    data = pickle.loads(request.data)  #~ error
+  """
+  example clean python """
+    data = json.loads(request.data)
+  """
+  explain """
+    pickle, marshal and the default YAML loader build arbitrary objects, so a crafted request body runs code in the server (WEBSEC, registered in the SEC namespace). Other languages need an adapter and are reported Unresolved by the family, never clean.
+    ## Remedy
+    Parse request data with `json.loads` or `yaml.safe_load` and validate the shape with a schema.
+  """
+}
+
+# ==== packs/std/lint/GRL105.grl
+catalog 1
+
+rule GRL105 "no-code-regex-on-call-text" {
+  for c: GrlClause where c.kind != "report"
+  forbid c.text ~ /\.code\s*~/
+  hint c "rule {c.rule} matches call source text with a regex; use the call's callee or decorator fields: replace the `.code ~` regex with a field comparison such as `c.name = \"name\"`"
+
+  example fire {
+    model """
+      catalog 1
+      rule T001 "t" {
+        for c: Comment
+        forbid c.code ~ /danger/
+        report c "m"
+        example fire { expect "line 1: error" }
+        example clean { expect "line 1: error" }
+      }
+    """
+  }
+  example clean {
+    model """
+      catalog 1
+      rule T001 "t" {
+        for c: Comment
+        forbid c.name = "danger"
+        report c "m"
+        example fire { expect "line 1: error" }
+        example clean { expect "line 1: error" }
+      }
+    """
+  }
+  explain """
+    A regex over a call's source text breaks on formatting and aliasing; the callee and decorator fields answer the same question structurally.
+    ## Remedy
+    Compare `callee`, `decorator` or another field instead of the source text.
+  """
+}
+
+# ==== packs/std/ported/CI001.grl
+catalog 1
+
+rule CI001 "pinned-ref" {
+  lang yaml
+  for k: Key where k.path ~ "/jobs/**/uses" and k.path ~ /^\/jobs\/[^\/]+(\/steps\/[0-9]+)?\/uses$/
+  forbid not k.value ~ /^\.[\/\\]/
+      and not k.value ~ /^docker:\/\/.*@sha256:/
+      and not (k.value ~ /@[0-9a-fA-F]{40}$/ and not k.value ~ /^docker:/)
+  report k "`uses` is not pinned to a full 40-hex commit SHA"
+
+  example fire yaml """
+    jobs:
+      build:
+        steps:
+          - uses: actions/checkout@v4   #~ error
+  """
+  example clean yaml """
+    jobs:
+      build:
+        steps:
+          - uses: actions/checkout@0123456789abcdef0123456789abcdef01234567
+          - uses: ./local
+  """
+  explain """
+    A tag or branch can be moved under you.
+    ## Remedy
+    Pin `owner/action@<40-hex sha>` and keep the version in a trailing comment.
+  """
+}
+
+# ==== packs/std/ported/CI003.grl
+catalog 1
+
+rule CI003 "ci-permissions-write-all" {
+  lang yaml
+  for k: Key where k.path = "/permissions"
+  forbid k.value = "write-all" or exists c: Key where c.parent = k and c.value = "write"
+  report k "top-level `permissions` grants write to every job; set `contents: read` here and widen per job"
+
+  example fire yaml """
+    permissions: write-all   #~ error
+    jobs: {}
+  """
+  example fire yaml """
+    permissions:             #~ error
+      contents: write
+    jobs: {}
+  """
+  example clean yaml """
+    permissions:
+      contents: read
+    jobs: {}
+  """
+  explain """
+    Write permissions at the top level go to every job.
+    ## Remedy
+    Set `contents: read` at the top and give the one job that needs write its own `permissions`.
+  """
+}
+
+# ==== packs/std/ported/VMOD001.grl
+catalog 1
+
+rule VMOD001 "orphan-requirement" {
+  for r: Requirement
+  forbid no t: Trace where t.to = r.id
+  report r "requirement `{r.id}` is satisfied by no design artifact: add a design artifact that declares `satisfies <requirement>;`, or remove the requirement"
+
+  example fire {
+    model """
+      artifact req_a : requirements {
+      }
+    """
+  }
+  example clean {
+    model """
+      artifact req_a : requirements {
+      }
+      artifact des_a : system_design {
+        satisfies req_a;
+      }
+    """
+  }
+  explain """
+    A requirement nothing satisfies is a promise with no design behind it.
+    ## Remedy
+    Add a design artifact that declares `satisfies <requirement>;`, or remove the requirement.
+  """
+}
+
+# ==== packs/std/ported/VMOD002.grl
+catalog 1
+
+rule VMOD002 "unjustified-design" {
+  for a: Artifact where a.kind in "system_spec", "system_design", "component_design"
+  forbid no t: Trace where t.from = a.path
+  report a "design `{a.path}` satisfies no requirement: add `satisfies <requirement>;` to the design artifact, or remove it"
+
+  example fire {
+    model """
+      artifact des_a : system_design {
+      }
+    """
+  }
+  example fire {
+    model """
+      artifact spec_a : system_spec {
+      }
+    """
+  }
+  example clean {
+    model """
+      artifact req_a : requirements {
+      }
+      artifact des_a : component_design {
+        satisfies req_a;
+      }
+    """
+  }
+  example clean {
+    model """
+      artifact req_a : requirements {
+      }
+    """
+  }
+  explain """
+    A design artifact that satisfies no requirement has no reason to exist.
+    ## Remedy
+    Add `satisfies <requirement>;` to the artifact, or remove it.
+  """
+}
+
+# ==== packs/std/rules/TODO001.grl
+catalog 1
+
+rule TODO001 "bare-work-marker" {
+  knob markers: regex = /\b(TODO|FIXME|XXX|HACK)\b/ "words that need an owner"
+  for c: Comment where c.text ~ knob.markers
+  forbid not c.text ~ /\b[A-Z]+\([0-7][0-9A-HJKMNP-TV-Z]{25}\)/
+      and no d: Directive adjoins c where d.name = "todo" and d.line <= c.line and d.text ~ /frob:todo\s+\S/
+  report c "bare work marker: file a ticket, then add `frob:todo <ulid>`"
+
+  example fire rust """
+    /* TODO tidy this */           //~ error
+  """
+  example fire rust """
+    // FIXME later                 //~ error
+    // XXX revisit                 //~ error
+    // HACK around it              //~ error
+  """
+  example clean rust """
+    // TODO(01J9QKX3M8Z4T7N2V5B6C0D1E2) tidy this
+  """
+  example clean rust """
+    fn a() -> &'static str { "TODO inside a string" }
+  """
+  explain """
+    A work marker with no ticket is work nobody owns.
+    ## Remedy
+    File a ticket and put `frob:todo <ulid>` on the marker's line or the line above.
+  """
+}

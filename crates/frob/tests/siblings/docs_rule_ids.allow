@@ -14,6 +14,7 @@ DOC010|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:139; ticke
 ERR004|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:132; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 ERR005|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 ERR006|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
+ERR009|mapped|an example id in a sample (docs/design/shared/open-points-2026-12/04-frob.md FL33), not a rule claim
 EXC018|planned|proposed in docs/audits/rules-gate-decision-2026-12.md:91; ticket 01M9NEQAMZD198KTHS80VJVA3Z
 EXC002|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
 EXC004|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
@@ -60,6 +61,8 @@ GRL033|planned|docs/design/shared/grl-v2/04-surface-syntax.md diagnostics table;
 GRL034|diagnostic|GRL compiler diagnostic code (docs/design/shared/grl-spec.md), reported by frob explain, not a #[rule]; ticket 01MADZH0DDF0C730P6CCEQCNSF
 GRL106|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 14; ticket 01MAN7755C6D80HTDCJR2YW0RN
 GRL107|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 14; ticket 01MAN7755C6D80HTDCJR2YW0RN
+GRL035|planned|docs/design/shared/open-points-2026-12/03-language.md D49; ticket 01MAPT98SBTT3KWSEWXBG2FRTQ
+GRL108|planned|docs/design/shared/open-points-2026-12/03-language.md D56; ticket 01MAPTA5HNWHP5M4QYD5B25CD6
 GUAR001|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR002|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR003|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
@@ -71,6 +74,8 @@ GUAR009|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 28; 
 GUAR010|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 47; ticket 01M1WJMD4X9V1J73F33REPG8H8
 GUAR011|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 47; ticket 01MANDDYEVX9TGHC9C3N0YNJ7H
 GUAR012|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 47; ticket 01MANDDYEVX9TGHC9C3N0YNJ7H
+GUAR016|planned|docs/design/shared/open-points-2026-12/03-language.md D53; ticket 01MAPTANRYY3ZMZ7HN3DTYVWEB
+GUAR017|planned|docs/design/shared/open-points-2026-12/03-language.md small points; ticket 01M3AXSD8SS01FYJMKFFWRW85A
 INV003|planned|proposed in docs/audits/rules-gate-pass2-2026-12.md:644; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 LARGE002|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:466; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 MDL018|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
@@ -81,6 +86,7 @@ TESTQ005|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:421; ticket
 TESTQ006|planned|proposed in docs/audits/rules-gate-pass1-2026-12.md:426; ticket 01M9NPRJ3Y00TK1NKGQGWVT437
 PACK010|planned|design-only id (docs/design/shared/rules.md, charter.md, binding-*.md); ticket 01M9BEN2YM5EZ46XPW95QC7VMG
 PACK099|reserved|range/placeholder id in docs/design/shared/charter.md rule-id table
+PACK011|planned|docs/design/shared/open-points-2026-12/03-language.md D64; ticket 01MAPTABDHV73H4205V3YWG79Y
 PLAN011|mapped|implemented in grimble-bind outcome.rs UNMODELED_FAILURE_RULE with no rule file or page (grmb-rules.md:134)
 PLAN017|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
 PLAN019|retired|docs/design/grimble/grmb-rules.md:17 and :145 (retired or merged, D184/D193/D204)
@@ -175,13 +181,17 @@ PLAN067|planned|planned in docs/design/grimble/LANGUAGE.md:293 (status column 'p
 PLAN068|planned|planned in docs/design/grimble/LANGUAGE.md:293 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 PLAN069|planned|planned in docs/design/grimble/LANGUAGE.md:292 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 PLAN070|planned|planned in docs/design/grimble/LANGUAGE.md:294 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
-PM052|planned|planned in docs/design/frob/evidence-classes.md:114 (landed-share rule, slice EC16); ticket 01MAMTBTDY4G28K0HCPZF83N2B
-PM053|planned|planned in docs/design/frob/evidence-classes.md:114 (waived-share rule, slice EC16); ticket 01MAMTBTDY4G28K0HCPZF83N2B
+PLAN075|planned|docs/design/shared/open-points-2026-12/01-crunk.md CK1; ticket 01MAPTADYPH1MAM9WB8A2EVEBQ
 STORE303|planned|planned in docs/design/grimble/step-properties.md:381 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
+STORE106|planned|docs/design/shared/open-points-2026-12/03-language.md D53; ticket 01MAPTANRYY3ZMZ7HN3DTYVWEB
+STORE107|planned|docs/design/shared/open-points-2026-12/03-language.md D64; ticket 01MAPTAN53F95PXW56VCGZAPZP
+STORE113|planned|docs/design/shared/open-points-2026-12/03-language.md D64; ticket 01MAPTABDHV73H4205V3YWG79Y
+STORE302|planned|docs/design/shared/open-points-2026-12/03-language.md D59; ticket 01MAPTARCPX9AXCW4Q5YWJN5RY
 SYSDESIGN301|planned|planned in docs/design/grimble/step-properties.md:381 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 SYSDESIGN303|planned|planned in docs/design/grimble/step-properties.md:381 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 SYSDESIGN410|planned|planned in docs/design/grimble/distributed-stacks.md:263 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 SYSDESIGN503|planned|planned in docs/design/grimble/distributed-stacks.md:263 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
+SYSDESIGN105|planned|docs/design/shared/open-points-2026-12/03-language.md D53; ticket 01M3AXSD8DZ00FF6VS1FFP9JWP
 VMOD020|planned|planned in docs/design/grimble/LANGUAGE.md:315 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 VMOD022|planned|planned in docs/design/grimble/LANGUAGE.md:314 (status column 'planned'); ticket 01M9YX770JA68B5KM3V35T2W6F
 VMOD024|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 9; ticket 01MA2YT6CJ2CZZBMR5PS33HS5R
@@ -196,6 +206,7 @@ CAP015|planned|planned in docs/design/grimble/test-scope.md (test-scope capabili
 MDL036|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
 MDL037|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
 MDL038|planned|planned in docs/design/grimble/test-scope.md; ticket 01M9YX770JA68B5KM3V35T2W6F
+MDL039|planned|docs/design/shared/open-points-2026-12/03-language.md small points; ticket 01M9P4N0ZB44M7TGG1WCXPEYKD
 SYS006|retired|retired by language-v2 L1/L2 (a flow binds no code); see docs/design/grimble/language-v2.md
 SYS009|retired|retired by language-v2 L1/L2 (a flow binds no code); see docs/design/grimble/language-v2.md
 WORK003|diagnostic|advisory line of grimble status --view plan (work-truth.md 3.3), not a #[rule] until the family has an advisory severity; ticket 01MA4Z976JVZTWG66JETDH9PBC
@@ -214,6 +225,7 @@ ADOPT002|planned|docs/design/shared/adoption.md section 2 and 4 (AD5/AD8); ticke
 ADOPT005|planned|docs/design/shared/adoption.md section 2 and 4 (AD5/AD8); ticket 01MA51K4DADE0MDE59KV7BYHH7
 ADOPT008|planned|docs/design/shared/adoption.md section 2 and 4 (AD5/AD8); ticket 01MA51K4DADE0MDE59KV7BYHH7
 ADOPT010|planned|docs/design/shared/adoption.md section 2 and 4 (AD5/AD8); ticket 01MA51K4DADE0MDE59KV7BYHH7
+ADOPT011|planned|docs/design/shared/open-points-2026-12/04-frob.md FL25; ticket 01MAPT9R1ZK8MF0JTJN7AXYM4K
 A11Y003|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:12; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 A11Y004|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:13; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 A11Y005|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:14; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
@@ -228,6 +240,32 @@ A11Y013|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-
 A11Y014|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:198; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 A11Y015|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:198; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 A11Y016|planned|proposed in docs/design/crunk/research/synthesis.md:288; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+A11Y120|planned|docs/design/shared/open-points-2026-12/01-crunk.md CK8; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y121|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y122|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y123|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y124|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y125|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y126|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y127|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y128|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAYF7YYDNC8ZS1TT8H9ZD
+A11Y129|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAYF7YYDNC8ZS1TT8H9ZD
+A11Y130|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAYF7YYDNC8ZS1TT8H9ZD
+A11Y131|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAW45EE37SNQN87RB8AAE
+A11Y132|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAW45EE37SNQN87RB8AAE
+A11Y133|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAW45EE37SNQN87RB8AAE
+A11Y134|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAW45EE37SNQN87RB8AAE
+A11Y135|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAW45EE37SNQN87RB8AAE
+A11Y136|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAYF7YYDNC8ZS1TT8H9ZD
+A11Y137|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAW45EE37SNQN87RB8AAE
+A11Y138|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAW45EE37SNQN87RB8AAE
+A11Y139|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAW45EE37SNQN87RB8AAE
+A11Y140|planned|docs/design/shared/open-points-2026-12/01-crunk.md CK8; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y141|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+A11Y142|planned|docs/design/shared/open-points-2026-12/01-crunk.md CK8; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+CFG002|planned|docs/design/shared/open-points-2026-12/03-language.md D56; ticket 01MAPTAZRCFSEW9KM9AGGB94G1
+CFG003|planned|docs/design/shared/open-points-2026-12/04-frob.md FL34; ticket 01MAPTA6TQ739E0Q8NCJK6VS88
+CFG004|planned|docs/design/shared/open-points-2026-12/04-frob.md FL19; ticket 01MAPT97G62Z9T07K1FMW164ED
 COLOR003|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:104; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 COLOR004|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:104; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 COLOR005|planned|proposed in docs/design/crunk/research/run3-gaps-and-structure.md:76; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
@@ -239,31 +277,54 @@ CONTENT010|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-desig
 CONTENT011|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:42; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 CONTENT012|planned|proposed in docs/design/crunk/research/run3-gaps-and-structure.md:220; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 CONTENT013|planned|proposed in docs/design/crunk/research/run3-gaps-and-structure.md:221; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+CONTENT014|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAG079W13BVBG0FJTQMBH
 CONTRAST003|planned|proposed in docs/design/crunk/research/synthesis.md:56; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 CRAFT014|planned|proposed in docs/design/crunk/research/run3-gaps-and-structure.md:91; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 EXPORT004|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:42; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+GX022|planned|docs/design/shared/open-points-2026-12/01-crunk.md CK14; ticket 01MAPTB4XRSSWMANF39D8DC773
 I18N003|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:7; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 I18N004|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:114; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 I18N005|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:122; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 I18N006|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:122; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 I18N007|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:130; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+I18N008|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAG079W13BVBG0FJTQMBH
+I18N009|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAG079W13BVBG0FJTQMBH
 LAYOUT006|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:47; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+LAYOUT007|planned|docs/design/shared/open-points-2026-12/01-crunk.md CK8; ticket 01MAPTAYF7YYDNC8ZS1TT8H9ZD
 ORG007|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:98; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 PERF002|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:56; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 PERF003|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:56; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+PII104|planned|docs/design/shared/open-points-2026-12/03-language.md D54; ticket 01MAPTAZRCFSEW9KM9AGGB94G1
 RESP002|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:57; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+RESP003|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAGTAC5HNNXJM25JJ0HS9
+ROUTE108|planned|docs/design/shared/open-points-2026-12/04-frob.md small points; ticket 01MAPTB3MWACM4M5BNNXS0PBK4
+ROUTE109|planned|docs/design/shared/open-points-2026-12/04-frob.md small points; ticket 01MAPTB3MWACM4M5BNNXS0PBK4
+ROUTE110|planned|docs/design/shared/open-points-2026-12/03-language.md D52; ticket 01MAPTAPEFK9P90GK5P7NY6AGA
 SEC001|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:26; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SEC003|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:26; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SEC004|planned|proposed in docs/design/crunk/research/run2-process-motion-i18n-trust.md:26; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+SEC105|planned|docs/design/shared/open-points-2026-12/04-frob.md small points; ticket 01M1T07NZHY0GE2719TCJ3RQQ5
+SEC131|planned|docs/design/shared/open-points-2026-12/03-language.md D54; ticket 01M1T07NVR9MKW4P9JFRFX8DJX
+SEC141|planned|docs/design/shared/open-points-2026-12/03-language.md D57; ticket 01MAPTARCPX9AXCW4Q5YWJN5RY
 SEO001|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:58; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SEO002|planned|proposed in docs/design/crunk/research/synthesis.md:331; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SEO005|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:58; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+SEO003|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAEK6ZRJZE27S0AC37SN4
+SEO121|planned|docs/design/shared/open-points-2026-12/01-crunk.md CK8; ticket 01MAPTAG079W13BVBG0FJTQMBH
+SEO122|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAG079W13BVBG0FJTQMBH
+SEO123|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAG079W13BVBG0FJTQMBH
 SLOP030|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:28; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SLOP031|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:29; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SLOP032|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:31; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SLOP033|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:32; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SLOP034|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:34; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 SLOP035|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:105; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+SQL108|planned|docs/design/shared/open-points-2026-12/03-language.md D59; ticket 01MAPTARCPX9AXCW4Q5YWJN5RY
+SQL110|planned|docs/design/shared/open-points-2026-12/03-language.md D52; ticket 01MAPTAN53F95PXW56VCGZAPZP
+SQL111|planned|docs/design/shared/open-points-2026-12/03-language.md D59; ticket 01MAPTARCPX9AXCW4Q5YWJN5RY
+SQL112|planned|docs/design/shared/open-points-2026-12/03-language.md D59; ticket 01MAPTARCPX9AXCW4Q5YWJN5RY
+SQL114|planned|docs/design/shared/open-points-2026-12/03-language.md D53; ticket 01MA2YTAEVKB7HVCMAZ7BA7S5E
+SQL115|planned|docs/design/shared/open-points-2026-12/03-language.md D53; ticket 01MAPTANRYY3ZMZ7HN3DTYVWEB
 STATE008|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:25; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 STATE009|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:43; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 STATE010|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:63; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
@@ -271,6 +332,12 @@ STATE011|planned|proposed in docs/design/crunk/research/run3-gaps-and-structure.
 TOKEN011|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:24; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 TOKEN012|planned|proposed in docs/design/crunk/research/run3-gaps-and-structure.md:68; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 TOKEN013|planned|proposed in docs/design/crunk/research/run3-gaps-and-structure.md:68; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+TOOL003|planned|docs/design/shared/open-points-2026-12/04-frob.md FL25; ticket 01MAPT9R1ZK8MF0JTJN7AXYM4K
 TYPE004|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:45; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 TYPE005|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:46; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
 TYPE006|planned|proposed in docs/design/crunk/research/run1-ai-slop-and-designers.md:46; ticket 01MAGDWZBMVWJ8M0DVSTCZ9CJB
+TYPE007|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAGTAC5HNNXJM25JJ0HS9
+TYPE008|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAGTAC5HNNXJM25JJ0HS9
+WEBPERF109|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAYF7YYDNC8ZS1TT8H9ZD
+WEBPERF110|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAYF7YYDNC8ZS1TT8H9ZD
+WEBPERF111|planned|docs/design/shared/open-points-2026-12/02-crunk-rules.md; ticket 01MAPTAGTAC5HNNXJM25JJ0HS9

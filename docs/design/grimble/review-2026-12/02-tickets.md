@@ -177,7 +177,7 @@ Scope: `crates/grimble-model/**`, `crates/grimble-bind/**`, `design/**`, `docs/d
 **N48 - The plan of work stays in the ledger: a design row says only what it `delivers`** `01MANDE06G845K2P44V9EDE64N`<br>
 5 points - [D48](01-decisions.md#d48) - needs N06 - parent `01MAFWTH0FNE3NX3XFQWAMZ1SC`
 
-Out of the model: `ticket`, `after`, `size S` and `lane E` on a design row, and the planned `open`, `audit`, `finding` and `page` as a row of the register. In: `sorry because= owner= ticket= until=;` as a line of every item, for what is not decided yet.
+Out of the model: `ticket`, `after`, `size S` and `lane E` on a design row, and the planned `open`, `audit`, `finding` and `page` as a row of the register. In: `sorry because= owner= until=;` as a line of every item, for what is not decided yet.
 
 - [ ] The four clauses are MDL000, and each message names the option of `frob ticket new` that takes its place (`--implements`, `--blocked-by`, `--points`, `--label`)
 - [ ] `delivers rule A, B;` takes a list
@@ -754,7 +754,7 @@ The generated page exists (docs/reference/vocabulary.md) but lists only names. E
 **R14 - `01MADZGF0R19HXK50TC30DCPAM`** GRL v2 S1: forbid/require surface syntax with find/where sugar and pack migration *(done)*<br>
 [D17](01-decisions.md#d17)
 
-Decided: switch to the new surface in one step, without aliases. `unresolved when` joins the reserved words. `severity error` lines go.
+Decided: switch to the new surface in one step, without aliases. `cannot_tell when` ([D65](../../shared/open-points-2026-12/03-language.md#d65)) joins the reserved words. `severity error` lines go.
 
 - [ ] No shipped rule and no example uses the first surface
 - [ ] The old forms are errors that print the new form
@@ -773,7 +773,7 @@ New title: "Remove the GRL headers severity, must_measure and rollup"<br>
 
 Decided: remove. There are only two results, Error and Unresolved. The sentence `capped at Advisory` (grl-spec.md:578) goes too.
 
-- [ ] `accept ... reason=budget` parks a rule that ran out of time, with `at=` and a date
+- [ ] `accept budget ...` parks a rule that ran out of time, with `at=` and a date
 
 **R17 - `01M9NNE5SKG5C7FYQZKXQQ2X31`** grimble: nodes cannot nest or inherit grants, so per-crate code-model nodes need duplicated cap grants *(done)*<br>
 New title: "Doors: `offers ATOM via U` once, `may ATOM via U` at each caller"<br>
