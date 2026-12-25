@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-17T21:38:33Z"
-updated = "2026-12-17T21:38:33Z"
+updated = "2026-12-25T01:41:30Z"
 
 [[acceptance]]
 text = "frob triage --feedback turns sink records into tickets with dedupe, with tests"

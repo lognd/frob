@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "A record becomes a ticket directly, with no `finding` item in between. The record keeps the ids of its tickets, and its state is read from them. (Language review of December 2026: D48.)"
+at = "2026-12-25T01:41:30Z"
+actor = "lognd"
+rev = 1
