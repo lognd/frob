@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given a design note settling the directive syntax and how it resolves a target in a different language/grammar, when this ticket's design step completes, then the note is attached before implementation, and it explicitly states whether Caddyfile has any grammar to parse against yet", "given two frob:mirror-linked constants whose literal values diverge, when frob check runs, then the mismatch is flagged"]
+new = ["given a design note settling the directive syntax and how it resolves a target in a different language/grammar, when this ticket's design step completes, then the note is attached before implementation, and it explicitly states whether Caddyfile has any grammar to parse against yet", "given two frob:mirror-linked constants whose literal values diverge, when frob check runs, then the mismatch is flagged", "FLOW022: a constant, an enum or a record differs; the message shows both", "FLOW023: one place is generated from the other or imports it: take it out", "Names are compared as they are sent; camelCase is not guessed", "The case X0QQ0NM H4-5 is a fixture", "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"]
+moved = [1, 2]
+at = "2026-12-25T01:39:14Z"
+actor = "lognd"
+rev = 1

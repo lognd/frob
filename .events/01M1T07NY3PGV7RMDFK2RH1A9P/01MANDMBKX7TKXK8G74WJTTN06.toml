@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob:mirror: cross-language literal-constant equality directive"
+new = 'One fact in two places: `shape "a", "b"` must be the same in both'
+at = "2026-12-25T01:39:14Z"
+actor = "lognd"
+rev = 1

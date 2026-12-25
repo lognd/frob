@@ -1,14 +1,14 @@
 +++
 id = "01M1T07NY3PGV7RMDFK2RH1A9P"
-title = "frob:mirror: cross-language literal-constant equality directive"
+title = 'One fact in two places: `shape "a", "b"` must be the same in both'
 type = "security"
 category = "todo"
 priority = "low"
-points = 3
+points = 5
 parent = "01M1T07NXSGQEK1JQ4XKQSJFAK"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:44Z"
+updated = "2026-12-25T01:39:14Z"
 aliases = ["T-4035"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/graph/dsl.py"]
@@ -19,6 +19,26 @@ bound = false
 
 [[acceptance]]
 text = "given two frob:mirror-linked constants whose literal values diverge, when frob check runs, then the mismatch is flagged"
+bound = false
+
+[[acceptance]]
+text = "FLOW022: a constant, an enum or a record differs; the message shows both"
+bound = false
+
+[[acceptance]]
+text = "FLOW023: one place is generated from the other or imports it: take it out"
+bound = false
+
+[[acceptance]]
+text = "Names are compared as they are sent; camelCase is not guessed"
+bound = false
+
+[[acceptance]]
+text = "The case X0QQ0NM H4-5 is a fixture"
+bound = false
+
+[[acceptance]]
+text = "Each new rule has its page, one fixture that fires and one that stays silent, and a message that says what to write"
 bound = false
 +++
 
