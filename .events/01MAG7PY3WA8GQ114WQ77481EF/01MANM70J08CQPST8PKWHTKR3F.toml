@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Close-out pending (page plan of December 2026): done in 1fdca4a0b80 and add79f55a19, which are on experimental and main. Nothing is left to do here. Closing as done needs a measured evidence record, and this ticket has none (see bug 79RCDVV)."
+at = "2026-12-25T03:34:17Z"
+actor = "lognd"
+rev = 1
