@@ -324,13 +324,18 @@ impl BeforeOutcome {
 
     /// Whether the before tree could not be measured (the fallback applies).
     pub const fn unmeasurable(self) -> bool {
-        matches!(self, Self::BuildFailed | Self::RevertConflict | Self::TestMissing)
+        matches!(
+            self,
+            Self::BuildFailed | Self::RevertConflict | Self::TestMissing
+        )
     }
 }
 
 // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
 /// How a regression test was checked, weakest first.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "kebab-case")]
 pub enum RegressionTier {
     /// Static: the test is in the ticket's diff and passes on the tip.

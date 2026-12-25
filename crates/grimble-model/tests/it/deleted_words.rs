@@ -38,7 +38,13 @@ fn each_deleted_flow_clause_is_refused_with_a_hint() {
 #[test]
 fn a_transport_clause_is_no_longer_a_keyword() {
     assert!(!grimble_model::keywords::is_keyword("transport"));
-    for w in ["utilization", "refines", "allocates", "blocked_by", "always"] {
+    for w in [
+        "utilization",
+        "refines",
+        "allocates",
+        "blocked_by",
+        "always",
+    ] {
         assert!(grimble_model::keywords::renamed_text(w).is_some(), "{w}");
     }
 }

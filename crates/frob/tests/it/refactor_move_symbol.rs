@@ -244,8 +244,14 @@ fn source_done_rekeys_an_approval_of_the_moved_symbol_and_keeps_every_other_fiel
     );
     assert_eq!(data["applied"], true, "{data:#}");
     let after = read(r, "frob.lock");
-    assert!(after.contains("accept:src/dest.rs::helper:DOC001"), "{after}");
-    assert!(!after.contains("accept:src/util.rs::helper:DOC001"), "{after}");
+    assert!(
+        after.contains("accept:src/dest.rs::helper:DOC001"),
+        "{after}"
+    );
+    assert!(
+        !after.contains("accept:src/util.rs::helper:DOC001"),
+        "{after}"
+    );
     let (mut want, mut got) = (approval_bodies(&before), approval_bodies(&after));
     want.sort();
     got.sort();
@@ -274,8 +280,10 @@ fn a_moved_symbol_whose_digest_changed_keeps_its_old_approval_row_and_says_reapp
     );
     assert_eq!(read(r, "frob.lock"), before, "{data:#}");
     assert!(
-        steps(&data, "reapprove").iter().any(|s| s["kind"] == "approval"
-            && s["command"] == "frob approve accept:src/dest.rs::helper:DOC001"),
+        steps(&data, "reapprove")
+            .iter()
+            .any(|s| s["kind"] == "approval"
+                && s["command"] == "frob approve accept:src/dest.rs::helper:DOC001"),
         "{data:#}"
     );
 }
@@ -287,13 +295,20 @@ fn source_done_rekeys_the_lock_row_of_a_moved_symbol_and_logs_the_rename() {
     let dir = fixture();
     let r = dir.path();
     let before = read(r, "frob.lock");
-    assert!(before.contains("symref = \"src/util.rs::helper\""), "{before}");
+    assert!(
+        before.contains("symref = \"src/util.rs::helper\""),
+        "{before}"
+    );
     let util = read(r, "src/util.rs");
     let at = util.find("pub fn helper").expect("helper");
     let body = &util[at..];
     let end = body.find("\n}\n").map_or(body.len(), |i| i + 3);
     write(r, "src/dest.rs", &format!("{}\n", &body[..end]));
-    write(r, "src/util.rs", &format!("{}{}", &util[..at], &body[end..]));
+    write(
+        r,
+        "src/util.rs",
+        &format!("{}{}", &util[..at], &body[end..]),
+    );
     let plan = plan_json(r, &["--source-done"], "src/util.rs::helper", "src/dest.rs");
     assert!(
         steps(&plan, "rekey")
@@ -302,11 +317,19 @@ fn source_done_rekeys_the_lock_row_of_a_moved_symbol_and_logs_the_rename() {
         "{plan:#}"
     );
     assert_eq!(read(r, "frob.lock"), before, "the plan writes nothing");
-    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "src/dest.rs");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/util.rs::helper",
+        "src/dest.rs",
+    );
     assert_eq!(data["applied"], true, "{data:#}");
     let after = read(r, "frob.lock");
     assert!(after.contains("src/dest.rs::helper"), "{after}");
-    assert!(!after.contains("symref = \"src/util.rs::helper\""), "{after}");
+    assert!(
+        !after.contains("symref = \"src/util.rs::helper\""),
+        "{after}"
+    );
     assert!(after.contains("rename"), "the ack log records it: {after}");
     assert!(
         steps(&data, "rekey")
@@ -323,9 +346,18 @@ fn a_lock_row_whose_digest_changed_is_left_and_says_reack() {
     let dir = fixture();
     let r = dir.path();
     let before = read(r, "frob.lock");
-    write(r, "src/dest.rs", "pub fn helper(x: u32) -> u32 {\n    x + 2\n}\n");
+    write(
+        r,
+        "src/dest.rs",
+        "pub fn helper(x: u32) -> u32 {\n    x + 2\n}\n",
+    );
     write(r, "src/util.rs", "pub fn other() {}\n");
-    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "src/dest.rs");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/util.rs::helper",
+        "src/dest.rs",
+    );
     assert!(
         steps(&data, "reapprove").iter().any(|s| s["kind"] == "lock"
             && s["command"]
@@ -361,7 +393,10 @@ fn an_inherent_method_moves_with_its_type_name_and_its_pin_is_rewritten() {
     let r = dir.path();
     let data = plan_json(r, &[], "src/util.rs::Widget.new", "src/dest.rs");
     assert_eq!(data["to"], "src/dest.rs::Widget.new", "{data:#}");
-    assert_eq!(data["moves"][0]["from"], "src/util.rs::Widget.new", "{data:#}");
+    assert_eq!(
+        data["moves"][0]["from"], "src/util.rs::Widget.new",
+        "{data:#}"
+    );
     let util = read(r, "src/util.rs");
     let data = plan_json(r, &["--apply"], "src/util.rs::Widget.new", "src/dest.rs");
     assert_eq!(data["applied"], true, "{data:#}");
@@ -391,7 +426,11 @@ fn several_symbols_are_one_plan_one_digest_and_one_write() {
     let before = read(r, "src/util_test.rs");
     let plan = one(&[]);
     let data = &plan["data"];
-    assert_eq!(data["moves"].as_array().expect("moves").len(), 3, "{data:#}");
+    assert_eq!(
+        data["moves"].as_array().expect("moves").len(),
+        3,
+        "{data:#}"
+    );
     assert_eq!(
         steps(data, "rewrite").len(),
         3,
@@ -411,7 +450,10 @@ fn several_symbols_are_one_plan_one_digest_and_one_write() {
     assert_eq!(applied["data"]["applied"], true, "{applied:#}");
     let t = read(r, "src/util_test.rs");
     for want in ["Widget.new", "other", "third"] {
-        assert!(t.contains(&format!("frob:tests src/dest.rs::{want}\n")), "{t}");
+        assert!(
+            t.contains(&format!("frob:tests src/dest.rs::{want}\n")),
+            "{t}"
+        );
     }
     assert!(!t.contains("src/util.rs::"), "{t}");
 }
@@ -452,10 +494,17 @@ fn a_multi_symbol_plan_with_one_bad_symbol_writes_nothing() {
 fn members_the_index_cannot_prove_inherent_and_overlapping_sources_are_refused() {
     let dir = members_fixture();
     let r = dir.path();
-    refused(r, &["src/util.rs::Shape.area", "src/dest.rs"], "E-MOVE-SYMBOL-MEMBER");
     refused(
         r,
-        &["src/util.rs::impl[Default for Widget].default", "src/dest.rs"],
+        &["src/util.rs::Shape.area", "src/dest.rs"],
+        "E-MOVE-SYMBOL-MEMBER",
+    );
+    refused(
+        r,
+        &[
+            "src/util.rs::impl[Default for Widget].default",
+            "src/dest.rs",
+        ],
         "E-MOVE-SYMBOL-QUALIFIED",
     );
     refused(
@@ -465,7 +514,11 @@ fn members_the_index_cannot_prove_inherent_and_overlapping_sources_are_refused()
     );
     refused(
         r,
-        &["src/util.rs::Widget", "src/util.rs::Widget.new", "src/dest.rs"],
+        &[
+            "src/util.rs::Widget",
+            "src/util.rs::Widget.new",
+            "src/dest.rs",
+        ],
         "E-MOVE-SYMBOL-TARGET",
     );
     refused(
@@ -487,7 +540,13 @@ fn apply_needs_a_lease_that_covers_every_written_file() {
     let r = dir.path();
     let (code, text) = super::refactor_list::frob_raw(
         r,
-        &["refactor", "move", "src/util.rs::other", "src/dest.rs", "--apply"],
+        &[
+            "refactor",
+            "move",
+            "src/util.rs::other",
+            "src/dest.rs",
+            "--apply",
+        ],
     );
     assert_ne!(code, 0, "{text}");
     assert!(text.contains("E-REFACTOR-NOT-LEASED"), "{text}");
@@ -543,7 +602,14 @@ fn a_trait_impl_block_moves_with_its_members_and_every_pin_follows_in_one_plan()
 fn an_inherent_impl_block_without_a_twin_moves_with_its_methods() {
     let dir = blocks_fixture();
     let r = dir.path();
-    write(r, "src/util.rs", &BLOCKS.replace("impl W {\n    pub fn size(&self) -> u32 {\n        1\n    }\n}\n", ""));
+    write(
+        r,
+        "src/util.rs",
+        &BLOCKS.replace(
+            "impl W {\n    pub fn size(&self) -> u32 {\n        1\n    }\n}\n",
+            "",
+        ),
+    );
     let data = plan_json(r, &[], "src/util.rs::W[impl]", "src/dest.rs");
     assert_eq!(
         data["to"], "src/dest.rs::W[impl], src/dest.rs::W.new",
@@ -558,15 +624,39 @@ fn qualified_members_copies_twins_and_lone_trait_members_are_refused_with_a_brea
     let r = dir.path();
     let before = read(r, "src/util_test.rs");
     // the members of these two blocks are spelled `W[Tr].go` and `W[Ur].go`, so moving one respells the other
-    refused(r, &["src/util.rs::W[Tr]", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
-    refused(r, &["src/util.rs::W[Ur]", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
+    refused(
+        r,
+        &["src/util.rs::W[Tr]", "src/dest.rs"],
+        "E-MOVE-SYMBOL-QUALIFIED",
+    );
+    refused(
+        r,
+        &["src/util.rs::W[Ur]", "src/dest.rs"],
+        "E-MOVE-SYMBOL-QUALIFIED",
+    );
     // a member of a trait impl cannot leave its block
-    refused(r, &["src/util.rs::W[Tr].go", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
+    refused(
+        r,
+        &["src/util.rs::W[Tr].go", "src/dest.rs"],
+        "E-MOVE-SYMBOL-QUALIFIED",
+    );
     // two inherent impls of one type: the first has a twin, the second is a numbered copy
-    refused(r, &["src/util.rs::W[impl]", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
-    refused(r, &["src/util.rs::W[impl][dup2]", "src/dest.rs"], "E-MOVE-SYMBOL-QUALIFIED");
+    refused(
+        r,
+        &["src/util.rs::W[impl]", "src/dest.rs"],
+        "E-MOVE-SYMBOL-QUALIFIED",
+    );
+    refused(
+        r,
+        &["src/util.rs::W[impl][dup2]", "src/dest.rs"],
+        "E-MOVE-SYMBOL-QUALIFIED",
+    );
     // a block that does not exist and a bracketed name that is not an impl
-    refused(r, &["src/util.rs::W[Nope]", "src/dest.rs"], "E-MOVE-SYMBOL-MISSING");
+    refused(
+        r,
+        &["src/util.rs::W[Nope]", "src/dest.rs"],
+        "E-MOVE-SYMBOL-MISSING",
+    );
     assert_eq!(read(r, "src/util_test.rs"), before);
 }
 
@@ -575,15 +665,26 @@ fn qualified_members_copies_twins_and_lone_trait_members_are_refused_with_a_brea
 fn a_block_already_in_the_destination_and_a_destination_sibling_member_are_refused() {
     let dir = blocks_fixture();
     let r = dir.path();
-    write(r, "src/dest.rs", "pub struct W;\n\nimpl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n");
-    refused(r, &["src/util.rs::W[Default]", "src/dest.rs"], "E-MOVE-SYMBOL-EXISTS");
+    write(
+        r,
+        "src/dest.rs",
+        "pub struct W;\n\nimpl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n",
+    );
+    refused(
+        r,
+        &["src/util.rs::W[Default]", "src/dest.rs"],
+        "E-MOVE-SYMBOL-EXISTS",
+    );
     // another impl of the type in the destination already has a member of that name: it would be respelled
     write(
         r,
         "src/dest.rs",
         "pub struct W;\n\npub trait Tr {\n    fn default(&self);\n}\n\nimpl Tr for W {\n    fn default(&self) {}\n}\n\nimpl W {\n    fn other() {}\n}\n",
     );
-    let (code, text) = frob(r, &["refactor", "move", "src/util.rs::W[Default]", "src/dest.rs"]);
+    let (code, text) = frob(
+        r,
+        &["refactor", "move", "src/util.rs::W[Default]", "src/dest.rs"],
+    );
     assert_eq!(code, 2, "{text}");
     assert!(
         text.contains("E-MOVE-SYMBOL-EXISTS") || text.contains("E-MOVE-SYMBOL-QUALIFIED"),
@@ -604,9 +705,17 @@ fn source_done_finds_the_members_in_the_destination_block_and_judges_pins_by_the
     write(
         r,
         "src/util.rs",
-        &BLOCKS.replace("impl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n\n", ""),
+        &BLOCKS.replace(
+            "impl Default for W {\n    fn default() -> Self {\n        W\n    }\n}\n\n",
+            "",
+        ),
     );
-    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::W[Default]", "src/dest.rs");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/util.rs::W[Default]",
+        "src/dest.rs",
+    );
     assert_eq!(data["applied"], true, "{data:#}");
     assert_eq!(
         data["to"], "src/dest.rs::W[Default], src/dest.rs::W.default",
@@ -625,9 +734,18 @@ fn a_block_move_apply_needs_a_lease_and_writes_nothing_without_one() {
     let before = read(r, "src/util_test.rs");
     let (code, text) = super::refactor_list::frob_raw(
         r,
-        &["refactor", "move", "src/util.rs::W[Default]", "src/dest.rs", "--apply"],
+        &[
+            "refactor",
+            "move",
+            "src/util.rs::W[Default]",
+            "src/dest.rs",
+            "--apply",
+        ],
     );
     assert_ne!(code, 0, "{text}");
-    assert!(text.contains("E-REFACTOR-NOT-LEASED") || text.contains("lease"), "{text}");
+    assert!(
+        text.contains("E-REFACTOR-NOT-LEASED") || text.contains("lease"),
+        "{text}"
+    );
     assert_eq!(read(r, "src/util_test.rs"), before);
 }

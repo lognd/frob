@@ -93,7 +93,10 @@ impl Diff {
             } else if in_hunk {
                 let Some(p) = &path else { continue };
                 if let Some(text) = line.strip_prefix('+') {
-                    out.added.entry(p.clone()).or_default().push(text.to_owned());
+                    out.added
+                        .entry(p.clone())
+                        .or_default()
+                        .push(text.to_owned());
                 } else if let Some(text) = line.strip_prefix('-') {
                     out.removed
                         .entry(p.clone())
@@ -179,7 +182,16 @@ fn leaf(test: &str) -> String {
 /// Whether `line` reads as the definition of a test or function.
 fn defines(line: &str) -> bool {
     const MARKS: [&str; 10] = [
-        "fn ", "def ", "function ", "func ", "void ", "it(", "test(", "it.each", "public ", "async ",
+        "fn ",
+        "def ",
+        "function ",
+        "func ",
+        "void ",
+        "it(",
+        "test(",
+        "it.each",
+        "public ",
+        "async ",
     ];
     MARKS.iter().any(|m| line.contains(m))
 }
@@ -187,7 +199,11 @@ fn defines(line: &str) -> bool {
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// M2 (a): a test is defined in a line the diff added.
 pub(super) fn defined_in_diff(diff: &Diff, names: &[String]) -> Option<String> {
-    let leaves: BTreeSet<String> = names.iter().map(|n| leaf(n)).filter(|n| !n.is_empty()).collect();
+    let leaves: BTreeSet<String> = names
+        .iter()
+        .map(|n| leaf(n))
+        .filter(|n| !n.is_empty())
+        .collect();
     for line in diff.added.values().flatten() {
         if !defines(line) {
             continue;
@@ -297,7 +313,12 @@ fn definitions(ctx: &Ctx<'_>, tree: &str, names: &[&str]) -> Result<Vec<(String,
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// M2 (c): a test whose definition carries a `frob:tests` directive naming what the diff touched; the directive's target.
-fn directive_tie(ctx: &Ctx<'_>, tree: &str, diff: &Diff, names: &[String]) -> Result<Option<String>> {
+fn directive_tie(
+    ctx: &Ctx<'_>,
+    tree: &str,
+    diff: &Diff,
+    names: &[String],
+) -> Result<Option<String>> {
     let mut leaves: Vec<String> = names
         .iter()
         .map(|n| leaf(n))
@@ -408,7 +429,11 @@ pub(super) fn branch_diffs(ctx: &Ctx<'_>, head: &str) -> Result<Option<(String, 
 /// M4: why the record's `head` does not hold the landed ticket, or `None` when it does (or there is nothing to judge).
 fn stale_head(ctx: &Ctx<'_>, record: &EvidenceRecord, landed: &Landed) -> Result<Option<String>> {
     let base = &ctx.base;
-    let Some(head) = record.head.as_deref().filter(|_| !landed.commits.is_empty()) else {
+    let Some(head) = record
+        .head
+        .as_deref()
+        .filter(|_| !landed.commits.is_empty())
+    else {
         return Ok(None);
     };
     if ctx.probe.repo.rev_parse(head).is_err() {
@@ -429,7 +454,8 @@ fn stale_head(ctx: &Ctx<'_>, record: &EvidenceRecord, landed: &Landed) -> Result
         }));
     }
     let want = Diff::parse(&landed.patches.concat()).changed_lines();
-    let off_base = format!("is not on {base} and its change is not the patch the ticket landed there");
+    let off_base =
+        format!("is not on {base} and its change is not the patch the ticket landed there");
     let Some((whole, each)) = branch_diffs(ctx, head)? else {
         return Ok(Some(off_base));
     };
@@ -437,7 +463,10 @@ fn stale_head(ctx: &Ctx<'_>, record: &EvidenceRecord, landed: &Landed) -> Result
         return Ok(None);
     }
     let per_commit = |patches: &[String]| {
-        let mut v: Vec<_> = patches.iter().map(|p| Diff::parse(p).changed_lines()).collect();
+        let mut v: Vec<_> = patches
+            .iter()
+            .map(|p| Diff::parse(p).changed_lines())
+            .collect();
         v.sort();
         v
     };
@@ -518,7 +547,13 @@ pub fn judge(
             handle: subject.handle.to_owned(),
             reference: record.reference.clone(),
             criteria: criteria_text(subject.criteria),
-            head: record.head.clone().unwrap_or_default().chars().take(12).collect(),
+            head: record
+                .head
+                .clone()
+                .unwrap_or_default()
+                .chars()
+                .take(12)
+                .collect(),
             why,
         });
     }
@@ -527,7 +562,11 @@ pub fn judge(
         .as_deref()
         .filter(|h| ctx.probe.repo.rev_parse(h).is_ok() && !ctx.on_base(h));
     let mut patch = landed.patches.concat();
-    if let Some((whole, _)) = head_on_branch.map(|h| branch_diffs(&ctx, h)).transpose()?.flatten() {
+    if let Some((whole, _)) = head_on_branch
+        .map(|h| branch_diffs(&ctx, h))
+        .transpose()?
+        .flatten()
+    {
         patch.push_str(&whole);
     }
     let diff = Diff::parse(&patch);
@@ -544,7 +583,12 @@ pub fn judge(
         .filter(|h| ctx.probe.repo.rev_parse(h).is_ok())
         .unwrap_or(&ctx.base);
     let how = tied(&ctx, tree, &diff, &names, subject.max_tests, graph)?;
-    tracing::info!(handle = subject.handle, tests = names.len(), ?how, "tie checked");
+    tracing::info!(
+        handle = subject.handle,
+        tests = names.len(),
+        ?how,
+        "tie checked"
+    );
     if how.is_some() {
         return Ok(());
     }
@@ -571,10 +615,7 @@ pub fn judge(
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// The newest record per criterion of ticket `id`, with the criteria (current numbering) it is newest for.
-fn newest_records(
-    ledger: &Ledger,
-    id: TicketId,
-) -> Result<Vec<(EvidenceRecord, Vec<usize>)>> {
+fn newest_records(ledger: &Ledger, id: TicketId) -> Result<Vec<(EvidenceRecord, Vec<usize>)>> {
     let stored = crate::events::list(ledger, id)?;
     let mut newest: BTreeMap<usize, usize> = BTreeMap::new();
     for (i, s) in stored.iter().enumerate() {
@@ -657,7 +698,10 @@ mod tests {
     fn a_test_defined_in_added_lines_is_tied_and_a_called_name_is_not() {
         let d = Diff::parse(PATCH);
         let names = ["tests::parses_a_date".to_owned()];
-        assert_eq!(defined_in_diff(&d, &names).as_deref(), Some("parses_a_date"));
+        assert_eq!(
+            defined_in_diff(&d, &names).as_deref(),
+            Some("parses_a_date")
+        );
         assert_eq!(defined_in_diff(&d, &["tests::other".to_owned()]), None);
         assert_eq!(
             defined_in_diff(&d, &["tests::old".to_owned()]),
@@ -706,8 +750,11 @@ mod tests {
     // frob:tests crates/frob-evidence/src/commit/tie.rs::Diff.changed_lines
     #[test]
     fn changed_lines_ignore_whitespace_and_order() {
-        let a = Diff::parse("diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1,2 @@\n-x  = 1\n+x=2\n+y\n");
-        let b = Diff::parse("diff --git a/g b/g\n--- a/g\n+++ b/g\n@@ -1 +1,2 @@\n+y\n-x = 1\n+x = 2\n");
+        let a =
+            Diff::parse("diff --git a/f b/f\n--- a/f\n+++ b/f\n@@ -1 +1,2 @@\n-x  = 1\n+x=2\n+y\n");
+        let b = Diff::parse(
+            "diff --git a/g b/g\n--- a/g\n+++ b/g\n@@ -1 +1,2 @@\n+y\n-x = 1\n+x = 2\n",
+        );
         assert_eq!(a.changed_lines(), b.changed_lines());
     }
 }

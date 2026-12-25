@@ -146,7 +146,11 @@ fn parse_filter(filter: &str) -> std::result::Result<Vec<Term>, String> {
         }
         terms.push(Term::Bare(word.to_owned()));
     }
-    if terms.is_empty() || terms.iter().any(|t| matches!(t, Term::Exact(x) | Term::Contains(x) | Term::Bare(x) if x.is_empty())) {
+    if terms.is_empty()
+        || terms.iter().any(
+            |t| matches!(t, Term::Exact(x) | Term::Contains(x) | Term::Bare(x) if x.is_empty()),
+        )
+    {
         return Err("the filter names no test".to_owned());
     }
     Ok(terms)
@@ -199,12 +203,7 @@ fn listed(names: &[String]) -> String {
 
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
 /// S2: resolve `filter` against `manifest`, or say which part cannot bind.
-fn select(
-    manifest: &Manifest,
-    req: &Request<'_>,
-    handle: &str,
-    commit: &str,
-) -> Result<Selected> {
+fn select(manifest: &Manifest, req: &Request<'_>, handle: &str, commit: &str) -> Result<Selected> {
     let fail = |why: String| {
         refuse(
             "E-EVIDENCE-SUMMARY-TEST",
@@ -392,9 +391,7 @@ pub fn summary_record(
     if ticket_commits.commits.is_empty() {
         return Err(refuse(
             "E-EVIDENCE-SUMMARY-STALE",
-            format!(
-                "no commit on {base} names {handle}, so no run summary can hold its work"
-            ),
+            format!("no commit on {base} names {handle}, so no run summary can hold its work"),
             format!(
                 "land the work first (frob land {handle}), or measure it yourself: frob ticket evidence add {handle} --provider {} --ref <filter> --accepts N",
                 req.provider.as_str()
@@ -443,7 +440,12 @@ pub fn summary_record(
                     "{} run summar{} stored, none at a commit on {base} that holds {handle}'s commit(s) {}",
                     stored.len(),
                     if stored.len() == 1 { "y is" } else { "ies are" },
-                    ticket_commits.commits.iter().map(|c| short(c)).collect::<Vec<_>>().join(", ")
+                    ticket_commits
+                        .commits
+                        .iter()
+                        .map(|c| short(c))
+                        .collect::<Vec<_>>()
+                        .join(", ")
                 ),
                 format!(
                     "write one at or after the landed work: frob test run --all from a checkout of {base}"
@@ -618,7 +620,15 @@ mod tests {
                 Term::Bare("bare::id".to_owned()),
             ]
         );
-        for bad in ["test(/re/)", "test(=a) & test(=b)", "package(x)", "not test(=a)", "", "test(=)", "test(=a"] {
+        for bad in [
+            "test(/re/)",
+            "test(=a) & test(=b)",
+            "package(x)",
+            "not test(=a)",
+            "",
+            "test(=)",
+            "test(=a",
+        ] {
             assert!(parse_filter(bad).is_err(), "{bad}");
         }
     }
@@ -630,10 +640,22 @@ mod tests {
         let mut m = Manifest::default();
         m.note("pkg it::feature_x", Outcome::Pass);
         m.note("pkg it::feature_xy", Outcome::Pass);
-        assert_eq!(matches(&m, &Term::Exact("it::feature_x".to_owned())), ["pkg it::feature_x"]);
-        assert_eq!(matches(&m, &Term::Exact("pkg it::feature_x".to_owned())), ["pkg it::feature_x"]);
-        assert_eq!(matches(&m, &Term::Contains("feature_x".to_owned())).len(), 2);
-        assert_eq!(matches(&m, &Term::Bare("it::feature_xy".to_owned())), ["pkg it::feature_xy"]);
+        assert_eq!(
+            matches(&m, &Term::Exact("it::feature_x".to_owned())),
+            ["pkg it::feature_x"]
+        );
+        assert_eq!(
+            matches(&m, &Term::Exact("pkg it::feature_x".to_owned())),
+            ["pkg it::feature_x"]
+        );
+        assert_eq!(
+            matches(&m, &Term::Contains("feature_x".to_owned())).len(),
+            2
+        );
+        assert_eq!(
+            matches(&m, &Term::Bare("it::feature_xy".to_owned())),
+            ["pkg it::feature_xy"]
+        );
         assert!(matches(&m, &Term::Exact("feature_x".to_owned())).is_empty());
     }
 }

@@ -62,22 +62,26 @@ pub(crate) fn verify(
 ) -> (Vec<Rekey>, Vec<Rekey>) {
     let (mut carried, mut refused) = (Vec::new(), Vec::new());
     for r in rows {
-        let same = lock.entries.get(&r.old).zip(Symref::parse(&r.new).ok()).is_some_and(|(e, s)| {
-            post.graph.get(&s).is_some_and(|rec| {
-                let d = &rec.digests;
-                let facets = [
-                    (&e.sig, d.sig),
-                    (&e.body, d.body),
-                    (&e.doc, d.doc),
-                    (&e.attr, d.attr),
-                    (&e.contract, d.contract),
-                ];
-                facets
-                    .iter()
-                    .skip(usize::from(renamed))
-                    .all(|(was, now)| was.is_empty() || **was == now.to_string())
-            })
-        });
+        let same = lock
+            .entries
+            .get(&r.old)
+            .zip(Symref::parse(&r.new).ok())
+            .is_some_and(|(e, s)| {
+                post.graph.get(&s).is_some_and(|rec| {
+                    let d = &rec.digests;
+                    let facets = [
+                        (&e.sig, d.sig),
+                        (&e.body, d.body),
+                        (&e.doc, d.doc),
+                        (&e.attr, d.attr),
+                        (&e.contract, d.contract),
+                    ];
+                    facets
+                        .iter()
+                        .skip(usize::from(renamed))
+                        .all(|(was, now)| was.is_empty() || **was == now.to_string())
+                })
+            });
         if same {
             carried.push(r.clone());
         } else {
@@ -252,7 +256,10 @@ mod tests {
             new: "b.rs::f".to_owned(),
         }];
         let mut s = steps(&rows, true, "again");
-        assert_eq!((s[0].class.as_str(), s[0].status.as_str()), ("rekey", "planned"));
+        assert_eq!(
+            (s[0].class.as_str(), s[0].status.as_str()),
+            ("rekey", "planned")
+        );
         mark_refused(&mut s, &rows);
         assert_eq!(s[0].class, "reapprove");
         assert_eq!(

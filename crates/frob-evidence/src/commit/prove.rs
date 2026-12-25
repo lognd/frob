@@ -14,10 +14,12 @@ use super::tie::is_ancestor;
 use super::{Ctx, context_of, patch_fingerprint};
 use crate::error::{EvidenceError, Result};
 use crate::provider::{
-    Capture, build_failure, build_record, matched_no_tests, pytest_matched_no_tests, run_nextest_with_env, run_pytest,
-    split_args,
+    Capture, build_failure, build_record, matched_no_tests, pytest_matched_no_tests,
+    run_nextest_with_env, run_pytest, split_args,
 };
-use crate::record::{BeforeOutcome, BeforeRun, EvidenceRecord, Provider, RegressionBlock, RegressionTier, digest_hex};
+use crate::record::{
+    BeforeOutcome, BeforeRun, EvidenceRecord, Provider, RegressionBlock, RegressionTier, digest_hex,
+};
 use crate::workspace::Workspace;
 
 /// Most times `--repeat` runs a test on either tree.
@@ -74,7 +76,10 @@ impl Measure for Runner<'_> {
                 dir,
                 &split_args(&reference(Provider::Nextest, test))?,
                 &self.ws.evidence.nextest_profile,
-                &[("CARGO_TARGET_DIR".to_owned(), crate::pathtext::text(&self.target))],
+                &[(
+                    "CARGO_TARGET_DIR".to_owned(),
+                    crate::pathtext::text(&self.target),
+                )],
                 self.ws.timeout(),
             ),
             Provider::Pytest => run_pytest(
@@ -87,7 +92,10 @@ impl Measure for Runner<'_> {
             ),
             other => Err(refuse(
                 CODE_CHECKOUT,
-                format!("`frob test prove` runs nextest or pytest tests, not {}", other.as_str()),
+                format!(
+                    "`frob test prove` runs nextest or pytest tests, not {}",
+                    other.as_str()
+                ),
                 "name a nextest or pytest test: frob test prove <ticket> --test ID --provider nextest",
             )),
         }
@@ -128,7 +136,11 @@ pub struct Proved {
 }
 
 fn refuse(code: &'static str, message: String, remedy: &str) -> EvidenceError {
-    EvidenceError::Regression { code, message, remedy: remedy.to_owned() }
+    EvidenceError::Regression {
+        code,
+        message,
+        remedy: remedy.to_owned(),
+    }
 }
 
 /// What one run on a tree showed.
@@ -156,7 +168,10 @@ pub(crate) fn classify(cap: &Capture, test: &str, provider: Provider) -> Seen {
         Provider::Pytest => pytest_matched_no_tests(cap),
         _ => matched_no_tests(cap),
     };
-    if !cap.measured || build_failure(cap).is_some() || (!none && cap.exit_code != Some(0) && cap.tests.is_empty()) {
+    if !cap.measured
+        || build_failure(cap).is_some()
+        || (!none && cap.exit_code != Some(0) && cap.tests.is_empty())
+    {
         Seen::Broken
     } else {
         Seen::Missing
@@ -187,7 +202,11 @@ impl<'a> Checkout<'a> {
     fn clear(ctx: &Ctx<'_>, path: &Path) {
         let opts = gob_git::GitOpts::with_timeout(std::time::Duration::from_secs(60));
         let shown = crate::pathtext::text(path);
-        let _ = ctx.probe.repo.git(ctx.probe.cwd, &["worktree", "remove", "--force", &shown], &opts);
+        let _ = ctx.probe.repo.git(
+            ctx.probe.cwd,
+            &["worktree", "remove", "--force", &shown],
+            &opts,
+        );
         for attempt in 0..5 {
             if !path.exists() || std::fs::remove_dir_all(path).is_ok() {
                 break;
@@ -195,18 +214,29 @@ impl<'a> Checkout<'a> {
             tracing::debug!(attempt, path = %shown, "prove checkout not removable yet");
             std::thread::sleep(std::time::Duration::from_millis(200));
         }
-        let _ = ctx.probe.repo.git(ctx.probe.cwd, &["worktree", "prune"], &opts);
+        let _ = ctx
+            .probe
+            .repo
+            .git(ctx.probe.cwd, &["worktree", "prune"], &opts);
     }
 
     fn create(ctx: &'a Ctx<'a>, path: PathBuf, tip: &str) -> Result<Self> {
         Self::clear(ctx, &path);
         if let Some(parent) = path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| refuse(CODE_CHECKOUT, format!("cannot create {}: {e}", parent.display()), "check the disk and permissions"))?;
+            std::fs::create_dir_all(parent).map_err(|e| {
+                refuse(
+                    CODE_CHECKOUT,
+                    format!("cannot create {}: {e}", parent.display()),
+                    "check the disk and permissions",
+                )
+            })?;
         }
         let made = Self { ctx, path };
         let shown = crate::pathtext::text(&made.path);
-        made.git(ctx.probe.cwd, &["worktree", "add", "--detach", "--force", &shown, tip])?;
+        made.git(
+            ctx.probe.cwd,
+            &["worktree", "add", "--detach", "--force", &shown, tip],
+        )?;
         Ok(made)
     }
 }
@@ -222,7 +252,12 @@ fn patches(ctx: &Ctx<'_>, tip: &str) -> Result<Vec<String>> {
     let mut shas: Vec<String> = Vec::new();
     if !ctx.on_base(tip) {
         if let Some(mb) = ctx.probe.repo.merge_base(tip, &ctx.base).ok().flatten() {
-            let listed = ctx.probe.out(&["log", "--first-parent", "--format=%H", &format!("{mb}..{tip}")])?;
+            let listed = ctx.probe.out(&[
+                "log",
+                "--first-parent",
+                "--format=%H",
+                &format!("{mb}..{tip}"),
+            ])?;
             shas.extend(listed.lines().map(|l| l.trim().to_owned()));
         }
     }
@@ -234,7 +269,17 @@ fn patches(ctx: &Ctx<'_>, tip: &str) -> Result<Vec<String>> {
     shas.iter()
         .map(|sha| {
             ctx.probe.out(&[
-                "log", "-1", "-p", "-m", "--first-parent", "--no-color", "--no-ext-diff", "--no-renames", "-U0", "--format=", sha,
+                "log",
+                "-1",
+                "-p",
+                "-m",
+                "--first-parent",
+                "--no-color",
+                "--no-ext-diff",
+                "--no-renames",
+                "-U0",
+                "--format=",
+                sha,
             ])
         })
         .collect()
@@ -248,7 +293,11 @@ fn patches(ctx: &Ctx<'_>, tip: &str) -> Result<Vec<String>> {
 /// ticket's diff does not support, or the ledger and git failures.
 pub fn prove(ws: &Workspace, id: TicketId, handle: &str, params: &Params) -> Result<Proved> {
     let common = ws.ledger.repo().common_dir().join("frob");
-    let runner = Runner { ws, provider: params.provider, target: common.join("prove-target") };
+    let runner = Runner {
+        ws,
+        provider: params.provider,
+        target: common.join("prove-target"),
+    };
     prove_with(ws, id, handle, params, &runner)
 }
 
@@ -257,7 +306,13 @@ pub fn prove(ws: &Workspace, id: TicketId, handle: &str, params: &Params) -> Res
 /// # Errors
 ///
 /// As [`prove`].
-pub fn prove_with(ws: &Workspace, id: TicketId, handle: &str, params: &Params, measure: &dyn Measure) -> Result<Proved> {
+pub fn prove_with(
+    ws: &Workspace,
+    id: TicketId,
+    handle: &str,
+    params: &Params,
+    measure: &dyn Measure,
+) -> Result<Proved> {
     let ctx = context_of(&ws.ledger, id)?;
     let tip = ctx.probe.out(&["rev-parse", "HEAD"])?.trim().to_owned();
     let patches = patches(&ctx, &tip)?;
@@ -284,7 +339,9 @@ pub fn prove_with(ws: &Workspace, id: TicketId, handle: &str, params: &Params, m
                 patches.len(),
                 plan.test_hunks
             ),
-            &format!("make the fix in a commit that names {handle} (a `Frob-Ticket:` trailer), or close with --no-regression KIND --reason TEXT when the ticket changes nothing a test can see"),
+            &format!(
+                "make the fix in a commit that names {handle} (a `Frob-Ticket:` trailer), or close with --no-regression KIND --reason TEXT when the ticket changes nothing a test can see"
+            ),
         ));
     }
     if params.dry_run {
@@ -302,16 +359,33 @@ pub fn prove_with(ws: &Workspace, id: TicketId, handle: &str, params: &Params, m
             other => {
                 return Err(refuse(
                     CODE_TIP,
-                    format!("`{}` did not run and pass at {} (run {run} of {}: {})", params.test, short(&tip), params.repeat, describe(other)),
-                    &format!("name a test id exactly as `frob test run` lists it and fix it until it passes: frob test prove {handle} --test <ID>"),
+                    format!(
+                        "`{}` did not run and pass at {} (run {run} of {}: {})",
+                        params.test,
+                        short(&tip),
+                        params.repeat,
+                        describe(other)
+                    ),
+                    &format!(
+                        "name a test id exactly as `frob test run` lists it and fix it until it passes: frob test prove {handle} --test <ID>"
+                    ),
                 ));
             }
         }
     }
-    let tip_capture = tip_capture.ok_or_else(|| refuse(CODE_TIP, "the test was not run".to_owned(), "run: frob test prove <ticket> --test ID"))?;
+    let tip_capture = tip_capture.ok_or_else(|| {
+        refuse(
+            CODE_TIP,
+            "the test was not run".to_owned(),
+            "run: frob test prove <ticket> --test ID",
+        )
+    })?;
 
     // The before tree.
-    let tip_tree = checkout.git(&checkout.path, &["rev-parse", &format!("{tip}^{{tree}}")])?.trim().to_owned();
+    let tip_tree = checkout
+        .git(&checkout.path, &["rev-parse", &format!("{tip}^{{tree}}")])?
+        .trim()
+        .to_owned();
     let mut before = BeforeRun {
         outcome: BeforeOutcome::TestMissing,
         tree: tip_tree,
@@ -333,10 +407,19 @@ pub fn prove_with(ws: &Workspace, id: TicketId, handle: &str, params: &Params, m
                     .and_then(|()| std::fs::write(&target, text)),
                 None => std::fs::remove_file(&target),
             };
-            done.map_err(|e| refuse(CODE_CHECKOUT, format!("cannot write {path} in the prove checkout: {e}"), "check the disk and permissions"))?;
+            done.map_err(|e| {
+                refuse(
+                    CODE_CHECKOUT,
+                    format!("cannot write {path} in the prove checkout: {e}"),
+                    "check the disk and permissions",
+                )
+            })?;
         }
         checkout.git(&checkout.path, &["add", "-A"])?;
-        before.tree = checkout.git(&checkout.path, &["write-tree"])?.trim().to_owned();
+        before.tree = checkout
+            .git(&checkout.path, &["write-tree"])?
+            .trim()
+            .to_owned();
         before.outcome = BeforeOutcome::Passed;
         for _ in 0..params.repeat {
             let cap = measure.run(&checkout.path, &params.test)?;
@@ -352,7 +435,9 @@ pub fn prove_with(ws: &Workspace, id: TicketId, handle: &str, params: &Params, m
                 Seen::Passed => {}
                 Seen::Broken => {
                     before.outcome = BeforeOutcome::BuildFailed;
-                    proved.detail = build_failure(&cap).unwrap_or_else(|| "the before tree did not build or measured nothing".to_owned());
+                    proved.detail = build_failure(&cap).unwrap_or_else(|| {
+                        "the before tree did not build or measured nothing".to_owned()
+                    });
                     break;
                 }
                 Seen::Missing => {
@@ -387,7 +472,9 @@ pub fn prove_with(ws: &Workspace, id: TicketId, handle: &str, params: &Params, m
                     "`{}` passes on the before tree of {handle} ({} run(s)): it does not detect the bug the fix removes",
                     params.test, before.runs
                 ),
-                &format!("write a test that fails without the fix (add it in the ticket's commits), then run: frob test prove {handle} --test <ID>; for a test that cannot fail, close with --no-regression KIND --reason TEXT"),
+                &format!(
+                    "write a test that fails without the fix (add it in the ticket's commits), then run: frob test prove {handle} --test <ID>; for a test that cannot fail, close with --no-regression KIND --reason TEXT"
+                ),
             ));
         }
         other => {
@@ -402,10 +489,19 @@ pub fn prove_with(ws: &Workspace, id: TicketId, handle: &str, params: &Params, m
                         other.as_str(),
                         proved.detail
                     ),
-                    &format!("fix the cause named above and rerun frob test prove {handle} --test <ID>, or close with --no-regression KIND --reason TEXT"),
+                    &format!(
+                        "fix the cause named above and rerun frob test prove {handle} --test <ID>, or close with --no-regression KIND --reason TEXT"
+                    ),
                 ));
             }
-            super::regression::check_added(&ws.ledger, &ws.store, id, handle, &record, &params.test)?;
+            super::regression::check_added(
+                &ws.ledger,
+                &ws.store,
+                id,
+                handle,
+                &record,
+                &params.test,
+            )?;
             RegressionTier::Added
         }
     };
@@ -503,16 +599,28 @@ mod tests {
     #[test]
     fn classifies_runs() {
         let p = Provider::Nextest;
-        assert_eq!(classify(&cap(&["a"], &["a"], 100, ""), "a", p), Seen::Failed);
+        assert_eq!(
+            classify(&cap(&["a"], &["a"], 100, ""), "a", p),
+            Seen::Failed
+        );
         assert_eq!(classify(&cap(&["a"], &[], 0, ""), "a", p), Seen::Passed);
-        assert_eq!(classify(&cap(&[], &[], 101, "error: could not compile `x`"), "a", p), Seen::Broken);
-        assert_eq!(classify(&cap(&[], &[], 4, "no tests to run"), "a", p), Seen::Missing);
+        assert_eq!(
+            classify(&cap(&[], &[], 101, "error: could not compile `x`"), "a", p),
+            Seen::Broken
+        );
+        assert_eq!(
+            classify(&cap(&[], &[], 4, "no tests to run"), "a", p),
+            Seen::Missing
+        );
         assert_eq!(classify(&cap(&["b"], &[], 0, ""), "a", p), Seen::Missing);
     }
 
     #[test]
     fn a_before_run_that_exited_nonzero_with_no_tests_is_broken() {
-        assert_eq!(classify(&cap(&[], &[], 1, "boom"), "a", Provider::Nextest), Seen::Broken);
+        assert_eq!(
+            classify(&cap(&[], &[], 1, "boom"), "a", Provider::Nextest),
+            Seen::Broken
+        );
     }
 
     #[test]

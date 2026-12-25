@@ -15,7 +15,9 @@ use frob_ledger::{EventId, Ledger, TicketId};
 use super::tie::{Diff, branch_diffs, landed, test_in_diff};
 use super::{Ctx, context_of};
 use crate::error::{EvidenceError, Result};
-use crate::record::{BeforeOutcome, EvidenceClass, EvidenceRecord, RegressionBlock, RegressionTier};
+use crate::record::{
+    BeforeOutcome, EvidenceClass, EvidenceRecord, RegressionBlock, RegressionTier,
+};
 use crate::store::BlobStore;
 
 /// Stable code of a bug or incident closed without a named regression test.
@@ -53,7 +55,10 @@ impl Ask {
             "added" => Self::Added,
             "fails-before" => Self::FailsBefore,
             other => {
-                tracing::warn!(value = other, "unknown [pm.evidence] regression; asking fails-before");
+                tracing::warn!(
+                    value = other,
+                    "unknown [pm.evidence] regression; asking fails-before"
+                );
                 Self::FailsBefore
             }
         }
@@ -78,10 +83,17 @@ impl Ask {
             Self::FailsBefore => match block.tier {
                 RegressionTier::FailsBefore => {
                     block.patch.is_some()
-                        && block.before.as_ref().is_some_and(|b| b.outcome == BeforeOutcome::Failed)
+                        && block
+                            .before
+                            .as_ref()
+                            .is_some_and(|b| b.outcome == BeforeOutcome::Failed)
                 }
                 RegressionTier::Added => {
-                    fallback && block.before.as_ref().is_some_and(|b| b.outcome.unmeasurable())
+                    fallback
+                        && block
+                            .before
+                            .as_ref()
+                            .is_some_and(|b| b.outcome.unmeasurable())
                 }
             },
         }
@@ -115,14 +127,19 @@ pub fn check_added(
     }
     let Some(names) = record.test_names(store) else {
         return Err(refuse(
-            "the record's list of executed tests cannot be read, so the test cannot be checked".to_owned(),
+            "the record's list of executed tests cannot be read, so the test cannot be checked"
+                .to_owned(),
         ));
     };
     if !names.iter().any(|n| n == test) {
         let shown: Vec<&str> = names.iter().take(5).map(String::as_str).collect();
         return Err(refuse(format!(
             "it is not one of the record's executed tests; name one exactly as listed, e.g. {}",
-            if shown.is_empty() { "(none)".to_owned() } else { shown.join(", ") }
+            if shown.is_empty() {
+                "(none)".to_owned()
+            } else {
+                shown.join(", ")
+            }
         )));
     }
     let ctx = context_of(ledger, id)
@@ -206,7 +223,11 @@ fn judge_records(
                 "its tier is `{}` but [pm.evidence] regression asks `{}` (run `frob test prove {handle} --test ID`, which proves the test fails on the before tree{})",
                 block.tier.as_str(),
                 ask.as_str(),
-                if fallback { "" } else { "; regression_fallback = \"none\" leaves no static fallback" }
+                if fallback {
+                    ""
+                } else {
+                    "; regression_fallback = \"none\" leaves no static fallback"
+                }
             ))
         } else if block.tier == RegressionTier::Added {
             check_added(ledger, store, id, handle, record, &block.test)
@@ -259,7 +280,9 @@ pub fn close_failure_with(
     };
     let detail = match found {
         Ok(Found::Holds) => return None,
-        Ok(Found::NoBlock) => "no measured record offered for a criterion names a regression test".to_owned(),
+        Ok(Found::NoBlock) => {
+            "no measured record offered for a criterion names a regression test".to_owned()
+        }
         Ok(Found::Fails(why)) => format!("the regression test named does not count: {why}"),
         Err(e) => format!("the evidence could not be read: {e}"),
     };

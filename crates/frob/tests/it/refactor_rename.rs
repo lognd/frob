@@ -295,13 +295,21 @@ fn source_plan_lists_resolved_rewrites_and_manual_sites_and_writes_nothing() {
             )
         })
         .collect();
-    assert_eq!(src, vec![("src/util.rs", 3), ("src/util.rs", 8)], "{data:#}");
+    assert_eq!(
+        src,
+        vec![("src/util.rs", 3), ("src/util.rs", 8)],
+        "{data:#}"
+    );
     let manual: Vec<u64> = steps(&data, "manual")
         .iter()
         .filter(|s| s["kind"] == "call")
         .map(|s| s["line"].as_u64().expect("line"))
         .collect();
-    assert_eq!(manual, vec![12], "the commented line is never guessed: {data:#}");
+    assert_eq!(
+        manual,
+        vec![12],
+        "the commented line is never guessed: {data:#}"
+    );
     assert_eq!(tree(dir.path()), before, "a plan must not write");
 }
 
@@ -328,7 +336,16 @@ fn source_apply_renames_the_definition_and_resolved_calls_only_and_keeps_the_pin
     );
     assert!(util.contains("\"helper(1)\""), "strings are left: {util}");
     assert!(read(r, "src/util_test.rs").contains("frob:tests src/util.rs::assist"));
-    let next = ok(r, &["refactor", "rename", "src/util.rs::helper", "assist", "--source-done"]);
+    let next = ok(
+        r,
+        &[
+            "refactor",
+            "rename",
+            "src/util.rs::helper",
+            "assist",
+            "--source-done",
+        ],
+    );
     assert!(next.contains("rename"), "{next}");
 }
 
@@ -379,10 +396,20 @@ fn source_apply_needs_a_lease_covering_every_edited_file() {
     let dir = source_fixture();
     let (code, text) = super::refactor_list::frob_raw(
         dir.path(),
-        &["refactor", "rename", "src/util.rs::helper", "assist", "--source", "--apply"],
+        &[
+            "refactor",
+            "rename",
+            "src/util.rs::helper",
+            "assist",
+            "--source",
+            "--apply",
+        ],
     );
     assert_ne!(code, 0, "{text}");
-    assert!(text.contains("E-REFACTOR-NOT-LEASED") || text.contains("lease"), "{text}");
+    assert!(
+        text.contains("E-REFACTOR-NOT-LEASED") || text.contains("lease"),
+        "{text}"
+    );
     assert!(read(dir.path(), "src/util.rs").contains("pub fn helper"));
 }
 
@@ -433,8 +460,14 @@ fn source_apply_rekeys_an_approval_of_the_renamed_symbol_and_keeps_every_other_f
     );
     assert_eq!(data["applied"], true, "{data:#}");
     let after = read(r, "frob.lock");
-    assert!(after.contains("accept:src/util.rs::assist:DOC001"), "{after}");
-    assert!(!after.contains("accept:src/util.rs::helper:DOC001"), "{after}");
+    assert!(
+        after.contains("accept:src/util.rs::assist:DOC001"),
+        "{after}"
+    );
+    assert!(
+        !after.contains("accept:src/util.rs::helper:DOC001"),
+        "{after}"
+    );
     let mut want = approval_bodies(&before);
     let mut got = approval_bodies(&after);
     want.sort();
@@ -443,7 +476,10 @@ fn source_apply_rekeys_an_approval_of_the_renamed_symbol_and_keeps_every_other_f
     assert!(
         steps(&data, "reapprove")
             .iter()
-            .any(|s| s["kind"] == "approval" && s["note"].as_str().is_some_and(|n| n.contains("file fingerprint"))),
+            .any(|s| s["kind"] == "approval"
+                && s["note"]
+                    .as_str()
+                    .is_some_and(|n| n.contains("file fingerprint"))),
         "the edited file's own approval is a reapprove step: {data:#}"
     );
 }
@@ -463,14 +499,21 @@ fn an_approval_whose_digest_would_change_is_refused_and_becomes_a_reapprove_step
     ok(r, &["ack", "src/util.rs::fact", "--reason", "fixture"]);
     add_symbol_approval(r, "src/util.rs::fact");
     let before = read(r, "frob.lock");
-    let data = plan_json(r, &["--source", "--apply"], "src/util.rs::fact", "factorial");
+    let data = plan_json(
+        r,
+        &["--source", "--apply"],
+        "src/util.rs::fact",
+        "factorial",
+    );
     assert_eq!(data["applied"], true, "{data:#}");
     assert!(read(r, "src/util.rs").contains("n * factorial(n - 1)"));
     let after = read(r, "frob.lock");
     assert_eq!(after, before, "a refused rekey writes nothing: {after}");
     assert!(
-        steps(&data, "reapprove").iter().any(|s| s["kind"] == "approval"
-            && s["command"] == "frob approve accept:src/util.rs::factorial:DOC001"),
+        steps(&data, "reapprove")
+            .iter()
+            .any(|s| s["kind"] == "approval"
+                && s["command"] == "frob approve accept:src/util.rs::factorial:DOC001"),
         "{data:#}"
     );
 }
@@ -487,7 +530,9 @@ fn without_source_the_approval_rekey_is_deferred_and_apply_leaves_the_lock_alone
     assert!(
         steps(&data, "rekey").iter().any(|s| s["kind"] == "approval"
             && s["status"] == "deferred"
-            && s["command"].as_str().is_some_and(|c| c.contains("--source-done"))),
+            && s["command"]
+                .as_str()
+                .is_some_and(|c| c.contains("--source-done"))),
         "{data:#}"
     );
     assert_eq!(read(r, "frob.lock"), before);
@@ -534,7 +579,11 @@ fn a_trait_impl_member_is_renamed_by_its_pins_to_the_plain_spelling_and_the_trai
     let t = read(r, "src/util_test.rs");
     assert!(t.contains("frob:tests src/util.rs::W.run\n"), "{t}");
     assert!(t.contains("frob:tests src/util.rs::W[Ur].go\n"), "{t}");
-    assert_eq!(read(r, "src/util.rs"), TRAIT_IMPLS, "the editor renames code");
+    assert_eq!(
+        read(r, "src/util.rs"),
+        TRAIT_IMPLS,
+        "the editor renames code"
+    );
 }
 
 // frob:tests crates/frob/src/refactor_rename.rs::qualified_renamed
@@ -546,7 +595,13 @@ fn source_done_takes_the_spelling_that_resolves_after_the_editor_renamed_the_met
     write(
         r,
         "src/util.rs",
-        &TRAIT_IMPLS.replacen("fn go(&self);", "fn run(&self);", 1).replacen("impl Tr for W {\n    fn go", "impl Tr for W {\n    fn run", 1),
+        &TRAIT_IMPLS
+            .replacen("fn go(&self);", "fn run(&self);", 1)
+            .replacen(
+                "impl Tr for W {\n    fn go",
+                "impl Tr for W {\n    fn run",
+                1,
+            ),
     );
     let data = plan_json(r, &["--source-done"], "src/util.rs::W[Tr].go", "run");
     assert_eq!(data["new_symbol"], "src/util.rs::W.run", "{data:#}");
@@ -565,11 +620,21 @@ fn impl_blocks_copies_collisions_and_source_of_trait_members_are_refused_with_a_
     let r = dir.path();
     let before = tree(r);
     refused(r, &["src/util.rs::W[Tr]", "x"], 2, "E-RENAME-QUALIFIED");
-    refused(r, &["src/util.rs::W[Tr].go[dup2]", "x"], 2, "E-RENAME-QUALIFIED");
+    refused(
+        r,
+        &["src/util.rs::W[Tr].go[dup2]", "x"],
+        2,
+        "E-RENAME-QUALIFIED",
+    );
     refused(r, &["src/util.rs::W[Zed].go", "x"], 2, "E-RENAME-MISSING");
     refused(r, &["src/util.rs::W[Tr].go", "a.b"], 2, "E-RENAME-NAME");
     // `W.default` is a sibling member of the type: renaming into it would respell both
-    refused(r, &["src/util.rs::W[Tr].go", "default"], 2, "E-RENAME-QUALIFIED");
+    refused(
+        r,
+        &["src/util.rs::W[Tr].go", "default"],
+        2,
+        "E-RENAME-QUALIFIED",
+    );
     refused(
         r,
         &["src/util.rs::W[Tr].go", "run", "--source"],
@@ -586,9 +651,16 @@ fn source_done_carries_the_lock_row_of_a_renamed_symbol_with_a_recomputed_sig() 
     let dir = fixture();
     let r = dir.path();
     let before = read(r, "frob.lock");
-    assert!(before.contains("symref = \"src/util.rs::helper\""), "{before}");
+    assert!(
+        before.contains("symref = \"src/util.rs::helper\""),
+        "{before}"
+    );
     let util = read(r, "src/util.rs");
-    write(r, "src/util.rs", &util.replace("pub fn helper", "pub fn assist"));
+    write(
+        r,
+        "src/util.rs",
+        &util.replace("pub fn helper", "pub fn assist"),
+    );
     let plan = plan_json(r, &["--source-done"], "src/util.rs::helper", "assist");
     assert!(
         steps(&plan, "rekey")
@@ -597,11 +669,22 @@ fn source_done_carries_the_lock_row_of_a_renamed_symbol_with_a_recomputed_sig() 
         "{plan:#}"
     );
     assert_eq!(read(r, "frob.lock"), before, "the plan writes nothing");
-    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "assist");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/util.rs::helper",
+        "assist",
+    );
     assert_eq!(data["applied"], true, "{data:#}");
     let after = read(r, "frob.lock");
-    assert!(after.contains("symref = \"src/util.rs::assist\""), "{after}");
-    assert!(!after.contains("symref = \"src/util.rs::helper\""), "{after}");
+    assert!(
+        after.contains("symref = \"src/util.rs::assist\""),
+        "{after}"
+    );
+    assert!(
+        !after.contains("symref = \"src/util.rs::helper\""),
+        "{after}"
+    );
     assert!(after.contains("rename"), "the ack log records it: {after}");
     let sig = |t: &str, k: &str| {
         let at = t.find(&format!("symref = \"{k}\"")).expect("row");
@@ -636,7 +719,12 @@ fn a_renamed_symbol_whose_body_changed_keeps_its_old_row_and_says_reack() {
             .replace("pub fn helper", "pub fn assist")
             .replace("x + 1", "x + 5"),
     );
-    let data = plan_json(r, &["--apply", "--source-done"], "src/util.rs::helper", "assist");
+    let data = plan_json(
+        r,
+        &["--apply", "--source-done"],
+        "src/util.rs::helper",
+        "assist",
+    );
     assert!(
         steps(&data, "reapprove").iter().any(|s| s["kind"] == "lock"
             && s["command"]

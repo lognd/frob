@@ -166,7 +166,10 @@ fn stale_severity_follows_the_drift008_age_ladder() {
     let sev = |fx: &Fixture| {
         let (code, v) = run(fx, &["stale"]);
         assert_eq!(code, 1, "{v}");
-        v["data"]["stale"][0]["severity"].as_str().unwrap().to_owned()
+        v["data"]["stale"][0]["severity"]
+            .as_str()
+            .unwrap()
+            .to_owned()
     };
     // Past error_after: error. Past only warn_after: unresolved, the rung DRIFT008 reports.
     age_row(&fx, 30, ladder);
@@ -184,6 +187,10 @@ fn stale_severity_follows_the_drift008_age_ladder() {
     age_row(&fx, 5, "[drift.tutorial]\ntier = \"self\"\n");
     assert_eq!(sev(&fx), "error");
     // A class other than the configured one is not judged.
-    age_row(&fx, 5, "[drift.doc-code]\ntier = \"self\"\nwarn_after = \"3d\"\n");
+    age_row(
+        &fx,
+        5,
+        "[drift.doc-code]\ntier = \"self\"\nwarn_after = \"3d\"\n",
+    );
     assert_eq!(sev(&fx), "error");
 }

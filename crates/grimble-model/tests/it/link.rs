@@ -147,7 +147,11 @@ fn a_node_key_clause_is_built_and_round_trips() {
     let src = format!("{HEAD}node b : trusted {{ key \"x\"; }}\n");
     let p = parse(&src);
     assert!(!p.is_damaged(), "{:?}", p.diags);
-    assert!(format!("{:?}", p.items).contains("NodeKey("), "{:?}", p.items);
+    assert!(
+        format!("{:?}", p.items).contains("NodeKey("),
+        "{:?}",
+        p.items
+    );
     assert!(!format!("{:?}", p.items).contains("Unbuilt"));
     let once = format_file(&p).expect("formats");
     assert!(once.contains("key \"x\";"), "{once}");
@@ -155,7 +159,8 @@ fn a_node_key_clause_is_built_and_round_trips() {
     assert_eq!(once, twice);
     let got = findings("node b : trusted { key \"x\"; }\n");
     assert!(
-        got.iter().all(|(r, m)| !(r == "MDL000" && m.contains("not-built"))),
+        got.iter()
+            .all(|(r, m)| !(r == "MDL000" && m.contains("not-built"))),
         "{got:?}"
     );
     // a flow takes no key

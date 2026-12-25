@@ -40,7 +40,13 @@ pub(super) fn parse(patch: &str) -> Vec<FilePatch> {
     while let Some(line) = lines.next() {
         if let Some(rest) = line.strip_prefix("diff --git a/") {
             let path = rest.split_once(" b/").map_or(rest, |(a, _)| a).to_owned();
-            out.push(FilePatch { path, created: false, deleted: false, binary: false, hunks: Vec::new() });
+            out.push(FilePatch {
+                path,
+                created: false,
+                deleted: false,
+                binary: false,
+                hunks: Vec::new(),
+            });
             continue;
         }
         let Some(file) = out.last_mut() else { continue };
@@ -51,23 +57,35 @@ pub(super) fn parse(patch: &str) -> Vec<FilePatch> {
         } else if line.starts_with("Binary files ") || line.starts_with("GIT binary patch") {
             file.binary = true;
         } else if let Some(head) = line.strip_prefix("@@ -") {
-            let Some((ranges, _)) = head.split_once(" @@") else { continue };
-            let Some((old, new)) = ranges.split_once(" +") else { continue };
+            let Some((ranges, _)) = head.split_once(" @@") else {
+                continue;
+            };
+            let Some((old, new)) = ranges.split_once(" +") else {
+                continue;
+            };
             let (_, old_count) = range(old);
             let (new_start, new_count) = range(new);
             let (mut removed, mut added) = (Vec::new(), Vec::new());
             while removed.len() < old_count || added.len() < new_count {
-                let Some(next) = lines.peek().copied() else { break };
+                let Some(next) = lines.peek().copied() else {
+                    break;
+                };
                 if let Some(text) = next.strip_prefix('-').filter(|_| removed.len() < old_count) {
                     removed.push(text.to_owned());
-                } else if let Some(text) = next.strip_prefix('+').filter(|_| added.len() < new_count) {
+                } else if let Some(text) =
+                    next.strip_prefix('+').filter(|_| added.len() < new_count)
+                {
                     added.push(text.to_owned());
                 } else if !next.starts_with('\\') {
                     break;
                 }
                 lines.next();
             }
-            file.hunks.push(Hunk { new_start, old: removed, new: added });
+            file.hunks.push(Hunk {
+                new_start,
+                old: removed,
+                new: added,
+            });
         }
     }
     out
@@ -76,21 +94,29 @@ pub(super) fn parse(patch: &str) -> Vec<FilePatch> {
 /// `start[,count]` of a hunk header side.
 fn range(text: &str) -> (usize, usize) {
     let (start, count) = text.split_once(',').unwrap_or((text, "1"));
-    (start.trim().parse().unwrap_or(0), count.trim().parse().unwrap_or(0))
+    (
+        start.trim().parse().unwrap_or(0),
+        count.trim().parse().unwrap_or(0),
+    )
 }
 
 /// Whether the path itself is a test file.
 pub(super) fn is_test_path(path: &str) -> bool {
     let mut parts: Vec<&str> = path.split('/').collect();
     let name = parts.pop().unwrap_or(path);
-    parts.iter().any(|d| matches!(*d, "tests" | "test" | "__tests__" | "spec" | "testing"))
+    parts
+        .iter()
+        .any(|d| matches!(*d, "tests" | "test" | "__tests__" | "spec" | "testing"))
         || name.starts_with("test_")
         || name == "conftest.py"
         || name.contains(".test.")
         || name.contains(".spec.")
-        || name
-            .rsplit_once('.')
-            .is_some_and(|(stem, _)| stem.ends_with("_test") || stem.ends_with("_tests") || stem.ends_with("Tests") || stem.ends_with("Test"))
+        || name.rsplit_once('.').is_some_and(|(stem, _)| {
+            stem.ends_with("_test")
+                || stem.ends_with("_tests")
+                || stem.ends_with("Tests")
+                || stem.ends_with("Test")
+        })
 }
 
 /// 1-based inclusive line ranges of the test items inside `lines` (Rust and Python).
@@ -115,7 +141,10 @@ fn test_regions(path: &str, lines: &[String]) -> Vec<(usize, usize)> {
             for (i, line) in lines.iter().enumerate() {
                 let t = line.trim_start();
                 let indent = line.len() - t.len();
-                if t.starts_with("def test_") || t.starts_with("async def test_") || t.starts_with("class Test") {
+                if t.starts_with("def test_")
+                    || t.starts_with("async def test_")
+                    || t.starts_with("class Test")
+                {
                     let mut end = i;
                     for (j, l) in lines.iter().enumerate().skip(i + 1) {
                         if l.trim().is_empty() {
@@ -186,7 +215,11 @@ impl Text {
     fn of(content: &str) -> Self {
         let newline = content.ends_with('\n');
         let body = content.strip_suffix('\n').unwrap_or(content);
-        let lines = if content.is_empty() { Vec::new() } else { body.split('\n').map(str::to_owned).collect() };
+        let lines = if content.is_empty() {
+            Vec::new()
+        } else {
+            body.split('\n').map(str::to_owned).collect()
+        };
         Self { lines, newline }
     }
 
@@ -216,7 +249,11 @@ pub(super) struct Plan {
 
 /// Where the new side of `hunk` is in `lines`, 0-based: its expected place, else the nearest exact match.
 fn locate(lines: &[String], hunk: &Hunk) -> Option<usize> {
-    let expect = if hunk.new.is_empty() { hunk.new_start } else { hunk.new_start.saturating_sub(1) };
+    let expect = if hunk.new.is_empty() {
+        hunk.new_start
+    } else {
+        hunk.new_start.saturating_sub(1)
+    };
     let fits = |at: usize| {
         at + hunk.new.len() <= lines.len() && lines[at..at + hunk.new.len()] == hunk.new[..]
     };
@@ -226,7 +263,9 @@ fn locate(lines: &[String], hunk: &Hunk) -> Option<usize> {
     if hunk.new.is_empty() {
         return None;
     }
-    (0..lines.len()).filter(|at| fits(*at)).min_by_key(|at| at.abs_diff(expect))
+    (0..lines.len())
+        .filter(|at| fits(*at))
+        .min_by_key(|at| at.abs_diff(expect))
 }
 
 /// Reverse the non-test hunks of `patches` (newest commit first) over the tip contents `read` returns.
@@ -245,30 +284,42 @@ pub(super) fn plan(patches: &[String], read: &dyn Fn(&str) -> Option<String>) ->
             if file.binary {
                 if !is_test_path(&file.path) {
                     plan.non_test_hunks += 1;
-                    plan.conflict.get_or_insert_with(|| format!("{} is a binary file the fix changed", file.path));
+                    plan.conflict.get_or_insert_with(|| {
+                        format!("{} is a binary file the fix changed", file.path)
+                    });
                 }
                 continue;
             }
             let test_file = is_test_path(&file.path);
-            let entry = now.entry(file.path.clone()).or_insert_with(|| read(&file.path).map(|c| Text::of(&c)));
+            let entry = now
+                .entry(file.path.clone())
+                .or_insert_with(|| read(&file.path).map(|c| Text::of(&c)));
             let mut hunks = file.hunks.clone();
             hunks.sort_by(|a, b| b.new_start.cmp(&a.new_start));
             for hunk in &hunks {
                 let text = entry.get_or_insert_with(Text::default);
                 let was_drifted = drifted.get(&file.path).copied().unwrap_or(false);
-                let found = if hunk.new.is_empty() && was_drifted { None } else { locate(&text.lines, hunk) };
+                let found = if hunk.new.is_empty() && was_drifted {
+                    None
+                } else {
+                    locate(&text.lines, hunk)
+                };
                 let Some(at) = found else {
                     if test_file {
                         plan.test_hunks += 1;
                     } else {
                         plan.non_test_hunks += 1;
                         plan.conflict.get_or_insert_with(|| {
-                            format!("a hunk of {} (line {}) does not match the tip any more", file.path, hunk.new_start)
+                            format!(
+                                "a hunk of {} (line {}) does not match the tip any more",
+                                file.path, hunk.new_start
+                            )
                         });
                     }
                     continue;
                 };
-                let is_test = test_file || in_test_item(&file.path, &text.lines, at, hunk.new.len());
+                let is_test =
+                    test_file || in_test_item(&file.path, &text.lines, at, hunk.new.len());
                 if is_test {
                     plan.test_hunks += 1;
                     if hunk.new.len() != hunk.old.len() {
@@ -283,7 +334,8 @@ pub(super) fn plan(patches: &[String], read: &dyn Fn(&str) -> Option<String>) ->
                 for l in &hunk.new {
                     plan.fix_lines.push_str(&format!("+{l}\n"));
                 }
-                text.lines.splice(at..at + hunk.new.len(), hunk.old.iter().cloned());
+                text.lines
+                    .splice(at..at + hunk.new.len(), hunk.old.iter().cloned());
                 if file.deleted || text.lines.is_empty() {
                     text.newline = true;
                 }
@@ -354,12 +406,21 @@ mod tests {
         assert_eq!(p.files.get("src/new.rs"), Some(&None));
         let gone = "diff --git a/src/old.rs b/src/old.rs\ndeleted file mode 100644\n--- a/src/old.rs\n+++ /dev/null\n@@ -1 +0,0 @@\n-fn o() {}\n";
         let p = plan(&[gone.to_owned()], &|_| None);
-        assert_eq!(p.files.get("src/old.rs"), Some(&Some("fn o() {}\n".to_owned())));
+        assert_eq!(
+            p.files.get("src/old.rs"),
+            Some(&Some("fn o() {}\n".to_owned()))
+        );
     }
 
     #[test]
     fn classifies_test_paths() {
-        for p in ["tests/it/a.rs", "pkg/test_a.py", "web/a.test.ts", "src/a_test.go", "pkg/conftest.py"] {
+        for p in [
+            "tests/it/a.rs",
+            "pkg/test_a.py",
+            "web/a.test.ts",
+            "src/a_test.go",
+            "pkg/conftest.py",
+        ] {
             assert!(is_test_path(p), "{p}");
         }
         for p in ["src/lib.rs", "src/latest.rs", "docs/a.md"] {

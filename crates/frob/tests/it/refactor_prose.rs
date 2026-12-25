@@ -24,7 +24,10 @@ fn prose(data: &Value) -> Vec<(String, u64)> {
         .map(|s| {
             assert_eq!(s["class"], "manual", "{s:#}");
             assert_eq!(s["status"], "manual", "{s:#}");
-            (s["file"].as_str().expect("file").to_owned(), s["line"].as_u64().expect("line"))
+            (
+                s["file"].as_str().expect("file").to_owned(),
+                s["line"].as_u64().expect("line"),
+            )
         })
         .collect()
 }
@@ -32,8 +35,16 @@ fn prose(data: &Value) -> Vec<(String, u64)> {
 fn with_prose() -> tempfile::TempDir {
     let dir = fixture();
     let r = dir.path();
-    write(r, "docs/notes.md", "# Notes\n\nThe code lives in `src/util.rs`.\nNot src/util.rs.bak, nor xsrc/util.rs.\nCall helper() twice.\n");
-    write(r, "src/other.rs", "//! Calls `helper` from the util module.\n/// Unrelated helper_two.\npub fn other() {}\n");
+    write(
+        r,
+        "docs/notes.md",
+        "# Notes\n\nThe code lives in `src/util.rs`.\nNot src/util.rs.bak, nor xsrc/util.rs.\nCall helper() twice.\n",
+    );
+    write(
+        r,
+        "src/other.rs",
+        "//! Calls `helper` from the util module.\n/// Unrelated helper_two.\npub fn other() {}\n",
+    );
     write(r, "target/doc/x.md", "src/util.rs and helper\n");
     dir
 }
@@ -47,9 +58,20 @@ fn a_move_lists_each_doc_mention_as_a_manual_step_and_rewrites_no_prose() {
     let data = json(r, &["move", "src/util.rs", "src/tools.rs"]);
     let hits = prose(&data);
     assert_eq!(hits, [("docs/notes.md".to_owned(), 3)], "{data:#}");
-    let step = data["steps"].as_array().expect("steps").iter().find(|s| s["kind"] == "prose").expect("step");
-    assert!(step["note"].as_str().expect("note").contains("by hand"), "{step:#}");
-    assert_eq!(std::fs::read_to_string(r.join("docs/notes.md")).expect("read"), before);
+    let step = data["steps"]
+        .as_array()
+        .expect("steps")
+        .iter()
+        .find(|s| s["kind"] == "prose")
+        .expect("step");
+    assert!(
+        step["note"].as_str().expect("note").contains("by hand"),
+        "{step:#}"
+    );
+    assert_eq!(
+        std::fs::read_to_string(r.join("docs/notes.md")).expect("read"),
+        before
+    );
 }
 
 // frob:tests crates/frob/src/refactor_prose.rs::prose_pins
@@ -60,8 +82,14 @@ fn a_rename_lists_doc_comments_and_pages_naming_the_symbol_but_not_longer_names_
     let hits = prose(&data);
     assert!(hits.contains(&("docs/notes.md".to_owned(), 5)), "{hits:?}");
     assert!(hits.contains(&("src/other.rs".to_owned(), 1)), "{hits:?}");
-    assert!(!hits.iter().any(|(f, l)| f == "src/other.rs" && *l == 2), "{hits:?}");
-    assert!(!hits.iter().any(|(f, _)| f.starts_with("target/")), "{hits:?}");
+    assert!(
+        !hits.iter().any(|(f, l)| f == "src/other.rs" && *l == 2),
+        "{hits:?}"
+    );
+    assert!(
+        !hits.iter().any(|(f, _)| f.starts_with("target/")),
+        "{hits:?}"
+    );
 }
 
 // frob:tests crates/frob/src/refactor_prose.rs::prose_pins
@@ -69,7 +97,11 @@ fn a_rename_lists_doc_comments_and_pages_naming_the_symbol_but_not_longer_names_
 fn a_symbol_move_keeps_its_name_so_only_the_old_symref_spelling_counts() {
     let dir = with_prose();
     let r = dir.path();
-    write(r, "docs/notes.md", "Call helper() twice.\nSee src/util.rs::helper here.\n");
+    write(
+        r,
+        "docs/notes.md",
+        "Call helper() twice.\nSee src/util.rs::helper here.\n",
+    );
     let data = json(r, &["move", "src/util.rs::helper", "src/tools.rs"]);
     assert_eq!(prose(&data), [("docs/notes.md".to_owned(), 2)], "{data:#}");
 }
@@ -79,10 +111,28 @@ fn a_symbol_move_keeps_its_name_so_only_the_old_symref_spelling_counts() {
 fn the_plan_digest_covers_the_prose_hits_so_an_edited_page_makes_the_plan_stale() {
     let dir = with_prose();
     let r = dir.path();
-    let digest = json(r, &["move", "src/util.rs", "src/tools.rs"])["plan_digest"].as_str().expect("digest").to_owned();
-    write(r, "docs/notes.md", "# Notes\n\nSee `src/util.rs` and `src/util.rs` again.\n");
+    let digest = json(r, &["move", "src/util.rs", "src/tools.rs"])["plan_digest"]
+        .as_str()
+        .expect("digest")
+        .to_owned();
+    write(
+        r,
+        "docs/notes.md",
+        "# Notes\n\nSee `src/util.rs` and `src/util.rs` again.\n",
+    );
     super::refactor_list::lease_everything(r);
-    let (code, text) = frob(r, &["refactor", "move", "src/util.rs", "src/tools.rs", "--apply", "--plan-digest", &digest]);
+    let (code, text) = frob(
+        r,
+        &[
+            "refactor",
+            "move",
+            "src/util.rs",
+            "src/tools.rs",
+            "--apply",
+            "--plan-digest",
+            &digest,
+        ],
+    );
     assert_eq!(code, 3, "{text}");
     assert!(text.contains("E-REFACTOR-PLAN-STALE"), "{text}");
 }
@@ -92,9 +142,19 @@ fn the_plan_digest_covers_the_prose_hits_so_an_edited_page_makes_the_plan_stale(
 fn list_reports_the_mentions_as_row_17_pins() {
     let dir = with_prose();
     let data = json(dir.path(), &["list", "src/util.rs"]);
-    let pins: Vec<&Value> = data["pins"].as_array().expect("pins").iter().filter(|p| p["kind"] == "prose").collect();
+    let pins: Vec<&Value> = data["pins"]
+        .as_array()
+        .expect("pins")
+        .iter()
+        .filter(|p| p["kind"] == "prose")
+        .collect();
     assert_eq!(pins.len(), 1, "{data:#}");
     assert_eq!(pins[0]["row"], 17);
     assert_eq!(pins[0]["effect"], "manual");
-    assert!(pins[0]["key"].as_str().expect("key").contains("src/util.rs"));
+    assert!(
+        pins[0]["key"]
+            .as_str()
+            .expect("key")
+            .contains("src/util.rs")
+    );
 }

@@ -39,7 +39,11 @@ fn json(out: &Output) -> Value {
 fn rig() -> (tempfile::TempDir, tempfile::TempDir, String) {
     let repo = common::git_repo();
     std::fs::write(repo.path().join("a.txt"), "a\n").expect("write");
-    std::fs::write(repo.path().join("frob.toml"), "[tickets]\nref_mode = \"trunk\"\n").expect("frob.toml");
+    std::fs::write(
+        repo.path().join("frob.toml"),
+        "[tickets]\nref_mode = \"trunk\"\n",
+    )
+    .expect("frob.toml");
     common::commit_all(repo.path());
     let junit = tempfile::tempdir().expect("junit dir");
     let path = junit.path().join("junit.xml");
@@ -58,11 +62,21 @@ fn remedy(v: &Value) -> String {
 fn a_recorded_junit_report_is_shown_back_with_its_failing_and_flaky_tests() {
     let (repo, _junit, path) = rig();
     let out = frob(repo.path(), &["test", "record", "--junit", &path]);
-    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
     let v = json(&out);
     let counts = &v["data"]["counts"];
     assert_eq!(
-        (counts["pass"].as_u64(), counts["fail"].as_u64(), counts["skip"].as_u64(), counts["flaky"].as_u64()),
+        (
+            counts["pass"].as_u64(),
+            counts["fail"].as_u64(),
+            counts["skip"].as_u64(),
+            counts["flaky"].as_u64()
+        ),
         (Some(1), Some(1), Some(1), Some(1))
     );
     assert_eq!(v["data"]["summary"]["source"], "local");
@@ -70,13 +84,19 @@ fn a_recorded_junit_report_is_shown_back_with_its_failing_and_flaky_tests() {
     let digest = v["data"]["digest"].as_str().expect("digest").to_owned();
     assert_eq!(digest.len(), 64);
     assert!(
-        v["next_command"].to_string().contains("test") && v["next_command"].to_string().contains("show"),
+        v["next_command"].to_string().contains("test")
+            && v["next_command"].to_string().contains("show"),
         "the next step names `test show`: {}",
         v["next_command"]
     );
 
     let out = frob(repo.path(), &["test", "show"]);
-    assert_eq!(out.status.code(), Some(0), "{}", String::from_utf8_lossy(&out.stdout));
+    assert_eq!(
+        out.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
     let v = json(&out);
     let one = &v["data"]["summaries"][0];
     assert_eq!(one["header"]["digest"], digest);
@@ -89,7 +109,10 @@ fn a_recorded_junit_report_is_shown_back_with_its_failing_and_flaky_tests() {
 fn the_same_report_has_the_same_digest_whoever_records_it() {
     let (repo, _junit, path) = rig();
     let first = json(&frob(repo.path(), &["test", "record", "--junit", &path]));
-    let again = json(&frob(repo.path(), &["test", "record", "--junit", &path, "--suite", "other"]));
+    let again = json(&frob(
+        repo.path(),
+        &["test", "record", "--junit", &path, "--suite", "other"],
+    ));
     assert_eq!(first["data"]["digest"], again["data"]["digest"]);
 }
 
@@ -97,7 +120,10 @@ fn the_same_report_has_the_same_digest_whoever_records_it() {
 #[test]
 fn a_dry_run_writes_nothing() {
     let (repo, _junit, path) = rig();
-    let out = frob(repo.path(), &["test", "record", "--junit", &path, "--dry-run"]);
+    let out = frob(
+        repo.path(),
+        &["test", "record", "--junit", &path, "--dry-run"],
+    );
     assert_eq!(out.status.code(), Some(0));
     assert_eq!(json(&out)["data"]["dry_run"], true);
     let shown = frob(repo.path(), &["test", "show"]);
@@ -113,7 +139,10 @@ fn showing_a_commit_without_a_summary_names_the_commands_that_write_one() {
     let v = json(&out);
     assert_eq!(v["error"]["code"], "E-EVIDENCE-SUMMARY-MISSING");
     let r = remedy(&v);
-    assert!(r.contains("frob test run --all") && r.contains("frob test record --junit"), "{r}");
+    assert!(
+        r.contains("frob test run --all") && r.contains("frob test record --junit"),
+        "{r}"
+    );
 }
 
 // frob:tests crates/frob-tests/src/summary_verb.rs::RecordVerb
@@ -126,8 +155,16 @@ fn recording_on_a_dirty_tree_is_refused_unless_the_commit_is_named() {
     let v = json(&out);
     assert_eq!(v["error"]["code"], "E-TESTS-SUMMARY-DIRTY");
     assert!(remedy(&v).contains("--commit"), "{}", remedy(&v));
-    let named = frob(repo.path(), &["test", "record", "--junit", &path, "--commit", "HEAD"]);
-    assert_eq!(named.status.code(), Some(0), "{}", String::from_utf8_lossy(&named.stdout));
+    let named = frob(
+        repo.path(),
+        &["test", "record", "--junit", &path, "--commit", "HEAD"],
+    );
+    assert_eq!(
+        named.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&named.stdout)
+    );
 }
 
 // frob:tests crates/frob-tests/src/summary_verb.rs::RecordVerb
@@ -138,7 +175,10 @@ fn a_missing_or_empty_report_is_refused_with_how_to_write_one() {
     assert_eq!(json(&missing)["error"]["code"], "E-TESTS-JUNIT");
     let empty = junit.path().join("empty.xml");
     std::fs::write(&empty, "<testsuites/>").expect("write");
-    let out = frob(repo.path(), &["test", "record", "--junit", &empty.to_string_lossy()]);
+    let out = frob(
+        repo.path(),
+        &["test", "record", "--junit", &empty.to_string_lossy()],
+    );
     let v = json(&out);
     assert_eq!(v["error"]["code"], "E-TESTS-JUNIT");
     assert!(remedy(&v).contains("--junitxml"), "{}", remedy(&v));
@@ -154,10 +194,19 @@ fn two_partial_reports_at_one_commit_are_added_together() {
         r#"<testsuites><testcase classname="pkg::bin" name="extra"/><testcase classname="pkg::bin" name="subtracts"/></testsuites>"#,
     )
     .expect("write");
-    frob(repo.path(), &["test", "record", "--junit", &path, "--partial"]);
+    frob(
+        repo.path(),
+        &["test", "record", "--junit", &path, "--partial"],
+    );
     let out = frob(
         repo.path(),
-        &["test", "record", "--junit", &second.to_string_lossy(), "--partial"],
+        &[
+            "test",
+            "record",
+            "--junit",
+            &second.to_string_lossy(),
+            "--partial",
+        ],
     );
     let v = json(&out);
     // 4 from the first report plus `extra`; `subtracts` now passes (the newer outcome wins).
@@ -176,10 +225,13 @@ fn the_summary_verbs_are_in_the_test_group_and_print_their_schemas() {
         assert!(json(&out).is_object());
     }
     let help = frob(repo.path(), &["test", "--help"]);
-    let text = String::from_utf8_lossy(&help.stdout).into_owned()
-        + &String::from_utf8_lossy(&help.stderr);
+    let text =
+        String::from_utf8_lossy(&help.stdout).into_owned() + &String::from_utf8_lossy(&help.stderr);
     for word in ["run", "record", "show"] {
-        assert!(text.contains(word), "`frob test --help` lists {word}: {text}");
+        assert!(
+            text.contains(word),
+            "`frob test --help` lists {word}: {text}"
+        );
     }
 }
 
@@ -190,13 +242,34 @@ fn from_summary_belongs_to_test_providers_and_is_documented_in_help() {
     let (repo, _junit, _path) = rig();
     let out = frob(
         repo.path(),
-        &["ticket", "evidence", "add", "t", "--provider", "command", "--ref", "true", "--accepts", "1", "--from-summary"],
+        &[
+            "ticket",
+            "evidence",
+            "add",
+            "t",
+            "--provider",
+            "command",
+            "--ref",
+            "true",
+            "--accepts",
+            "1",
+            "--from-summary",
+        ],
     );
-    assert_eq!(out.status.code(), Some(2), "{}", String::from_utf8_lossy(&out.stdout));
-    assert!(String::from_utf8_lossy(&out.stdout).contains("test provider"), "usage names the test providers");
+    assert_eq!(
+        out.status.code(),
+        Some(2),
+        "{}",
+        String::from_utf8_lossy(&out.stdout)
+    );
+    assert!(
+        String::from_utf8_lossy(&out.stdout).contains("test provider"),
+        "usage names the test providers"
+    );
     // Silent: the flag is in --help with the refusals it can end in.
     let help = frob(repo.path(), &["ticket", "evidence", "add", "--help"]);
-    let text = String::from_utf8_lossy(&help.stdout).into_owned() + &String::from_utf8_lossy(&help.stderr);
+    let text =
+        String::from_utf8_lossy(&help.stdout).into_owned() + &String::from_utf8_lossy(&help.stderr);
     assert!(text.contains("--from-summary"), "{text}");
     assert!(text.contains("E-EVIDENCE-SUMMARY-STALE"), "{text}");
 }

@@ -1215,12 +1215,14 @@ fn no_regression_with_a_reason_closes_a_bug_and_audits_the_waiver_with_its_scope
     let events = shown["data"]["events"].as_array().expect("events");
     let waivers: Vec<&Value> = events
         .iter()
-        .filter(|e| {
-            e["kind"] == "evidence-bypass" && e.to_string().contains("\"regression\"")
-        })
+        .filter(|e| e["kind"] == "evidence-bypass" && e.to_string().contains("\"regression\""))
         .collect();
     assert_eq!(waivers.len(), 1, "{events:?}");
-    assert!(waivers[0].to_string().contains("environment"), "{:?}", waivers[0]);
+    assert!(
+        waivers[0].to_string().contains("environment"),
+        "{:?}",
+        waivers[0]
+    );
 }
 
 // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
@@ -1253,7 +1255,16 @@ fn a_task_and_a_bug_with_regression_off_close_without_a_regression_test() {
     let dir = repo(&[]);
     let task = ok(
         dir.path(),
-        &["ticket", "new", "--title", "t", "--type", "task", "--acceptance", "done"],
+        &[
+            "ticket",
+            "new",
+            "--title",
+            "t",
+            "--type",
+            "task",
+            "--acceptance",
+            "done",
+        ],
     )["data"]["id"]
         .as_str()
         .expect("id")
@@ -1261,21 +1272,42 @@ fn a_task_and_a_bug_with_regression_off_close_without_a_regression_test() {
     let closed = ok(
         dir.path(),
         &[
-            "ticket", "close", &task, "--outcome", "done", "--no-evidence", "--reason", "x",
+            "ticket",
+            "close",
+            &task,
+            "--outcome",
+            "done",
+            "--no-evidence",
+            "--reason",
+            "x",
         ],
     );
     assert_eq!(closed["data"]["category"], "done");
     let toml = dir.path().join("frob.toml");
     let text = std::fs::read_to_string(&toml).expect("frob.toml");
-    assert!(text.contains("regression = \"fails-before\""), "init writes the knob");
-    std::fs::write(&toml, text.replace("regression = \"fails-before\"", "regression = \"off\"")).expect("write");
+    assert!(
+        text.contains("regression = \"fails-before\""),
+        "init writes the knob"
+    );
+    std::fs::write(
+        &toml,
+        text.replace("regression = \"fails-before\"", "regression = \"off\""),
+    )
+    .expect("write");
     git(dir.path(), &["add", "-A"]);
     git(dir.path(), &["commit", "-q", "-m", "regression off"]);
     let id = bug_with_criterion(dir.path());
     let closed = ok(
         dir.path(),
         &[
-            "ticket", "close", &id, "--outcome", "fixed", "--no-evidence", "--reason", "x",
+            "ticket",
+            "close",
+            &id,
+            "--outcome",
+            "fixed",
+            "--no-evidence",
+            "--reason",
+            "x",
         ],
     );
     assert_eq!(closed["data"]["category"], "done");

@@ -384,10 +384,7 @@ pub fn write(store: &BlobStore, id: &Identity, manifest: &Manifest) -> Result<He
     let mut merged = manifest.clone();
     if id.partial
         && let Some(old) = find(store, &id.commit).into_iter().find(|h| {
-            h.partial
-                && h.source == id.source
-                && h.suite == id.suite
-                && h.platform == id.platform
+            h.partial && h.source == id.source && h.suite == id.suite && h.platform == id.platform
         })
         && let Loaded::Manifest(mut before) = load(store, &old)
     {

@@ -324,7 +324,10 @@ fn digest(from: &str, to: &str, edits: &[Planned], pins: &[Pin], carry: &Carry) 
         h.update(old.as_bytes());
         h.update(&[0]);
     }
-    for p in pins.iter().filter(|p| p.kind == crate::refactor_prose::KIND) {
+    for p in pins
+        .iter()
+        .filter(|p| p.kind == crate::refactor_prose::KIND)
+    {
         h.update(format!("{}:{:?}:{}", p.file, p.line, p.key).as_bytes());
         h.update(&[0]);
     }

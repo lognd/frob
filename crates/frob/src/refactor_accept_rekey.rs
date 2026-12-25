@@ -102,7 +102,12 @@ pub(crate) fn collect(
         let skip = renamed.as_deref() == Some(path);
         let text = Symref::parse(path)
             .ok()
-            .and_then(|s| inputs.graph.get(&s).map(|rec| facet_text(&rec.digests, skip)))
+            .and_then(|s| {
+                inputs
+                    .graph
+                    .get(&s)
+                    .map(|rec| facet_text(&rec.digests, skip))
+            })
             .or_else(|| lock.entries.get(path).map(|e| lock_text(e, skip)));
         if let Some(t) = text {
             pre.insert(path.to_owned(), t);
@@ -126,9 +131,11 @@ pub(crate) fn verify(post: &Inputs, ap: &Approvals) -> (Vec<Rekey>, Vec<Rekey>) 
         let old_path = split_accept(&r.old).map(|(p, _)| p);
         let new_path = split_accept(&r.new).map(|(p, _)| p);
         let same = old_path.zip(new_path).is_some_and(|(o, n)| {
-            let now = Symref::parse(n)
-                .ok()
-                .and_then(|s| post.graph.get(&s).map(|rec| facet_text(&rec.digests, skip(o))));
+            let now = Symref::parse(n).ok().and_then(|s| {
+                post.graph
+                    .get(&s)
+                    .map(|rec| facet_text(&rec.digests, skip(o)))
+            });
             ap.pre.get(o).is_some_and(|was| now.as_ref() == Some(was))
         });
         if same {
@@ -307,7 +314,10 @@ mod tests {
         assert_eq!(
             pairs,
             [
-                ("accept:src/a.rs::T.new:CAP001", "accept:src/b.rs::U.new:CAP001"),
+                (
+                    "accept:src/a.rs::T.new:CAP001",
+                    "accept:src/b.rs::U.new:CAP001"
+                ),
                 ("accept:src/a.rs::T:CAP001", "accept:src/b.rs::U:CAP001"),
             ]
         );
@@ -338,9 +348,15 @@ mod tests {
             ..Approvals::default()
         };
         let mut s = steps(&ap, true, "again");
-        assert_eq!((s[0].class.as_str(), s[0].status.as_str()), ("rekey", "planned"));
+        assert_eq!(
+            (s[0].class.as_str(), s[0].status.as_str()),
+            ("rekey", "planned")
+        );
         mark_refused(&mut s, &ap.plan.rows);
         assert_eq!(s[0].class, "reapprove");
-        assert_eq!(s[0].command.as_deref(), Some("frob approve accept:a.rs::g:R"));
+        assert_eq!(
+            s[0].command.as_deref(),
+            Some("frob approve accept:a.rs::g:R")
+        );
     }
 }

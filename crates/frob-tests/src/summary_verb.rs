@@ -30,16 +30,14 @@ fn refuse(code: &'static str, message: String, remedy: String) -> CliError {
 // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
 /// The full commit and tree of `rev` in `repo`.
 fn commit_and_tree(repo: &gob_git::Repo, rev: &str) -> Result<(String, String), CliError> {
-    let commit = repo
-        .rev_parse(&format!("{rev}^{{commit}}"))
-        .map_err(|e| {
-            refuse(
-                "E-TESTS-SUMMARY-COMMIT",
-                format!("E-TESTS-SUMMARY-COMMIT: `{rev}` is not a commit here: {e}"),
-                "name a commit of this repository: frob test record --junit PATH --commit <sha>"
-                    .to_owned(),
-            )
-        })?;
+    let commit = repo.rev_parse(&format!("{rev}^{{commit}}")).map_err(|e| {
+        refuse(
+            "E-TESTS-SUMMARY-COMMIT",
+            format!("E-TESTS-SUMMARY-COMMIT: `{rev}` is not a commit here: {e}"),
+            "name a commit of this repository: frob test record --junit PATH --commit <sha>"
+                .to_owned(),
+        )
+    })?;
     let tree = repo
         .rev_parse(&format!("{commit}^{{tree}}"))
         .map_err(EvidenceError::from)
@@ -432,7 +430,11 @@ fn shown(ws: &Workspace, header: Header, limit: usize) -> ShownSummary {
                     .map(|(id, _)| id.to_owned())
                     .collect()
             };
-            (None, pick(summary::Outcome::Fail), pick(summary::Outcome::Flaky))
+            (
+                None,
+                pick(summary::Outcome::Fail),
+                pick(summary::Outcome::Flaky),
+            )
         }
         Loaded::Unmeasured(reason) => (Some(reason), Vec::new(), Vec::new()),
     };
@@ -449,10 +451,7 @@ fn shown(ws: &Workspace, header: Header, limit: usize) -> ShownSummary {
 // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
 /// The tickets that have a measured test-runner record whose head is `commit`.
 fn bound_tickets(ws: &Workspace, commit: &str) -> Vec<BoundTicket> {
-    let Ok(all) = ws
-        .ledger
-        .list(&frob_ledger::index::ListFilter::default())
-    else {
+    let Ok(all) = ws.ledger.list(&frob_ledger::index::ListFilter::default()) else {
         return Vec::new();
     };
     let mut out = Vec::new();
