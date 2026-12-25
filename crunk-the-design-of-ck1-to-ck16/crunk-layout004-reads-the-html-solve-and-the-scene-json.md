@@ -8,21 +8,15 @@ points = 3
 parent = "01M7ETKAPM2000N80NA0W5NAM5"
 reporter = "lognd"
 created = "2026-11-15T06:19:54Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:47:22Z"
 idempotency_key = "crunkplan-f7c6e6b1ad54"
 labels = ["no-story"]
 
 [[acceptance]]
-text = "LAYOUT003-005 fire on a .scene.html fixture (tests)"
-bound = false
-
-[[acceptance]]
-text = "the legacy solver has no remaining caller"
+text = "No rule reads .scene.json and each of the three rules has a test on an HTML drawing"
 bound = false
 +++
 
-Source: ~/projects/frob-audit2-crunk.md, finding H8.
-Evidence: LAYOUT003-005 read the legacy .scene.json mini-solver (fixed CHAR_WIDTH_EM) rather than the html solve
-Remedy: port them to the html (taffy+parley) solve; retire crunk-ingest::scene::solve_scene. Grimble M2 overlap.
-Crates/files: crates/crunk-rules/src/scene_files.rs, crates/crunk-ingest/src/scene/solve.rs
-Verify against HEAD first; the audit ran on a stale binary.
+LAYOUT003 and LAYOUT005 already read the crunk-layout solve of HTML files; LAYOUT004 still reads only the old .scene.json mini-solver. Make all three judge only the drawings (design/drawings/, CK2), take the safe edge from the device in design/brief.toml (CK6), and delete crunk-ingest::scene::solve_scene. Code: crates/crunk-rules/src/scene_files.rs, crates/crunk-ingest/src/scene/solve.rs.
+
+Why this text is new: LAYOUT003 and LAYOUT005 already read the HTML solve, and scenes become drawings (CK2). Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket.

@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["LAYOUT003-005 fire on a .scene.html fixture (tests)", "the legacy solver has no remaining caller"]
+new = ["No rule reads .scene.json and each of the three rules has a test on an HTML drawing"]
+moved = [0, 0]
+at = "2026-12-25T14:47:22Z"
+actor = "lognd"
+rev = 1
