@@ -1,0 +1,8 @@
+kind = "comment"
+subtype = "decision"
+body = """
+PACK010 and EXC005 go too (D57, FL22); the rest of the earlier comment holds. Follow the triage note: build EXC002, EXC008, EXC013 and SYS014; retire EXC004, 006, 009-012; EXC005 goes (FL21). PACK010 is gone.
+Acceptance: no design page names a planned rule that neither exists nor is marked retired. Decided in D44, FL22, D57 (docs/design/grimble/review-2026-12/01-decisions.md#d44; docs/design/shared/open-points-2026-12/04-frob.md#fl22; docs/design/shared/open-points-2026-12/03-language.md#d57)."""
+at = "2026-12-25T14:42:44Z"
+actor = "lognd"
+rev = 1
