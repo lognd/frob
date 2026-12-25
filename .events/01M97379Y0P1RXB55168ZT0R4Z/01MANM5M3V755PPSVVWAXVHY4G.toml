@@ -1,0 +1,7 @@
+kind = "field"
+field = "points"
+old = 2
+new = 1
+at = "2026-12-25T03:33:32Z"
+actor = "lognd"
+rev = 1

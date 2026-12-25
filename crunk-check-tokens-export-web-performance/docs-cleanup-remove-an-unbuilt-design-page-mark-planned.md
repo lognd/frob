@@ -4,9 +4,9 @@ title = "docs: cleanup, remove an unbuilt design page, mark planned verbs, fix c
 type = "task"
 category = "todo"
 priority = "medium"
-points = 2
+points = 1
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-07T01:52:17Z"
-updated = "2026-12-23T02:20:48Z"
+updated = "2026-12-25T03:33:32Z"
 +++
