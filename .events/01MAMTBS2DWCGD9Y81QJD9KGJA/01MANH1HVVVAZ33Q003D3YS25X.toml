@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "The local run of the batch goes (section 5.5 step 3 and decision 12 of evidence-classes.md change). `--defer` stays: what it leaves open is filled from the full run. (Slice EC14.)"
+at = "2026-12-25T02:38:53Z"
+actor = "lognd"
+rev = 1
