@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided: no. What proves a sentence of the model stands in the model, after `verified_by`. A `frob:tests` comment ties a test to code. The message of CLAIM003 may name such a test as a candidate. (Language review of December 2026: D33.)"
+at = "2026-12-25T01:39:09Z"
+actor = "lognd"
+rev = 1
