@@ -282,6 +282,7 @@ pub(crate) fn record_of(
         design: Vec::new(),
         commit: None,
         summary: None,
+        regression: None,
     };
     stamp_fact_designs(ws, &mut record);
     record

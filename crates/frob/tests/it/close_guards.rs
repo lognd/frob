@@ -1159,3 +1159,124 @@ fn a_bug_bound_only_to_a_file_is_refused_and_retyping_it_as_a_chore_lowers_nothi
         "{text}"
     );
 }
+
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+// frob:tests crates/frob-evidence/src/done.rs::DoneGuard.check
+#[test]
+fn a_bug_fixed_without_a_regression_test_is_refused_and_no_evidence_does_not_excuse_it() {
+    let dir = repo(&[]);
+    let id = bug_with_criterion(dir.path());
+    let out = frob(
+        dir.path(),
+        &[
+            "ticket",
+            "close",
+            &id,
+            "--outcome",
+            "fixed",
+            "--no-evidence",
+            "--reason",
+            "by hand",
+        ],
+    );
+    assert_eq!(code(&out), 3, "{}", String::from_utf8_lossy(&out.stdout));
+    let v = json(&out);
+    assert_eq!(v["error"]["code"], "E-DONE-REGRESSION-MISSING");
+    let text = refusal_text(&out);
+    assert!(text.contains("--regression-test"), "{text}");
+    assert!(text.contains("--no-regression"), "{text}");
+    let shown = ok(dir.path(), &["ticket", "show", &id]);
+    assert_eq!(shown["data"]["summary"]["category"], "todo");
+}
+
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+// frob:tests crates/frob/src/ticket/write.rs::Close.run
+#[test]
+fn no_regression_with_a_reason_closes_a_bug_and_audits_the_waiver_with_its_scope_and_kind() {
+    let dir = repo(&[]);
+    let id = bug_with_criterion(dir.path());
+    let args = [
+        "ticket",
+        "close",
+        id.as_str(),
+        "--outcome",
+        "fixed",
+        "--no-evidence",
+        "--no-regression",
+        "environment",
+    ];
+    let bare = frob(dir.path(), &args);
+    assert_eq!(code(&bare), 2, "--no-regression needs --reason");
+    let mut with_reason = args.to_vec();
+    with_reason.extend(["--reason", "only reproduces on the vendor board"]);
+    let closed = ok(dir.path(), &with_reason);
+    assert_eq!(closed["data"]["category"], "done");
+    let shown = ok(dir.path(), &["ticket", "show", &id, "--events"]);
+    let events = shown["data"]["events"].as_array().expect("events");
+    let waivers: Vec<&Value> = events
+        .iter()
+        .filter(|e| {
+            e["kind"] == "evidence-bypass" && e.to_string().contains("\"regression\"")
+        })
+        .collect();
+    assert_eq!(waivers.len(), 1, "{events:?}");
+    assert!(waivers[0].to_string().contains("environment"), "{:?}", waivers[0]);
+}
+
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+// frob:tests crates/frob/src/ticket/write.rs::CloseArgs
+#[test]
+fn an_unknown_no_regression_kind_is_a_usage_error() {
+    let dir = repo(&[]);
+    let id = bug_with_criterion(dir.path());
+    let out = frob(
+        dir.path(),
+        &[
+            "ticket",
+            "close",
+            &id,
+            "--outcome",
+            "fixed",
+            "--no-regression",
+            "lazy",
+            "--reason",
+            "x",
+        ],
+    );
+    assert_eq!(code(&out), 2, "{}", String::from_utf8_lossy(&out.stdout));
+}
+
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+// frob:tests crates/frob-evidence/src/done.rs::DoneGuard.check
+#[test]
+fn a_task_and_a_bug_with_regression_off_close_without_a_regression_test() {
+    let dir = repo(&[]);
+    let task = ok(
+        dir.path(),
+        &["ticket", "new", "--title", "t", "--type", "task", "--acceptance", "done"],
+    )["data"]["id"]
+        .as_str()
+        .expect("id")
+        .to_owned();
+    let closed = ok(
+        dir.path(),
+        &[
+            "ticket", "close", &task, "--outcome", "done", "--no-evidence", "--reason", "x",
+        ],
+    );
+    assert_eq!(closed["data"]["category"], "done");
+    let toml = dir.path().join("frob.toml");
+    let text = std::fs::read_to_string(&toml).expect("frob.toml");
+    assert!(text.contains("regression = \"added\""), "init writes the knob");
+    std::fs::write(&toml, text.replace("regression = \"added\"", "regression = \"off\"")).expect("write");
+    git(dir.path(), &["add", "-A"]);
+    git(dir.path(), &["commit", "-q", "-m", "regression off"]);
+    let id = bug_with_criterion(dir.path());
+    let closed = ok(
+        dir.path(),
+        &[
+            "ticket", "close", &id, "--outcome", "fixed", "--no-evidence", "--reason", "x",
+        ],
+    );
+    assert_eq!(closed["data"]["category"], "done");
+}

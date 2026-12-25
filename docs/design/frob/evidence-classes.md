@@ -482,6 +482,9 @@ Builder tickets, in order; none is filed yet. Points use the repository's scale.
 | EC17 | Scheduled audit: `frob test prove --audit`, the workflow, `E-DOCTOR-REGRESSION-UNPROVEN` | 3 | EC12 |
 | EC18 | Tutorial steps, agent brief, walk-test rows, edits to the sibling design pages | 2 | EC14 |
 
+
+EC11 status: built. `--regression-test ID` on `ticket evidence add` writes the `[regression]` block at tier `added` after checking the id is an executed test of a passing measured record and the ticket's diff adds it or sits in a hunk whose header defines it (`E-EVIDENCE-REGRESSION-NOT-IN-DIFF`); close and land re-run that check (`E-DONE-REGRESSION-MISSING`). `--no-regression KIND --reason TEXT` waives it without the independent review of EC13 and records an `evidence-bypass` event with `scope` and `kind`. `--no-evidence` does not excuse it.
+
 55 points. EC1 to EC6 close the small landed tickets; EC7 to EC10 close the rest of the backlog from
 one run; EC11 to EC13 are the bug rule; EC14 and EC15 make the train and CI the measurers.
 

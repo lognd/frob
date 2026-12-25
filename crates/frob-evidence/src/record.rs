@@ -254,6 +254,44 @@ pub struct EvidenceRecord {
     /// The run summary a `--from-summary` record was bound from (`evidence-classes.md` 3.4); absent for a record from an own run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub summary: Option<SummaryBlock>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// The regression test the author names on a measured record of a bug (`evidence-classes.md` section 4); absent on every other record.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub regression: Option<RegressionBlock>,
+}
+
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+/// The `[regression]` block: one test, by its exact id, that shows the bug fixed, and how strongly that was checked.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct RegressionBlock {
+    /// The exact id of the test, as the record's executed tests list it.
+    pub test: String,
+    /// `added` (the ticket's diff adds or changes the test and it passes) or `fails-before` (it also fails with the fix reverted).
+    pub tier: RegressionTier,
+    /// Fingerprint of the reverted non-test hunks; written with tier `fails-before` only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub patch: Option<String>,
+}
+
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+/// How a regression test was checked, weakest first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum RegressionTier {
+    /// Static: the test is in the ticket's diff and passes on the tip.
+    Added,
+    /// The test fails on the tree with the ticket's non-test hunks reverted and passes on the tip.
+    FailsBefore,
+}
+
+impl RegressionTier {
+    /// The spelling in files, config and messages.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Added => "added",
+            Self::FailsBefore => "fails-before",
+        }
+    }
 }
 
 // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE

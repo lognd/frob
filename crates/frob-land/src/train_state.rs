@@ -200,6 +200,10 @@ pub struct Bypass {
     /// Close without a changelog fragment, saying why (`--no-changelog --reason`).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub no_changelog_reason: Option<String>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// Close a bug without a regression test: the waiver kind and the reason (`--no-regression KIND --reason`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_regression: Option<(String, String)>,
     /// Why the ticket is closed with a non-done outcome.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
@@ -216,6 +220,7 @@ impl Bypass {
         Self {
             no_evidence_reason: opts.no_evidence_reason.clone(),
             no_changelog_reason: opts.no_changelog_reason.clone(),
+            no_regression: opts.no_regression.clone(),
             reason: opts.reason.clone(),
             outcome: opts.outcome,
             override_base_ci: opts.override_base_ci.clone(),
@@ -227,6 +232,7 @@ impl Bypass {
         LandOptions {
             no_evidence_reason: self.no_evidence_reason.clone(),
             no_changelog_reason: self.no_changelog_reason.clone(),
+            no_regression: self.no_regression.clone(),
             reason: self.reason.clone(),
             outcome: self.outcome,
             override_base_ci: self.override_base_ci.clone(),

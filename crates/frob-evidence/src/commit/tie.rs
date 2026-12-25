@@ -186,7 +186,7 @@ fn defines(line: &str) -> bool {
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// M2 (a): a test is defined in a line the diff added.
-fn defined_in_diff(diff: &Diff, names: &[String]) -> Option<String> {
+pub(super) fn defined_in_diff(diff: &Diff, names: &[String]) -> Option<String> {
     let leaves: BTreeSet<String> = names.iter().map(|n| leaf(n)).filter(|n| !n.is_empty()).collect();
     for line in diff.added.values().flatten() {
         if !defines(line) {
@@ -197,6 +197,22 @@ fn defined_in_diff(diff: &Diff, names: &[String]) -> Option<String> {
         }
     }
     None
+}
+
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+/// The regression `added` tier's static check: the test is defined in a line the diff added (a new test, a new test file), or sits in a hunk whose header names its definition (a changed test).
+pub(super) fn test_in_diff(diff: &Diff, test: &str) -> bool {
+    let name = leaf(test);
+    if name.is_empty() {
+        return false;
+    }
+    if defined_in_diff(diff, &[test.to_owned()]).is_some() {
+        return true;
+    }
+    diff.headers
+        .values()
+        .flatten()
+        .any(|h| defines(h) && has_word(h, &name))
 }
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
@@ -361,7 +377,7 @@ pub(super) fn landed(ctx: &Ctx<'_>) -> Result<Landed> {
 
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
 /// The diff of `head` over its merge base with the base, and the diff of each commit between them; `None` when there is no merge base.
-fn branch_diffs(ctx: &Ctx<'_>, head: &str) -> Result<Option<(String, Vec<String>)>> {
+pub(super) fn branch_diffs(ctx: &Ctx<'_>, head: &str) -> Result<Option<(String, Vec<String>)>> {
     let Some(mb) = ctx.probe.repo.merge_base(head, &ctx.base).ok().flatten() else {
         return Ok(None);
     };

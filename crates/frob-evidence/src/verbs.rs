@@ -51,6 +51,9 @@ struct EvidenceAdd {
     // frob:ticket 01MAMTBNNEKD7BRJSB81G4J6DE
     /// `--from-summary [OID]`: bind the tests from a stored run summary instead of running them (`Some("")` takes the newest that holds the work).
     from_summary: Option<String>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// `--regression-test ID`: the record names this test as the ticket's regression test.
+    regression_test: Option<String>,
 }
 
 // frob:ticket 01MAMTBJ8H9FENRB8E0AP6H2TT
@@ -104,6 +107,16 @@ impl EvidenceAdd {
         crate::design::stamp(&ws, id, &mut record);
         // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
         tie_check(&ws, id, &view.summary.handle, &record).map_err(cli)?;
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        if let Some(test) = &self.regression_test {
+            crate::commit::regression::check_added(&ws.ledger, &ws.store, id, &view.summary.handle, &record, test)
+                .map_err(cli)?;
+            record.regression = Some(crate::record::RegressionBlock {
+                test: test.clone(),
+                tier: crate::record::RegressionTier::Added,
+                patch: None,
+            });
+        }
         let appended = events::append(&ws.ledger, id, &record).map_err(cli)?;
         let payload = Payload::new(AddData {
             id,
@@ -746,6 +759,14 @@ struct AddFlags {
         help = "Test providers only: bind the tests --ref selects from a stored run summary (no test runs) instead of measuring them. OID is the summary's commit; omitted, the newest summary whose commit is on the base and holds the ticket's work. Refused when the summary is stale (E-EVIDENCE-SUMMARY-STALE), a selected test did not pass (E-EVIDENCE-SUMMARY-TEST), a failed test reaches the diff (E-EVIDENCE-SUMMARY-RED) or its source is not in [pm.evidence] summary_sources (E-EVIDENCE-SUMMARY-SOURCE). --ref is test(=ID), test(~PART) or ids joined by `|`"
     )]
     from_summary: Option<String>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    #[arg(
+        long = "regression-test",
+        value_name = "ID",
+        conflicts_with = "review",
+        help = "Test providers only: name ID (an exact id the run executed) as the ticket's regression test, the bug rule's proof (a bug or incident closes only with one; E-DONE-REGRESSION-MISSING). The ticket's diff must add or change that test (E-EVIDENCE-REGRESSION-NOT-IN-DIFF). Where no test is feasible, close with --no-regression KIND --reason TEXT instead"
+    )]
+    regression_test: Option<String>,
 }
 
 /// The flags of `ticket evidence fetch`.
@@ -770,6 +791,10 @@ struct FetchFlags {
 ///
 /// For landed work whose tests already ran, `--provider nextest --ref 'test(=ID)' --accepts N --from-summary [OID]` binds
 /// the named passing tests from a stored run summary without running them (see `frob test show`).
+///
+/// For a bug or incident, add `--regression-test ID` to a test provider's record: the test the fix's diff adds or
+/// changes, named by the exact id the run executed. Closing refuses without one (E-DONE-REGRESSION-MISSING) unless
+/// `frob ticket close --no-regression KIND --reason TEXT` waives it.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "ticket evidence add",
@@ -807,8 +832,25 @@ impl Command for AddVerb {
                 "--from-summary binds tests from a run summary, so it belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity); other evidence is measured with `ticket evidence add` without it".to_owned(),
             ));
         }
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        if a.regression_test.is_some()
+            && !matches!(
+                args.provider,
+                Provider::Nextest
+                    | Provider::Pytest
+                    | Provider::Vitest
+                    | Provider::Jest
+                    | Provider::Dotnet
+                    | Provider::Unity
+            )
+        {
+            return Err(CliError::Usage(
+                "--regression-test names a test the run executed, so it belongs to a test provider (nextest, pytest, vitest, jest, dotnet, unity); where no test is feasible, close with --no-regression KIND --reason TEXT".to_owned(),
+            ));
+        }
         Ok(Self(EvidenceAdd {
             ticket: a.ticket.ticket,
+            regression_test: a.regression_test,
             args,
             from_summary: a.from_summary,
             accepts_all: a.accepts_all,

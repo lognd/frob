@@ -19,6 +19,7 @@ mod import_crunk;
 mod import_v1;
 mod js_path;
 mod providers;
+mod regression;
 mod reuse;
 mod review_attest;
 mod small_api;

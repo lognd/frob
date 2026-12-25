@@ -244,6 +244,14 @@ pub struct PmEvidenceTable {
     /// Run-summary sources `--from-summary` may bind from (`local`, `train`, `ci`); a summary written by another source is refused with E-EVIDENCE-SUMMARY-SOURCE. Read from the base ref, so a branch cannot widen it for itself.
     #[config(default = vec!["local".to_owned(), "train".to_owned(), "ci".to_owned()], enforcement)]
     pub summary_sources: Vec<String>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// Ticket types that must name a regression test to close `fixed` or `done`: a measured record offered for one of their criteria has to carry a `[regression]` block (`E-DONE-REGRESSION-MISSING` otherwise), unless the close is waived with `--no-regression KIND --reason TEXT`. List `[]` to ask no type. Read from the base ref, so a branch cannot narrow it for itself.
+    #[config(default = vec![TicketType::Bug, TicketType::Incident], enforcement)]
+    pub regression_types: Vec<TicketType>,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    /// Tier of regression evidence those types need: `added` (the named test is added or changed by the ticket's diff and passes; static, the shipped default), `fails-before` (the test also fails with the fix reverted; stricter, written by a later slice) or `off`. An unrecognised value is read as `fails-before`: unknown fails closed.
+    #[config(default = "added".to_owned(), enforcement)]
+    pub regression: String,
 }
 
 /// Every pm table, loaded and validated from one `frob.toml`; the value later tickets consume.

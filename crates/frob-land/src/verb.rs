@@ -98,7 +98,7 @@ struct LandArgs {
     #[arg(
         long,
         value_name = "TEXT",
-        help = "Why no evidence or no changelog note is recorded (with --no-evidence or --no-changelog)"
+        help = "Why no evidence, no changelog note or no regression test is recorded (with --no-evidence, --no-changelog or --no-regression)"
     )]
     reason: Option<String>,
     #[arg(
@@ -111,6 +111,14 @@ struct LandArgs {
         help = "Close without a changelog fragment; needs --reason and is audited"
     )]
     no_changelog: bool,
+    // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+    #[arg(
+        long,
+        value_name = "KIND",
+        value_parser = gob_cli::clap::builder::PossibleValuesParser::new(frob_evidence::commit::regression::WAIVER_KINDS),
+        help = "Close a bug or incident without a regression test (E-DONE-REGRESSION-MISSING) because none is feasible; KIND says why; needs --reason and is audited as an evidence-bypass event with scope regression"
+    )]
+    no_regression: Option<String>,
     #[arg(
         long,
         value_name = "VALUE",
@@ -163,16 +171,23 @@ impl Command for Land {
         if claims
             && !no_evidence
             && !no_changelog
+            && a.no_regression.is_none()
             && override_base_ci.is_none()
             && offline.is_none()
             && a.reason.clone().is_some()
         {
             return Err(CliError::Usage(
-                "--reason is only used with --no-evidence, --no-changelog, --override-base-ci, --offline or an invalid, duplicate or wont-fix outcome".to_owned(),
+                "--reason is only used with --no-evidence, --no-changelog, --no-regression, --override-base-ci, --offline or an invalid, duplicate or wont-fix outcome".to_owned(),
             ));
         }
         let no_evidence_reason = no_evidence.then(|| given("--no-evidence")).transpose()?;
         let no_changelog_reason = no_changelog.then(|| given("--no-changelog")).transpose()?;
+        // frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+        let no_regression = a
+            .no_regression
+            .clone()
+            .map(|kind| given("--no-regression").map(|r| (kind, r)))
+            .transpose()?;
         Ok(Self {
             train: a.train || a.enqueue_only,
             enqueue_only: a.enqueue_only,
@@ -189,6 +204,7 @@ impl Command for Land {
                 profile: a.profile,
                 no_evidence_reason,
                 no_changelog_reason,
+                no_regression,
                 reason: if claims { None } else { reason.clone() },
                 outcome,
                 retry: RetryPolicy::default(),

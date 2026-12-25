@@ -134,8 +134,26 @@ pub fn append(ledger: &Ledger, id: TicketId, record: &EvidenceRecord) -> Result<
 ///
 /// As [`append`].
 pub fn append_bypass(ledger: &Ledger, id: TicketId, reason: &str) -> Result<Appended> {
+    append_scoped_bypass(ledger, id, reason, None, None)
+}
+
+// frob:ticket 01MAMTBQ1PC6MBZYSX7N3R3DHS
+/// Record a bypass with its `scope` (`regression`) and the `kind` the waiver gave.
+///
+/// # Errors
+///
+/// As [`append`].
+pub fn append_scoped_bypass(
+    ledger: &Ledger,
+    id: TicketId,
+    reason: &str,
+    scope: Option<&str>,
+    kind: Option<&str>,
+) -> Result<Appended> {
     let body = EventBody::EvidenceBypass(EvidenceBypassData {
         reason: reason.to_owned(),
+        scope: scope.map(str::to_owned),
+        waiver: kind.map(str::to_owned),
     });
     let applied = ledger.append(id, body)?;
     appended(&applied, KIND_BYPASS)
