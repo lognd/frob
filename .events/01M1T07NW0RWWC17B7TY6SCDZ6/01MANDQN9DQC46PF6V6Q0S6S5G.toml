@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given a design note choosing target framework(s) and how routes are discovered, when this ticket's design step completes, then the note is attached before axis implementation begins", "given the design is accepted, when implemented, then a mutating route missing a CSRF guard, a destructive route missing a confirm gate, or a list route with no pagination bound is each independently reportable"]
+new = ["given a design note choosing target framework(s) and how routes are discovered, when this ticket's design step completes, then the note is attached before axis implementation begins", "given the design is accepted, when implemented, then a mutating route missing a CSRF guard, a destructive route missing a confirm gate, or a list route with no pagination bound is each independently reportable", "The routes without a guard in BSGQXJJ item 7 are a fixture"]
+moved = [1, 2]
+at = "2026-12-25T01:41:03Z"
+actor = "lognd"
+rev = 1

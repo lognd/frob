@@ -1,6 +1,6 @@
 +++
 id = "01M1T07NW0RWWC17B7TY6SCDZ6"
-title = "route/guard inventory: CSRF, confirm-gate and pagination axes"
+title = "Pack: a route that changes something and is called from a browser has a guard against forged requests"
 type = "security"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M1QDTYTFZHQYMDHNFBSGQXJJ"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-27T02:57:42Z"
+updated = "2026-12-25T01:41:03Z"
 aliases = ["T-3968"]
 labels = ["v1-cluster:B4", "triage:accepted"]
 scope = ["src/frob/vet/_capability.py"]
@@ -19,6 +19,10 @@ bound = false
 
 [[acceptance]]
 text = "given the design is accepted, when implemented, then a mutating route missing a CSRF guard, a destructive route missing a confirm gate, or a list route with no pagination bound is each independently reportable"
+bound = false
+
+[[acceptance]]
+text = "The routes without a guard in BSGQXJJ item 7 are a fixture"
 bound = false
 +++
 
