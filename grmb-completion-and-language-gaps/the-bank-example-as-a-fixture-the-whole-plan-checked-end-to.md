@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:47:16Z"
-updated = "2026-12-24T23:47:16Z"
+updated = "2026-12-25T01:20:09Z"
 idempotency_key = "review-2026-12-N29"
 labels = ["no-story"]
 scope = ["crates/grimble-check/**", "crates/grimble-model/**"]
@@ -30,4 +30,4 @@ text = "`fmt` leaves both files as they are"
 bound = false
 +++
 
-04-worked-example.grmb uses almost every decision at once. Put it into the repository with the small project it talks about: a few stub files, and `lib/money.grl`, whose two lines stand as a comment in the .grl file. The grants and versions that its header says it leaves out have to be added. It is the acceptance test of this plan: the example is clean, and each way of breaking it that 05-cohesion.md section 2 lists gives the finding named there. Start it early and let it grow with each wave. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D06, D07, D08, D21, D25, D26, D27). No story: a slice of the language design.
+04-worked-example.grmb uses almost every decision at once. Put it into the repository with the small project it talks about: a few stub files, and `lib/money.grl`, whose two lines stand as a comment in the .grl file. The grants and versions that its header says it leaves out have to be added. It is the acceptance test of this plan: the example is clean, and each way of breaking it that 05-cohesion.md section 2 lists gives the finding named there. Start it early and let it grow with each wave. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D01, D06, D07, D08, D21, D25, D26, D27, D34, D36, D37, D40). No story: a slice of the language design.
