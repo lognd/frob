@@ -1,0 +1,15 @@
+kind = "field"
+field = "body"
+old = """
+One workflow for `try/<HANDLE>` and `batch/<name>`, with the jobs generate, text, lint, structure and verdict. Reuse `cargo dev ci --fast --since` (rustfmt, clippy, rustdoc on the touched crates) and `new_findings()` from .github/scripts/cone-compare.py. The four outside tools (zizmor, actionlint, cargo-deny, cargo-shear) belong to the job lint. GitHub starts a workflow by hand only when the file is on `main` too: it gets there with the next release, or as a commit of its own. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL1, FL2, FL3, FL8).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL1, FL2, FL3, FL8) and 02-tickets.md, key FN04."""
+new = """
+One workflow for `try/<HANDLE>` and `batch/<name>`, with the jobs generate, text, lint, structure and verdict. Reuse `cargo dev ci --fast --since` (rustfmt, clippy, rustdoc on the touched crates) and `new_findings()` from .github/scripts/cone-compare.py. The four outside tools (zizmor, actionlint, cargo-deny, cargo-shear) belong to the job lint. GitHub starts a workflow by hand only when the file is on `main` too: it gets there with the next release, or as a commit of its own. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL1, FL2, FL3, FL8).
+
+Plan: docs/design/shared/throughput-2026-12/01-design.md (FL1, FL2, FL3, FL8) and 02-tickets.md, key FN04.
+
+Why this text is new: A mark counts only with its run, and each commit names its ticket. Decided in FL15,FL31 (docs/design/shared/open-points-2026-12/04-frob.md#fl15, #fl31). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:45Z"
+actor = "lognd"
+rev = 1
