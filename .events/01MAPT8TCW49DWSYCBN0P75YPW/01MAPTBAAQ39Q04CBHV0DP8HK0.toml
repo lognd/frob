@@ -1,0 +1,21 @@
+kind = "field"
+field = "body"
+old = """
+`crates/grimble-check/src/packs.rs` takes a pack that declares an effect with a name of the core, and MDL008 is skipped for every name with a pack in front. So a pack called `own` with an effect `process` makes `may own::process` cover each `process.spawn`, although `may process` alone is refused. No pack from outside exists, so nobody is affected today. Close it before one does; L14 later removes this code path altogether.
+
+Rules: MDL016 PACK004.
+
+Decided in D57 (docs/design/shared/open-points-2026-12/03-language.md#d57). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key L01.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+new = """
+`crates/grimble-check/src/packs.rs` takes a pack that declares an effect with a name of the core, and MDL008 is skipped for every name with a pack in front. So a pack called `own` with an effect `process` makes `may own::process` cover each `process.spawn`, although `may process` alone is refused. No pack from outside exists, so nobody is affected today. Close it before one does; L14 (~5D7YEEB) later removes this code path altogether.
+
+Rules: MDL016 PACK004.
+
+Decided in D57 (docs/design/shared/open-points-2026-12/03-language.md#d57). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key L01.
+
+no-story: the story behind it is the decision page; this ticket builds one part of it."""
+at = "2026-12-25T14:40:44Z"
+actor = "lognd"
+rev = 1

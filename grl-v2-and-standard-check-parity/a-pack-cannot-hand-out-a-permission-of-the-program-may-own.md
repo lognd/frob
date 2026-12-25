@@ -8,7 +8,7 @@ points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:22Z"
-updated = "2026-12-25T14:39:22Z"
+updated = "2026-12-25T14:40:44Z"
 idempotency_key = "open-2026-12-L01"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/grimble-check/src/packs.rs", "crates/gob-packs/**", "crates/grimble-model/**", "crates/grimble-bind/src/caps.rs"]
@@ -34,7 +34,7 @@ text = "`never web uses X` with an unknown X is the same MDL016"
 bound = false
 +++
 
-`crates/grimble-check/src/packs.rs` takes a pack that declares an effect with a name of the core, and MDL008 is skipped for every name with a pack in front. So a pack called `own` with an effect `process` makes `may own::process` cover each `process.spawn`, although `may process` alone is refused. No pack from outside exists, so nobody is affected today. Close it before one does; L14 later removes this code path altogether.
+`crates/grimble-check/src/packs.rs` takes a pack that declares an effect with a name of the core, and MDL008 is skipped for every name with a pack in front. So a pack called `own` with an effect `process` makes `may own::process` cover each `process.spawn`, although `may process` alone is refused. No pack from outside exists, so nobody is affected today. Close it before one does; L14 (~5D7YEEB) later removes this code path altogether.
 
 Rules: MDL016 PACK004.
 
