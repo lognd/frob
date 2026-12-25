@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The empty-glob criterion meets the decided missing-place and one-place exception rules. A named place that leads nowhere is an Error, and exceptions can no longer use patterns, so a capability exception cannot hide it. Decided in D41, D44 (docs/design/grimble/review-2026-12/01-decisions.md#d41, #d44)."
+at = "2026-12-25T14:47:14Z"
+actor = "lognd"
+rev = 1
