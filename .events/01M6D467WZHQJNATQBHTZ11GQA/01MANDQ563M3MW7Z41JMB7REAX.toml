@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "PLAN057 is N32, limited to ways in and switched on. The others retire, see R70. Close it when N32 is closed. (Language review of December 2026: D32.)"
+at = "2026-12-25T01:40:46Z"
+actor = "lognd"
+rev = 1
