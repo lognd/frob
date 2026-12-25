@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Fires on upload to INSERT, silent when a key is stored"]
+moved = []
+at = "2026-12-25T14:44:15Z"
+actor = "lognd"
+rev = 1
