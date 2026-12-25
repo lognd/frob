@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given the quickstart, when a reader copies the cycle command today, then the cycle contains today and doc_commands still passes", "Given docs/guides/crunk.md, when a reader wants browser rendering, then it names the gallery feature, the Playwright and axe install steps and the exit codes of render"]
+new = ["The quickstart cycle command works today, and crunk.md names the browser install steps and `show` exit codes", "The quickstart says what `frob doctor` lists today: node when a package.json stands at the root, vitest and jest when a package.json names them; the words 'it does not yet probe vitest or jest' go"]
+moved = [0, 0]
+at = "2026-12-25T14:42:30Z"
+actor = "lognd"
+rev = 1
