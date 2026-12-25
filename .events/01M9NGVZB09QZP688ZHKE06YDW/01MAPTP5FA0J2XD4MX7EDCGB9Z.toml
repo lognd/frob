@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL16: ticket/ branches go. Worktrees are on `try/<HANDLE>`, not `ticket/N`; write the page for that. Decided in FL16 (docs/design/shared/open-points-2026-12/04-frob.md#fl16)."
+at = "2026-12-25T14:46:40Z"
+actor = "lognd"
+rev = 1
