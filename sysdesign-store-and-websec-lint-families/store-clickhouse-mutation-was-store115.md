@@ -8,34 +8,16 @@ points = 2
 parent = "01M3AXSD9STSFC2MR8M369JNE8"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:42:43Z"
 aliases = ["T-6474"]
 labels = ["milestone:0.538.0", "v1-cluster:B1", "area:grimble", "triage:accepted", "no-story"]
 scope = ["src/frob/store/_timeseries.py", "tests/fixtures/store/store115-clickhouse-mutation/**"]
+
+[[acceptance]]
+text = "Fires on both, silent on INSERT"
+bound = false
 +++
 
-Rule id: STORE115.
+Pack rule over `db.exec` effects of the ClickHouse rows matching ALTER TABLE UPDATE/DELETE; no volume condition.
 
-Authority: ClickHouse Docs, "Avoid mutations": "As a rule, avoid
-frequent or large-scale mutations, especially on high-volume tables.
-Instead, use alternative table engines such as ReplacingMergeTree or
-CollapsingMergeTree" -- https://clickhouse.com/docs/en/optimize/avoid-mutations.
-
-Call shapes:
-- Python (clickhouse_connect): `.command("ALTER TABLE t UPDATE col=...
-  WHERE ...")` or `.command("ALTER TABLE t DELETE WHERE ...")`
-- TS/JS (clickhouse-js): `client.command({ query: 'ALTER TABLE t UPDATE
-  ...' })`
-- Go (clickhouse-go): `Exec("ALTER TABLE ... UPDATE ...")`
-
-Detection: parse the SQL string literal for `ALTER TABLE ...
-UPDATE`/`DELETE`.
-
-Positive-control fixture: `tests/fixtures/store/store115-clickhouse-mutation/`.
-
-Relevance gate: clickhouse client import detected.
-
-
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its scaffold, none exists on dev yet"
-
-no-story: internal engineering task in src/frob; it has no direct user-visible outcome of its own, which is carried by its parent/epic or by the release notes.
+Why this text is new: `high volume` never becomes a word; SQL is read by the one reader in the driver's dialect. Decided in D51,D59 (docs/design/shared/open-points-2026-12/03-language.md#d51, #d59). The old text stands in the history of this ticket.
