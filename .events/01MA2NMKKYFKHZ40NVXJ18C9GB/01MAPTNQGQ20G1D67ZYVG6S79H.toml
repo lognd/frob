@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["`--provider command` answers with the table's right column", "Old records stay readable and count as a landing", "About 365 lines in `crates/frob-evidence/src/provider.rs` are gone"]
+moved = []
+at = "2026-12-25T14:46:25Z"
+actor = "lognd"
+rev = 1
