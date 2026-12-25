@@ -701,6 +701,34 @@ owner = "gob"
 status = "current"
 
 [[page]]
+id = "shared/throughput-2026-12/00-START-HERE"
+path = "shared/throughput-2026-12/00-START-HERE.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "shared/throughput-2026-12/01-design"
+path = "shared/throughput-2026-12/01-design.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "shared/throughput-2026-12/02-tickets"
+path = "shared/throughput-2026-12/02-tickets.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
+id = "shared/throughput-2026-12/03-evidence"
+path = "shared/throughput-2026-12/03-evidence.md"
+kind = "design"
+owner = "frob"
+status = "draft"
+
+[[page]]
 id = "shared/tutorial"
 path = "shared/tutorial.md"
 kind = "design"

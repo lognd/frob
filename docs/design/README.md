@@ -33,6 +33,7 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [sibling-contract.md](shared/sibling-contract.md) | the sibling `--json` contract (`gob.sibling/1`, `grimble.graph/1`), see also [schemas/sibling.json](../schemas/sibling.json) |
 | [build-test-ci.md](shared/build-test-ci.md) | build locality, test kinds, generated artifacts, CI budget, release and CI across the products |
 | [throughput.md](shared/throughput.md) | draft: dated audit (2026-12-18) of where development wall time goes (red CI, closing ceremony, evidence, builds, landing), the binding constraint on one host, and an ordered plan with estimated gains |
+| [throughput-2026-12/](shared/throughput-2026-12/00-START-HERE.md) | proposal, not in force: quick checks before landing, all tests afterwards in batches, builds on GitHub instead of the PC; 13 decisions, tickets, evidence |
 | [documentation.md](shared/documentation.md) | one home per kind of knowledge, generated versus written pages, ADRs, rustdoc discipline, the navigation contract |
 
 ## frob (`frob/`, `mirror/`)
