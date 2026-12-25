@@ -31,6 +31,10 @@ target = "01MA781YQY7G2FHJ3T72VK0NDP"
 kind = "blocks"
 target = "01MA7EE2T7SXFP40FYB4CKTWQG"
 
+[[links]]
+kind = "blocks"
+target = "01MAD0CKDCFCNVZ7PWS0TD864E"
+
 [[acceptance]]
 text = "FV bank row 1 (snapshot)"
 bound = false
