@@ -8,10 +8,14 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T01:35:42Z"
-updated = "2026-12-25T01:35:42Z"
+updated = "2026-12-25T01:39:58Z"
 idempotency_key = "review-2026-12-N46"
 labels = ["no-story"]
 scope = ["packs/core-effects/**", "crates/grimble-capabilities/**", "crates/grimble-bind/**", "docs/design/grimble/**"]
+
+[[links]]
+kind = "blocks"
+target = "01M1WJMD4X9V1J73F33REPG8H8"
 
 [[acceptance]]
 text = "The four lines of the TypeScript snippet in D46 are a fixture: three findings, one nothing"
