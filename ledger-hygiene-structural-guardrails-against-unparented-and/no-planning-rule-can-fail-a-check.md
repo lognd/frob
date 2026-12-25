@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
 reporter = "lognd"
 created = "2026-12-25T14:39:31Z"
-updated = "2026-12-25T14:39:31Z"
+updated = "2026-12-25T14:40:46Z"
 idempotency_key = "open-2026-12-F27"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-pm/**", "crates/frob-release/src/criteria.rs", "crates/frob-worktree/src/ready_gate.rs", "frob.toml", "crates/frob-worktree/src/cycle_gate.rs"]
@@ -18,7 +18,7 @@ kind = "blocked-by"
 target = "01MAPT8QMJP4GTRJD6FC7ER33C"
 
 [[acceptance]]
-text = "The page of planning rules lists what stays and which close or release relies on it; PM038 is built in F26 and only stays here"
+text = "The page of planning rules lists what stays and which close or release relies on it; PM038 is built in F26 (~33F4FG3) and only stays here"
 bound = false
 
 [[acceptance]]
