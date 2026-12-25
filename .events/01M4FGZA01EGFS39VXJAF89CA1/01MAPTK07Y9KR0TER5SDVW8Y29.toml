@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Small point 3 of 03-language.md: an attr key nobody reads is MDL008. First report unknown attr keys as MDL008 (known keys are listed with their reader); resolve identifiers and selectors only in values of known keys. Decided in small point 3 of docs/design/shared/open-points-2026-12/03-language.md#small."
+at = "2026-12-25T14:44:56Z"
+actor = "lognd"
+rev = 1
