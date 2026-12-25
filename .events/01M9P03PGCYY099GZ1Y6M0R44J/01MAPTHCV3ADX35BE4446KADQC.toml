@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Also (0,eval)(s) and setTimeout(string) are silent. Measured 12h: t13, t24, t25, t27, u11-13, u36, u41, u42, u44, u50-52."
+new = """
+Measured 12h: t13, t24, t25, t27, u11-13, u36, u41, u42, u44, u50-52.
+
+Why this text is new: (0,eval) and string timers are built (701f4de8aa7), and Deno, Bun.spawn, Worker, pg and better-sqlite3 have rows or detectors. `unknown-callee` was renamed (b518f0efa21). Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:44:03Z"
+actor = "lognd"
+rev = 1

@@ -8,16 +8,18 @@ points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T20:46:30Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:03Z"
 labels = ["grimble", "redteam"]
 
 [[acceptance]]
-text = "import 'https://..' and import('https://..') report net.connect or code.eval; Deno.run, Deno.readTextFile, Bun.spawn map to process.spawn and fs.read"
+text = "import 'https://..' and import('https://..') report net.connect or code.eval"
 bound = false
 
 [[acceptance]]
-text = "execa, shelljs, open, ky, pg, better-sqlite3 and worker_threads Worker have vocabulary entries or an unknown-callee unresolved"
+text = "execa, shelljs, open and ky have vocabulary entries or are Unresolved"
 bound = false
 +++
 
-Also (0,eval)(s) and setTimeout(string) are silent. Measured 12h: t13, t24, t25, t27, u11-13, u36, u41, u42, u44, u50-52.
+Measured 12h: t13, t24, t25, t27, u11-13, u36, u41, u42, u44, u50-52.
+
+Why this text is new: (0,eval) and string timers are built (701f4de8aa7), and Deno, Bun.spawn, Worker, pg and better-sqlite3 have rows or detectors. `unknown-callee` was renamed (b518f0efa21). Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
