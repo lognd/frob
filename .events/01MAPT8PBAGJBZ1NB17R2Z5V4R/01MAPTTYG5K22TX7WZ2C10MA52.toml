@@ -1,0 +1,50 @@
+kind = "comment"
+subtype = "decision"
+body = """
+Old tickets that this design answers, part 3 of 3: 526 in all. Nothing is closed before the owner has said yes to the list.
+
+- ~X8Z0Y8J close: COMP008 goes (CK4.6), and Figma exchanges values only through import and export of tokens (CK5).
+- ~X9Z41A7 close: The blocks-lands label is gone; a red base admits only a revert or repair.
+- ~XBK77CE close: There is no asset token type; files stand in design/assets.toml and a missing one is ASSET004 (CK13).
+- ~XCFMYQ7 close: FL18: no `frob feedback`. An issue, or one growing file in the form of `ticket import`
+- ~XF8Q7T0 close: [[screen]] entries go and the views of a page stand in its page file (CK1.2; STATE002, STATE004 and STATE006 go).
+- ~XHP31H9 into ~N1TZ5F3: Landed in the old form. The pages on the rule language become one page around 07-rule-language.md, and nobody needs a guide from one form to the other
+- ~XKTCQ3S into ~HQNBX4F: The verb list is redone in one commit and no old name runs, so hidden aliases go.
+- ~XPMYQ1T close: Built with 96J0W3N
+- ~XQJXRV6 close: Rule numbers are given only when the file is written, so no reserved WEBSEC225 exists to implement or retire.
+- ~XV9NDRV close: Nothing is compiled on the PC when landing, so offloading land to goway has no job left.
+- ~XYNJEZ7 into ~ETW1G9M: git says which tests came with a ticket; the mark only sorts them
+- ~XYWMHB5 into ~YAM0YXR: CK6 makes `design/brief.toml` the sign that a project uses crunk and changes the root file.
+- ~Y06DS7C close: Built (7ac5a213066) per throughput plan section 4.
+- ~Y14PGNN close: .config/nextest.toml gives fix_without_applicability_does_not_compile a 300 s allowance and puts it in the one-slot trybuild group. The commit names this ticket. Proof: b60adb22cd3.
+- ~Y2BMZGN into ~PW11PWV: The pinned checker with its filled cache is the decided speed-up; PW11PWV says it solves this.
+- ~YD6T6NE close: EXC005 goes, DRIFT001 compares with the base without stored rows, and ack is never a reviewer's yes.
+- ~YE9QD7Y close: Patching by address goes (CK15), and the read tools are part of the MCP story EH2QNMQ.
+- ~YMH3XW7 into ~B9QNN5K: Landed in the old form. Kinds and words stand in one list, `words.toml`, from which catalog, sheet and `explain` are made (D50, D51)
+- ~YMSSMA3 into ~KDXNHWV: The helper and the engine that starts node go
+- ~YVJVKGA into ~Y418002: On a red base a repair lands when a failed test passes on its try; the refusal and override path is replaced.
+- ~Z0WTV8S close: Landing no longer runs the gates locally; cheap checks run on GitHub before it and report together.
+- ~Z240BGT into ~MW164ED: FL19 decides this: looser check settings, baselines and grants count only with a yes from somebody else.
+- ~Z45GAQ9 into ~CGZAPZP: compose.yaml is YAML and so already `Key`s; no parser of its own.
+- ~Z4ECHME into ~SEY4N5D: Mostly built or decided; what is left is a criterion there
+- ~Z50EWW1 close: Every stress-test addition was adopted or dropped by the review and R31 is done.
+- ~Z5VEY6C close: D65: COV001 only counts these 56 places. A name that keeps coming up gets a row in L25 (~EF314ME), not a test per function
+- ~Z6A8Z2B close: `cycle assign` refuses a ticket that cannot start, which includes every field `ready_requires` names, such as points.
+- ~Z6T6FKH close: FONT001 is now a reviewer question (page 02), fonts are matched by CK13.4, and no decision adds jsx-a11y ingest.
+- ~Z80TDP9 into ~5JJ0HS9: It is WEBPERF111 there, a hint and never an Error, because no standard says from which size on splitting helps
+- ~Z8MCJZ9 into ~DTYVWEB: Store effects are cache, queue and db names filled by library rows with an op list.
+- ~Z91W3YV close: D64: each rule brings its own source, or it does not load. R02 (~P8DVYRX) does it for the rules that ship
+- ~Z97Q7SE close: SCENE006 and the legacy scene files go (CK2, page 02 section 3), and declarations are already read as one table per document.
+- ~ZBMG6AR into ~0HNEAVT: The guide and the tutorial of crunk are written once, for the new files
+- ~ZDBKHYB close: The database says it itself (Neo4j's notification 03N90)
+- ~ZE3GSJV into ~0HNEAVT: The guide and the tutorial of crunk are written once, for the new files
+- ~ZGWF0B3 close: PLAN021 retires; PLAN022 and PLAN052 are the drift lock's job, one mechanism there.
+- ~ZNB22WE into ~3F7RBQJ: Screen, flow, content and voice files are not built, and the new files get their schema with the loader (CK1, CK6, CK7).
+- ~ZQR3MCD into ~WCA7JE9: D65: the cause stands where the rule would stand; there is no `reason=`
+- ~ZRN3YFF close: FL27 removes PM007: 'PM001, PM003 to PM014 ... go with their settings' (new ticket F27 (~614SC7T)). Its remedy text goes with it.
+- ~ZWFB24B close: PM037 goes, so the second graph run that this bug is about no longer exists.
+- ~ZYFWQ88 close: hedge_after was dropped: a request sent twice on purpose needs idempotent per KEY, which the existing idempotency checks cover.
+- ~ZYG9KKW into ~4QSVN62: CK5 writes every export from one source, and page 02 calls a check of the exports a test of crunk itself."""
+at = "2026-12-25T14:49:16Z"
+actor = "lognd"
+rev = 1
