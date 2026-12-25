@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["approvals recorded against a renamed accept site are rekeyed to the new symref, with tests"]
+new = ["After `refactor rename` of a function with an approved `accept` the check asks for no yes", "When the body changes in the same commit it asks once", "The old place is not reported as gone"]
+moved = [0]
+at = "2026-12-25T14:47:56Z"
+actor = "lognd"
+rev = 1
