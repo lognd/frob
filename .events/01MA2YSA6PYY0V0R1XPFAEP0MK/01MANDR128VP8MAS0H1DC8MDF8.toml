@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = 'Decided. What changes in its slices. W3: `ticket`, `after`, `size` and `lane` leave the row (N48). W8: `--from-item` sets title and `implements`; points and order are given with the ticket. W9 and A2: the `sorry` line of N48, and `frob owner` lists it. W11 and A4: no items `audit` and `finding`. An audit is a page with a table, and each row names its ticket or says "rejected, because". WORK021, WORK030, WORK032 and WORK033 fall; WORK031 checks that table. The checks between ledger and commits (WORK010 to WORK013) need no word in the model and stay as they are. (Language review of December 2026: D48.)'
+at = "2026-12-25T01:41:15Z"
+actor = "lognd"
+rev = 1

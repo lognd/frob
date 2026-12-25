@@ -6,7 +6,7 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2026-12-17T21:33:28Z"
-updated = "2026-12-17T21:33:28Z"
+updated = "2026-12-25T01:41:15Z"
 
 [[acceptance]]
 text = "W1-W3, A1, A3, A9, F1, F3, F6 are landed with tests; remaining slices are ticketed or dropped"
