@@ -15,6 +15,10 @@ labels = ["standalone"]
 kind = "blocks"
 target = "01MACRJ7C10GMSW16V2DVHQGQF"
 
+[[links]]
+kind = "blocks"
+target = "01MACVB571YM1F9SA4MYJS39PD"
+
 [[acceptance]]
 text = "A scenario may write erases LABEL everywhere within Q; FLOW013 flow-rest-unanswered fires no-erasure when Pii rests with no erases, and no-delete or external-unacknowledged per resting node when it does; a declassify boundary removes the node from the closure; grimble explain rest prints each resting node"
 bound = false
