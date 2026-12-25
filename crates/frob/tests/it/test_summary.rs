@@ -39,6 +39,7 @@ fn json(out: &Output) -> Value {
 fn rig() -> (tempfile::TempDir, tempfile::TempDir, String) {
     let repo = common::git_repo();
     std::fs::write(repo.path().join("a.txt"), "a\n").expect("write");
+    std::fs::write(repo.path().join("frob.toml"), "[tickets]\nref_mode = \"trunk\"\n").expect("frob.toml");
     common::commit_all(repo.path());
     let junit = tempfile::tempdir().expect("junit dir");
     let path = junit.path().join("junit.xml");
