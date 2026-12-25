@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given the agent_install integration tests run in parallel on Windows, when install_check_writes_nothing_and_prints_the_plan runs 20 times in a row, then every run passes and frob init in the repo() helper never exits 4"]
+new = ["Given the tests of agent_install.rs in parallel on Windows, when any test that calls `repo()` runs 20 times, then `frob init` never exits 4; until the cause is known the assertion prints what init wrote"]
+moved = [0]
+at = "2026-12-25T14:47:24Z"
+actor = "lognd"
+rev = 1

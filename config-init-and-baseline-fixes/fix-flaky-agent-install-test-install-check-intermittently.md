@@ -8,12 +8,12 @@ points = 2
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-11-20T06:53:38Z"
-updated = "2026-12-23T04:09:57Z"
+updated = "2026-12-25T14:47:24Z"
 labels = ["good-first"]
 scope = ["crates/frob/tests/it/agent_install.rs"]
 
 [[acceptance]]
-text = "Given the agent_install integration tests run in parallel on Windows, when install_check_writes_nothing_and_prints_the_plan runs 20 times in a row, then every run passes and frob init in the repo() helper never exits 4"
+text = "Given the tests of agent_install.rs in parallel on Windows, when any test that calls `repo()` runs 20 times, then `frob init` never exits 4; until the cause is known the assertion prints what init wrote"
 bound = false
 +++
 
@@ -24,3 +24,5 @@ The test install_check_writes_nothing_and_prints_the_plan in crates/frob/tests/i
 - Test command: cargo nextest run -p frob -E "test(install_check_writes_nothing_and_prints_the_plan)" with CARGO_BUILD_JOBS=2.
 - Goal: print init stderr on failure to find the cause, then fix it (retry-free) so the test is stable.
 no-story: internal test-reliability task; it has no direct user-visible outcome of its own.
+
+Why this text is new: The test it names passed 20 times; the helper is the cause. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket.
