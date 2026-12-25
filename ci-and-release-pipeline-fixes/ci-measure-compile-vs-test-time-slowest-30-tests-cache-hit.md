@@ -8,7 +8,7 @@ points = 1
 parent = "01MAGAR54YDQTVZHSXT30KA66Z"
 reporter = "lognd"
 created = "2026-12-15T14:06:52Z"
-updated = "2026-12-25T02:39:11Z"
+updated = "2026-12-25T02:39:12Z"
 +++
 
 Measure first, then rank speedups by payoff.
