@@ -6,7 +6,7 @@ category = "todo"
 priority = "high"
 reporter = "lognd"
 created = "2026-10-05T02:36:56Z"
-updated = "2026-10-05T02:36:56Z"
+updated = "2026-12-25T14:46:10Z"
 idempotency_key = "d94-epic"
 scope = ["docs/design/dotnet-unity.md", "docs/design/README.md"]
 +++

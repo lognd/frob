@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Shipped packs and family owner decided. The unity pack ships inside crates/gob-packs/shipped/unity and the UNITY family belongs to grimble. Decided in small point 3 of docs/design/shared/open-points-2026-12/04-frob.md#small."
+at = "2026-12-25T14:46:10Z"
+actor = "lognd"
+rev = 1
