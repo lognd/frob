@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D44: an exception ends. An `accept` now ends at most 90 days ahead or with a ticket, so the fixtures with until=2035 and the 3650-day ceiling change with that rule. Decided in D44, FL22 (docs/design/grimble/review-2026-12/01-decisions.md#d44; docs/design/shared/open-points-2026-12/04-frob.md#fl22)."
+at = "2026-12-25T14:45:53Z"
+actor = "lognd"
+rev = 1
