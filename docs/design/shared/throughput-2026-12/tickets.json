@@ -1,5 +1,5 @@
 {
- "about": "Tickets of the throughput plan, December 2026. Same content as 02-tickets.md. Entered on 24 December 2026: every new ticket except FN14 (it waits for the owner), all changes, all closings. Left: FN14, close_later and built_but_open. `created_as` is the id of a new ticket.",
+ "about": "Tickets of the throughput plan, December 2026. Same content as 02-tickets.md. Entered in the ledger: every new ticket, all changes, all closings, on 24 December 2026, and FN14 the day after, when the owner had agreed. Left: close_later and built_but_open. `created_as` is the id of a new ticket.",
  "repository": "lognd/frob",
  "read_at_commit": "8e342db3654",
  "create": [
@@ -465,7 +465,7 @@
    "decisions": [
     "FL12"
    ],
-   "body": "Waits for the owner (question 2 on the first page). 240 tests were cut into 628 pieces to satisfy the rule, and 43 `frob:tests` lines now stand at the wrong piece. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL12).",
+   "body": "The owner agreed on 25 December 2026 (question 2 on the first page). 240 tests were cut into 628 pieces to satisfy the rule, and 43 `frob:tests` lines now stand at the wrong piece. COH002, COH003 and COH004 already skip test files, COH002 and COH004 also test functions (`is_test_path` and `is_test_unit` in crates/grimble-check/src/coh_pass.rs). COH001 is the only one of the four that skips neither. Decision text with a snippet: docs/design/shared/throughput-2026-12/01-design.md (FL12).",
    "acceptance": [
     "COH001 reports nothing for a function marked as a test and nothing under tests/, in every language that has the rule. Product code is judged as before",
     "Its baseline rows and accepts for tests are gone",
@@ -480,7 +480,8 @@
    "labels": [
     "no-story"
    ],
-   "idempotency_key": "throughput-2026-12-FN14"
+   "idempotency_key": "throughput-2026-12-FN14",
+   "created_as": "01MANVH2N5M7BRKCJKT6KZVN3F"
   }
  ],
  "change": [

@@ -1,14 +1,14 @@
 # More work through the pipe: how tickets land from now on
 
-> **Status:** draft | **Owner:** frob | **Decisions:** none | **Audience:** contributor
+> **Status:** draft | **Owner:** frob | **Decisions:** the owner said yes to questions 1 to 4, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
-**This is a proposal of 24 December 2026.** It says how work can land without running all tests first, without building on the PC, and without doing the same work twice. Nothing of it is built, except where it says so.
+**Agreed, not built yet.** This plan of 24 December 2026 says how work lands without running all tests first, without building on the PC, and without doing the same work twice. The owner said yes to [questions 1 to 4](#what-the-owner-decided) the day after. Nothing of it is built, except where it says so.
 The folder is meant to disappear: the ticket lists as soon as the tickets are in the ledger, the rest when the last of them is closed.
 It follows [throughput.md](../throughput.md) (the audit of 18 December) and changes a few decisions of [evidence-classes.md](../../frob/evidence-classes.md).
 
 | File | Read it for |
 |---|---|
-| this page | the answers, the order of work, what the owner has to decide |
+| this page | the answers, the order of work, what the owner decided |
 | [01-design.md](01-design.md) | the 13 decisions, each with both sides, a snippet and the exact rules |
 | [02-tickets.md](02-tickets.md), [tickets.json](tickets.json) | what to create, change and close; the new text for the two procedures |
 | [03-evidence.md](03-evidence.md) | what was measured and how; what other teams do, with who says so and how far to trust it |
@@ -67,19 +67,21 @@ All of it runs on GitHub's machines, which cost nothing for this repository. On 
 | 4 | **Tickets close by themselves** from the results of the full run | A9JS95F, JD9KGJA, FN10, FN11, FN16 | nobody starts a test in order to close a ticket |
 | 5 | **Limit, search for the cause, landing command** | FN12, FN13, TTT7E5Z | `frob train status` names the likely cause of a red run |
 
-Steps 0 to 3 bring most of the speed. The limit of 24 untested tickets starts with the first green full run of step 3, not earlier. FN14 (COH001 and tests) can go in as soon as question 2 is answered.
+Steps 0 to 3 bring most of the speed. The limit of 24 untested tickets starts with the first green full run of step 3, not earlier. FN14 (COH001 and tests) waits for nothing and can go in at any time.
 
 **If only three things get done:** FN02, FN04 with FN05, FN07.
 
-## What the owner has to decide
+## What the owner decided
 
-| | Question | Recommended | Why it is yours |
+The owner said yes to questions 1 to 4 on 25 December 2026, as recommended.
+
+| | Question | Decided | Why it was the owner's |
 |---|---|---|---|
-| 1 | May landing go on while `dev-next` is red? | Yes, with an owner, 30 minutes to repair or revert, and at most 24 untested tickets | it changes your rule of 9 October, "stop the line when it is red" (FL7) |
-| 2 | Shall COH001 stop judging test functions? | Yes | your rule. It caused 21% of all new errors and cut 240 tests into 628 pieces (FL12) |
-| 3 | May the pinned checker run on the PC with less than 8 GB free? | Yes, from 4 GB on, one at a time | the guard refuses it today. It needs 2.7 GB, and builders would see errors before they push |
-| 4 | New text for the two procedures (landing, builder brief) | Yes, as in [02-tickets.md](02-tickets.md#5-text-for-the-procedures) | they are your files |
-| 5 | More build cache than the free 10 GB | Not yet. First stop storing 2.2 GB that nobody needs. If it is still full after that: 30 GB more cost about $2 a month | it costs money |
+| 1 | May landing go on while `dev-next` is red? | **Yes**, with an owner, 30 minutes to repair or revert, and at most 24 untested tickets | it replaces the owner's rule of 9 October, "stop the line when it is red" (FL7) |
+| 2 | Shall COH001 stop judging test functions? | **Yes** (FN14) | the owner's rule. It caused 21% of all new errors and cut 240 tests into 628 pieces (FL12) |
+| 3 | May the pinned checker run on the PC with less than 8 GB free? | **Yes**, from 4 GB on, one at a time. The guard on the PC changes when there is a pinned checker (FN04) | the guard refuses it today. It needs 2.7 GB, and builders see errors before they push |
+| 4 | New text for the two procedures (landing, builder brief) | **Yes**, as in [02-tickets.md](02-tickets.md#5-text-for-the-procedures). The two files are not changed yet | they are the owner's files |
+| 5 | More build cache than the free 10 GB | **Still open**, nothing to decide yet. First stop storing 2.2 GB that nobody needs (FN09). If it is still full after that: 30 GB more cost about $2 a month | it costs money |
 
 Everything else follows the ruling of 17 December: open points go to the coordinator, with the recommended answer.
 

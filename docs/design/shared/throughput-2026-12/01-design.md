@@ -1,6 +1,6 @@
 # How work lands: the design
 
-> **Status:** draft | **Owner:** frob | **Decisions:** none | **Audience:** contributor
+> **Status:** draft | **Owner:** frob | **Decisions:** FL1 to FL13; the owner agreed to FL7 and FL12, 25 December 2026 | **Audience:** contributor | **Implementation:** planned
 
 13 decisions. Each has the question, the best case for and against, what was decided, a snippet that shows the hard part, and the exact rules.
 Two agents argued opposite sides on the six hardest questions; readers who had never seen the project tested the words. The numbers are explained in
@@ -204,7 +204,7 @@ jobs:
 4. A ticket that changes a rule (its file, its pack, its options) uses the checker built from its own tree instead, because the pinned one may not know the new rule. That is about 5% of commits and takes them about 5 minutes longer **[E]**.
    Any other change in how the checker behaves shows when the next pinned checker is built (FL5, rule 3).
 5. There is no saved checker yet, or it is gone after 90 days: the job builds it. That costs 10 to 15 minutes **[E]**, once.
-6. The PC can use the same trick: the dev channel already publishes the Windows programs. One at a time; see question 3 on the first page.
+6. The PC can use the same trick: the dev channel already publishes the Windows programs. One at a time, from 4 GB of free memory on. The owner agreed (question 3 on the first page).
 
 <a id="fl4"></a>
 
@@ -351,6 +351,7 @@ Nobody started a test for any of the three.
 repairs or rolls back. GitHub gives the author 72 hours. In our case 13 of 66 red runs were only about timing.
 
 **Decided: landing goes on, but red has an owner, a deadline and a limit.** Ordinary tickets wait only when a repair did not help, or when too many are untested.
+The owner agreed on 25 December 2026. This replaces the rule of 9 October.
 
 ```
 $ frob train status
@@ -547,10 +548,11 @@ fn a_missing_manifest_reads_as_empty() { /* the same three lines */ }
 **Rules**
 
 1. COH001 reports nothing for a function marked as a test and nothing under `tests/`. The same goes for the other languages' test functions.
+   COH002, COH003 and COH004 already skip test files, COH002 and COH004 also test functions. COH001 is the only one of the four that skips neither.
 2. The 43 `frob:tests` lines that belong to a sibling are removed. Nobody has to rename the other pieces.
 3. The advice "one test, one behaviour" goes into the contributor page about tests.
 
-This is a rule of the owner, so the owner decides (question 2 on the first page).
+It is a rule of the owner, who agreed on 25 December 2026 (question 2 on the first page).
 
 <a id="fl13"></a>
 
