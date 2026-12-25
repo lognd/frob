@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["name: anchors resolve against registry digests and T12 lands as bindings"]
+new = ["A flag that goes, or gets another default, asks for a look at each page that links to it with `name:`", "`defs:`, TUT060 and `tutorial_defs.rs` are gone, and nothing is stored", "A tutorial page has such links without anybody typing them: names of commands, flags, settings, rules and words in its code blocks are found by the list of names (FL21)"]
+moved = [0]
+at = "2026-12-25T14:46:53Z"
+actor = "lognd"
+rev = 1

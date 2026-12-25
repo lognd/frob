@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "drift-lock-v2 slice DL5; needs DL1 and tutorial T3."
+new = """
+`name:` links ask for a look when the named thing has another shape than on the base (a flag gone, another default, another message). No digest is stored; `defs:`, TUT060 and `tutorial_defs.rs` go in the same change. Needs F17 (~J05P4X4).
+
+Why this text is new: FL21: links are compared with the base, nothing is stored. Decided in FL21 (docs/design/shared/open-points-2026-12/04-frob.md#fl21). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:46:53Z"
+actor = "lognd"
+rev = 1
