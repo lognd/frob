@@ -2,13 +2,14 @@
 id = "01MA2PV6R9PV9M98M2T090RBRY"
 title = "language-v2 L9: Approval and dated debt"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "duplicate"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-17T19:14:42Z"
-updated = "2026-12-25T01:30:08Z"
+updated = "2026-12-25T01:30:11Z"
 idempotency_key = "e0-slice-L9"
 
 [[links]]
