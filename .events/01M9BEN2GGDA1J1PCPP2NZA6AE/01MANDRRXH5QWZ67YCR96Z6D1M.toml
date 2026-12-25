@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Decided for the ids that join tickets and model; PM014 to PM035 belong to the ticket tool and are not judged here. PM040 and PM047 are built, and PM040 means something else than the table in grmb-rules.md 16.5 says (07-repairs.md, row 48). PM041, PM043 and PM046 retire: a row that changed is no mistake by itself, and what it breaks is reported as a missing proof; approval is asked for where a permission grows; work may start before its test exists. PM048 falls with `manual`. PM049 becomes a reason of VMOD018, `both-answers`: a test that passed and failed on the same code shows nothing until that is repaired. (Language review of December 2026: D33, D44, D48.)"
+at = "2026-12-25T01:41:39Z"
+actor = "lognd"
+rev = 1

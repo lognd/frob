@@ -8,7 +8,7 @@ points = 5
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-08T18:29:00Z"
-updated = "2026-12-25T01:41:38Z"
+updated = "2026-12-25T01:41:39Z"
 
 [[acceptance]]
 text = "A test with one good and one bad run on the same commit does not count, and the finding names both runs"
