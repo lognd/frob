@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "NEAT031 is a guessing rule. NEAT031 ships as a `hint` for every language, not as a report. Decided in D54 (docs/design/shared/open-points-2026-12/03-language.md#d54)."
+at = "2026-12-25T14:41:59Z"
+actor = "lognd"
+rev = 1
