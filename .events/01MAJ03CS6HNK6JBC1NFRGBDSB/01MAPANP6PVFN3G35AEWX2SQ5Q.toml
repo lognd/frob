@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1, 2, 3]
+captured_at = "2026-12-25T10:06:47Z"
+digest = "777ab07b2956cfd6d2d310444375599c2c90d925a961374a3a2df3b42c0c49bb"
+head = "a359cad3a4c15ea516d4a83d52fb319d5ae86276"
+passed = true
+provider = "commit"
+ref = "25ed7af50255b0664e7c627b86c97b9b65cd94ec"
+size = 0
+status = "measured"
+at = "2026-12-25T10:06:47Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MAJ03CS6HNK6JBC1NFRGBDSB.changed.md", "crates/grimble-model/src/ast.rs", "crates/grimble-model/src/check.rs", "crates/grimble-model/src/fold.rs", "crates/grimble-model/src/keywords.rs", "crates/grimble-model/src/parse.rs", "crates/grimble-model/src/text.rs", "crates/grimble-model/tests/corpus/entity/flow.grmb", "crates/grimble-model/tests/corpus/u/encoding/flow-fields/expect.u", "crates/grimble-model/tests/corpus/u/encoding/flow-fields/in.grmb", "crates/grimble-model/tests/it/deleted_words.rs", "crates/grimble-model/tests/it/main.rs", "crates/grimble-model/tests/it/roundtrip.rs", "docs/design/grimble/LANGUAGE.md", "docs/design/grimble/distributed-stacks.md", "docs/design/grimble/fmt-canonical.md", "docs/design/grimble/grmb-entities.md", "docs/design/grimble/grmb-grammar-scoping.md", "docs/design/grimble/grmb-lexical.md", "docs/design/grimble/language-audit.md", "docs/design/grimble/reserved-words.md", "docs/reference/vocabulary.md"]
+scope_lines = 104
+surviving = 102
+unscoped = true
