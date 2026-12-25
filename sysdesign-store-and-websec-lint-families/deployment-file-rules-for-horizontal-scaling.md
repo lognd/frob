@@ -7,23 +7,15 @@ priority = "low"
 parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:33Z"
 aliases = ["T-6410"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
+
+[[acceptance]]
+text = "Each rule has a firing and a clean fixture"
+bound = false
 +++
 
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its story scaffold, none exists on dev yet"
-title: horizontal-scaling readiness (SYSDESIGN401+)
-kind: feature
-tier: story
-parent: T-SYS-EPIC
-milestone: 0.539.0
-sprint: sysdesign
-scope: (none -- story, no direct code scope)
-blocked_by: []
+Pack rules over deployment `Key`s beside GUAR006 to GUAR009; no model words for replicas, zones or drain.
 
-Body:
-
-Research section 7 (13 rows) is the direct source for this story; every row is confirmed NONE
-<!-- frob:waive DOC006 reason="future-facing: created by this ticket or its scaffold" -->or PARTIAL by SYSDESIGN-INVENTORY.md/STRATA-EXPRESSIVENESS.md, so every row is filed (nothing
-here duplicates REL/CAP/DEPLOY). Kubernetes-manifest-tagged rows are blocked_by T-SYS-B-K8S.
+Why this text is new: Replicas, probes and regions stay in deployment files; packs compare them; no grammar leaves block it. Decided in D28,D53 (docs/design/grimble/review-2026-12/01-decisions.md#d28; docs/design/shared/open-points-2026-12/03-language.md#d53). The old text stands in the history of this ticket.
