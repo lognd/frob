@@ -8,7 +8,7 @@ points = 2
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-11-15T06:20:16Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:47Z"
 idempotency_key = "static-research-k6"
 labels = ["no-story"]
 
@@ -17,12 +17,14 @@ kind = "blocked-by"
 target = "01M7EXT3X9DSSHYJWNQ4ZQPV00"
 
 [[acceptance]]
-text = "TOOL003 fires on a fixture repo with a python stack and no ruff stage and is silent once the stage is added"
+text = "A Python repository without ruff gets one line in `next` with the line to add; with it, none"
 bound = false
 
 [[acceptance]]
-text = "Rule page documents TOOL003 and its default severity/off-in-baseline behavior"
+text = "At most one tool per language and job is recommended"
 bound = false
 +++
 
-Source: ~/projects/frob-research-static-analysis.md section 6 item 6, section 4.3 step 5. Rationale: a repo can have a detected stack with no linter bound and nobody is told. Remedy: new check rule TOOL003 that fires when a stack matched by a definition's [meta] detect has no configured stage for a recommended tool; ratcheted, default off in baselines of strict repos. Verify first that TOOL003 is unused: grep the rule registry for TOOL0 ids before allocating. Blocked by the frob tool verb ticket ([meta] detect).
+Each description of a tool says for which languages it is recommended (`[meta] recommended`). `next` prints one line per missing tool, with the line to add. No rule TOOL003. Needs F07 (~G9GAAN5).
+
+Why this text is new: FL25: a missing tool is a line in `next`, never a finding. Decided in FL25 (docs/design/shared/open-points-2026-12/04-frob.md#fl25). The old text stands in the history of this ticket.

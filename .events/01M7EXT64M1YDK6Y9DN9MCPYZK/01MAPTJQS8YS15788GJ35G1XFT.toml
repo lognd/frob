@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["TOOL003 fires on a fixture repo with a python stack and no ruff stage and is silent once the stage is added", "Rule page documents TOOL003 and its default severity/off-in-baseline behavior"]
+new = ["A Python repository without ruff gets one line in `next` with the line to add; with it, none", "At most one tool per language and job is recommended"]
+moved = [0, 0]
+at = "2026-12-25T14:44:47Z"
+actor = "lognd"
+rev = 1
