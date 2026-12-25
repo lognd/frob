@@ -8,7 +8,7 @@ points = 5
 parent = "01M4GRTA9XBJCM2RY98HWZXYC7"
 reporter = "lognd"
 created = "2026-12-25T14:39:36Z"
-updated = "2026-12-25T14:39:36Z"
+updated = "2026-12-25T14:40:50Z"
 idempotency_key = "open-2026-12-F48"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-dev/**", "crates/frob-land/**", "crates/frob-evidence/src/commit/**"]
@@ -58,7 +58,7 @@ text = "CI012, run by the pinned checker, is an Error for a workflow that uses a
 bound = false
 +++
 
-GitHub's own word is wrong both ways: a skipped job counts as passed, and a test that only ran into its time limit makes a job red. So a run ends with one file that the program writes from small files, one per job. This ticket is the half inside the program; the workflows are F56 and come after a green full run that knows the command.
+GitHub's own word is wrong both ways: a skipped job counts as passed, and a test that only ran into its time limit makes a job red. So a run ends with one file that the program writes from small files, one per job. This ticket is the half inside the program; the workflows are F56 (~DD1WMSJ) and come after a green full run that knows the command.
 
 Decided in FL30, FL28 (docs/design/shared/open-points-2026-12/04-frob.md#fl30, #fl28). Order and neighbours: docs/design/shared/open-points-2026-12/05-tickets.md, key F48.
 
