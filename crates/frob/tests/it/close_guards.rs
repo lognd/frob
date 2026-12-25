@@ -1334,3 +1334,104 @@ fn a_task_and_a_bug_with_regression_off_close_without_a_regression_test() {
     );
     assert_eq!(closed["data"]["category"], "done");
 }
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+/// Rewrite `[pm.evidence]` `key` to `value` in `<root>/frob.toml`.
+fn set_evidence_key(root: &Path, key: &str, value: &str) {
+    let path = root.join("frob.toml");
+    let text = std::fs::read_to_string(&path).expect("read frob.toml");
+    let lines: Vec<String> = text
+        .lines()
+        .map(|l| {
+            if l.starts_with(&format!("{key} =")) {
+                format!("{key} = {value}")
+            } else {
+                l.to_owned()
+            }
+        })
+        .collect();
+    std::fs::write(&path, lines.join("\n") + "\n").expect("write frob.toml");
+}
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+/// A repository whose share window is `window` closes, with the landed and waived caps set to 0.3.
+fn share_repo(window: u32) -> tempfile::TempDir {
+    let dir = repo(&[]);
+    set_evidence_key(dir.path(), "share_window", &window.to_string());
+    set_evidence_key(dir.path(), "max_landed_share", "0.3");
+    set_evidence_key(dir.path(), "max_waived_share", "0.3");
+    git(dir.path(), &["commit", "-q", "-am", "shares"]);
+    dir
+}
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+/// Lease a fresh chore, then close it on `landed` evidence (a file record) or on a waiver.
+fn leased_close(dir: &Path, waived: bool) {
+    let id = chore(dir, &["--acceptance", "one"]);
+    ok(dir, &["work", "--here", &id]);
+    if waived {
+        let out = close(dir, &id, &["--no-evidence", "--reason", "x"]);
+        assert_eq!(code(&out), 0, "{}", String::from_utf8_lossy(&out.stdout));
+        return;
+    }
+    let args = [
+        "ticket",
+        "evidence",
+        "add",
+        &id,
+        "--provider",
+        "file",
+        "--ref",
+        "frob.toml",
+        "--accepts",
+        "1",
+    ];
+    ok(dir, &args);
+    let out = close(dir, &id, &[]);
+    assert_eq!(code(&out), 0, "{}", String::from_utf8_lossy(&out.stdout));
+}
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+/// The ids of the findings `frob check --only <rule>` reports.
+fn fired(dir: &Path, rule: &str) -> Vec<String> {
+    let out = frob(
+        dir,
+        &["check", "--skip-tools", "--only", rule, "--fail-on", "none"],
+    );
+    let v = json(&out);
+    let findings = v["data"]["findings"].as_array().expect("findings");
+    findings
+        .iter()
+        .filter(|f| f["rule"] == rule)
+        .map(|f| f["severity"].as_str().unwrap_or("").to_owned())
+        .collect()
+}
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+// frob:tests crates/frob-pm/src/eval/shares.rs::judge
+#[test]
+fn pm052_and_pm053_fire_through_check_once_the_window_is_full_and_not_before() {
+    let dir = share_repo(4);
+    for waived in [true, false, true] {
+        leased_close(dir.path(), waived);
+    }
+    assert!(fired(dir.path(), "PM052").is_empty());
+    assert!(fired(dir.path(), "PM053").is_empty());
+    leased_close(dir.path(), false);
+    assert_eq!(fired(dir.path(), "PM052"), ["error"]);
+    assert_eq!(fired(dir.path(), "PM053"), ["error"]);
+}
+
+// frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+// frob:tests crates/frob-pm/src/host.rs::PmHost.evidence_config
+#[test]
+fn the_share_caps_come_from_the_base_ref_not_the_working_copy() {
+    let dir = share_repo(2);
+    for _ in 0..2 {
+        leased_close(dir.path(), true);
+    }
+    assert_eq!(fired(dir.path(), "PM053"), ["error"]);
+    // The working copy loosens the cap; the committed base keeps the strict one.
+    set_evidence_key(dir.path(), "max_waived_share", "1.0");
+    assert_eq!(fired(dir.path(), "PM053"), ["error"]);
+}
