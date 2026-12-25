@@ -1,0 +1,7 @@
+kind = "field"
+field = "title"
+old = "frob:claim directive (or frob:doc guidance) for cross-file comment assertions"
+new = "Pack: a word of promise in a comment needs its line in the model"
+at = "2026-12-25T01:40:02Z"
+actor = "lognd"
+rev = 1

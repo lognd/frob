@@ -1,6 +1,6 @@
 +++
 id = "01M1T07NY10YD7MRB7SSYSK2BD"
-title = "frob:claim directive (or frob:doc guidance) for cross-file comment assertions"
+title = "Pack: a word of promise in a comment needs its line in the model"
 type = "task"
 category = "todo"
 priority = "low"
@@ -8,7 +8,7 @@ points = 3
 parent = "01M1T07NXSGQEK1JQ4XKQSJFAK"
 reporter = "agent"
 created = "2026-09-06T00:00:00Z"
-updated = "2026-10-28T12:56:01Z"
+updated = "2026-12-25T01:40:02Z"
 aliases = ["T-4033"]
 labels = ["v1-cluster:B4", "triage:accepted", "no-story"]
 scope = ["src/frob/gates/_docenum.py"]
@@ -19,6 +19,14 @@ bound = false
 
 [[acceptance]]
 text = "given a comment asserting a fact about another file/symbol under the chosen mechanism, when that other file changes incompatibly, then DRIFT001 (or a sibling rule) flags the stale assertion the same way it flags a stale same-file frob:doc claim"
+bound = false
+
+[[acceptance]]
+text = "`in one transaction` in the comment of a step's function without `atomic` on the step is reported, and the message offers the line"
+bound = false
+
+[[acceptance]]
+text = "It is a hint, never an Error: words are a guess (rule AD-2 of adoption.md)"
 bound = false
 +++
 

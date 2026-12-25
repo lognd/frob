@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["given a design decision between a new frob:claim directive and frob:doc-guidance-plus-lint, when this ticket's design step completes, then the choice and its reasoning is recorded before implementation", "given a comment asserting a fact about another file/symbol under the chosen mechanism, when that other file changes incompatibly, then DRIFT001 (or a sibling rule) flags the stale assertion the same way it flags a stale same-file frob:doc claim"]
+new = ["given a design decision between a new frob:claim directive and frob:doc-guidance-plus-lint, when this ticket's design step completes, then the choice and its reasoning is recorded before implementation", "given a comment asserting a fact about another file/symbol under the chosen mechanism, when that other file changes incompatibly, then DRIFT001 (or a sibling rule) flags the stale assertion the same way it flags a stale same-file frob:doc claim", "`in one transaction` in the comment of a step's function without `atomic` on the step is reported, and the message offers the line", "It is a hint, never an Error: words are a guess (rule AD-2 of adoption.md)"]
+moved = [1, 2]
+at = "2026-12-25T01:40:02Z"
+actor = "lognd"
+rev = 1
