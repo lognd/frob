@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "The spec and the binary disagree and several rule ids are used twice. Renumbering rule ids changes the published rule set and needs a spec decision, so not done in the hardening pass. No story: internal hardening backlog from audit 16."
+new = """
+The ids keep the meanings of the binary (LANGUAGE.md section 8); the rows of capabilities.md are corrected. No story: internal hardening backlog from audit 16.
+
+Why this text is new: `forbid` in a model is gone (D05, review ticket note), and named slots (host=, port=) and grimble "3" parse today. capabilities.md still gives CAP006 and MDL020 to MDL022 other meanings than the code. Decided in docs/design/shared/open-points-2026-12/05-tickets.md. The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:46Z"
+actor = "lognd"
+rev = 1
