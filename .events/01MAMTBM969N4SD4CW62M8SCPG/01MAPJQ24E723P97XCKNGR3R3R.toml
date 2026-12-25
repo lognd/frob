@@ -1,0 +1,37 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2026-12-25T12:27:16Z"
+digest = "bbf19f8e0cecc58cdf69d53aef8de11f12555353dff5cf40cd43b9d8384c0be2"
+dirty = true
+exit_code = 0
+head = "52cf2da88ed58594389ec862c6787f2458ed517b"
+inline = '''
+
+running 13 tests
+test design::a_graph_without_entities_binds_nothing ... ok
+test design::only_entities_naming_the_ticket_with_a_digest_are_bound ... ok
+test tie::a_ticket_with_no_change_and_a_record_that_is_not_measured_are_not_judged ... ok
+test tie::m4_a_head_before_the_landed_commit_is_stale_and_the_landed_head_is_not ... ok
+test tie::m2a_a_test_defined_in_the_diff_is_tied_and_an_unrelated_test_is_not ... ok
+test tie::m2c_a_directive_naming_an_untouched_file_does_not_tie ... ok
+test tie::close_names_the_unrelated_record_with_a_remedy_and_binds_nothing_else ... ok
+test tie::m3_a_record_over_the_cap_is_tied_only_by_a_defined_test_or_a_directive ... ok
+test tie::m2b_the_graph_ties_a_narrow_record_and_has_no_say_when_it_has_no_answer ... ok
+test tie::m2c_a_frob_tests_directive_naming_a_touched_file_ties_a_test_defined_elsewhere ... ok
+test bind::s3_a_passing_test_unrelated_to_the_change_is_refused_by_the_tie_check ... ok
+test regression::close_rechecks_the_diff_and_the_asked_tier ... ok
+test tie::m4_a_head_off_the_base_is_admitted_only_when_its_patch_equals_the_landed_one ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 235 filtered out; finished in 2.99s
+
+    Finished `test` profile [unoptimized] target(s) in 0.55s
+     Running tests\it\main.rs (C:/t/b3750\debug\deps\it-79f495422835472d.exe)
+'''
+passed = true
+provider = "command"
+ref = "cargo test -p frob-evidence --test it tie"
+size = 1334
+status = "measured"
+at = "2026-12-25T12:27:16Z"
+actor = "lognd"
+rev = 1
