@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "D54: DUP002 becomes a hint that stops nothing, COH002 stays an Error. Repair the false findings; add no exceptions for them. DUP002 becomes a hint that stops nothing; COH002 stays an Error and only counts what it cannot judge (D65). Repair the false findings; do not add exceptions for them. Decided in D54 (docs/design/shared/open-points-2026-12/03-language.md#d54)."
+at = "2026-12-25T14:42:25Z"
+actor = "lognd"
+rev = 1
