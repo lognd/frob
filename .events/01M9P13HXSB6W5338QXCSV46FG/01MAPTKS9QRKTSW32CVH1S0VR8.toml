@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "FL22: in a style sheet the line is `/* frob:accept SPACE001 owner= until= because= */` above one declaration or one rule and covers only that. `crunk:waive` goes. Decided in docs/design/shared/open-points-2026-12/01-crunk.md."
+at = "2026-12-25T14:45:22Z"
+actor = "lognd"
+rev = 1
