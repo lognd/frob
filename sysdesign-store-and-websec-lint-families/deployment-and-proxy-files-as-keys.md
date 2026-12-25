@@ -7,30 +7,15 @@ priority = "low"
 parent = "01M3AXSDACKS00T3E853M1J0DR"
 reporter = "agent"
 created = "2026-09-25T00:00:00Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:44:14Z"
 aliases = ["T-6426"]
 labels = ["v1-cluster:B1", "area:grimble", "triage:accepted", "milestone:0.538.0"]
+
+[[acceptance]]
+text = "A pack rule reads one key from each supported file kind"
+bound = false
 +++
 
-frob:waive DOC006 reason="future-facing paths: every file named here is created by this ticket or its story scaffold, none exists on dev yet"
-title: config-surface ingestion
-kind: feature
-tier: story
-parent: T-SYS-EPIC
-milestone: 0.539.0
-sprint: sysdesign
-scope: (none -- story, no direct code scope)
-blocked_by: []
+YAML files are `Key`s already; Terraform, proxy and mesh files get readers that yield `Key`s.
 
-Body:
-
-frob today parses zero of the config surfaces the research catalogue's evidence-artifact
-column names as the check target: Kubernetes manifests, Helm values, Terraform/HCL,
-docker-compose, and Envoy/NGINX/Caddy config are either not found at all or line-regex-scanned
-for one narrow WEBSEC purpose (see SYSDESIGN-INVENTORY.md sec 2 "CONFIG SURFACES FROB PARSES
-TODAY"). Every rule leaf in Stories C-G tagged "Static: config" is blocked_by the parser leaf
-for its surface. One shared leaf (T-SYS-B-CONFIGDOC) lands first: a `ConfigDoc` contract in
-frob.lang that every per-surface parser below implements, so SYSDESIGN rules read one uniform
-shape regardless of which YAML/HCL/conf dialect produced it -- mirrors the existing
-`frob.lang.raw_tree` precedent the STORE family reuses (DB-STORE-TREE.md) rather than inventing
-a parallel per-surface API.
+Why this text is new: Deployment files are read as `Key`s and compared by packs; no ConfigDoc contract or per-surface Python parsers. Decided in D52,D28 (docs/design/shared/open-points-2026-12/03-language.md#d52; docs/design/grimble/review-2026-12/01-decisions.md#d28). The old text stands in the history of this ticket.
