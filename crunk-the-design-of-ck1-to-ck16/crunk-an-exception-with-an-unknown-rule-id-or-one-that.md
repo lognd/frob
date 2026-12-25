@@ -8,7 +8,13 @@ points = 3
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-12T17:24:20Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:41:53Z"
+
+[[acceptance]]
+text = "An unknown rule id is EXC001 with the nearest name; one that nothing needs is EXC013"
+bound = false
 +++
 
-Pilot 12g. crunk:waive NOPE999 reason=... does nothing and says nothing. A waiver that no longer matches any finding is never flagged. Missing reason gives WAIVE001 correctly. Add a WAIVE rule for unknown ids and unused waivers.
+An unknown rule id is EXC001, an exception that nothing needs is EXC013, as in the other two programs.
+
+Why this text is new: WAIVE001 goes into EXC001, the exception rule all three programs share (rules page, section 3). Decided in docs/design/shared/open-points-2026-12/01-crunk.md. The old text stands in the history of this ticket.
