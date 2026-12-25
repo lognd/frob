@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The clean-up policy is decided. Each cache folder records its repository and is removed when that is gone or after 30 days without a write, on Windows too. Decided in small point 8 of docs/design/shared/open-points-2026-12/04-frob.md#small."
+at = "2026-12-25T14:47:18Z"
+actor = "lognd"
+rev = 1
