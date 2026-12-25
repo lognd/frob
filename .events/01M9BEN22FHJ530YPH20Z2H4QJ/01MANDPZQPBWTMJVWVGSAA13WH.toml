@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "Triage. Build PLAN011: a failure of a call that no outcome stands for (it reads the lines of N33). PLAN057 is N32. Retire PLAN021 and PLAN040. PLAN022 and PLAN052 are a job of the drift lock. PLAN030 to PLAN034 fall with `chain`. PLAN050 and PLAN051 are gone already (step-properties.md:375). PLAN056 and PLAN058 retire: every outcome owes its own test anyway. (Language review of December 2026: D34, D45.)"
+at = "2026-12-25T01:40:41Z"
+actor = "lognd"
+rev = 1
