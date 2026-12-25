@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2YS9EW765XG9NXNDTXZY7J"
 reporter = "lognd"
 created = "2026-12-17T23:35:44Z"
-updated = "2026-12-17T23:35:44Z"
+updated = "2026-12-25T02:39:02Z"
 
 [[acceptance]]
 text = "a fix-forward ticket whose diff is limited to the failing job's files lands under E-LAND-BASE-RED without an owner override"
