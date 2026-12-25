@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ['A Playwright test that opens `/basket` and clicks `data-id="buy"` proves the step on that page', "A test whose address is put together at run time is Unresolved and says where"]
+moved = []
+at = "2026-12-25T14:42:29Z"
+actor = "lognd"
+rev = 1
