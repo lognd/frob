@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "decision"
+body = "The precise place is R50. What stays here is the re-vetting: false matches of a detector are repaired in the detector, not accepted. (Language review of December 2026: D44.)"
+at = "2026-12-25T01:38:09Z"
+actor = "lognd"
+rev = 1
