@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Given an unowned or no-grant TS file calling navigator.sendBeacon or new Image().src = url, When grimble check runs, Then CAP001 net.connect fires"]
+new = ["Given an unowned or no-grant TS file setting new Image().src = url, When grimble check runs, Then CAP001 net.connect fires"]
+moved = [0]
+at = "2026-12-25T14:48:10Z"
+actor = "lognd"
+rev = 1

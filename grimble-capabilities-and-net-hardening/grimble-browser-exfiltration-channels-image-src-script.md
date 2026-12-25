@@ -8,12 +8,12 @@ points = 5
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-12-12T15:38:49Z"
-updated = "2026-12-25T14:41:08Z"
+updated = "2026-12-25T14:48:10Z"
 persona = "a maintainer of a TypeScript web app"
 capability = "see net.connect for every browser network sink"
 outcome_text = "a node without a net grant cannot exfiltrate through an Image beacon"
 
 [[acceptance]]
-text = "Given an unowned or no-grant TS file calling navigator.sendBeacon or new Image().src = url, When grimble check runs, Then CAP001 net.connect fires"
+text = "Given an unowned or no-grant TS file setting new Image().src = url, When grimble check runs, Then CAP001 net.connect fires"
 bound = false
 +++
