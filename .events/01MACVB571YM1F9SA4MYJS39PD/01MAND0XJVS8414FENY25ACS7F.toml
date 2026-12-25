@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["A double item (unit, stands_for a flow or unit, verified_by for outage) parses, formats, folds and checks; FLOW017 flow-double-drift reads the signature of a double against the crossing callees of its flow; the rest is listed in the L18 row"]
+new = ["A double item (unit, stands_for a flow or unit, verified_by for outage) parses, formats, folds and checks; FLOW017 flow-double-drift reads the signature of a double against the crossing callees of its flow; the rest is listed in the L18 row", "From the older slice ticket ~S9V9WG2: DG bank rows 9 and 10", "From the older slice ticket ~S9V9WG2: A contract change stales the double"]
+moved = [1]
+at = "2026-12-25T01:28:37Z"
+actor = "lognd"
+rev = 1
