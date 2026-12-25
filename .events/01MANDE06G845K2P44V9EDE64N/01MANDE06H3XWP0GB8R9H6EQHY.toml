@@ -1,0 +1,19 @@
+kind = "create"
+title = "The plan of work stays in the ledger: a design row says only what it `delivers`"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
+idempotency_key = "review-2026-12-N48"
+labels = ["no-story"]
+scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "design/**", "docs/design/grimble/**"]
+acceptance = ["The four clauses are MDL000, and each message names the option of `frob ticket new` that takes its place (`--implements`, `--blocked-by`, `--points`, `--label`)", "`delivers rule A, B;` takes a list", "An item with a `sorry` line counts as unfinished and is listed with what is owed; a release stops at it", "The rows of design/plan/language-v2.grmb keep `ref`, `satisfies` and `delivers`. Order, size and lane go to the tickets of the slices that are still open. The 8 rows that deliver nothing go", "`grimble status --view plan --json` still lists the rows with their state", "The word list, the one-page sheet and the formatter know the new words"]
+body = "Out of the model: `ticket`, `after`, `size S` and `lane E` on a design row, and the planned `open`, `audit`, `finding` and `page` as a row of the register. In: `sorry because= owner= ticket= until=;` as a line of every item, for what is not decided yet. Decision text with a snippet: docs/design/grimble/review-2026-12/01-decisions.md (D48). No story: a slice of the language design."
+at = "2026-12-25T01:35:46Z"
+actor = "lognd"
+rev = 1
+
+[[links]]
+kind = "blocked-by"
+target = "01MAN76TSE447GV9K2G3DA91F7"
