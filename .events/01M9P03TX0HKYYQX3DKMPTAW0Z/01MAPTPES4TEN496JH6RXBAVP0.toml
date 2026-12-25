@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["std::ofstream/ifstream are fs.write/fs.read; asm volatile syscall is unsafe or ffi", "Go C.system(C.CString(..)) is process.spawn; sql.Open and rpc.Dial are net.connect; golang.org/x/sys/unix.Exec is process.spawn; zip.OpenReader and filepath.Walk are fs.read"]
+new = ["std::ofstream is fs.write and std::ifstream is fs.read", "Go sql.Open is net.connect"]
+moved = [0, 0]
+at = "2026-12-25T14:46:49Z"
+actor = "lognd"
+rev = 1
