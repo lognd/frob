@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["Fires on a literal case", "A computed page number is not reported"]
+moved = []
+at = "2026-12-25T14:48:36Z"
+actor = "lognd"
+rev = 1
