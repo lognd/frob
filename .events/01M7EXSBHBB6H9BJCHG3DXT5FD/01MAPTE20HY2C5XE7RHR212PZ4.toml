@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = 'Source: ~/projects/frob-research-static-analysis.md section 6 item 1 and section 4.3 step 2. Rationale: today parser=sarif ids come from the per-stage id_map (crates/gob-check/src/config.rs id_map, tool_parse.rs default_id_map, sarif.rs parse_sarif), so an unknown SARIF tool needs config before it can be dropped in. Remedy: when parser=sarif has no id_map entry for a result, map it to rule ext.<tool>.<ruleId> (tool from runs[].tool.driver.name, lowercased), severity from SARIF level, overridable via [rules."ext.x.y"] and dismissable. Fingerprints must use SARIF partialFingerprints when present. Crates/files: crates/gob-check/src/sarif.rs, tool_parse.rs, config.rs, docs/design tool-stages doc. Evidence grade: report [R] for current code, the catalogue of SARIF tools is [M].'
+new = """
+Unmapped results become ext.<tool>.<ruleId> Errors, with no severity from SARIF level and no dismiss; off via [rules.ID] enabled = false with because. The tool still needs its planted-mistake example.
+
+Why this text is new: No severities; rule dismiss goes; TOOL001 rules apply. Decided in D17, FL20, D56 (docs/design/grimble/review-2026-12/01-decisions.md#d17; docs/design/shared/open-points-2026-12/04-frob.md#fl20; docs/design/shared/open-points-2026-12/03-language.md#d56). The old text stands in the history of this ticket."""
+at = "2026-12-25T14:42:14Z"
+actor = "lognd"
+rev = 1
