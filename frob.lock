@@ -424,6 +424,21 @@ acked_at = "2026-12-06T21:19:43.3206015Z"
 reason = "Same accepted TOOL002 as the original crunk job steps: these are the split-out frob-self and fuzz jobs reusing those exact steps, so the accepted reason carries over unchanged."
 
 [[symbol]]
+identity = ".github/workflows/ci.yml::jobs.pinned-checker.steps.2"
+symref = ".github/workflows/ci.yml::jobs.pinned-checker.steps.2"
+sig = "347f008a0d451fd3ffef8de89d4fe28003a45cf585ee9f898af203eab54cbcc6"
+body = "17b5106e8f693e3340543f554ab9d6e8fbe57309e8cda23066476a1a4779cc76"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "dc576baae312abbe20c9362274d9100ac6f580ac89604b8a4c95f0ab0b4691bb"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-31T15:47:48.064393Z"
+reason = "Read the step, its frob:accept comment, the install-linker composite action and .cargo/config.toml: the step is a local composite action addressed with ./ (actionlint rejects the $/ form), it only apt-installs mold and clang on Linux with retries, and the same accept is carried by every sibling job"
+reviewer = "agent:independent-reviewer"
+reviewed = "5ed65135abd1a530ba2a3366309de685167508284c44ac70df547d8eb3620050"
+verdict = "213a6731bdfddb8156ecc501e62f604adc5f2963c412c07520db175b71a63699"
+
+[[symbol]]
 identity = ".github/workflows/ci.yml::jobs.profile.steps"
 symref = ".github/workflows/ci.yml::jobs.profile.steps"
 sig = "f63c0a3294fb97e385bac5723be2574fe7093bca0f2b54424881ff41bc708e24"
