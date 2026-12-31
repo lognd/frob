@@ -8,9 +8,9 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:03:51Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:44:58Z"
 
 [[acceptance]]
 text = "inline asm and system()-as-eval in C/C++ yield unsafe and code.eval uses with fixtures; dlopen stays ffi; matrix cells for C/C++ unsafe and code.eval are Exact"
-bound = false
+bound = true
 +++
