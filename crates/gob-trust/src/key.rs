@@ -179,16 +179,22 @@ fn check_mode(_path: &Path, _meta: &fs::Metadata) -> Result<(), TrustError> {
     Ok(())
 }
 
+/// `N` bytes from the operating system's random source.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn random_array<const N: usize>() -> Result<[u8; N], TrustError> {
+    let mut bytes = [0u8; N];
+    getrandom::fill(&mut bytes).map_err(|e| TrustError::Random(e.to_string()))?;
+    Ok(bytes)
+}
+
 /// Create the key file: random bytes into an owner-only temp file, then publish
 /// with a no-clobber hard link so exactly one creator wins; losers keep the winner's key.
 // frob:ticket 01M9NBVP9C433H87SNJQRWWB6D
 fn create(path: &Path) -> Result<(), TrustError> {
     let dir = path.parent().ok_or(TrustError::NoConfigDir)?;
     make_dir(dir)?;
-    let mut bytes = [0u8; KEY_LEN];
-    getrandom::fill(&mut bytes).map_err(|e| TrustError::Random(e.to_string()))?;
-    let mut nonce = [0u8; 8];
-    getrandom::fill(&mut nonce).map_err(|e| TrustError::Random(e.to_string()))?;
+    let bytes: [u8; KEY_LEN] = random_array()?;
+    let nonce: [u8; 8] = random_array()?;
     let tmp = dir.join(format!(".machine.key.{:x}.tmp", u64::from_le_bytes(nonce)));
     let linked = gob_fs::write_atomic_private(&tmp, &bytes)
         .map_err(io("write", &tmp))

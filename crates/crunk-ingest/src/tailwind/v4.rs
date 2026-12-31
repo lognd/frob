@@ -146,13 +146,9 @@ fn resolve(
     resolve(next, raw_vars, seen)
 }
 
-/// Read the `@theme` blocks, `@config` reference and v4 markers of CSS `source`.
-///
-/// # Errors
-///
-/// [`FoldFailure`] when the CSS adapter builds an ill-formed term (an adapter bug); malformed
-/// CSS yields fewer entries instead.
-pub fn read_v4(source: &str) -> Result<V4Read, FoldFailure> {
+/// Fold CSS `source` as a Tailwind config file into a model.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn fold_config_css(source: &str) -> Result<Model, FoldFailure> {
     let entry = FileEntry {
         path: "tailwind-config.css".to_owned(),
         size: source.len() as u64,
@@ -163,28 +159,53 @@ pub fn read_v4(source: &str) -> Result<V4Read, FoldFailure> {
         path: entry.path.clone(),
         detail: e.to_string(),
     })?;
-    let model = Model::new(folded.term, folded.scopes);
-    let mut out = V4Read::default();
+    Ok(Model::new(folded.term, folded.scopes))
+}
+
+/// The `@theme` block nodes; `is_v4` is set when a `@theme` or `@import "tailwindcss"` is seen.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn theme_blocks(model: &Model, is_v4: &mut bool) -> HashSet<NodeId> {
     let mut theme_nodes: HashSet<NodeId> = HashSet::new();
-    for at in style::at_rules(&model) {
+    for at in style::at_rules(model) {
         match at.name.to_ascii_lowercase().as_str() {
             "theme" => {
-                out.is_v4 = true;
+                *is_v4 = true;
                 theme_nodes.insert(at.node);
             }
             "import" if first_string(&at.prelude).as_deref() == Some("tailwindcss") => {
-                out.is_v4 = true;
+                *is_v4 = true;
             }
             _ => {}
         }
     }
-    out.config_ref = top_level_config_ref(source);
+    theme_nodes
+}
+
+/// The raw custom properties declared directly inside the `@theme` blocks.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn theme_vars(model: &Model, theme_nodes: &HashSet<NodeId>) -> IndexMap<String, String> {
     let mut raw_vars: IndexMap<String, String> = IndexMap::new();
-    for prop in style::custom_properties(&model) {
+    for prop in style::custom_properties(model) {
         if prop.owner.is_some_and(|o| theme_nodes.contains(&o)) {
             raw_vars.insert(prop.name.clone(), prop.raw.trim().to_owned());
         }
     }
+    raw_vars
+}
+
+/// Read the `@theme` blocks, `@config` reference and v4 markers of CSS `source`.
+///
+/// # Errors
+///
+/// [`FoldFailure`] when the CSS adapter builds an ill-formed term (an adapter bug); malformed
+/// CSS yields fewer entries instead.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+pub fn read_v4(source: &str) -> Result<V4Read, FoldFailure> {
+    let model = fold_config_css(source)?;
+    let mut out = V4Read::default();
+    let theme_nodes = theme_blocks(&model, &mut out.is_v4);
+    out.config_ref = top_level_config_ref(source);
+    let raw_vars = theme_vars(&model, &theme_nodes);
     for (name, raw) in &raw_vars {
         let mut seen = HashSet::from([name.clone()]);
         let (value, opaque) = resolve(raw, &raw_vars, &mut seen);

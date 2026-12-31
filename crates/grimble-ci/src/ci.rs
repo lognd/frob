@@ -101,12 +101,18 @@ fn permissions(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
     }
 }
 
+/// True when every job (and there is at least one) sets its own `concurrency`.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn every_job_has_concurrency(jobs: &[Job<'_>]) -> bool {
+    !jobs.is_empty() && jobs.iter().all(|j| key(j.value, "concurrency").is_some())
+}
+
 /// CI004.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 fn concurrency(wf: &Workflow<'_>, jobs: &[Job<'_>], out: &mut Vec<Verdict>) {
     let triggers = wf.triggers();
-    let per_job = !jobs.is_empty() && jobs.iter().all(|j| key(j.value, "concurrency").is_some());
     let triggered = triggers.contains("push") || triggers.contains("pull_request");
-    if !triggered || wf.has_concurrency() || per_job {
+    if !triggered || wf.has_concurrency() || every_job_has_concurrency(jobs) {
         return;
     }
     out.push(fire(

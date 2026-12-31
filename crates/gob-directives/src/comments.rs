@@ -124,19 +124,33 @@ fn looks_like_directive(text: &str) -> bool {
 /// `prev` must end in a backslash; the gap must hold only the rest of its line
 /// (blank), one newline and the next line's comment marker (`#`, `//`, `///`,
 /// `//!`, a block-comment `*`).
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 fn continuation_gap<'s>(src: &'s str, prev: &Segment<'_>, next: &Segment<'_>) -> Option<&'s str> {
-    if !prev.text.ends_with('\\')
-        || !looks_like_directive(&prev.text)
-        || looks_like_directive(&next.text)
-    {
+    if !wraps_onto(prev, next) {
         return None;
     }
     let gap = src.get(prev.offset + prev.text.len()..next.offset)?;
-    let (before, after) = gap.split_once('\n')?;
+    is_blank_then_marker(gap).then_some(gap)
+}
+
+/// True when `prev` is a directive line ending in a backslash and `next` is not a directive itself.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn wraps_onto(prev: &Segment<'_>, next: &Segment<'_>) -> bool {
+    prev.text.ends_with('\\')
+        && looks_like_directive(&prev.text)
+        && !looks_like_directive(&next.text)
+}
+
+/// True when `gap` is the blank rest of a line, one newline, then only the next comment's marker.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn is_blank_then_marker(gap: &str) -> bool {
+    let Some((before, after)) = gap.split_once('\n') else {
+        return false;
+    };
     let marker_only = after
         .chars()
         .all(|c| c.is_whitespace() && c != '\n' || "#/!*".contains(c));
-    (before.trim().is_empty() && marker_only).then_some(gap)
+    before.trim().is_empty() && marker_only
 }
 
 /// Join directive lines ended by `\` with the comment line that follows (v1 wrapping).

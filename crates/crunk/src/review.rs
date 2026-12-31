@@ -107,16 +107,23 @@ fn rows(facts: &ReviewFacts) -> Vec<SubjectRow> {
         .collect()
 }
 
-// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
-/// The review queue for `design list reviews`: every screen state that needs a human review, its standing and the rendered lines.
-pub(crate) fn queue(ctx: &Context) -> Result<(ReviewData, Vec<String>), CliError> {
+/// The review facts of the workspace the command runs in, refused when the lock is unreadable.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn workspace_facts(ctx: &Context) -> Result<ReviewFacts, CliError> {
     let root = gob_product::workspace::locate_root(PRODUCT, &ctx.cwd);
     let (spec, _) = load(&root)?;
     let facts = gather::gather(&spec, &GitSignatures::new(&root));
-    if let Some(why) = &facts.unreadable {
-        return Err(refusal("E-REVIEW-LOCK", why).into());
+    match &facts.unreadable {
+        Some(why) => Err(refusal("E-REVIEW-LOCK", why).into()),
+        None => Ok(facts),
     }
-    let subjects = rows(&facts);
+}
+
+/// The review queue for `design list reviews`: every screen state that needs a human review, its standing and the rendered lines.
+// frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+pub(crate) fn queue(ctx: &Context) -> Result<(ReviewData, Vec<String>), CliError> {
+    let subjects = rows(&workspace_facts(ctx)?);
     let pending = subjects.iter().filter(|s| s.status != "current").count();
     tracing::info!(subjects = subjects.len(), pending, "review queue built");
     let mut lines: Vec<String> = subjects

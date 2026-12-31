@@ -16,7 +16,7 @@ use crunk_rules::scene_files::{SceneFacts, SceneFile, rect};
 use crunk_spec::DesignSpec;
 use crunk_spec::table::{GameConfig, GameProfile};
 use gob_check::{RepoGroup, Snapshot};
-use gob_rules::{Finding, Rule, RuleMeta, Severity, UnresolvedReason};
+use gob_rules::{Finding, Rule, RuleId, RuleMeta, Severity, UnresolvedReason};
 use gob_text::{FileId, FileInterner, Span, TextRange, TextSize};
 
 use crate::Crunk;
@@ -498,9 +498,10 @@ pub fn decide(spec: &DesignSpec, scenes: Option<&SceneFacts>) -> Vec<Verdict> {
     out
 }
 
-/// Turn one verdict into a finding, interning its file.
-fn to_finding(v: &Verdict, files: &mut FileInterner) -> Option<Finding> {
-    let id = [
+/// The registered rule id of the GX pack rule a verdict names, if any.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn pack_rule_id(code: &str) -> Option<RuleId> {
+    [
         &Gx015 as &dyn Rule,
         &Gx016,
         &Gx017,
@@ -511,9 +512,15 @@ fn to_finding(v: &Verdict, files: &mut FileInterner) -> Option<Finding> {
     ]
     .iter()
     .map(|r| r.meta())
-    .find(|m| m.id == v.rule)?
+    .find(|m| m.id == code)?
     .rule_id()
-    .ok()?;
+    .ok()
+}
+
+/// Turn one verdict into a finding, interning its file.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn to_finding(v: &Verdict, files: &mut FileInterner) -> Option<Finding> {
+    let id = pack_rule_id(v.rule)?;
     let (path, offset): (&str, usize) = match &v.anchor {
         Anchor::Spec => (SPEC_FILE, 0),
         Anchor::Scene { path, offset } => (path, *offset),

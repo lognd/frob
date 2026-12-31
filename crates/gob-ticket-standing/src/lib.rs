@@ -197,6 +197,7 @@ enum What {
 }
 
 /// Parse the event file `path` (`<EVENT-ULID>.toml`); `None` for a kind that does not move the category.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 fn parse_event(path: &str, bytes: &[u8]) -> Result<Option<Step>, String> {
     let stem = path
         .strip_suffix(".toml")
@@ -214,25 +215,30 @@ fn parse_event(path: &str, bytes: &[u8]) -> Result<Option<Step>, String> {
         at.unix(),
         stem.to_owned(),
     );
-    let what = if kind == "create" {
-        let category = text_of(&table, "category")?.to_owned();
-        known(&CATEGORIES, &category, "category")?;
-        What::Create { category }
-    } else {
-        let to = text_of(&table, "to")?.to_owned();
-        known(&CATEGORIES, &to, "category")?;
-        known(&CATEGORIES, text_of(&table, "from")?, "category")?;
-        let outcome = match table.get("outcome") {
-            None => None,
-            Some(v) => {
-                let o = v.as_str().ok_or("`outcome` is not text")?.to_owned();
-                known(&OUTCOMES, &o, "outcome")?;
-                Some(o)
-            }
-        };
-        What::Transition { to, outcome }
-    };
+    let what = step_what(kind, &table)?;
     Ok(Some(Step { key, what }))
+}
+
+/// What a `create` or `transition` event does to the category, with its vocabulary checked.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn step_what(kind: &str, table: &toml::Table) -> Result<What, String> {
+    if kind == "create" {
+        let category = text_of(table, "category")?.to_owned();
+        known(&CATEGORIES, &category, "category")?;
+        return Ok(What::Create { category });
+    }
+    let to = text_of(table, "to")?.to_owned();
+    known(&CATEGORIES, &to, "category")?;
+    known(&CATEGORIES, text_of(table, "from")?, "category")?;
+    let outcome = match table.get("outcome") {
+        None => None,
+        Some(v) => {
+            let o = v.as_str().ok_or("`outcome` is not text")?.to_owned();
+            known(&OUTCOMES, &o, "outcome")?;
+            Some(o)
+        }
+    };
+    Ok(What::Transition { to, outcome })
 }
 
 fn text_of<'t>(table: &'t toml::Table, key: &str) -> Result<&'t str, String> {

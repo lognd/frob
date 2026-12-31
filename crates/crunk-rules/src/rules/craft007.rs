@@ -89,8 +89,9 @@ fn tokens(layer: &str) -> Vec<&str> {
     out
 }
 
-/// The light direction and softness of one layer, `None` when it does not qualify.
-fn parse_layer(layer: &str) -> Option<Layer> {
+/// The pixel lengths of a plain outer layer, `None` for `var()` or `inset` layers.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn layer_lengths(layer: &str) -> Option<Vec<f64>> {
     if layer.contains("var(") {
         return None;
     }
@@ -98,7 +99,13 @@ fn parse_layer(layer: &str) -> Option<Layer> {
     if tokens.iter().any(|t| t.eq_ignore_ascii_case("inset")) {
         return None;
     }
-    let lengths: Vec<f64> = tokens.iter().filter_map(|t| pixels(t)).collect();
+    Some(tokens.iter().filter_map(|t| pixels(t)).collect())
+}
+
+/// The light direction and softness of one layer, `None` when it does not qualify.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn parse_layer(layer: &str) -> Option<Layer> {
+    let lengths = layer_lengths(layer)?;
     let (x, y) = (*lengths.first()?, *lengths.get(1)?);
     let blur = lengths.get(2).copied().unwrap_or(0.0);
     let distance = x.hypot(y);

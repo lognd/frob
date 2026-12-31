@@ -303,6 +303,7 @@ pub(crate) fn remove_stale(path: &Path) -> std::io::Result<()> {
 
 /// Render one cell through the renderer its platform names, then verify and hash the PNG.
 // frob:ticket 01M9PY4HN4ZR3XNS7K08P8497P
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 fn render_cell(
     runner: &Runner,
     spec: &DesignSpec,
@@ -322,17 +323,24 @@ fn render_cell(
             command::render(runner, spec, cell, &resolved, cmd, opts, &target)?;
         }
     }
-    let bytes = read_capped(&target).map_err(|e| no_output_or_io(e, &target))?;
-    if !bytes.starts_with(PNG_MAGIC) {
-        return Err(RenderError::Failed {
-            status: "exit 0".to_owned(),
-            stderr: format!("{} is not a PNG", Shown::of(&target)),
-        });
-    }
+    let bytes = read_png(&target)?;
     Ok(Rendered {
         path: name,
         sha256: gob_text::hex_lower(&Sha256::digest(&bytes)),
     })
+}
+
+/// Read a rendered artifact, refusing one that is missing, over the cap, or not a PNG.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn read_png(target: &Path) -> Result<Vec<u8>, RenderError> {
+    let bytes = read_capped(target).map_err(|e| no_output_or_io(e, target))?;
+    if !bytes.starts_with(PNG_MAGIC) {
+        return Err(RenderError::Failed {
+            status: "exit 0".to_owned(),
+            stderr: format!("{} is not a PNG", Shown::of(target)),
+        });
+    }
+    Ok(bytes)
 }
 
 /// A missing artifact is [`RenderError::NoOutput`]; any other read failure (an over-cap file, a

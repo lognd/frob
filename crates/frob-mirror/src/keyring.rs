@@ -230,11 +230,25 @@ pub struct RotationPlan {
     pub runs: Vec<Vec<Remark>>,
 }
 
+/// One [`Remark`] per `(issue, kid)` marker not signed under the ring's current kid, in input order.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn remarks_off_current(ring: &Keyring, markers: &[(String, String)]) -> Vec<Remark> {
+    markers
+        .iter()
+        .filter(|(_, kid)| kid != ring.current_kid())
+        .map(|(issue, kid)| Remark {
+            issue: issue.clone(),
+            from_kid: kid.clone(),
+        })
+        .collect()
+}
+
 /// Plan rotation: every `(issue, kid)` not under the current kid becomes one [`Remark`],
 /// chunked into runs of at most `budget_per_run` operations, in input order.
 ///
 /// # Errors
 /// [`KeyringError::ZeroBudget`] when `budget_per_run` is 0.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 pub fn plan_rotation(
     ring: &Keyring,
     markers: &[(String, String)],
@@ -243,14 +257,7 @@ pub fn plan_rotation(
     if budget_per_run == 0 {
         return Err(KeyringError::ZeroBudget);
     }
-    let ops: Vec<Remark> = markers
-        .iter()
-        .filter(|(_, kid)| kid != ring.current_kid())
-        .map(|(issue, kid)| Remark {
-            issue: issue.clone(),
-            from_kid: kid.clone(),
-        })
-        .collect();
+    let ops = remarks_off_current(ring, markers);
     let runs: Vec<Vec<Remark>> = ops.chunks(budget_per_run).map(<[Remark]>::to_vec).collect();
     tracing::info!(
         ops = ops.len(),

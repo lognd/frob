@@ -271,11 +271,37 @@ pub fn compare(
     })
 }
 
+/// The VIS001 message for one cell, or `None` when the build matches within threshold.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn diff_message(
+    label: &str,
+    design: &Image,
+    build: &Image,
+    thresholds: &Thresholds,
+    diff_path: &str,
+) -> Option<String> {
+    Some(match compare(design, build, thresholds) {
+        Ok(diff) if diff.exceeds(thresholds) => format!(
+            "{label} differs from its design: {} of {} pixels ({:.2} percent) exceed the {:.2} percent budget; see the diff image at {diff_path}",
+            diff.differing,
+            diff.total,
+            diff.ratio * 100.0,
+            thresholds.max_ratio * 100.0,
+        ),
+        Ok(_) => return None,
+        Err(e @ VisualError::SizeMismatch { .. }) => {
+            format!("{label} cannot match its design: {e}; no diff image was drawn")
+        }
+        Err(e) => format!("{label} could not be compared with its design: {e}"),
+    })
+}
+
 /// VIS001 for one cell: fires when `build` differs from `design` beyond `thresholds`.
 ///
 /// `diff_path` is where the caller will write the diff image; the message names it. A size
 /// mismatch fires as well (there is no diff to draw, so the message says so). Returns `None` when
 /// the build matches within threshold or the spec turns VIS001 off.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 pub fn check_visual(
     spec: &DesignSpec,
     cell: &Cell,
@@ -289,20 +315,7 @@ pub fn check_visual(
         return None;
     }
     let label = format!("{}/{} on {}", cell.screen, cell.state, cell.platform);
-    let message = match compare(design, build, thresholds) {
-        Ok(diff) if diff.exceeds(thresholds) => format!(
-            "{label} differs from its design: {} of {} pixels ({:.2} percent) exceed the {:.2} percent budget; see the diff image at {diff_path}",
-            diff.differing,
-            diff.total,
-            diff.ratio * 100.0,
-            thresholds.max_ratio * 100.0,
-        ),
-        Ok(_) => return None,
-        Err(e @ VisualError::SizeMismatch { .. }) => {
-            format!("{label} cannot match its design: {e}; no diff image was drawn")
-        }
-        Err(e) => format!("{label} could not be compared with its design: {e}"),
-    };
+    let message = diff_message(&label, design, build, thresholds, diff_path)?;
     tracing::info!(rule = VIS001, cell = %label, "visual regression");
     Some(Finding {
         rule: VIS001,

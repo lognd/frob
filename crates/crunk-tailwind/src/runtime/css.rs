@@ -25,17 +25,11 @@ pub struct CssError(String);
 ///
 /// [`CssError`] when the CSS adapter builds an ill-formed term (an adapter bug); malformed CSS
 /// never fails, it just yields fewer declarations.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 pub fn parse_declarations_by_candidate(
     css: &str,
 ) -> Result<BTreeMap<String, Vec<ClassDeclaration>>, CssError> {
-    let entry = FileEntry {
-        path: "tailwind.css".to_owned(),
-        size: css.len() as u64,
-        digest: Digest::of(css.as_bytes()),
-        language: LanguageHint::Other("css".to_owned()),
-    };
-    let folded = fold_file(&entry, css).map_err(|e| CssError(e.to_string()))?;
-    let model = Model::new(folded.term, folded.scopes);
+    let model = fold_css(css)?;
     let rules: HashMap<NodeId, style::StyleRule> = style::style_rules(&model)
         .into_iter()
         .map(|r| (r.node, r))
@@ -46,35 +40,58 @@ pub fn parse_declarations_by_candidate(
         .collect();
     let mut out: BTreeMap<String, Vec<ClassDeclaration>> = BTreeMap::new();
     for decl in style::declarations(&model) {
-        // `ancestors` is nearest first.
-        let chain = model.term().ancestors(decl.node);
-        let Some(nearest) = chain.iter().find_map(|a| rules.get(a)) else {
-            continue;
-        };
-        let Some(outermost) = chain.iter().rev().find_map(|a| rules.get(a)) else {
-            continue;
-        };
-        let Some(candidate) = leading_class(&outermost.selector) else {
-            continue;
-        };
-        let at_rules = chain
-            .iter()
-            .rev()
-            .filter_map(|a| ats.get(a))
-            .map(|a| AtRuleWrap {
-                name: a.name.clone(),
-                params: a.prelude.trim().to_owned(),
-            })
-            .collect();
-        out.entry(candidate).or_default().push(ClassDeclaration {
+        if let Some((candidate, class_decl)) = candidate_declaration(&model, &rules, &ats, &decl) {
+            out.entry(candidate).or_default().push(class_decl);
+        }
+    }
+    tracing::debug!(candidates = out.len(), "compiled css parsed");
+    Ok(out)
+}
+
+/// Fold compiled Tailwind CSS into a model.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn fold_css(css: &str) -> Result<Model, CssError> {
+    let entry = FileEntry {
+        path: "tailwind.css".to_owned(),
+        size: css.len() as u64,
+        digest: Digest::of(css.as_bytes()),
+        language: LanguageHint::Other("css".to_owned()),
+    };
+    let folded = fold_file(&entry, css).map_err(|e| CssError(e.to_string()))?;
+    Ok(Model::new(folded.term, folded.scopes))
+}
+
+/// The candidate a declaration belongs to, and the declaration with its selector and at-rules.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn candidate_declaration(
+    model: &Model,
+    rules: &HashMap<NodeId, style::StyleRule>,
+    ats: &HashMap<NodeId, style::AtRule>,
+    decl: &style::Declaration,
+) -> Option<(String, ClassDeclaration)> {
+    // `ancestors` is nearest first.
+    let chain = model.term().ancestors(decl.node);
+    let nearest = chain.iter().find_map(|a| rules.get(a))?;
+    let outermost = chain.iter().rev().find_map(|a| rules.get(a))?;
+    let candidate = leading_class(&outermost.selector)?;
+    let at_rules = chain
+        .iter()
+        .rev()
+        .filter_map(|a| ats.get(a))
+        .map(|a| AtRuleWrap {
+            name: a.name.clone(),
+            params: a.prelude.trim().to_owned(),
+        })
+        .collect();
+    Some((
+        candidate,
+        ClassDeclaration {
             property: decl.property.to_ascii_lowercase(),
             value: decl.raw.trim().to_owned(),
             selector: nearest.selector.trim().to_owned(),
             at_rules,
-        });
-    }
-    tracing::debug!(candidates = out.len(), "compiled css parsed");
-    Ok(out)
+        },
+    ))
 }
 
 /// The class name a selector starts with (`.a\:b:hover` is `a:b`), or `None`.

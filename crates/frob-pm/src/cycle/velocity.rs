@@ -174,25 +174,31 @@ pub fn delivery(recorded: Option<(u32, u32)>, members: &[MemberFacts]) -> Delive
     }
 }
 
+/// The mean and population standard deviation of `points`, both zero when there are none.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn mean_and_stddev(points: &[u32]) -> (f64, f64) {
+    if points.is_empty() {
+        return (0.0, 0.0);
+    }
+    let count = f64::from(u32::try_from(points.len()).unwrap_or(u32::MAX));
+    let mean = points.iter().map(|p| f64::from(*p)).sum::<f64>() / count;
+    let var = points
+        .iter()
+        .map(|p| (f64::from(*p) - mean).powi(2))
+        .sum::<f64>()
+        / count;
+    (mean, var.sqrt())
+}
+
 /// Velocity over the last `last` closed cycles of `cycles` (by start), from each cycle's done points in `done`.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 pub fn velocity(cycles: &[Cycle], done: &BTreeMap<ObjectId, u32>, last: usize) -> Velocity {
     let per_cycle: Vec<(String, u32)> = recent_closed(cycles, last)
         .iter()
         .map(|c| (c.alias(), done.get(&c.id).copied().unwrap_or(0)))
         .collect();
-    let n = per_cycle.len();
-    let count = f64::from(u32::try_from(n).unwrap_or(u32::MAX));
-    let (mean, stddev) = if n == 0 {
-        (0.0, 0.0)
-    } else {
-        let mean = per_cycle.iter().map(|(_, p)| f64::from(*p)).sum::<f64>() / count;
-        let var = per_cycle
-            .iter()
-            .map(|(_, p)| (f64::from(*p) - mean).powi(2))
-            .sum::<f64>()
-            / count;
-        (mean, var.sqrt())
-    };
+    let points: Vec<u32> = per_cycle.iter().map(|(_, p)| *p).collect();
+    let (mean, stddev) = mean_and_stddev(&points);
     Velocity {
         per_cycle,
         mean,

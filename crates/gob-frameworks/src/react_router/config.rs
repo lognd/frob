@@ -40,10 +40,25 @@ enum Helper {
     Prefix,
 }
 
+impl Helper {
+    /// The helper a `@react-router/dev/routes` export name denotes.
+    // frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+    fn named(member: &str) -> Option<Self> {
+        match member {
+            "route" => Some(Self::Route),
+            "index" => Some(Self::Index),
+            "layout" => Some(Self::Layout),
+            "prefix" => Some(Self::Prefix),
+            _ => None,
+        }
+    }
+}
+
 /// A node of a file: the unit consumed bookkeeping is keyed by.
 type Key = (String, NodeId);
 
 /// The helper `call` in `file` invokes, if it is a call of an imported config helper.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 fn helper_of(repo: &Repo<'_>, file: &str, call: NodeId) -> Option<Helper> {
     let model = repo.model(file)?;
     if !is_call(model, call) {
@@ -54,13 +69,7 @@ fn helper_of(repo: &Repo<'_>, file: &str, call: NodeId) -> Option<Helper> {
     if !PACKAGES.contains(&spec.as_str()) {
         return None;
     }
-    match member.as_str() {
-        "route" => Some(Helper::Route),
-        "index" => Some(Helper::Index),
-        "layout" => Some(Helper::Layout),
-        "prefix" => Some(Helper::Prefix),
-        _ => None,
-    }
+    Helper::named(&member)
 }
 
 /// The value of the string argument `node`: a plain literal as written, else whatever folds to strings.

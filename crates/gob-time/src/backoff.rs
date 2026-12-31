@@ -15,13 +15,20 @@ pub fn ceiling(base: Duration, cap: Duration, exponent: u32) -> Duration {
 ///
 /// `salt` and `attempt` are mixed with clock and per-process entropy; the draw is never reproducible.
 #[must_use]
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 pub fn full_jitter(ceiling: Duration, attempt: u32, salt: &str) -> Duration {
     let nanos = u64::try_from(ceiling.as_nanos()).unwrap_or(u64::MAX).max(1);
+    Duration::from_nanos(entropy_draw(attempt, salt) % nanos)
+}
+
+/// A 64-bit draw hashed from per-process random state, the clock, `attempt` and `salt`.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn entropy_draw(attempt: u32, salt: &str) -> u64 {
     let mut h = std::collections::hash_map::RandomState::new().build_hasher();
     h.write_u128(SystemClock::entropy_nanos());
     h.write_u32(attempt);
     h.write(salt.as_bytes());
-    Duration::from_nanos(h.finish() % nanos)
+    h.finish()
 }
 
 /// Half the ceiling fixed plus a full-jitter draw over the other half: a pause that never collapses to zero.

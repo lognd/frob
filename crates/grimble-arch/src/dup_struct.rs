@@ -108,6 +108,7 @@ pub(crate) fn fingerprint(toks: &[Tok<'_>], hash_style: bool) -> Option<(u128, u
 }
 
 /// [`fingerprint`] with a caller-chosen statement floor (the owner-clone rule judges short functions).
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 fn fingerprint_min(
     toks: &[Tok<'_>],
     hash_style: bool,
@@ -118,9 +119,14 @@ fn fingerprint_min(
         return None;
     }
     let ordered = fold(stmts.iter().copied());
-    let mut sorted = stmts;
-    sorted.sort_unstable();
-    Some((fold(sorted), ordered))
+    Some((order_free_fold(stmts), ordered))
+}
+
+/// The fold of `stmts` in sorted order, so statement order does not change it.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn order_free_fold(mut stmts: Vec<u64>) -> u128 {
+    stmts.sort_unstable();
+    fold(stmts)
 }
 
 /// True for the symbols whose body is fingerprinted: non-test functions and methods.

@@ -36,13 +36,19 @@ pub fn default_generated_files() -> Vec<String> {
 
 /// True when `path` matches the default shared-file patterns (the very ones [`default_shared_files`] returns).
 #[must_use]
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 pub fn is_lockfile(path: &str) -> bool {
+    default_shared_set().is_match(path)
+}
+
+/// The compiled default shared-file patterns, built once.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn default_shared_set() -> &'static gob_walk::PatternSet {
     static SET: std::sync::OnceLock<gob_walk::PatternSet> = std::sync::OnceLock::new();
     SET.get_or_init(|| {
         crate::overlap::glob_set(&default_shared_files())
             .unwrap_or_else(|e| unreachable!("default lockfile patterns are valid globs: {e}"))
     })
-    .is_match(path)
 }
 
 /// True when every file in an overlap description (`a, b` or `a and b`) is a lockfile.

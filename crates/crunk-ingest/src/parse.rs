@@ -509,7 +509,65 @@ pub fn parse_html_source(
     Ok(out)
 }
 
+/// One "css syntax error" line per hole the forgiving parser left in the term.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn push_hole_errors(model: &Model, lines: &Lines, errors: &mut Vec<String>) {
+    for id in model.term().ids() {
+        if model.term().node(id).op().is_hole() {
+            let line = text_range(model, id).map_or(1, |(s, _)| lines.line_of(s));
+            errors.push(format!("css syntax error at line {line}"));
+        }
+    }
+}
+
+/// The `crunk:waive` comments of a scan with their offsets; malformed ones become errors.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn waive_comments(
+    scan: &gob_directives::ScanResult,
+    lines: &Lines,
+    errors: &mut Vec<String>,
+) -> Vec<(Waiver, usize)> {
+    let mut comments = Vec::new();
+    for d in &scan.directives {
+        if d.namespace != "crunk" || d.verb != "waive" {
+            continue;
+        }
+        let offset = u32::from(d.span.range.start()) as usize;
+        match Waive::parse_args(&d.args) {
+            Ok(w) => comments.push((
+                Waiver {
+                    rule: w.rule,
+                    reason: w.reason,
+                    line: lines.line_of(offset),
+                },
+                offset,
+            )),
+            Err(err) => errors.push(format!(
+                "malformed crunk:waive at line {}: {err}",
+                lines.line_of(offset)
+            )),
+        }
+    }
+    comments
+}
+
+/// One error per directive finding the scanner reported.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn push_directive_errors(
+    scan: &gob_directives::ScanResult,
+    lines: &Lines,
+    errors: &mut Vec<String>,
+) {
+    for f in &scan.findings {
+        let line = f
+            .span
+            .map_or(1, |s| lines.line_of(u32::from(s.range.start()) as usize));
+        errors.push(format!("directive at line {line}: {}", f.message));
+    }
+}
+
 // frob:ticket 01M9PZBY4CNK8WMJD7Q28CG67Z
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 /// Parse one CSS file's `source` into its located facts.
 ///
 /// Malformed CSS never fails: syntax errors become [`ParsedCss::errors`] and the rest of the
@@ -531,42 +589,11 @@ pub fn parse_css_source(
     walker.visit_children(root);
     let Walker { lines, mut out, .. } = walker;
 
-    for id in model.term().ids() {
-        if model.term().node(id).op().is_hole() {
-            let line = text_range(&model, id).map_or(1, |(s, _)| lines.line_of(s));
-            out.errors.push(format!("css syntax error at line {line}"));
-        }
-    }
+    push_hole_errors(&model, &lines, &mut out.errors);
 
     let scan = scanner().scan(Language::Css, source, &folded.file);
-    let mut comments = Vec::new();
-    for d in &scan.directives {
-        if d.namespace != "crunk" || d.verb != "waive" {
-            continue;
-        }
-        let offset = u32::from(d.span.range.start()) as usize;
-        match Waive::parse_args(&d.args) {
-            Ok(w) => comments.push((
-                Waiver {
-                    rule: w.rule,
-                    reason: w.reason,
-                    line: lines.line_of(offset),
-                },
-                offset,
-            )),
-            Err(err) => out.errors.push(format!(
-                "malformed crunk:waive at line {}: {err}",
-                lines.line_of(offset)
-            )),
-        }
-    }
-    for f in &scan.findings {
-        let line = f
-            .span
-            .map_or(1, |s| lines.line_of(u32::from(s.range.start()) as usize));
-        out.errors
-            .push(format!("directive at line {line}: {}", f.message));
-    }
+    let comments = waive_comments(&scan, &lines, &mut out.errors);
+    push_directive_errors(&scan, &lines, &mut out.errors);
     let mut orphans = Vec::new();
     attach_waivers(comments, &mut out.declarations, &mut orphans);
     out.orphan_waivers = orphans;

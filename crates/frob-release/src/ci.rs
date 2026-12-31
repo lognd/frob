@@ -520,8 +520,29 @@ struct RunsPage {
     workflow_runs: Vec<RawRun>,
 }
 
+/// The GitHub repository behind `origin`, or why there is none.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn origin_repo(remote_url: Option<&str>) -> Result<GithubRepo, CiUnknown> {
+    let url = remote_url.ok_or_else(|| CiUnknown {
+        reason: "there is no `origin` remote, so there is no repository to ask".to_owned(),
+        remedy: "add one (`git remote add origin https://github.com/<owner>/<repo>.git`)"
+            .to_owned(),
+    })?;
+    parse_remote(url)
+}
+
+/// One listed workflow run as the verdict record the culprit search reads.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn run_record(r: RawRun) -> crate::culprit::RunRecord {
+    crate::culprit::RunRecord {
+        verdict: crate::culprit::Verdict::from_run(r.status.as_deref(), r.conclusion.as_deref()),
+        sha: r.head_sha,
+    }
+}
+
 // frob:ticket 01M4GWS3GBJTFXFEGSNFB7J4FQ
 // frob:ticket 01M9KM69HSA8SRC9N0EQ6MHH0A
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 /// The latest workflow runs of `branch` on the GitHub repository behind `remote_url`, newest first.
 ///
 /// This feeds [`crate::culprit::find_culprit`]. Like [`check_tip`] it never guesses: an answer that
@@ -536,24 +557,13 @@ pub fn list_runs(
     remote_url: Option<&str>,
     branch: &str,
 ) -> Result<Vec<crate::culprit::RunRecord>, CiUnknown> {
-    let url = remote_url.ok_or_else(|| CiUnknown {
-        reason: "there is no `origin` remote, so there is no repository to ask".to_owned(),
-        remedy: "add one (`git remote add origin https://github.com/<owner>/<repo>.git`)"
-            .to_owned(),
-    })?;
-    let repo = parse_remote(url)?;
+    let repo = origin_repo(remote_url)?;
     let endpoint = runs_endpoint(&repo, branch);
     let body = gh_api(runner, gh, cwd, &endpoint, branch, &repo)?;
     let runs: Vec<crate::culprit::RunRecord> = pages::<RunsPage>(&body, "workflow runs")?
         .into_iter()
         .flat_map(|p| p.workflow_runs)
-        .map(|r| crate::culprit::RunRecord {
-            verdict: crate::culprit::Verdict::from_run(
-                r.status.as_deref(),
-                r.conclusion.as_deref(),
-            ),
-            sha: r.head_sha,
-        })
+        .map(run_record)
         .collect();
     tracing::info!(branch, runs = runs.len(), "workflow runs read");
     Ok(runs)

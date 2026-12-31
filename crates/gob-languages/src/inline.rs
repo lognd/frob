@@ -84,11 +84,21 @@ pub fn markdown_code_spans(tree: &ParsedTree) -> Vec<Range<usize>> {
 ///
 /// Fence length, tilde fences and unclosed fences follow the block grammar.
 /// Non-markdown trees yield an empty list.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 pub fn markdown_code_ranges(tree: &ParsedTree) -> Vec<Range<usize>> {
-    let mut out = Vec::new();
     if tree.language != Language::Markdown {
-        return out;
+        return Vec::new();
     }
+    let mut out = markdown_code_blocks(tree);
+    out.extend(markdown_code_spans(tree));
+    out.sort_by_key(|r| r.start);
+    out
+}
+
+/// Byte ranges of the fenced and indented code blocks of a markdown tree, in walk order.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn markdown_code_blocks(tree: &ParsedTree) -> Vec<Range<usize>> {
+    let mut out = Vec::new();
     let mut stack = vec![tree.root()];
     let mut cursor = tree.tree.walk();
     while let Some(n) = stack.pop() {
@@ -98,8 +108,6 @@ pub fn markdown_code_ranges(tree: &ParsedTree) -> Vec<Range<usize>> {
             stack.extend(n.children(&mut cursor));
         }
     }
-    out.extend(markdown_code_spans(tree));
-    out.sort_by_key(|r| r.start);
     out
 }
 

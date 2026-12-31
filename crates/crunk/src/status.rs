@@ -187,12 +187,16 @@ fn red_lints(root: &Path, file: &str) -> Result<Vec<String>, StatusError> {
 }
 
 /// Generated export files that are missing or drifted.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
 fn stale_exports(root: &Path, spec: &crunk_spec::DesignSpec) -> Result<Vec<String>, StatusError> {
     let report = crunk_tokens::export::check(spec).map_err(|e| StatusError::Load(e.to_string()))?;
-    Ok(report
-        .dirty()
-        .map(|f| gob_path::forward_slashes(f.path.strip_prefix(root).unwrap_or(&f.path)))
-        .collect())
+    Ok(report.dirty().map(|f| relative_to(root, &f.path)).collect())
+}
+
+/// `path` under `root` with forward slashes, or whole when it is not under `root`.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn relative_to(root: &Path, path: &Path) -> String {
+    gob_path::forward_slashes(path.strip_prefix(root).unwrap_or(path))
 }
 
 /// Write `text` to `path` atomically.

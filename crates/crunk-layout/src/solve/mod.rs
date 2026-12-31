@@ -130,31 +130,45 @@ fn style_or_refuse(doc: &SceneDoc, tokens: &TokenMap) -> Result<StyledScene, Sol
         Ok(s) => s,
         Err(errors) => return Err(refuse_or_style(errors)),
     };
-    let sheets: Vec<String> = styled
+    refuse_unapplied_sheets(&styled)?;
+    refuse_missing_ids(&styled)?;
+    Ok(styled)
+}
+
+/// The display text of every styled finding of `kind`.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn finding_texts(styled: &StyledScene, kind: FindingKind) -> Vec<String> {
+    styled
         .findings
         .iter()
-        .filter(|f| f.kind == FindingKind::StylesheetNotApplied)
+        .filter(|f| f.kind == kind)
         .map(ToString::to_string)
-        .collect();
-    if !sheets.is_empty() {
-        tracing::info!(
-            count = sheets.len(),
-            "stylesheet rules not applied: refusing"
-        );
-        return Err(SolveError::StylesheetNotApplied(sheets));
+        .collect()
+}
+
+/// Refuse when stylesheet rules were left unapplied.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn refuse_unapplied_sheets(styled: &StyledScene) -> Result<(), SolveError> {
+    let sheets = finding_texts(styled, FindingKind::StylesheetNotApplied);
+    if sheets.is_empty() {
+        return Ok(());
     }
-    let missing: Vec<String> = styled
-        .findings
-        .iter()
-        .filter(|f| f.kind == FindingKind::MissingDataId)
-        .map(ToString::to_string)
-        .collect();
+    tracing::info!(
+        count = sheets.len(),
+        "stylesheet rules not applied: refusing"
+    );
+    Err(SolveError::StylesheetNotApplied(sheets))
+}
+
+/// Refuse when a node is missing its data-id.
+// frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
+fn refuse_missing_ids(styled: &StyledScene) -> Result<(), SolveError> {
+    let missing = finding_texts(styled, FindingKind::MissingDataId);
     if missing.is_empty() {
-        Ok(styled)
-    } else {
-        tracing::debug!(count = missing.len(), "missing data-id: context not solved");
-        Err(SolveError::Refused(missing))
+        return Ok(());
     }
+    tracing::debug!(count = missing.len(), "missing data-id: context not solved");
+    Err(SolveError::Refused(missing))
 }
 
 // frob:ticket 01M9BV34W5QX29CN38PFP3JPKA
