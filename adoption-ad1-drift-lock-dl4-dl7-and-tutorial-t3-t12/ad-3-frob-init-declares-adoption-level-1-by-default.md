@@ -2,7 +2,8 @@
 id = "01MADRJ4P8JT1P0Y4TCX9PQVK6"
 title = "AD-3: frob init declares adoption level 1 by default"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
