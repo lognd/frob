@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 6f4f73af9bfb on staging ('fix(security): strict ULID ids, tag ancestry check, registry token only to unverified publish') delivers this ticket's described fix (test crates/frob-release/tests/it/release_workflow.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:33:27Z"
+actor = "lognd"
+rev = 1
