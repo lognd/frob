@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 6618d29b0ddb on staging ('fix(grimble-check): follow env, sudo, xargs and su -c wrappers in the shell scan and report a dynamic word before -c as unresolved') delivers this ticket's described fix (test crates/grimble-check/src/log/tests_lang.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:11Z"
+actor = "lognd"
+rev = 1
