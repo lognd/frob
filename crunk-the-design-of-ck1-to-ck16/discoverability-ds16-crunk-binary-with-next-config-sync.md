@@ -2,7 +2,8 @@
 id = "01MA5Z1DK2PDBBW8N6V8HG2J2F"
 title = "Discoverability DS16: crunk binary with next, config sync refuses without frob.toml"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
