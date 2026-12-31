@@ -1,0 +1,11 @@
+kind = "create"
+title = "Split COH004 mixed-vocabulary fns in scattered crates (final slice)"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+body = "Standalone: burn down COH004"
+at = "2026-12-31T20:37:57Z"
+actor = "lognd"
+rev = 1
