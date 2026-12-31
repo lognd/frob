@@ -8,12 +8,12 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-21T21:47:11Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:53:40Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "a method of another crate with no pub is not a name-only candidate; a call to a local variable or nested fn inside a std macro is a local binding, not a Dynamic gap; negative tests keep public candidates and unknown shapes May"
-bound = false
+bound = true
 +++
 
 Standalone: reduce name-only May call fan-outs that leave SYS013 and CLAIM003 unresolved
