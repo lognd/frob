@@ -8,12 +8,12 @@ points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-22T04:05:50Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:44:13Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob check runs rules/*.grl in a repository as rules and reports findings, or the decision to not do so is documented in the spec"
-bound = false
+bound = true
 +++
 
 Standalone: Only grimble and crunk execute project rules/*.grl; frob-check only runs GRL016 examples
