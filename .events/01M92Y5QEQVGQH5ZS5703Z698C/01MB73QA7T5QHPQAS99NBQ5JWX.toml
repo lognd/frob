@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 2170049751ce on staging ('fix(crunk-rules): treat any disabled attribute as inactive and cover the component STATE rules, GX004 dead default and TOKEN009 alias') delivers this ticket's described fix (test crates/crunk-layout/tests/it/focus.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:25Z"
+actor = "lognd"
+rev = 1
