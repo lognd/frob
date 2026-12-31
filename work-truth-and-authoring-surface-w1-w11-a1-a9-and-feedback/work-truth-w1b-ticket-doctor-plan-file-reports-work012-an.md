@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-23T10:04:11Z"
-updated = "2026-12-25T14:46:31Z"
+updated = "2026-12-31T21:51:26Z"
 
 [[acceptance]]
 text = "doctor --plan reports WORK012 for an open ticket named by a built plan item"
@@ -16,5 +16,5 @@ bound = true
 
 [[acceptance]]
 text = "Fixture: an open ticket with `implements design:artifact/x` whose row reads built is WORK012"
-bound = false
+bound = true
 +++

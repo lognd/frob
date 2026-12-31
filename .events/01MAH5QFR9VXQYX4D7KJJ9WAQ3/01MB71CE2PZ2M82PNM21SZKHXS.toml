@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2026-12-31T21:51:26Z"
+digest = "dad197aaeaf88b9ac655bcef592cac7e36cc4db6379a05bb2ccba85fb4b413e0"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-cli::ticket::doctor_gate::tests::an_open_ticket_of_a_built_plan_item_is_flagged
+"""
+passed = true
+provider = "nextest"
+ref = "ticket::doctor_gate::tests::an_open_ticket_of_a_built_plan_item_is_flagged"
+size = 256
+status = "measured"
+test_count = 1
+tests_digest = "4a40c4790b402580ba2ddff896659a1a9001badb86205f37422c26c95ef02697"
+at = "2026-12-31T21:51:26Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
