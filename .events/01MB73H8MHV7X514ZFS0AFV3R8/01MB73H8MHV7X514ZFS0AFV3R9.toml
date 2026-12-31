@@ -1,0 +1,12 @@
+kind = "create"
+title = "frob ticket evidence waive warm median 1197 ms exceeds the 1000 ms budget in the CI profile job"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given the CI profile job, when it runs, then frob ticket evidence waive warm median is at or under 1000 ms"]
+body = "Standalone: CI profile budget regression found on staging run 53041757107"
+at = "2026-12-31T22:29:07Z"
+actor = "lognd"
+rev = 1
