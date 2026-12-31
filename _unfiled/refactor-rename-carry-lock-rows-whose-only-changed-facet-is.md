@@ -2,7 +2,8 @@
 id = "01MAMF8M29C4YJZQ61KTMJKXNE"
 title = "refactor rename: carry lock rows whose only changed facet is sig (rename), recomputing sig"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
