@@ -8,12 +8,12 @@ points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T01:35:08Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:52:07Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Every verb carries next, topic and example in the registry; generated Next/Learn epilogue; no placeholder one-liners"
-bound = false
+bound = true
 +++
 
 Standalone: Discoverability slice DS5 from docs/design/shared/discoverability.md

@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:52:07Z"
+digest = "fb19267d652f156694ce7d58d313626980bcb9454db17424bf986b572404ae18"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-cli::it::crumbs::a_verb_help_ends_with_its_breadcrumbs
+"""
+passed = true
+provider = "nextest"
+ref = "crumbs::a_verb_help_ends_with_its_breadcrumbs"
+size = 230
+status = "measured"
+test_count = 1
+tests_digest = "b40ed90f2e371366b85bda56f512c262ddfa12733229457717e73b1d767c9532"
+at = "2026-12-31T21:52:07Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
