@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:44:29Z"
+digest = "cd71403c25b9b1ceb2db89b543fdd352e5902a269a99abb8d48c6811c5443f6a"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-worktree::target_slots::tests::live_checkouts_get_distinct_slots_and_a_full_pool_refuses
+"""
+passed = true
+provider = "nextest"
+ref = "target_slots::tests::live_checkouts_get_distinct_slots_and_a_full_pool_refuses"
+size = 265
+status = "measured"
+test_count = 1
+tests_digest = "da1531fb2ce54a7fb98ec286879a52ff62e54fd8423a00a9446a360f39718975"
+at = "2026-12-31T21:44:29Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
