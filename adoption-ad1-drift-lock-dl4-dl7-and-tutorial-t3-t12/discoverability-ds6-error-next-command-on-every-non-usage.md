@@ -8,12 +8,12 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T01:35:18Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:53:58Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Every non-usage error carries next_command; fuzzy remedy fixed"
-bound = false
+bound = true
 +++
 
 Standalone: Discoverability slice from docs/design/shared/discoverability.md
