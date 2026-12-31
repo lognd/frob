@@ -1,0 +1,1 @@
+grimble-bind parses `[[evidence.runner]]` declarations (cases glob, unit, optional oracle with compares) and groups conformance cases into one evidence item per runner, never counting a stub or an unselected case; not yet wired into the vmodel status or the closure rules.

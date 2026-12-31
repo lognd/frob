@@ -66,6 +66,7 @@ pub mod plan;
 mod proof_facts;
 pub mod relation;
 pub mod rest;
+pub mod runner;
 pub mod shrink;
 mod sig_index;
 mod tier;

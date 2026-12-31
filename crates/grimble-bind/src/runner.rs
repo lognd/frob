@@ -1,0 +1,206 @@
+//! Conformance runners (evidence-strength.md 4.2): `[[evidence.runner]]` declarations, and the
+//! rule that a looped runner function, not a case directory, is the evidence unit.
+//!
+//! A declaration names the `cases` glob a runner selects and its `unit`. A runner with an
+//! `oracle` is a differential runner and must name what it `compares`; neither key is allowed
+//! alone. [`group`] gives every case to the first runner whose glob matches it: all cases of one
+//! runner are one [`RunnerItem`]; a stub case never counts; a case no runner selects is returned
+//! as uncounted. Reach checks of the oracle (VMOD018) and `frob:verifies` are not here.
+
+// frob:ticket 01MB7651J6TPE5RJY4SCH5YVGF
+
+use gob_walk::{Dialect, Pattern};
+
+/// One `[[evidence.runner]]` table.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunnerDecl {
+    /// The glob of `expect.toml` paths this runner runs.
+    pub cases: String,
+    /// The runner function, `path::fn`: the evidence unit.
+    pub unit: String,
+    /// A second implementation the runner checks against (kind `differential`).
+    pub oracle: Option<String>,
+    /// What the oracle is compared with; required with `oracle`.
+    pub compares: Option<String>,
+}
+
+/// The kind a runner's item carries.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RunnerKind {
+    /// An example-based runner.
+    Test,
+    /// A runner with an `oracle` and `compares`.
+    Differential,
+}
+
+/// Why a runner declaration was refused.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum RunnerError {
+    /// The text is not TOML, or `[[evidence.runner]]` is not an array of tables.
+    #[error("[[evidence.runner]] is unreadable: {0}")]
+    Shape(String),
+    /// A required key is missing, empty or not a string.
+    #[error("[[evidence.runner]] #{index}: `{key}` must be a non-empty string")]
+    Key {
+        /// Zero-based position of the table.
+        index: usize,
+        /// The offending key.
+        key: &'static str,
+    },
+    /// A key outside `cases`, `unit`, `oracle`, `compares`.
+    #[error("[[evidence.runner]] #{index}: unknown key `{key}` (cases, unit, oracle, compares)")]
+    Unknown {
+        /// Zero-based position of the table.
+        index: usize,
+        /// The unknown key.
+        key: String,
+    },
+    /// `oracle` without `compares`, or the reverse.
+    #[error("[[evidence.runner]] #{index}: `oracle` and `compares` go together")]
+    Pair {
+        /// Zero-based position of the table.
+        index: usize,
+    },
+    /// The `cases` glob does not compile.
+    #[error("[[evidence.runner]] #{index}: `cases` glob `{glob}` is invalid")]
+    Glob {
+        /// Zero-based position of the table.
+        index: usize,
+        /// The glob text.
+        glob: String,
+    },
+}
+
+impl RunnerDecl {
+    /// The kind of item this runner gives.
+    #[must_use]
+    pub fn kind(&self) -> RunnerKind {
+        if self.oracle.is_some() {
+            RunnerKind::Differential
+        } else {
+            RunnerKind::Test
+        }
+    }
+}
+
+/// A non-empty string value of `key`, or `None` when the key is absent.
+fn opt_str(
+    t: &toml::Table,
+    index: usize,
+    key: &'static str,
+) -> Result<Option<String>, RunnerError> {
+    match t.get(key) {
+        None => Ok(None),
+        Some(toml::Value::String(s)) if !s.trim().is_empty() => Ok(Some(s.trim().to_owned())),
+        Some(_) => Err(RunnerError::Key { index, key }),
+    }
+}
+
+/// One declaration from its table.
+fn decl(index: usize, t: &toml::Table) -> Result<RunnerDecl, RunnerError> {
+    if let Some(k) = t
+        .keys()
+        .find(|k| !["cases", "unit", "oracle", "compares"].contains(&k.as_str()))
+    {
+        return Err(RunnerError::Unknown {
+            index,
+            key: k.clone(),
+        });
+    }
+    let need = |key| opt_str(t, index, key)?.ok_or(RunnerError::Key { index, key });
+    let d = RunnerDecl {
+        cases: need("cases")?,
+        unit: need("unit")?,
+        oracle: opt_str(t, index, "oracle")?,
+        compares: opt_str(t, index, "compares")?,
+    };
+    if d.oracle.is_some() != d.compares.is_some() {
+        return Err(RunnerError::Pair { index });
+    }
+    if Pattern::new(&d.cases, Dialect::PathSegments).is_err() {
+        return Err(RunnerError::Glob {
+            index,
+            glob: d.cases,
+        });
+    }
+    Ok(d)
+}
+
+/// The `[[evidence.runner]]` declarations of a `grimble.toml` text, in file order; none when the
+/// table is absent.
+///
+/// # Errors
+///
+/// [`RunnerError`] for bad TOML, a table with a missing, empty or unknown key, an `oracle`
+/// without `compares` (or the reverse), or an invalid `cases` glob.
+pub fn parse_runners(text: &str) -> Result<Vec<RunnerDecl>, RunnerError> {
+    let doc: toml::Table = toml::from_str(text).map_err(|e| RunnerError::Shape(e.to_string()))?;
+    let Some(runners) = doc.get("evidence").and_then(|e| e.get("runner")) else {
+        return Ok(Vec::new());
+    };
+    let arr = runners
+        .as_array()
+        .ok_or_else(|| RunnerError::Shape("`evidence.runner` is not an array of tables".into()))?;
+    arr.iter()
+        .enumerate()
+        .map(|(i, v)| {
+            let t = v
+                .as_table()
+                .ok_or_else(|| RunnerError::Shape(format!("entry #{i} is not a table")))?;
+            decl(i, t)
+        })
+        .collect()
+}
+
+/// One runner's evidence: the cases it runs, as one item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunnerItem {
+    /// The runner function.
+    pub unit: String,
+    /// `test`, or `differential` with an oracle.
+    pub kind: RunnerKind,
+    /// The non-stub cases the runner selected, in input order.
+    pub cases: Vec<String>,
+}
+
+/// The outcome of giving cases to runners.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Grouping {
+    /// One item per runner that selected at least one non-stub case, in declaration order.
+    pub items: Vec<RunnerItem>,
+    /// Cases a runner selected that are stubs: never evidence.
+    pub stubs: Vec<String>,
+    /// Cases no runner selects: never evidence.
+    pub unselected: Vec<String>,
+}
+
+/// Gives each `(path, is_stub)` case to the first runner whose `cases` glob matches it.
+#[must_use]
+pub fn group(runners: &[RunnerDecl], cases: &[(String, bool)]) -> Grouping {
+    let pats: Vec<Option<Pattern>> = runners
+        .iter()
+        .map(|r| Pattern::new(&r.cases, Dialect::PathSegments).ok())
+        .collect();
+    let mut out = Grouping::default();
+    let mut per: Vec<Vec<String>> = vec![Vec::new(); runners.len()];
+    for (path, stub) in cases {
+        let hit = pats
+            .iter()
+            .position(|p| p.as_ref().is_some_and(|p| p.is_match(path)));
+        match (hit, stub) {
+            (None, _) => out.unselected.push(path.clone()),
+            (Some(_), true) => out.stubs.push(path.clone()),
+            (Some(i), false) => per[i].push(path.clone()),
+        }
+    }
+    for (r, cases) in runners.iter().zip(per) {
+        if !cases.is_empty() {
+            out.items.push(RunnerItem {
+                unit: r.unit.clone(),
+                kind: r.kind(),
+                cases,
+            });
+        }
+    }
+    out
+}
