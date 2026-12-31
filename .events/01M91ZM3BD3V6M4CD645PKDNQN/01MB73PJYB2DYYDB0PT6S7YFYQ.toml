@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 311a4ad0c725 on staging ('fix(frob-land): the cited-ticket gate parses hunks by count, hunk-presence propagates git failures and caches blobs, host-land hashes with blake3 and ') delivers this ticket's described fix (code b-land/src/base_ci.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:02Z"
+actor = "lognd"
+rev = 1
