@@ -1,0 +1,8 @@
+kind = "create"
+object = "cycle"
+goal = "Burn down COH004/COV001 findings and land evidence-class work; green staging for the next 0.533.x release."
+start = "2026-12-31"
+end = "2027-01-01"
+at = "2026-12-31T19:45:31Z"
+actor = "lognd"
+rev = 1
