@@ -600,6 +600,21 @@ reviewed = "606f56eef35ce8a80579717d5d47929662b82da85dfcfbaf465239cc199fef1c"
 verdict = "051d91b9e0c83a7b4442ed94d0cc518fe5bb230b2db431c2516f6558572de8fe"
 
 [[symbol]]
+identity = ".github/workflows/regression-audit.yml::jobs.audit.steps.3"
+symref = ".github/workflows/regression-audit.yml::jobs.audit.steps.3"
+sig = "5cc179e77551f5df7a1904823a95b64575df76110e59e2de39654a80d2393540"
+body = "17b5106e8f693e3340543f554ab9d6e8fbe57309e8cda23066476a1a4779cc76"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "1e837145157d2de16dc546f9bc10f53c472110de07328d183d8c16b988efda5c"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2026-12-31T15:48:40.223527Z"
+reason = "Read the step, its frob:accept comment, the install-linker composite action and .cargo/config.toml: the step is a local composite action addressed with ./ (actionlint rejects the $/ form), it only apt-installs mold and clang on Linux with retries, and the same accept is carried by every sibling job; regression-audit builds Rust on Linux so the linker setup is needed"
+reviewer = "agent:independent-reviewer"
+reviewed = "d5040edf1273fbde50b914f5bf6df3456b5ce167c8219aa8bad54aca4646d72a"
+verdict = "ce7bf9411eb77e6cce7bb56c9796e17c5c2949137c1d106faf61106f9377fff9"
+
+[[symbol]]
 identity = ".github/workflows/release.yml::jobs.artifacts.uses"
 symref = ".github/workflows/release.yml::jobs.artifacts.uses"
 sig = "066731533155c2b9fa7cf9202e5d711cb899e470c3ab81d4bdfa5aa78fe37f28"
