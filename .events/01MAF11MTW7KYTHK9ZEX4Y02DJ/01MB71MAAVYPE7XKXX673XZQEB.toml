@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:55:45Z"
+digest = "75bbc3551760b305c3d219b7d0b48e61062b889805f9e5e94f8b8e8d1695276b"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-symbols::it::c_tests::c_and_cpp_test_paths_are_recognised
+"""
+passed = true
+provider = "nextest"
+ref = "c_tests::c_and_cpp_test_paths_are_recognised"
+size = 233
+status = "measured"
+test_count = 1
+tests_digest = "f3dea7d12eac88d9d5ac85ac36870ccd6160d814f2c214509535d37e3bf126d6"
+at = "2026-12-31T21:55:45Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
