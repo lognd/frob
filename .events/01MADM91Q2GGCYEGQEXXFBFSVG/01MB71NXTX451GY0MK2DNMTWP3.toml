@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:56:35Z"
+digest = "0772d7f6abded1efe295d5d51658b22c9f7d400d9701e39891c1444e263b526d"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgrimble-bind::it::flow_sig::typescript_mediator_returning_the_object_type_fires
+"""
+passed = true
+provider = "nextest"
+ref = "flow_sig::typescript_mediator_returning_the_object_type_fires"
+size = 251
+status = "measured"
+test_count = 1
+tests_digest = "4047ede357b1834fa3b444568976ced3c38377c9526ca2e740717f375ba7e46f"
+at = "2026-12-31T21:56:35Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
