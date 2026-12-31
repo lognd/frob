@@ -1,0 +1,6 @@
+kind = "cycle"
+op = "retro"
+text = "Evidence classes, throughput design and the ledger moves landed on dev-next; CI stayed red on generated files and ratchets; next cycle burns those down."
+at = "2026-12-31T15:33:48Z"
+actor = "lognd"
+rev = 1
