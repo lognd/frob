@@ -472,6 +472,10 @@ skip = "needs a commit that already has a stored run summary, which the repo fix
 [scenario."frob test prove"]
 skip = "reverts the fix in a scratch tree and runs the named test on it, so its cost is that of building and running a test and it writes evidence; covered by crates/frob-evidence/tests/it/prove.rs"
 
+# frob:ticket 01MAMTBSRH0XM7FZAM6A9JS95F
+[scenario."frob test fetch"]
+skip = "reads a CI artifact directory the caller names and writes a run summary into the object store, so it is not repeatable against the repo fixture; covered by crates/frob-tests tests"
+
 [scenario."frob ack"]
 args = ["ack", "--dry-run", "crates/gob-dev/src/ci.rs"]
 runs = 3
