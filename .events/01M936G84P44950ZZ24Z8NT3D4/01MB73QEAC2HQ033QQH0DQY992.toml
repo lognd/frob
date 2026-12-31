@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit a634dd36b9fe on staging ('fix(frob-land,frob-check): honour lock age in coord status, guard ledger roles and fix scope, bound lock takeover, and refuse an unreadable base basel') delivers this ticket's described fix (code K8RKA3MP88GM4HTXCMT.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:30Z"
+actor = "lognd"
+rev = 1
