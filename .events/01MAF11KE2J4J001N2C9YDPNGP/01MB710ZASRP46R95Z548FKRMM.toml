@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:45:11Z"
+digest = "48d1c15158a3b0fbf1390832649b90115ae63f2388a43a8a942fbb88fd5aa713"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgrimble-bind::it::caps_c_std::c_clock_rng_exit_stdio_env_write_and_thread_are_reported_at_their_atom
+"""
+passed = true
+provider = "nextest"
+ref = "caps_c_std::c_clock_rng_exit_stdio_env_write_and_thread_are_reported_at_their_atom"
+size = 272
+status = "measured"
+test_count = 1
+tests_digest = "9160f4df70148ec100791257a2c98b5ac3b902fa41da24848c8517ec6907a690"
+at = "2026-12-31T21:45:11Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
