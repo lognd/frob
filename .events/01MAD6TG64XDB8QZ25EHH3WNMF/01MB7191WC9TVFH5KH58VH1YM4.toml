@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:49:34Z"
+digest = "944268b214d3c6dd54bd0cf360687ab32de6030dc1c008542095c81b6737a815"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgrimble-bind::it::sys013_python::a_call_through_a_local_lambda_is_not_an_unplaced_edge
+"""
+passed = true
+provider = "nextest"
+ref = "sys013_python::a_call_through_a_local_lambda_is_not_an_unplaced_edge"
+size = 258
+status = "measured"
+test_count = 1
+tests_digest = "7ea28a67d5da7867c1011752750440d56bf983720b191d69e8edffbda0f91703"
+at = "2026-12-31T21:49:34Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
