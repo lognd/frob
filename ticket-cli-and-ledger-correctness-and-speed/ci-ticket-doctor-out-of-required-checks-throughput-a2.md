@@ -2,7 +2,8 @@
 id = "01MA66NXN7WRFH5J4CWYP1JAN0"
 title = "CI: ticket doctor out of required checks (throughput a2)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
