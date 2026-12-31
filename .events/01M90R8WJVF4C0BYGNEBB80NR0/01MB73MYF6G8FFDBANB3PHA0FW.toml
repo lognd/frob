@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit fc23877e06a8 on staging ('fix(frob-land): a land deletes the merged branch again when its worktree was only renamed aside; a registration whose directory is gone no longer hold') delivers this ticket's described fix (code changelog.d/01M90R8WJVF4C0BYGNEBB80NR0.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:08Z"
+actor = "lognd"
+rev = 1
