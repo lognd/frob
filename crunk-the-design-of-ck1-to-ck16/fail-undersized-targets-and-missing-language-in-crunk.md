@@ -1,14 +1,14 @@
 +++
 id = "01MAG7RMFM7E7XW2GVYN5ERSPK"
 title = "Fail undersized targets and missing language in crunk"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-23T01:20:31Z"
-updated = "2026-12-23T01:20:31Z"
+updated = "2026-12-31T15:44:07Z"
 persona = "frontend agent building a mobile screen"
 capability = "crunk fails undersized targets and a missing document language"
 outcome_text = "users with motor or screen-reader needs can operate the result"
