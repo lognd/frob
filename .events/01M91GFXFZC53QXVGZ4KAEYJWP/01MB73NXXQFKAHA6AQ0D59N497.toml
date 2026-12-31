@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 662e3ead03cb on staging ('fix(gob-time): converting a stamp the platform clock cannot hold saturates instead of panicking') delivers this ticket's described fix (test crates/gob-time/tests/it/main.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:40Z"
+actor = "lognd"
+rev = 1
