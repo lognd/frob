@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit ca8743aafc29 on staging ('fix(frob-land): the branch delete lists worktrees through the primary checkout, since the handle opened in the removed worktree can no longer read the') delivers this ticket's described fix (code changelog.d/01M90V9WFCE0S7DEW57SED1SG3.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:09Z"
+actor = "lognd"
+rev = 1
