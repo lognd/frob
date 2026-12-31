@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit e1232530d283 on staging ('fix(frob-ledger): a branch scan keeps the canonical file for a claimed ticket id and refuses an oversized branch; scrub commits only on its planned ti') delivers this ticket's described fix (test crates/frob-ledger/tests/it/ledger.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:33Z"
+actor = "lognd"
+rev = 1
