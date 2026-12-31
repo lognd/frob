@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:48:31Z"
+digest = "f1a9d1a4daffac42a1087a6df413264fab34e0f8b6deaa675e6819f4de0d637a"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgrimble::it::tutorial::a_check_before_the_first_commit_does_not_hide_flow014_after_it
+"""
+passed = true
+provider = "nextest"
+ref = "tutorial::a_check_before_the_first_commit_does_not_hide_flow014_after_it"
+size = 257
+status = "measured"
+test_count = 1
+tests_digest = "a36843ae3974846127d4a4a5e3a33fc978d998bf6b4b67c2ba72291e9913a2ff"
+at = "2026-12-31T21:48:31Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
