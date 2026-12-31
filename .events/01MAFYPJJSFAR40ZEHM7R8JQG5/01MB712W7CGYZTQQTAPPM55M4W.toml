@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2026-12-31T21:46:13Z"
+digest = "fc5896186aa536445f8b0e1a03781abfd69a61adbbc97bc227eb46204937b6a0"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-cli::it::negation::a_negated_valued_flag_drops_its_value
+"""
+passed = true
+provider = "nextest"
+ref = "negation::a_negated_valued_flag_drops_its_value"
+size = 232
+status = "measured"
+test_count = 1
+tests_digest = "4d41f0ce438995bf2013c573e243e67af822bd0e699358f273fadf8c30ba9637"
+at = "2026-12-31T21:46:13Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
