@@ -2,7 +2,8 @@
 id = "01MA4EWRTV2GTTP7PZETJVKM2E"
 title = "Split six COH001 jobs in gob-symbols and cover gob-dev pages::report"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
