@@ -26,7 +26,7 @@ use crate::refactor_move::{
     rewrite_lines, write_edits,
 };
 use crate::refactor_pins::{FOLLOWS, MANUAL, Pin, REAPPROVE, REWRITE};
-use crate::refactor_rekey::{Rekey, baseline_moves, live_subjects, rekeyed_baseline};
+use crate::refactor_rekey::{BaselineMove, Rekey, baseline_moves, live_subjects, rekeyed_baseline};
 use crate::refactor_symbol_lock as symlock;
 use crate::refactor_target::Target;
 use crate::workspace::Located;
@@ -598,8 +598,45 @@ fn render(data: &RenameData) -> Vec<String> {
     rows
 }
 
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// Mark the baseline step of each key that has no same finding under the new name as manual, the old key left.
+fn mark_unmatched(steps: &mut [Step], moves: &[BaselineMove]) {
+    for m in moves.iter().filter(|m| m.new.is_none()) {
+        let prefix = format!("{} {}", m.rule, m.old);
+        for s in steps
+            .iter_mut()
+            .filter(|s| s.kind == "baseline" && s.note.starts_with(&prefix))
+        {
+            "manual".clone_into(&mut s.status);
+            "manual".clone_into(&mut s.class);
+            s.note = format!("{prefix}: no same finding under the new name; the old key is left");
+            s.command = Some("frob baseline prune".to_owned());
+        }
+    }
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// Write the baseline with the moved keys rekeyed in one atomic commit.
+fn write_rekeyed(
+    root: &std::path::Path,
+    baseline: &Baseline,
+    moves: &[BaselineMove],
+    relocate: &dyn Fn(&str) -> String,
+) -> Result<(), String> {
+    let path = root.join(baseline_file_name(root));
+    let before = gob_fs::read_optional(&path).map_err(|e| e.to_string())?;
+    let after = rekeyed_baseline(baseline, moves, relocate).render();
+    gob_fs::commit_atomic(&[gob_fs::Edit {
+        path,
+        before,
+        after,
+    }])
+    .map_err(|e| e.to_string())
+}
+
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
-/// Replace the baseline keys of findings that name `old` by the same findings' fingerprints under `new`, one atomic write; marks each key found.
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// Replace the baseline keys that name `old` by the same findings' fingerprints under `new`, one atomic write; marks each key found.
 pub(crate) fn rekey_baseline(
     ctx: &Context,
     root: &std::path::Path,
@@ -628,30 +665,11 @@ pub(crate) fn rekey_baseline(
         .cloned()
         .collect();
     let moves = baseline_moves(&baseline, &probe, &live_subjects(&findings), &relocate);
-    for m in moves.iter().filter(|m| m.new.is_none()) {
-        let prefix = format!("{} {}", m.rule, m.old);
-        for s in steps
-            .iter_mut()
-            .filter(|s| s.kind == "baseline" && s.note.starts_with(&prefix))
-        {
-            "manual".clone_into(&mut s.status);
-            "manual".clone_into(&mut s.class);
-            s.note = format!("{prefix}: no same finding under the new name; the old key is left");
-            s.command = Some("frob baseline prune".to_owned());
-        }
-    }
+    mark_unmatched(steps, &moves);
     if moves.iter().all(|m| m.new.is_none()) {
         return Ok(());
     }
-    let path = root.join(baseline_file_name(root));
-    let before = gob_fs::read_optional(&path).map_err(|e| e.to_string())?;
-    let after = rekeyed_baseline(&baseline, &moves, &relocate).render();
-    gob_fs::commit_atomic(&[gob_fs::Edit {
-        path,
-        before,
-        after,
-    }])
-    .map_err(|e| e.to_string())
+    write_rekeyed(root, &baseline, &moves, &relocate)
 }
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S

@@ -77,9 +77,9 @@ pub fn detect(root: &Path) -> Detected {
     Detected { ci, workspaces }
 }
 
-// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
-/// The workflow files under `.github/workflows`, summarised from their YAML, by path.
-fn github_workflows(root: &Path) -> Vec<CiConfig> {
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The sorted file names of the YAML files under `.github/workflows`, none when it cannot be read.
+fn workflow_names(root: &Path) -> Vec<String> {
     let Ok(entries) = std::fs::read_dir(root.join(WORKFLOWS_DIR)) else {
         return Vec::new();
     };
@@ -90,6 +90,13 @@ fn github_workflows(root: &Path) -> Vec<CiConfig> {
         .collect();
     names.sort();
     names
+}
+
+// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The workflow files under `.github/workflows`, summarised from their YAML, by path.
+fn github_workflows(root: &Path) -> Vec<CiConfig> {
+    workflow_names(root)
         .iter()
         .map(|n| workflow_config(root, &format!("{WORKFLOWS_DIR}/{n}")))
         .collect()
@@ -203,11 +210,18 @@ fn npm_workspace(root: &Path) -> Option<WorkspaceInfo> {
     })
 }
 
-// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
-/// `pnpm-workspace.yaml`'s `packages`.
-fn pnpm_workspace(root: &Path) -> Option<WorkspaceInfo> {
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The top-level `packages` strings of `pnpm-workspace.yaml`, `None` when absent or not YAML.
+fn pnpm_packages(root: &Path) -> Option<Vec<String>> {
     let text = read_manifest(&root.join("pnpm-workspace.yaml"), gob_fs::MAX_CONFIG_BYTES)?;
-    let patterns = super::workflow_yaml::top_level_strings(&text, "packages").ok()?;
+    super::workflow_yaml::top_level_strings(&text, "packages").ok()
+}
+
+// frob:ticket 01M9BTVC8W2DCPP6CZTE6175HD
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The workspace `pnpm-workspace.yaml` declares, its members expanded.
+fn pnpm_workspace(root: &Path) -> Option<WorkspaceInfo> {
+    let patterns = pnpm_packages(root)?;
     Some(WorkspaceInfo {
         kind: "pnpm".to_owned(),
         manifest: "pnpm-workspace.yaml".to_owned(),

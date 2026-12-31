@@ -82,10 +82,18 @@ pub fn list_rows(data: &ListData) -> Vec<String> {
     out
 }
 
-/// The cells of one listed ticket.
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The cells of one listed ticket: its fields, then a tag per extra the row carries.
 fn list_cells(row: &ListRow) -> Vec<String> {
-    let s = &row.summary;
-    let mut cells = vec![
+    let mut cells = summary_cells(&row.summary);
+    cells.extend(row_tags(row));
+    cells
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The handle, priority, state, points, type and title cells of a ticket summary.
+fn summary_cells(s: &frob_ledger::index::Summary) -> Vec<String> {
+    vec![
         s.handle.clone(),
         s.priority.to_string(),
         match s.outcome {
@@ -95,8 +103,14 @@ fn list_cells(row: &ListRow) -> Vec<String> {
         points(s.points),
         s.ty.to_string(),
         s.title.clone(),
-    ];
-    if s.blocked {
+    ]
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The bracketed tags of a listed ticket: blocked, may-be-taken, snoozed, aliases and event count.
+fn row_tags(row: &ListRow) -> Vec<String> {
+    let mut cells = Vec::new();
+    if row.summary.blocked {
         cells.push("[blocked]".to_owned());
     }
     if row.may_be_taken {

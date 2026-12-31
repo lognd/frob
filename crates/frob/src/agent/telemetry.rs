@@ -78,9 +78,16 @@ fn append(root: &Path, text: &str) -> std::io::Result<()> {
         .and_then(|mut f| f.write_all(text.as_bytes()))
 }
 
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The current wall-clock instant in precise text form.
+fn stamp_now() -> String {
+    gob_time::SystemClock.now().precise()
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
 /// Append one guard row under `root`; failures are logged, never raised.
 pub fn record(root: &Path, guard: &str, bytes_avoided: u64, basis: Basis) {
-    let at = gob_time::SystemClock.now().precise();
+    let at = stamp_now();
     let mut text = line(&at, guard, bytes_avoided, basis);
     text.push('\n');
     match append(root, &text) {
@@ -89,9 +96,10 @@ pub fn record(root: &Path, guard: &str, bytes_avoided: u64, basis: Basis) {
     }
 }
 
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
 /// Append one command row under `root`; failures are logged, never raised.
 pub fn record_command(root: &Path, command: &str, wall_ms: u64, disk_bytes: u64) {
-    let at = gob_time::SystemClock.now().precise();
+    let at = stamp_now();
     let mut text = command_line(&at, command, wall_ms, disk_bytes);
     text.push('\n');
     match append(root, &text) {

@@ -54,21 +54,27 @@ struct ReadmePlan {
     drift: Option<String>,
 }
 
-/// Render the region from the repository's ticket configuration and compare it with README.md.
-// frob:ticket 01M3ZX87403VR4YVK4QMJ7KPBV
-fn plan_readme(ctx: &Context) -> Result<ReadmePlan, CliError> {
-    let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
-    let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
-    let remote = repo.remote_url("origin");
-    let base = remote.as_deref().and_then(web_base);
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The README region for the repository's ticket home and, when the remote is a web host, its links.
+fn readme_region(cfg: &FrobConfig, remote: Option<&str>) -> String {
+    let base = remote.and_then(web_base);
     let home = match cfg.tickets.ref_mode {
         RefModeKnob::Orphan => Home::Branch(&cfg.tickets.branch),
         RefModeKnob::Trunk | RefModeKnob::Branch => Home::Dir(&cfg.tickets.dir),
     };
-    let region = code_readme::render(&RegionSettings {
+    code_readme::render(&RegionSettings {
         home,
         web_base: base.as_deref(),
-    });
+    })
+}
+
+/// Render the region from the repository's ticket configuration and compare it with README.md.
+// frob:ticket 01M3ZX87403VR4YVK4QMJ7KPBV
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+fn plan_readme(ctx: &Context) -> Result<ReadmePlan, CliError> {
+    let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
+    let cfg = FrobConfig::load(&root).map_err(|e| config_refusal(&e))?;
+    let region = readme_region(&cfg, repo.remote_url("origin").as_deref());
     let path = root.join("README.md");
     let old = match std::fs::read_to_string(&path) {
         Ok(t) => t,

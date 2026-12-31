@@ -168,6 +168,7 @@ struct BriefSources<'a> {
     now: Stamp,
 }
 
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
 // frob:ticket 01M963JVN870TV2M6QB85QJX1K
 /// Gather the brief's extras: worktrees, last signals (ledger, lease heartbeat, branch commits) and open blockers.
 fn brief_input(src: BriefSources<'_>) -> Result<BriefInput, CliError> {
@@ -204,20 +205,7 @@ fn brief_input(src: BriefSources<'_>) -> Result<BriefInput, CliError> {
             }
         }
     }
-    let mut blockers = BTreeMap::new();
-    let ids: Vec<TicketId> = blocked.iter().map(|(id, _)| *id).collect();
-    let views = ledger.show_many(&ids).map_err(cli_err)?;
-    for (id, handle) in blocked {
-        let view = &views[id];
-        let open: Vec<String> = view
-            .outgoing
-            .iter()
-            .chain(&view.incoming)
-            .filter(|l| l.kind == LinkKind::BlockedBy && l.category != Some(Category::Done))
-            .filter_map(|l| l.handle.clone())
-            .collect();
-        blockers.insert(handle.clone(), open);
-    }
+    let blockers = open_blockers(ledger, blocked)?;
     tracing::debug!(
         worktrees = worktrees.len(),
         blocked = blockers.len(),
@@ -232,6 +220,29 @@ fn brief_input(src: BriefSources<'_>) -> Result<BriefInput, CliError> {
         blockers,
         now: Some(now),
     })
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// Each blocked ticket's handle mapped to the handles of its still-open blockers.
+fn open_blockers(
+    ledger: &frob_ledger::Ledger,
+    blocked: &[(TicketId, String)],
+) -> Result<BTreeMap<String, Vec<String>>, CliError> {
+    let mut blockers = BTreeMap::new();
+    let ids: Vec<TicketId> = blocked.iter().map(|(id, _)| *id).collect();
+    let views = ledger.show_many(&ids).map_err(cli_err)?;
+    for (id, handle) in blocked {
+        let view = &views[id];
+        let open: Vec<String> = view
+            .outgoing
+            .iter()
+            .chain(&view.incoming)
+            .filter(|l| l.kind == LinkKind::BlockedBy && l.category != Some(Category::Done))
+            .filter_map(|l| l.handle.clone())
+            .collect();
+        blockers.insert(handle.clone(), open);
+    }
+    Ok(blockers)
 }
 
 /// Pick the payload data and text rows for the chosen view (`--brief`, `--json`, text).

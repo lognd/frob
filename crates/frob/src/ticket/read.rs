@@ -964,17 +964,14 @@ fn good_first_first(
     })
 }
 
-/// The good-first subset of `tickets`, ordered like `indexes/good-first.md`, with start notes.
-// frob:ticket 01M3ZX87QPD21PCSSSAJHVK7HJ
-// frob:ticket 01M96DJQWHRXEEGSSPXFARBC9W
-fn newcomer_rows(
-    ledger: &frob_ledger::Ledger,
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The listed rows of the `tickets` whose view carries the good-first label, each with its start notes.
+fn good_first_rows(
     tickets: Vec<Summary>,
-) -> Result<ListData, CliError> {
+    views: &std::collections::BTreeMap<TicketId, TicketView>,
+) -> Vec<ListRow> {
     use frob_ledger::r#gen::good_first;
     let mut rows = Vec::new();
-    let ids: Vec<_> = tickets.iter().map(|s| s.id).collect();
-    let views = ledger.show_many(&ids).map_err(cli_err)?;
     for summary in tickets {
         let Some(view) = views.get(&summary.id) else {
             continue;
@@ -991,6 +988,21 @@ fn newcomer_rows(
             });
         }
     }
+    rows
+}
+
+/// The good-first subset of `tickets`, ordered like `indexes/good-first.md`, with start notes.
+// frob:ticket 01M3ZX87QPD21PCSSSAJHVK7HJ
+// frob:ticket 01M96DJQWHRXEEGSSPXFARBC9W
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+fn newcomer_rows(
+    ledger: &frob_ledger::Ledger,
+    tickets: Vec<Summary>,
+) -> Result<ListData, CliError> {
+    use frob_ledger::r#gen::good_first;
+    let ids: Vec<_> = tickets.iter().map(|s| s.id).collect();
+    let views = ledger.show_many(&ids).map_err(cli_err)?;
+    let mut rows = good_first_rows(tickets, &views);
     rows.sort_by_key(|r| good_first::order_key(r.summary.points, r.summary.id));
     Ok(ListData {
         count: rows.len(),

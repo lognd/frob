@@ -62,12 +62,24 @@ fn actor(root: &Path) -> String {
         .map_or_else(|| "unknown".to_owned(), |(n, e)| format!("{n} <{e}>"))
 }
 
-/// Refuse when any carried key's digest or file fingerprint differs after the move.
-fn digest_gate(job: &Job<'_>) -> Result<(), StageError> {
+/// Key to digest, as the probes report them.
+type Digests = std::collections::BTreeMap<String, String>;
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The carried keys' digests as they stand after the move: lock/grimble rows, then approvals.
+fn probe_after(job: &Job<'_>) -> Result<(Digests, Digests), StageError> {
     let c = job.carry;
     let inputs = Inputs::collect(job.root).map_err(other)?;
     let post = probe(&inputs, &[new_keys(&c.lock), new_keys(&c.grimble)].concat());
     let apost = approval_digests(job.root, &new_keys(&c.approvals));
+    Ok((post, apost))
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// Refuse when any carried key's digest or file fingerprint differs after the move.
+fn digest_gate(job: &Job<'_>) -> Result<(), StageError> {
+    let c = job.carry;
+    let (post, apost) = probe_after(job)?;
     let bad: Vec<String> = [
         (&c.lock, &post),
         (&c.grimble, &post),

@@ -463,6 +463,7 @@ fn removes_criteria(patch: &Patch) -> bool {
 }
 
 // frob:ticket 01M9NEP7NTKQ0S65MWZ5NJ0154
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
 /// Refuse a criteria removal (or clear, which a replacement needs) by the holder of the ticket's live lease: the holder is judged by those criteria, so it asks the coordinator instead.
 fn refuse_holder_criteria_edit(
     ctx: &Context,
@@ -473,16 +474,32 @@ fn refuse_holder_criteria_edit(
     if !removes_criteria(patch) {
         return Ok(());
     }
+    let Some(actor) = live_holder(ctx, ledger, id)? else {
+        return Ok(());
+    };
+    Err(holder_criteria_refusal(id, &actor))
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The acting identity when it holds the live lease on `id`, else `None`.
+fn live_holder(
+    ctx: &Context,
+    ledger: &frob_ledger::Ledger,
+    id: frob_ledger::TicketId,
+) -> Result<Option<String>, CliError> {
     let (store, _) = super::open_lease_store(ctx)?;
     let actor = ledger.actor().map_err(cli_err)?;
     let held = store
         .live_lease(id)?
         .is_some_and(|l| l.holder.actor == actor);
-    if !held {
-        return Ok(());
-    }
+    Ok(held.then_some(actor))
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The refusal telling the holder `actor` of the lease on `id` to ask the coordinator to change the criteria.
+fn holder_criteria_refusal(id: frob_ledger::TicketId, actor: &str) -> CliError {
     tracing::warn!(ticket = %id, %actor, "lease holder refused a criteria removal");
-    Err(Refusal::new(
+    Refusal::new(
         "E-LEASE-HOLDER-CRITERIA",
         RefusalClass::GuardNeedsAction,
         format!(
@@ -494,7 +511,7 @@ fn refuse_holder_criteria_edit(
             .arg(id.to_string())
             .flag("reason", "<why the criterion is wrong>"),
     )
-    .into())
+    .into()
 }
 
 // frob:ticket 01M9GB7A51SEFJF1E40ETXYJD5

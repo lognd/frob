@@ -8,7 +8,7 @@
 use crate::pretty::PrettyExt;
 use gob_path::Shown;
 
-use frob_doc::{MOVED_PATH, MovedMap, RemapError};
+use frob_doc::{MOVED_PATH, MovedMap, RemapError, RowProblem};
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
 use gob_cli::{CliError, Command, Context, Outcome, Payload, Refusal, RefusalClass};
 use schemars::JsonSchema;
@@ -49,38 +49,49 @@ struct Args {}
 )]
 pub struct DocRemap;
 
-/// The refusal for a failed plan, naming each offending row.
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The refusal for a failed plan, naming each offending row; I/O and git failures are internal errors.
 fn refuse(e: &RemapError) -> CliError {
-    let (code, message, remedy) = match e {
-        RemapError::Refused(rows) => {
-            let named: Vec<String> = rows
-                .iter()
-                .map(|r| {
-                    format!(
-                        "{MOVED_PATH} row \"{}\" = \"{}\": {}",
-                        r.key, r.value, r.reason
-                    )
-                })
-                .collect();
-            (
-                "E-DOC-REMAP-ROW",
-                named.join("; "),
-                "fix the row in docs/MOVED.toml so its target is a heading at HEAD",
+    match e {
+        RemapError::Git(_) | RemapError::Io(_) => CliError::internal(e.to_string()),
+        RemapError::Refused(_) | RemapError::NoMap | RemapError::Moved(_) => guard_refusal(e),
+    }
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// One `path row "key" = "value": reason` clause per offending row, joined by `; `.
+fn named_rows(rows: &[RowProblem]) -> String {
+    let named: Vec<String> = rows
+        .iter()
+        .map(|r| {
+            format!(
+                "{MOVED_PATH} row \"{}\" = \"{}\": {}",
+                r.key, r.value, r.reason
             )
-        }
+        })
+        .collect();
+    named.join("; ")
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// The guard refusal for a plan the map or its rows made unusable.
+fn guard_refusal(e: &RemapError) -> CliError {
+    let (code, message, remedy) = match e {
+        RemapError::Refused(rows) => (
+            "E-DOC-REMAP-ROW",
+            named_rows(rows),
+            "fix the row in docs/MOVED.toml so its target is a heading at HEAD",
+        ),
         RemapError::NoMap => (
             "E-DOC-REMAP-NO-MAP",
             e.to_string(),
             "create docs/MOVED.toml with a [moved] table",
         ),
-        RemapError::Moved(_) => (
+        RemapError::Moved(_) | RemapError::Git(_) | RemapError::Io(_) => (
             "E-DOC-REMAP-MAP",
             e.to_string(),
             "fix docs/MOVED.toml (it must parse and every row must settle)",
         ),
-        RemapError::Git(_) | RemapError::Io(_) => {
-            return CliError::internal(e.to_string());
-        }
     };
     tracing::info!(code, "doc remap refused");
     Refusal::new(code, RefusalClass::GuardNeedsAction, message)

@@ -43,6 +43,7 @@ pub(crate) fn parse_sections(names: &[String]) -> Result<Vec<Section>, CliError>
 
 /// The figures of `status --view stats`: the report, its text rows and the step that follows.
 // frob:ticket 01MAEM142R1R0GDESHBPWFE16X
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
 pub(crate) fn stats_view(
     ctx: &Context,
     sections: Vec<Section>,
@@ -76,9 +77,15 @@ pub(crate) fn stats_view(
         "status --view stats"
     );
     let rendered = render_text(&report);
-    // frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
-    let plannable = frob_pm::cycle::assign::default_cycle(&all, ctx.clock.today()).is_ok();
-    Ok((report, rendered, crate::next_steps::after_stats(plannable)))
+    Ok((report, rendered, stats_next_step(ctx, &all)))
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+// frob:ticket 01MA5Z0WFEMYX937XAFRG2SHT6
+/// The step after the stats: planning when a cycle can take work, else what opens one.
+fn stats_next_step(ctx: &Context, all: &[frob_pm::model::Cycle]) -> RemedyCommand {
+    let plannable = frob_pm::cycle::assign::default_cycle(all, ctx.clock.today()).is_ok();
+    crate::next_steps::after_stats(plannable)
 }
 
 /// Facts about every velocity-counting ticket, with start and done times read from its events.

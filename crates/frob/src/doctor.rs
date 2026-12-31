@@ -1025,8 +1025,9 @@ fn driver_check(located: &Located) -> Result<DriverCheck, CliError> {
     Ok(check)
 }
 
-/// Adapters with their fidelity and capabilities, plus the walked extensions with none.
-fn languages_report(root: &std::path::Path, cfg: &FrobConfig) -> LanguagesReport {
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// Every file the check walk sees under `root`, none when the walk fails.
+fn walked_files(root: &std::path::Path, cfg: &FrobConfig) -> Vec<gob_walk::FileEntry> {
     let mut exclude = vec!["/.frob/".to_owned(), "/target/".to_owned()];
     exclude.extend(cfg.check.exclude.iter().cloned());
     let walked = walk(
@@ -1037,13 +1038,19 @@ fn languages_report(root: &std::path::Path, cfg: &FrobConfig) -> LanguagesReport
             ..WalkConfig::default()
         },
     );
-    let files = match walked {
+    match walked {
         Ok(w) => w.files,
         Err(e) => {
             tracing::warn!(error = %e, "walk failed; language report has no file counts");
             Vec::new()
         }
-    };
+    }
+}
+
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+/// Adapters with their fidelity and capabilities, plus the walked extensions with none.
+fn languages_report(root: &std::path::Path, cfg: &FrobConfig) -> LanguagesReport {
+    let files = walked_files(root, cfg);
     let mut claimed: BTreeMap<&'static str, usize> = BTreeMap::new();
     let mut unadapted: BTreeMap<String, usize> = BTreeMap::new();
     for f in &files {

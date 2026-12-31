@@ -148,14 +148,14 @@ impl Command for Explain {
     fn run(&self, ctx: &Context) -> Outcome<ExplainData> {
         crate::cli()
             .explain(ctx, PAGES, &self.id)
-            .map_err(with_sibling_hint)
+            .map_err(|e| append_usage_hint(e, frob_check::sibling_explain_hint()))
     }
 }
 
-/// An unknown-rule refusal, plus where the sibling products' rules are explained.
+/// A usage error or usage-class refusal with `hint` appended to its message; anything else unchanged.
 // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
-fn with_sibling_hint(err: CliError) -> CliError {
-    let hint = frob_check::sibling_explain_hint();
+// frob:ticket 01MB6SF7NPGYQ66RVWZSGZ4KX7
+fn append_usage_hint(err: CliError, hint: &str) -> CliError {
     match err {
         CliError::Usage(message) => CliError::Usage(format!("{message} ({hint})")),
         CliError::Refusal(mut r) if r.class == RefusalClass::UsageError => {
@@ -171,11 +171,12 @@ mod tests {
     use super::*;
 
     // frob:ticket 01M9NZQ1T4G2BD8YWD3XHR0P4X
-    // frob:tests crates/frob/src/explain_cmd.rs::with_sibling_hint
+    // frob:tests crates/frob/src/explain_cmd.rs::append_usage_hint
     #[test]
     fn an_id_of_a_sibling_product_is_refused_with_the_tool_that_explains_it() {
         let err = crate::cli().unknown_id("LOG001", &[]);
-        let CliError::Refusal(r) = with_sibling_hint(err) else {
+        let CliError::Refusal(r) = append_usage_hint(err, frob_check::sibling_explain_hint())
+        else {
             panic!("still a usage refusal");
         };
         assert!(r.message.contains("grimble explain RULE"), "{}", r.message);
