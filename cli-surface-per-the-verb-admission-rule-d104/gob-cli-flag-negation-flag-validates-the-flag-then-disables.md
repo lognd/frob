@@ -8,7 +8,7 @@ points = 5
 parent = "01M48Q27GE8C1P6JS1CXKTCQ3S"
 reporter = "lognd"
 created = "2026-12-22T22:42:06Z"
-updated = "2026-12-31T21:46:19Z"
+updated = "2026-12-31T21:46:24Z"
 
 [[acceptance]]
 text = "gob-cli accepts --/flag as an ease-of-use way to disable a flag; --help and the tutorial say so"
@@ -24,7 +24,7 @@ bound = true
 
 [[acceptance]]
 text = "Tests cover bool, valued, repeated, required, help, version and bare-run cases"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "Flags --/help and --/version are accepted and are no-ops: nothing is printed for them and the command runs as if the flag were absent, so a bare run still shows the tutorial, hints and next-step breadcrumbs"
