@@ -90,7 +90,7 @@ pub(crate) fn identity(
 /// The reason no summary was written, as text.
 pub fn write_run_summary(ws: &Workspace, report: &RunReport, all: bool) -> Result<Header, String> {
     let at = clean_head(ws.ledger.repo())?;
-    let (manifest, suite) = run_manifest(report);
+    let (manifest, suite) = (captured_manifest(report), suite_name(report));
     let id = identity(ws, at, suite, "unknown".to_owned(), !all);
     summary::write(&ws.store, &id, &manifest).map_err(|e| format!("no run summary written: {e}"))
 }
@@ -108,16 +108,22 @@ fn clean_head(repo: &gob_git::Repo) -> Result<(String, String), String> {
 }
 
 // frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
-/// The manifest of every capture in `report`, and the `+`-joined names of the providers that ran.
-fn run_manifest(report: &RunReport) -> (Manifest, String) {
+/// The manifest of every capture in `report`.
+fn captured_manifest(report: &RunReport) -> Manifest {
     let mut manifest = Manifest::default();
     for one in &report.runs {
         manifest.add_capture(&one.capture);
     }
+    manifest
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The `+`-joined, sorted names of the providers that ran.
+fn suite_name(report: &RunReport) -> String {
     let mut suite: Vec<&str> = report.runs.iter().map(|r| r.provider().as_str()).collect();
     suite.sort_unstable();
     suite.dedup();
-    (manifest, suite.join("+"))
+    suite.join("+")
 }
 
 /// The line that says where a run summary went, for the end of a `frob test run` message.

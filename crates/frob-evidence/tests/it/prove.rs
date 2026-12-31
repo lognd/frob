@@ -511,3 +511,31 @@ mod audit {
         assert!(issues(&r).is_empty(), "no note for an inconclusive replay");
     }
 }
+
+// frob:ticket 01MB72PN09T5CBW3687M48MYX4
+// frob:tests crates/frob-evidence/src/commit/prove.rs::prove
+#[test]
+fn a_dry_run_of_prove_reports_the_hunks_it_would_reverse_and_runs_nothing() {
+    let r = rig(true);
+    let proved = frob_evidence::commit::prove::prove(&r.ws, r.id, &r.handle, &Rig::params(1, true))
+        .expect("dry run");
+    assert_eq!(proved.files, vec!["lib.rs".to_owned()]);
+    assert_eq!((proved.fix_hunks, proved.test_hunks), (1, 1));
+    assert!(proved.tier.is_none() && proved.record.is_none() && proved.event.is_none());
+    assert_eq!(proved.before_runs, (0, 0));
+    assert_eq!(r.records(), 0, "nothing is recorded");
+    assert!(!r.checkout().exists(), "no checkout is made");
+}
+
+// frob:ticket 01MB72PN09T5CBW3687M48MYX4
+// frob:tests crates/frob-evidence/src/commit/prove.rs::prove
+#[test]
+fn prove_refuses_a_ticket_whose_commits_change_only_tests_before_running_anything() {
+    let r = rig(false);
+    let e = frob_evidence::commit::prove::prove(&r.ws, r.id, &r.handle, &Rig::params(1, false))
+        .expect_err("no fix to reverse");
+    assert_eq!(code(&e), "E-EVIDENCE-REGRESSION-NO-FIX", "{e}");
+    assert!(e.to_string().contains(&r.handle), "{e}");
+    assert_eq!(r.records(), 0);
+    assert!(!r.checkout().exists());
+}

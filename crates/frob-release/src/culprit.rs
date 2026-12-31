@@ -205,6 +205,33 @@ mod tests {
         }
     }
 
+    // frob:ticket 01MB72PN09T5CBW3687M48MYX4
+    // frob:tests crates/frob-release/src/culprit.rs::Verdict.from_run
+    #[test]
+    fn a_run_is_green_or_red_only_when_completed_with_a_decisive_conclusion() {
+        assert_eq!(
+            Verdict::from_run(Some("completed"), Some("success")),
+            Verdict::Green
+        );
+        for red in ["failure", "timed_out", "startup_failure"] {
+            assert_eq!(
+                Verdict::from_run(Some("completed"), Some(red)),
+                Verdict::Red,
+                "{red}"
+            );
+        }
+        assert_eq!(
+            Verdict::from_run(Some("completed"), Some("cancelled")),
+            Verdict::Unknown
+        );
+        assert_eq!(Verdict::from_run(Some("completed"), None), Verdict::Unknown);
+        assert_eq!(
+            Verdict::from_run(Some("in_progress"), Some("success")),
+            Verdict::Unknown
+        );
+        assert_eq!(Verdict::from_run(None, Some("failure")), Verdict::Unknown);
+    }
+
     fn history() -> Vec<Commit> {
         vec![
             commit("ccc333", "tickets(land): ~C"),

@@ -244,4 +244,60 @@ mod tests {
         let code = Target::parse("src/a.rs", dir.path()).expect("target");
         assert!(doc_link_pins(dir.path(), &files, &code).is_empty());
     }
+
+    /// A temp git repository with a default ledger over it.
+    fn temp_ledger() -> (tempfile::TempDir, Ledger) {
+        let dir = tempfile::tempdir().expect("tempdir");
+        gob_git::Repo::init(dir.path()).expect("git init");
+        std::fs::write(
+            dir.path().join(".git/config"),
+            "[core]\n\trepositoryformatversion = 0\n[user]\n\tname = Test\n\temail = test@example.com\n",
+        )
+        .expect("config");
+        std::fs::write(dir.path().join(".git/HEAD"), "ref: refs/heads/main\n").expect("head");
+        let repo = gob_git::Repo::discover(dir.path()).expect("discover");
+        let ledger = Ledger::open(
+            repo,
+            frob_ledger::LedgerConfig::default(),
+            std::sync::Arc::new(gob_time::SystemClock),
+        );
+        (dir, ledger)
+    }
+
+    // frob:ticket 01MB72PN09T5CBW3687M48MYX4
+    // frob:tests crates/frob/src/refactor_text.rs::scope_pins
+    #[test]
+    fn an_open_ticket_whose_scope_covers_the_target_is_pinned_and_others_are_not() {
+        use frob_ledger::model::TicketType;
+        use frob_ledger::ops::NewTicket;
+        let (dir, ledger) = temp_ledger();
+        let mut covering = NewTicket::new("Covers", TicketType::Task);
+        covering.scope = vec!["src/**".to_owned()];
+        let covering = ledger.new_ticket(covering).expect("ticket");
+        let mut elsewhere = NewTicket::new("Elsewhere", TicketType::Task);
+        elsewhere.scope = vec!["docs/**".to_owned()];
+        ledger.new_ticket(elsewhere).expect("ticket");
+        let mut done = NewTicket::new("Finished", TicketType::Task);
+        done.scope = vec!["src/a.rs".to_owned()];
+        let done = ledger.new_ticket(done).expect("ticket");
+        ledger
+            .close(
+                done.ticket.front.id,
+                Some(frob_ledger::model::Outcome::Done),
+                None,
+                &[],
+            )
+            .expect("close");
+
+        let t = Target::parse("src/a.rs", dir.path()).expect("target");
+        let pins = scope_pins(&ledger, &t).expect("pins");
+        assert_eq!(pins.len(), 1, "{pins:?}");
+        assert_eq!(pins[0].kind.as_str(), "ticket-scope");
+        assert_eq!(pins[0].effect.as_str(), REWRITE);
+        assert!(pins[0].key.contains("src/**"), "{:?}", pins[0]);
+        assert!(pins[0].key.contains(&covering.handle), "{:?}", pins[0]);
+
+        let sym = Target::parse("src/a.rs::f", dir.path()).expect("target");
+        assert!(scope_pins(&ledger, &sym).expect("pins").is_empty());
+    }
 }

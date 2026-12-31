@@ -198,3 +198,120 @@ pub fn stage(ctx: &Context, job: &Job<'_>) -> Result<Staged, StageError> {
     edits.extend(b_edit);
     Ok(Staged { edits, baseline })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::refactor_carry::collect;
+    use gob_lock::{ApprovalEntry, LockFile};
+
+    fn context(cwd: &Path) -> Context {
+        Context {
+            cwd: cwd.to_path_buf(),
+            color: gob_diagnostics::ColorChoice::Never,
+            json: true,
+            verbosity: 0,
+            format: gob_cli::FormatChoice::Json,
+            quiet: false,
+            dry_run: false,
+            audience: gob_rules::Audience::Human,
+            clock: std::sync::Arc::new(gob_time::SystemClock),
+            env: gob_cli::Env::process(),
+        }
+    }
+
+    fn accept_row(subject: &str) -> ApprovalEntry {
+        toml::from_str(&format!(
+            "subject = \"{subject}\"\nclass = \"accept\"\nfingerprint = \"f\"\nclaim = \"c\"\ndecision = \"approved\"\ntier = \"review\"\napproved_by = \"human:a@b\"\nassurance = \"claimed\"\nat = \"t\"\n"
+        ))
+        .expect("approval row")
+    }
+
+    /// A tree whose lock holds an unsigned approval of `src/a.rs`.
+    fn moved_tree() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::create_dir_all(dir.path().join("src")).expect("mkdir");
+        std::fs::write(dir.path().join("src/a.rs"), "fn f() {}\n").expect("write");
+        let lock = LockFile {
+            approvals: vec![accept_row("accept:src/a.rs:DOC001")],
+            ..LockFile::default()
+        };
+        lock.save(&lock_path(dir.path())).expect("lock");
+        dir
+    }
+
+    // frob:ticket 01MB72PN09T5CBW3687M48MYX4
+    // frob:tests crates/frob/src/refactor_stage.rs::stage
+    #[test]
+    fn staging_a_move_with_nothing_carried_and_no_baseline_writes_nothing() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let target = Target::parse("src/a.rs", dir.path()).expect("target");
+        let carry = Carry::default();
+        let job = Job {
+            root: dir.path(),
+            target: &target,
+            to: "src/b.rs",
+            carry: &carry,
+        };
+        let staged = stage(&context(dir.path()), &job).expect("staged");
+        assert!(staged.edits.is_empty());
+        assert!(staged.baseline.is_empty());
+    }
+
+    // frob:ticket 01MB72PN09T5CBW3687M48MYX4
+    // frob:tests crates/frob/src/refactor_stage.rs::stage
+    #[test]
+    fn a_pure_move_stages_the_approval_subject_rekey_without_writing_it() {
+        let dir = moved_tree();
+        let target = Target::parse("src/a.rs", dir.path()).expect("target");
+        let carry = collect(dir.path(), &target, "src/b.rs");
+        assert!(!carry.is_empty());
+        std::fs::rename(dir.path().join("src/a.rs"), dir.path().join("src/b.rs")).expect("move");
+        let job = Job {
+            root: dir.path(),
+            target: &target,
+            to: "src/b.rs",
+            carry: &carry,
+        };
+        let staged = stage(&context(dir.path()), &job).expect("staged");
+        assert_eq!(staged.edits.len(), 1);
+        let edit = &staged.edits[0];
+        assert_eq!(edit.path, lock_path(dir.path()));
+        assert!(
+            edit.after.contains("accept:src/b.rs:DOC001"),
+            "{}",
+            edit.after
+        );
+        assert!(
+            !edit.after.contains("accept:src/a.rs:DOC001"),
+            "{}",
+            edit.after
+        );
+        let on_disk = std::fs::read_to_string(lock_path(dir.path())).expect("read");
+        assert_eq!(Some(on_disk), edit.before, "staging must not write");
+    }
+
+    // frob:ticket 01MB72PN09T5CBW3687M48MYX4
+    // frob:tests crates/frob/src/refactor_stage.rs::stage
+    #[test]
+    fn a_move_that_changes_a_carried_file_is_refused_with_its_digest_rows() {
+        let dir = moved_tree();
+        let target = Target::parse("src/a.rs", dir.path()).expect("target");
+        let carry = collect(dir.path(), &target, "src/b.rs");
+        std::fs::remove_file(dir.path().join("src/a.rs")).expect("rm");
+        std::fs::write(dir.path().join("src/b.rs"), "fn f() { changed() }\n").expect("write");
+        let job = Job {
+            root: dir.path(),
+            target: &target,
+            to: "src/b.rs",
+            carry: &carry,
+        };
+        match stage(&context(dir.path()), &job) {
+            Err(StageError::Digest(rows)) => {
+                assert_eq!(rows.len(), 1, "{rows:?}");
+                assert!(rows[0].contains("src/b.rs"), "{rows:?}");
+            }
+            other => panic!("expected a digest refusal, got {other:?}"),
+        }
+    }
+}

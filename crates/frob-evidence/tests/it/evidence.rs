@@ -1549,3 +1549,28 @@ fn a_close_without_a_lease_is_counted_but_its_evidence_is_not_read() {
     let report = frob_evidence::shares::summarize(&closes, 10);
     assert_eq!((report.leased, report.backfilled), (1, 1));
 }
+
+// frob:ticket 01MB72PN09T5CBW3687M48MYX4
+// frob:tests crates/frob-evidence/src/guard.rs::EvidenceGuard.admit_deferred
+#[test]
+fn admitting_deferred_records_lets_a_code_ticket_close_that_had_no_evidence() {
+    let dir = repo("base");
+    let ledger = ledger(dir.path());
+    let st = store(dir.path(), 16_384);
+    let (id, _) = ticket(&ledger, TicketType::Task);
+    let guard = EvidenceGuard::for_ticket(&ledger, &st, id).expect("guard");
+    assert_eq!(guard.measured(), 0);
+    ledger
+        .close(id, Some(Outcome::Done), None, &[&guard])
+        .expect_err("refused without evidence");
+
+    let guard = guard.admit_deferred(2);
+    assert_eq!(
+        guard.measured(),
+        2,
+        "each deferred record counts as promised"
+    );
+    ledger
+        .close(id, Some(Outcome::Done), None, &[&guard])
+        .expect("a promised run satisfies the guard");
+}

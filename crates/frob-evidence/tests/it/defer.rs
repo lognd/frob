@@ -240,3 +240,39 @@ fn failures_outside_the_named_tests_are_found() {
         "an unreadable filter names nothing: unknown fails closed"
     );
 }
+
+// frob:ticket 01MB72PN09T5CBW3687M48MYX4
+// frob:tests crates/frob-evidence/src/done.rs::DoneGuard.admit_deferred
+#[test]
+fn admitting_promised_criteria_drops_the_tie_refusal_of_a_bound_but_untied_close() {
+    use frob_evidence::done::DoneGuard;
+    use frob_ledger::guards::{CloseContext, CloseGuard};
+    use frob_ledger::model::Outcome as Closed;
+    let r = rig();
+    let rec = frob_evidence::provider::hash_file(
+        r.dir.path(),
+        "data.txt",
+        &[1],
+        frob_ledger::model::Stamp::from_unix(1_800_000_000),
+    )
+    .expect("hash");
+    events::append(&r.ws.ledger, r.id, &rec).expect("append");
+    let view = r.ws.ledger.show(r.id).expect("ticket");
+    let cx = CloseContext {
+        ticket: &view.ticket,
+        handle: &r.handle,
+        outcome: Some(Closed::Done),
+    };
+    let guard = || {
+        DoneGuard::for_ticket(&r.ws.ledger, r.id, r.dir.path())
+            .expect("guard")
+            .allow_no_changelog("test fixture has no changelog")
+    };
+    let before = guard().check(&cx);
+    let admitted = guard().admit_deferred(&[1]).check(&cx);
+    assert!(
+        before.is_err(),
+        "the tie judges the file evidence: {before:?}"
+    );
+    assert!(admitted.is_ok(), "{admitted:?}");
+}
