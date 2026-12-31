@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 12a2f0a84f0b on staging ('fix(gob-config): load a workspace member once when it is repeated, written with ./ or names the root') delivers this ticket's described fix (code changelog.d/01M92QZBSBJJ7KM2W2WJ8C1AXW.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:12Z"
+actor = "lognd"
+rev = 1
