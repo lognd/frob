@@ -1,0 +1,11 @@
+kind = "create"
+title = "Burn down WORK011 (461 open tickets named by base commits): record real evidence or close as obsolete, in batches"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 8
+labels = ["standalone"]
+body = "Standalone: staging ci red on ticket-doctor ratchet"
+at = "2026-12-31T20:33:41Z"
+actor = "lognd"
+rev = 1
