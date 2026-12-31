@@ -2,7 +2,8 @@
 id = "01MAKF7SQZ942CJ6HB7281TSBF"
 title = "refactor move SYMREF: methods, generic and impl-qualified symbols, several symbols per plan"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
