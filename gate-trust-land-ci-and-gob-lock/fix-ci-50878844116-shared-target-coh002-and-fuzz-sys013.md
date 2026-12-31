@@ -2,7 +2,8 @@
 id = "01MAD3R8P8QHY4HX0E905JE856"
 title = "Fix CI 50878844116: shared_target COH002 and fuzz SYS013"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
