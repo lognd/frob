@@ -112,12 +112,9 @@ pub fn analyze_opaque(lexical: &[String], blocks: &[Block]) -> OpaqueReport {
 /// # Panics
 ///
 /// Panics when the check fails.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn assert_opaque(compile_time_manifest: &str, lexical: &[String]) {
-    let root = crate::manifest_dir(compile_time_manifest)
-        .ancestors()
-        .nth(2)
-        .expect("crate lives two levels below the workspace root")
-        .to_owned();
+    let root = crate::workspace_root(compile_time_manifest);
     let blocks = crate::coverage::scan_blocks(&root);
     let report = analyze_opaque(lexical, &blocks);
     assert!(report.passed(), "{}", report.render());
@@ -132,12 +129,9 @@ pub fn assert_opaque(compile_time_manifest: &str, lexical: &[String]) {
 /// # Panics
 ///
 /// Panics when the check fails.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn assert_product_opaque(compile_time_manifest: &str, product: &str) {
-    let root = crate::manifest_dir(compile_time_manifest)
-        .ancestors()
-        .nth(2)
-        .expect("crate lives two levels below the workspace root")
-        .to_owned();
+    let root = crate::workspace_root(compile_time_manifest);
     let rules = crate::coverage::rules_of(gob_rules::Registry::global(), product);
     let lexical: Vec<String> = rules
         .iter()

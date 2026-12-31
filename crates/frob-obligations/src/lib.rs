@@ -199,6 +199,7 @@ fn directives_of<'a>(inputs: &ObligationInputs<'a>, path: &str) -> Vec<&'a Direc
 }
 
 /// Per-file rules over `text` with the file's own `directives`.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn file_rules(
     inputs: &ObligationInputs<'_>,
     tickets: &Tickets<'_>,
@@ -207,11 +208,36 @@ fn file_rules(
     text: &str,
     directives: &[&DirectiveRecord],
 ) -> Vec<Finding> {
+    let mut out = directive_rules(tickets, file, path, text, directives);
+    out.extend(file_text_rules(inputs, file, path, text));
+    out
+}
+
+/// The per-file rules about directives and the tickets they cite: todo001, ref001 and dsl002.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn directive_rules(
+    tickets: &Tickets<'_>,
+    file: FileId,
+    path: &str,
+    text: &str,
+    directives: &[&DirectiveRecord],
+) -> Vec<Finding> {
     let mut out = todo::todo001(file, path, text, directives);
-    out.extend(doc::doc001(inputs.graph, file, path, text));
-    out.extend(doc::doc002(inputs.root, file, path, text));
     out.extend(refs::ref001(directives, tickets));
     out.extend(refs::dsl002_aliases(directives, tickets));
+    out
+}
+
+/// The per-file rules about the file's own documentation and ticket paths: doc001, doc002 and tick006.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn file_text_rules(
+    inputs: &ObligationInputs<'_>,
+    file: FileId,
+    path: &str,
+    text: &str,
+) -> Vec<Finding> {
+    let mut out = doc::doc001(inputs.graph, file, path, text);
+    out.extend(doc::doc002(inputs.root, file, path, text));
     // frob:ticket 01M3ZX86MA30ABW915Z943BQYB
     out.extend(tick_paths::tick006(file, path, text, inputs.ledger));
     out

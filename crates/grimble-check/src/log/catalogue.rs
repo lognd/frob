@@ -202,26 +202,32 @@ fn split_top(s: &str) -> Vec<String> {
     out
 }
 
-/// Expand the first top-level `{a,b}` group of `s` recursively into plain alternatives.
-fn expand_braces(s: &str) -> Vec<String> {
-    let Some(open) = s.find('{') else {
-        return vec![s.to_owned()];
-    };
-    let (mut depth, mut close) = (0i32, None);
+/// The byte index of the `}` closing the `{` at `open` in `s`, if it is closed.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn matching_close(s: &str, open: usize) -> Option<usize> {
+    let mut depth = 0i32;
     for (i, c) in s.char_indices().skip_while(|(i, _)| *i < open) {
         match c {
             '{' => depth += 1,
             '}' => {
                 depth -= 1;
                 if depth == 0 {
-                    close = Some(i);
-                    break;
+                    return Some(i);
                 }
             }
             _ => {}
         }
     }
-    let Some(close) = close else {
+    None
+}
+
+/// Expand the first top-level `{a,b}` group of `s` recursively into plain alternatives.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn expand_braces(s: &str) -> Vec<String> {
+    let Some(open) = s.find('{') else {
+        return vec![s.to_owned()];
+    };
+    let Some(close) = matching_close(s, open) else {
         return vec![s.to_owned()];
     };
     let (head, inner, tail) = (&s[..open], &s[open + 1..close], &s[close + 1..]);

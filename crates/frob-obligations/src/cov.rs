@@ -390,23 +390,9 @@ fn below_reach_fidelity(graph: &SymbolGraph, path: &str) -> bool {
 /// The COV001 caveat naming the opaque text files (no adapter, so no symbols), when there are any.
 ///
 /// Binary artifacts hold no text and files frob wrote itself are not counted.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn opaque_message(graph: &SymbolGraph, sources: &mut Sources) -> Option<String> {
-    let candidates: Vec<&str> = graph
-        .files()
-        .filter(|(_, i)| i.is_opaque())
-        .map(|(p, _)| p)
-        .filter(|p| !crate::util::is_frob_owned(p))
-        .collect();
-    sources.preload(candidates.iter().copied());
-    let sources = &*sources;
-    let opaque: Vec<&str> = candidates
-        .into_par_iter()
-        .filter(|p| {
-            sources
-                .peek(p)
-                .is_some_and(|t| !gob_check::is_binary(p, t.as_bytes()))
-        })
-        .collect();
+    let opaque = opaque_text_files(graph, sources);
     let first = opaque.first()?;
     tracing::info!(
         count = opaque.len(),
@@ -417,6 +403,27 @@ fn opaque_message(graph: &SymbolGraph, sources: &mut Sources) -> Option<String> 
         "{} opaque text file(s) (no adapter, first `{first}`) were not examined: no adapter provides test items or references",
         opaque.len()
     ))
+}
+
+/// The graph's opaque files that hold text and that frob did not write itself.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn opaque_text_files<'g>(graph: &'g SymbolGraph, sources: &mut Sources) -> Vec<&'g str> {
+    let candidates: Vec<&str> = graph
+        .files()
+        .filter(|(_, i)| i.is_opaque())
+        .map(|(p, _)| p)
+        .filter(|p| !crate::util::is_frob_owned(p))
+        .collect();
+    sources.preload(candidates.iter().copied());
+    let sources = &*sources;
+    candidates
+        .into_par_iter()
+        .filter(|p| {
+            sources
+                .peek(p)
+                .is_some_and(|t| !gob_check::is_binary(p, t.as_bytes()))
+        })
+        .collect()
 }
 
 // frob:ticket 01M9AEK1Q5QH1G8S6WTSS778GB

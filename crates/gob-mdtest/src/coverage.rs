@@ -352,16 +352,10 @@ fn fold_blocks(corpus: &mut Corpus, blocks: Vec<Block>, path: &Path) {
 
 /// Scan every mdtest suite and fixture under `<root>/crates`.
 #[must_use]
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn scan_corpus(root: &Path) -> Corpus {
     let mut corpus = Corpus::default();
-    let walker = WalkDir::new(root.join("crates"))
-        .into_iter()
-        .filter_entry(|e| e.file_name() != "target");
-    let (suites, others): (Vec<PathBuf>, Vec<PathBuf>) = walker
-        .filter_map(Result::ok)
-        .filter(|e| e.file_type().is_file())
-        .map(walkdir::DirEntry::into_path)
-        .partition(|p| p.extension().is_some_and(|x| x == "md") && in_mdtest_dir(p));
+    let (suites, others) = crate_files(root);
     for path in &suites {
         let Ok(text) = std::fs::read_to_string(path) else {
             tracing::warn!(path = ?path, "unreadable mdtest suite skipped");
@@ -385,6 +379,18 @@ pub fn scan_corpus(root: &Path) -> Corpus {
         "coverage corpus scanned"
     );
     corpus
+}
+
+/// Every file under `<root>/crates` (skipping `target`), split into mdtest suites and all other files.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn crate_files(root: &Path) -> (Vec<PathBuf>, Vec<PathBuf>) {
+    WalkDir::new(root.join("crates"))
+        .into_iter()
+        .filter_entry(|e| e.file_name() != "target")
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_file())
+        .map(walkdir::DirEntry::into_path)
+        .partition(|p| p.extension().is_some_and(|x| x == "md") && in_mdtest_dir(p))
 }
 
 /// True when `s` looks like a ticket handle: `~` and seven Crockford characters.
@@ -619,12 +625,9 @@ pub fn check_product(root: &Path, product: &str) -> Result<CoverageReport, Cover
 /// # Panics
 ///
 /// Panics when coverage fails or the allowlist is unreadable.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn assert_product_coverage(compile_time_manifest: &str, product: &str) {
-    let root = crate::manifest_dir(compile_time_manifest)
-        .ancestors()
-        .nth(2)
-        .expect("crate lives two levels below the workspace root")
-        .to_owned();
+    let root = crate::workspace_root(compile_time_manifest);
     let report = check_product(&root, product).unwrap_or_else(|e| panic!("{e}"));
     assert!(report.passed(), "{}", report.render());
 }

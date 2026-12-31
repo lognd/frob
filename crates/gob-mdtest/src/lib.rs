@@ -70,6 +70,16 @@ pub fn manifest_dir(compile_time: &str) -> std::path::PathBuf {
     )
 }
 
+/// The workspace root: two levels above the crate manifest directory (`crates/<crate>`).
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+pub(crate) fn workspace_root(compile_time_manifest: &str) -> std::path::PathBuf {
+    manifest_dir(compile_time_manifest)
+        .ancestors()
+        .nth(2)
+        .expect("crate lives two levels below the workspace root")
+        .to_owned()
+}
+
 /// Render `dir` for the `mdtest!` failure message, so consumer crates never call `Path::display` through the macro.
 #[doc(hidden)]
 pub fn shown(dir: &std::path::Path) -> String {

@@ -263,17 +263,14 @@ pub fn analyze_matrix(
 /// # Panics
 ///
 /// Panics when the matrix check fails or the allowlist is unreadable.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn assert_matrix(
     compile_time_manifest: &str,
     product: &str,
     rules: &[String],
     derive: Deriver<'_>,
 ) {
-    let root = crate::manifest_dir(compile_time_manifest)
-        .ancestors()
-        .nth(2)
-        .expect("crate lives two levels below the workspace root")
-        .to_owned();
+    let root = crate::workspace_root(compile_time_manifest);
     let allowlist = Allowlist::load(&root.join(crate::coverage::ALLOWLIST_PATH))
         .unwrap_or_else(|e| panic!("{e}"));
     let blocks = crate::coverage::scan_blocks(&root);

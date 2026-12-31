@@ -364,21 +364,30 @@ pub fn assess_repo(repo: &Repo, sync: &crate::config::SyncTable, now: i64) -> Fr
 ///
 /// A [`Refusal`] (`E-SYNC-STALE`) naming the notice and the `frob remote refresh` remedy.
 // frob:ticket 01M713HQC2TF14B5F316HMYVT3
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn refuse_if_blocked(fresh: &Freshness) -> Result<(), Refusal> {
     let Some(notice) = fresh.stale_error() else {
         return Ok(());
     };
-    if crate::sync_policy::sync_disabled(|k| std::env::var(k).ok()) {
+    if auto_sync_disabled() {
         debug!("stale view tolerated: automatic sync is disabled");
         return Ok(());
     }
     warn!(age = ?fresh.age_secs, "refusing: ticket view too old to claim from");
-    Err(Refusal::new(
-        "E-SYNC-STALE",
-        RefusalClass::DomainNegative,
-        notice.message.clone(),
-    )
-    .with_command(RemedyCommand::new("frob", "remote refresh")))
+    Err(stale_refusal(&notice.message))
+}
+
+/// Whether the process environment turns automatic sync off (`CI`).
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn auto_sync_disabled() -> bool {
+    crate::sync_policy::sync_disabled(|k| std::env::var(k).ok())
+}
+
+/// The `E-SYNC-STALE` refusal carrying `message` and the `frob remote refresh` remedy.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn stale_refusal(message: &str) -> Refusal {
+    Refusal::new("E-SYNC-STALE", RefusalClass::DomainNegative, message)
+        .with_command(RemedyCommand::new("frob", "remote refresh"))
 }
 
 /// The `[sync]` table of the repository at `root`, or `None` (logged) when the config cannot be read, so the verb's own config load reports it.

@@ -698,12 +698,9 @@ fn insert(tx: &rusqlite::Transaction<'_>, t: &Ticket) -> Result<()> {
 }
 
 /// Recompute handles and the derived `blocked` flag, then record the key.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn finish(tx: &rusqlite::Transaction<'_>, key: &str, min_len: usize) -> Result<()> {
-    let ids: Vec<(String, String)> = {
-        let mut stmt = tx.prepare_cached("SELECT id, handle FROM tickets ORDER BY id")?;
-        let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
-        rows.collect::<rusqlite::Result<Vec<_>>>()?
-    };
+    let ids = ticket_handles(tx)?;
     let parsed: Vec<TicketId> = ids.iter().filter_map(|(id, _)| id.parse().ok()).collect();
     let handles = compute_handles(&parsed, min_len);
     let mut set = tx.prepare_cached("UPDATE tickets SET handle = ?2 WHERE id = ?1")?;
@@ -728,6 +725,14 @@ fn finish(tx: &rusqlite::Transaction<'_>, key: &str, min_len: usize) -> Result<(
         [key],
     )?;
     Ok(())
+}
+
+/// Every stored `(id, handle)` pair, ordered by id.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn ticket_handles(tx: &rusqlite::Transaction<'_>) -> Result<Vec<(String, String)>> {
+    let mut stmt = tx.prepare_cached("SELECT id, handle FROM tickets ORDER BY id")?;
+    let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))?;
+    Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
 
 /// Edges declared by `tickets`, for callers that build a graph without SQLite.

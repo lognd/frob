@@ -130,12 +130,19 @@ pub fn stale_gate(
 
 /// Whether a read verb should start a background refresh: the cache is past `ttl`, no backoff is pending and none was started within `ttl`.
 #[must_use]
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn kick_due(state: &RefreshState, last_kick: Option<i64>, now: i64, cfg: &SyncTable) -> bool {
     let ttl = i64::from(cfg.ttl_secs);
+    let kicked_recently = last_kick.is_some_and(|k| now - k < ttl);
+    probe_due(state, now, ttl) && !kicked_recently
+}
+
+/// Whether the last probe is older than `ttl` and no retry backoff is pending.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn probe_due(state: &RefreshState, now: i64, ttl: i64) -> bool {
     let probe_stale = state.probed_at == 0 || now - state.probed_at >= ttl;
     let backing_off = now < state.next_attempt_at;
-    let kicked_recently = last_kick.is_some_and(|k| now - k < ttl);
-    probe_stale && !backing_off && !kicked_recently
+    probe_stale && !backing_off
 }
 
 /// A copy of `cfg` whose probe timeout is clamped to `foreground_budget_ms`.
@@ -182,8 +189,15 @@ pub enum KickOutcome {
 ///
 /// # Errors
 /// [`ExecError`] when the executable cannot be started.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn spawn_refresh(exe: &Path, cwd: &Path) -> Result<u32, ExecError> {
-    let spec = Spec {
+    Runner::new(Limits { jobs: 1 }).spawn_detached(&refresh_spec(exe, cwd), &EnvPolicy::Inherit)
+}
+
+/// The command spec of `<exe> remote refresh` run in `cwd` with the nested-frob marker set.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn refresh_spec(exe: &Path, cwd: &Path) -> Spec {
+    Spec {
         program: Program::Hook {
             path: exe.to_path_buf(),
         },
@@ -192,8 +206,7 @@ pub fn spawn_refresh(exe: &Path, cwd: &Path) -> Result<u32, ExecError> {
         env: vec![(INNER_VAR.to_owned(), "1".to_owned())],
         timeout: Duration::ZERO,
         capture: false,
-    };
-    Runner::new(Limits { jobs: 1 }).spawn_detached(&spec, &EnvPolicy::Inherit)
+    }
 }
 
 /// Start a detached `<exe> refresh` when one is due; never waits and never touches the network inline.

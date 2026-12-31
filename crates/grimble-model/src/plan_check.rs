@@ -2012,71 +2012,92 @@ fn amb005(t: &Tables<'_>, out: &mut Vec<AmbFinding>) {
 
 /// PLAN041, PLAN042 and PLAN044 over the outcome maps of impl waypoints (grmb-spec 14.4); producible errors of the unit need adapter facts, so PLAN041 judges only declared failure variants no map reaches.
 // frob:ticket 01M6P033S4VV7JST84C3Q0TF80
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn outcome_maps(t: &mut Tables<'_>) {
     let mut out: Vec<AmbFinding> = Vec::new();
     for (irec, imp) in &t.impls {
         let Some((key, st)) = find(&t.steps, &irec.ctx, &imp.step) else {
             continue;
         };
-        let mut mapped: BTreeSet<&str> = BTreeSet::new();
-        let mut any_map = false;
-        for c in &imp.clauses {
-            let PClauseKind::Chain(wps) = &c.kind else {
-                continue;
-            };
-            for wp in wps {
-                any_map |= !wp.maps.is_empty();
-                mapped.extend(wp.maps.iter().map(|m| m.target.text.as_str()));
-                if wp.maps.is_empty() {
-                    continue;
-                }
-                let wild = wp
-                    .maps
-                    .iter()
-                    .any(|m| m.sources.iter().any(|s| s.value == "_"));
-                if st.open && !wild {
-                    tracing::debug!(step = %key, "PLAN044: open map without `_`");
-                    out.push((
-                        "PLAN044",
-                        irec.clone(),
-                        wp.span,
-                        format!("the outcome map over the `open` set of `{key}` has no `_` source"),
-                    ));
-                }
-                for m in &wp.maps {
-                    if !st.outcomes.contains(&m.target.text) {
-                        tracing::debug!(step = %key, variant = %m.target.text, "PLAN042: unproducible variant");
-                        out.push((
-                            "PLAN042",
-                            irec.clone(),
-                            m.target.span,
-                            format!(
-                                "outcome map targets `{}`, which is not a variant of `{key}`",
-                                m.target.text
-                            ),
-                        ));
-                    }
-                }
-            }
-        }
-        if any_map {
-            for o in st.outcomes.iter().filter(|o| *o != "ok") {
-                if !mapped.contains(o.as_str()) {
-                    tracing::debug!(step = %key, variant = %o, "PLAN041: failure variant with no source");
-                    out.push((
-                        "PLAN041",
-                        irec.clone(),
-                        imp.step.span,
-                        format!(
-                            "no outcome-map source reaches the failure variant `{o}` of `{key}`"
-                        ),
-                    ));
-                }
-            }
-        }
+        impl_map_findings(irec, imp, (key, st), &mut out);
     }
     for (rule, rec, span, msg) in out {
         t.raise(rule, &rec, span, msg);
+    }
+}
+
+/// PLAN041, PLAN042 and PLAN044 findings of one impl of step `key`, pushed to `out`.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn impl_map_findings(
+    irec: &Rec,
+    imp: &crate::plan::Impl,
+    (key, st): (&String, &StepRec),
+    out: &mut Vec<AmbFinding>,
+) {
+    let mut mapped: BTreeSet<&str> = BTreeSet::new();
+    let mut any_map = false;
+    for c in &imp.clauses {
+        let PClauseKind::Chain(wps) = &c.kind else {
+            continue;
+        };
+        for wp in wps {
+            any_map |= !wp.maps.is_empty();
+            mapped.extend(wp.maps.iter().map(|m| m.target.text.as_str()));
+            waypoint_map_findings(irec, wp, (key, st), out);
+        }
+    }
+    if any_map {
+        for o in st.outcomes.iter().filter(|o| *o != "ok") {
+            if !mapped.contains(o.as_str()) {
+                tracing::debug!(step = %key, variant = %o, "PLAN041: failure variant with no source");
+                out.push((
+                    "PLAN041",
+                    irec.clone(),
+                    imp.step.span,
+                    format!("no outcome-map source reaches the failure variant `{o}` of `{key}`"),
+                ));
+            }
+        }
+    }
+}
+
+/// PLAN042 and PLAN044 findings of one waypoint's outcome maps over step `key`, pushed to `out`.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn waypoint_map_findings(
+    irec: &Rec,
+    wp: &crate::plan::Waypoint,
+    (key, st): (&String, &StepRec),
+    out: &mut Vec<AmbFinding>,
+) {
+    if wp.maps.is_empty() {
+        return;
+    }
+    let wild = wp
+        .maps
+        .iter()
+        .any(|m| m.sources.iter().any(|s| s.value == "_"));
+    if st.open && !wild {
+        tracing::debug!(step = %key, "PLAN044: open map without `_`");
+        out.push((
+            "PLAN044",
+            irec.clone(),
+            wp.span,
+            format!("the outcome map over the `open` set of `{key}` has no `_` source"),
+        ));
+    }
+    for m in &wp.maps {
+        if !st.outcomes.contains(&m.target.text) {
+            tracing::debug!(step = %key, variant = %m.target.text, "PLAN042: unproducible variant");
+            out.push((
+                "PLAN042",
+                irec.clone(),
+                m.target.span,
+                format!(
+                    "outcome map targets `{}`, which is not a variant of `{key}`",
+                    m.target.text
+                ),
+            ));
+        }
     }
 }
 

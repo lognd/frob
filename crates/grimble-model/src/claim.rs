@@ -45,13 +45,22 @@ pub(crate) fn is_outage_unit(idx: &Index<'_>, n: usize) -> bool {
 
 /// True when node `n` can be out alone by its own kind or by a flow into it.
 // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn alone_unit(idx: &Index<'_>, n: usize) -> bool {
-    let rec = &idx.entities[n];
-    if rec.entity.clauses.iter().any(
+    has_outage_kind(&idx.entities[n]) || is_flow_object(idx, n)
+}
+
+/// True when the entity declares a `kind` that can be out on its own ([`OUTAGE_KINDS`]).
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn has_outage_kind(rec: &crate::model::EntityRec<'_>) -> bool {
+    rec.entity.clauses.iter().any(
         |c| matches!(&c.kind, crate::ast::ClauseKind::Kind(k) if OUTAGE_KINDS.contains(&k.text.as_str())),
-    ) {
-        return true;
-    }
+    )
+}
+
+/// True when some declared flow has node `n` as its object.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn is_flow_object(idx: &Index<'_>, n: usize) -> bool {
     idx.entities.iter().any(|f| {
         matches!(&f.entity.header, Header::Flow { to, .. } if node_of(idx, &f.ctx, to) == Some(n))
     })

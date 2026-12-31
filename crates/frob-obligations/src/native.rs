@@ -128,6 +128,7 @@ fn rust_suppressions(text: &str) -> Vec<Suppression> {
 /// Rust `allow`/`expect` come from the parsed attributes; zizmor and eslint markers count only
 /// when they sit inside a comment the grammar parses (only the comment's own text is searched),
 /// one suppression per line.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn scan(language: Option<Language>, text: &str) -> Vec<Suppression> {
     let Some(language) = language else {
         return Vec::new();
@@ -147,19 +148,7 @@ fn scan(language: Option<Language>, text: &str) -> Vec<Suppression> {
             .filter(|c| c.start.max(offset) < c.end.min(end))
             .filter_map(|c| text.get(c.start.max(offset)..c.end.min(end)))
             .collect();
-        let ids: Vec<&str> = parts
-            .iter()
-            .find_map(|part| {
-                let at = part.find("zizmor: ignore")?;
-                Some(group(&part[at..], "zizmor: ignore", '[', ']').unwrap_or_default())
-            })
-            .or_else(|| {
-                parts
-                    .iter()
-                    .find(|part| part.contains("eslint-disable"))
-                    .map(|part| eslint_ids(part))
-            })
-            .unwrap_or_default();
+        let ids = marker_ids(&parts);
         if !ids.is_empty() {
             out.push(Suppression {
                 offset,
@@ -172,6 +161,24 @@ fn scan(language: Option<Language>, text: &str) -> Vec<Suppression> {
     }
     out.sort_by_key(|s| s.offset);
     out
+}
+
+/// The rule ids named by the first zizmor or eslint marker among the comment `parts` of one line.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn marker_ids<'a>(parts: &[&'a str]) -> Vec<&'a str> {
+    parts
+        .iter()
+        .find_map(|part| {
+            let at = part.find("zizmor: ignore")?;
+            Some(group(&part[at..], "zizmor: ignore", '[', ']').unwrap_or_default())
+        })
+        .or_else(|| {
+            parts
+                .iter()
+                .find(|part| part.contains("eslint-disable"))
+                .map(|part| eslint_ids(part))
+        })
+        .unwrap_or_default()
 }
 
 /// True when `b` of the mapped rule binds to the item that starts right below the suppression line `s`.

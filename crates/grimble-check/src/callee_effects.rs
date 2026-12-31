@@ -312,6 +312,7 @@ fn call_edges_by_caller(graph: &SymbolGraph) -> HashMap<Symref, Vec<&StatusEdge>
 /// Calls whose callee is unresolved, ambiguous or whose body stays open have no entry.
 // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
 // frob:ticket 01M9Q0TXB7JSX7T2YJN19JZKYP
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn infer_callee_effects(
     inputs: &[CalleeInput<'_>],
     opts: &Coh002Options,
@@ -326,10 +327,7 @@ pub fn infer_callee_effects(
     let mut solver = Solver {
         inputs,
         opts,
-        lines: inputs
-            .iter()
-            .map(|i| gob_text::LineIndex::new(i.text).unwrap_or_default())
-            .collect(),
+        lines: line_indexes(inputs),
         edges: call_edges_by_caller(&graph),
         units,
         memo: HashMap::new(),
@@ -337,28 +335,44 @@ pub fn infer_callee_effects(
     };
     per_input
         .iter()
-        .map(|placed| {
-            let mut out = BTreeMap::new();
-            for (sym, unit) in placed {
-                let Some(u) = solver.units.get(sym).map(|u| UnitRef {
-                    input: u.input,
-                    unit: *unit,
-                }) else {
-                    continue;
-                };
-                for site in solver.sites_of(sym, &u) {
-                    let Some(target) = site.target else { continue };
-                    if &target == sym {
-                        // A unit calling itself is recursion, not a decision mixed with an effect.
-                        out.insert(site.key, EffectClass::Trivial);
-                        continue;
-                    }
-                    if let Some(class) = effect_of(solver.infer(&target, 1).class()) {
-                        out.insert(site.key, class);
-                    }
-                }
-            }
-            out
-        })
+        .map(|placed| classes_of_input(&mut solver, placed))
         .collect()
+}
+
+/// The line index of every input's text, in input order.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn line_indexes(inputs: &[CalleeInput<'_>]) -> Vec<gob_text::LineIndex> {
+    inputs
+        .iter()
+        .map(|i| gob_text::LineIndex::new(i.text).unwrap_or_default())
+        .collect()
+}
+
+/// The effect class of each resolved call in the units `placed` of one input.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn classes_of_input(
+    solver: &mut Solver<'_>,
+    placed: &[(Symref, NodeId)],
+) -> BTreeMap<CallKey, EffectClass> {
+    let mut out = BTreeMap::new();
+    for (sym, unit) in placed {
+        let Some(u) = solver.units.get(sym).map(|u| UnitRef {
+            input: u.input,
+            unit: *unit,
+        }) else {
+            continue;
+        };
+        for site in solver.sites_of(sym, &u) {
+            let Some(target) = site.target else { continue };
+            if &target == sym {
+                // A unit calling itself is recursion, not a decision mixed with an effect.
+                out.insert(site.key, EffectClass::Trivial);
+                continue;
+            }
+            if let Some(class) = effect_of(solver.infer(&target, 1).class()) {
+                out.insert(site.key, class);
+            }
+        }
+    }
+    out
 }

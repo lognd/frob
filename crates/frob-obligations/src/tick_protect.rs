@@ -145,40 +145,56 @@ pub fn judge(reply: &Reply) -> Verdict {
 /// and a `non_fast_forward` rule closes the force-push gap; a reply that cannot be read leaves
 /// the branch Unresolved rather than a false Error.
 #[must_use]
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn judge_with_rules(verdict: Verdict, rules: &Reply) -> Verdict {
     let Verdict::Unprotected(open) = verdict else {
         return verdict;
     };
-    if rules.status != 200 {
-        return Verdict::Unresolved(format!(
-            "classic protection is absent and the branch rules could not be read (http {})",
-            rules.status
-        ));
-    }
-    let Ok(Value::Array(list)) = serde_json::from_str::<Value>(&rules.body) else {
-        return Verdict::Unresolved("the branch rules answer was not a JSON array".to_owned());
-    };
-    let has = |kind: &str| {
-        list.iter()
-            .any(|r| r.get("type").and_then(Value::as_str) == Some(kind))
+    let list = match rule_list(rules) {
+        Ok(list) => list,
+        Err(unresolved) => return unresolved,
     };
     let left: Vec<String> = open
         .into_iter()
-        .filter(|gap| {
-            let covered = if gap.starts_with(FORCE_PUSH_OPEN) {
-                has("non_fast_forward")
-            } else if gap.starts_with(DELETION_OPEN) {
-                has("deletion")
-            } else {
-                false
-            };
-            !covered
-        })
+        .filter(|gap| !gap_covered(&list, gap))
         .collect();
     if left.is_empty() {
         Verdict::Protected
     } else {
         Verdict::Unprotected(left)
+    }
+}
+
+/// The rules array of a rulesets `reply`, or the Unresolved verdict for a reply that cannot be read.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn rule_list(reply: &Reply) -> Result<Vec<Value>, Verdict> {
+    if reply.status != 200 {
+        return Err(Verdict::Unresolved(format!(
+            "classic protection is absent and the branch rules could not be read (http {})",
+            reply.status
+        )));
+    }
+    match serde_json::from_str::<Value>(&reply.body) {
+        Ok(Value::Array(list)) => Ok(list),
+        _ => Err(Verdict::Unresolved(
+            "the branch rules answer was not a JSON array".to_owned(),
+        )),
+    }
+}
+
+/// True when a ruleset rule in `list` closes the protection `gap` (deletion or force push).
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn gap_covered(list: &[Value], gap: &str) -> bool {
+    let has = |kind: &str| {
+        list.iter()
+            .any(|r| r.get("type").and_then(Value::as_str) == Some(kind))
+    };
+    if gap.starts_with(FORCE_PUSH_OPEN) {
+        has("non_fast_forward")
+    } else if gap.starts_with(DELETION_OPEN) {
+        has("deletion")
+    } else {
+        false
     }
 }
 

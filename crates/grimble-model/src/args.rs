@@ -82,21 +82,28 @@ impl ArgKind {
 /// `arg_kind` of the core-effects atom row.
 // frob:ticket 01MA1314Z8KXX4PBHG5NJSE7JV
 #[must_use]
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 pub fn arg_kind(atom: &str) -> Option<ArgKind> {
     // frob:ticket 01M5XNNHV9M8HCP76TD867GGVJ
     let kind = gob_ir::core_pack::meta(atom)?.arg_kind?;
-    let parsed = match kind {
+    let parsed = declared_arg_kind(kind);
+    if parsed.is_none() {
+        tracing::warn!(atom, kind, "core pack declares an unknown arg_kind");
+    }
+    parsed
+}
+
+/// The [`ArgKind`] a core-pack `arg_kind` column value names, or `None` for an unknown value.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn declared_arg_kind(kind: &str) -> Option<ArgKind> {
+    match kind {
         "path" => Some(ArgKind::Path),
         "host" => Some(ArgKind::Host),
         "env_name" => Some(ArgKind::EnvName),
         "binary" => Some(ArgKind::Binary),
         "table" => Some(ArgKind::Table),
         _ => None,
-    };
-    if parsed.is_none() {
-        tracing::warn!(atom, kind, "core pack declares an unknown arg_kind");
     }
-    parsed
 }
 
 /// The grant argument that would allow the statically observed `observed`, normalised so it

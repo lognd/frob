@@ -14,7 +14,7 @@ use crate::event::{Event, EventBody};
 use crate::id::{EventId, TicketId};
 use crate::layout::EVENTS_DIR;
 use crate::model::{Category, Outcome, TicketType};
-use crate::reindex::{GENERATED_MARKER_PREFIX, GenInput};
+use crate::reindex::{GENERATED_MARKER_PREFIX, GenInput, Tree};
 
 use super::epic::{by_dir, top_of};
 use super::good_first::is_good_first;
@@ -143,54 +143,65 @@ fn surely_other_kind(text: &str) -> bool {
 /// Skipping the TOML parse of events the tour never reads is the reindex speedup: a large ledger
 /// holds tens of thousands of events and only a few kinds matter.
 // frob:ticket 01MAGHJP0293X049D36TJ8ACCK
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn events_of(input: &GenInput<'_>, want: Want) -> BTreeMap<TicketId, Vec<Event>> {
-    let mut out: BTreeMap<TicketId, Vec<Event>> = BTreeMap::new();
     let prefix = format!("{EVENTS_DIR}/");
-    let start = match want {
-        // One ticket's events sit under one directory: range over just that slice of the tree.
-        Want::Ticket(only) => format!("{prefix}{only}/"),
-        Want::Outcomes => prefix.clone(),
-    };
-    let entries = input
-        .tree
-        .range::<str, _>((
-            std::ops::Bound::Included(start.as_str()),
-            std::ops::Bound::Unbounded,
-        ))
-        .take_while(|(path, _)| path.starts_with(&start));
-    for (path, bytes) in entries {
-        let Some(rest) = path.strip_prefix(&prefix) else {
-            continue;
-        };
-        let Some((tid, file)) = rest.split_once('/') else {
-            continue;
-        };
-        let Some(stem) = file.strip_suffix(".toml") else {
-            continue;
-        };
-        let Ok(text) = std::str::from_utf8(bytes) else {
-            continue;
-        };
-        // Judge the cheap `kind` line before parsing two ULIDs for an event that is skipped anyway.
-        if matches!(want, Want::Outcomes) && surely_other_kind(text) {
-            continue;
+    let start = events_start(&prefix, want);
+    let mut out: BTreeMap<TicketId, Vec<Event>> = BTreeMap::new();
+    for (path, bytes) in tree_slice(input.tree, &start) {
+        if let Some((tid, ev)) = parse_event_entry(path, bytes, &prefix, want) {
+            out.entry(tid).or_default().push(ev);
         }
-        let (Ok(tid), Ok(eid)) = (tid.parse::<TicketId>(), stem.parse::<EventId>()) else {
-            continue;
-        };
-        match want {
-            Want::Ticket(only) if only != tid => continue,
-            _ => {}
-        }
-        let Ok(ev) = Event::parse(eid, text) else {
-            continue;
-        };
-        out.entry(tid).or_default().push(ev);
     }
     for list in out.values_mut() {
         list.sort_by_key(Event::order_key);
     }
     out
+}
+
+/// The tree path prefix under which `want` reads events.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn events_start(prefix: &str, want: Want) -> String {
+    match want {
+        // One ticket's events sit under one directory: range over just that slice of the tree.
+        Want::Ticket(only) => format!("{prefix}{only}/"),
+        Want::Outcomes => prefix.to_owned(),
+    }
+}
+
+/// The entries of `tree` whose path starts with `start`, in path order.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn tree_slice<'a>(
+    tree: &'a Tree,
+    start: &'a str,
+) -> impl Iterator<Item = (&'a String, &'a Vec<u8>)> + 'a {
+    tree.range::<str, _>((std::ops::Bound::Included(start), std::ops::Bound::Unbounded))
+        .take_while(move |(path, _)| path.starts_with(start))
+}
+
+/// The event stored at `path`, with its ticket, or `None` when the entry is not one `want` reads.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn parse_event_entry(
+    path: &str,
+    bytes: &[u8],
+    prefix: &str,
+    want: Want,
+) -> Option<(TicketId, Event)> {
+    let rest = path.strip_prefix(prefix)?;
+    let (tid, file) = rest.split_once('/')?;
+    let stem = file.strip_suffix(".toml")?;
+    let text = std::str::from_utf8(bytes).ok()?;
+    // Judge the cheap `kind` line before parsing two ULIDs for an event that is skipped anyway.
+    if matches!(want, Want::Outcomes) && surely_other_kind(text) {
+        return None;
+    }
+    let (Ok(tid), Ok(eid)) = (tid.parse::<TicketId>(), stem.parse::<EventId>()) else {
+        return None;
+    };
+    if matches!(want, Want::Ticket(only) if only != tid) {
+        return None;
+    }
+    Some((tid, Event::parse(eid, text).ok()?))
 }
 
 impl Facts<'_> {

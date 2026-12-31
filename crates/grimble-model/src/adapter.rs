@@ -90,20 +90,9 @@ pub fn fold_text(text: &[u8], input: &FileInput<'_>, mount: &str) -> Result<Fold
     })
 }
 
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn failed(input: &FileInput<'_>, why: &str) -> Result<Folded, FoldError> {
-    let mut files = FileInterner::new();
-    let fid = files.intern(input.path);
-    let mut b = TermBuilder::new(input.path, LANG);
-    let loc = Location::text(fid, 0, input.size);
-    let hole = b.node(
-        NodeSpec::new(Operator::hole("parse-failed"), loc.clone()),
-        &[],
-    )?;
-    let root = b.node(
-        NodeSpec::new(Operator::unit("module", "declaration"), loc),
-        &[hole],
-    )?;
-    let term = b.finish(root)?;
+    let term = one_hole_term(input)?;
     let scopes = ScopeGraph::from_term(&term);
     tracing::warn!(path = input.path, why, "grmb file folded as one hole");
     Ok(Folded {
@@ -117,6 +106,24 @@ fn failed(input: &FileInput<'_>, why: &str) -> Result<Folded, FoldError> {
             None,
         ),
     })
+}
+
+/// A module term whose only child is a `parse-failed` hole spanning the whole file.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn one_hole_term(input: &FileInput<'_>) -> Result<gob_ir::Term, FoldError> {
+    let mut files = FileInterner::new();
+    let fid = files.intern(input.path);
+    let mut b = TermBuilder::new(input.path, LANG);
+    let loc = Location::text(fid, 0, input.size);
+    let hole = b.node(
+        NodeSpec::new(Operator::hole("parse-failed"), loc.clone()),
+        &[],
+    )?;
+    let root = b.node(
+        NodeSpec::new(Operator::unit("module", "declaration"), loc),
+        &[hole],
+    )?;
+    Ok(b.finish(root)?)
 }
 
 impl Adapter for GrmbAdapter {

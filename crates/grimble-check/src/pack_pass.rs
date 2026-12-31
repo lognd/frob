@@ -69,11 +69,10 @@ fn core_drift(root: &Path) -> Option<Vec<Finding>> {
     }
 }
 
-/// Run the PACK pass over the packs `loaded` describes (`enabled` counts the ids that were asked for).
-///
-/// `root` is the repository root, where `grimble.packs.lock` is looked up for core-effects drift.
-pub fn analyze(root: &Path, loaded: &LoadedPacks, enabled: usize) -> PackReport {
-    let states: Vec<PackState> = loaded
+/// One unavailable state per pack that failed to load or is unsupported, carrying its problem text.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn unavailable_states(loaded: &LoadedPacks) -> Vec<PackState> {
+    loaded
         .unavailable
         .iter()
         .chain(&loaded.unsupported)
@@ -82,16 +81,30 @@ pub fn analyze(root: &Path, loaded: &LoadedPacks, enabled: usize) -> PackReport 
             required: false,
             reason: loaded.problems.get(name).cloned().unwrap_or_default(),
         })
-        .collect();
+        .collect()
+}
+
+/// The subject count of each evaluated rule: `enabled` packs apiece, none when nothing was enabled.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn evaluated_subjects(enabled: usize) -> BTreeMap<&'static str, usize> {
+    if enabled == 0 {
+        BTreeMap::new()
+    } else {
+        EVALUATED.iter().map(|id| (*id, enabled)).collect()
+    }
+}
+
+/// Run the PACK pass over the packs `loaded` describes (`enabled` counts the ids that were asked for).
+///
+/// `root` is the repository root, where `grimble.packs.lock` is looked up for core-effects drift.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+pub fn analyze(root: &Path, loaded: &LoadedPacks, enabled: usize) -> PackReport {
+    let states = unavailable_states(loaded);
     let issues: Vec<PackIssue> = loaded.issues.clone();
     let mut findings = evaluate(None, &states, &issues);
     // evaluate(None, ..) with no loaded pack yields no PACK001, so drift is a separate evaluation.
     let drift = core_drift(root);
-    let mut subjects: BTreeMap<&'static str, usize> = if enabled == 0 {
-        BTreeMap::new()
-    } else {
-        EVALUATED.iter().map(|id| (*id, enabled)).collect()
-    };
+    let mut subjects = evaluated_subjects(enabled);
     if let Some(d) = drift {
         findings.extend(d);
         subjects.insert("PACK001", 1);

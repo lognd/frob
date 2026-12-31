@@ -227,17 +227,12 @@ fn ns_alias(st: &mut State<'_>, n: Node<'_>) {
 
 // frob:ticket 01M936GBXNS7H5697EV4ERGGG5
 /// A `#define` body is re-parsed as a statement; its hits are reported at the define.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn define(st: &mut State<'_>, n: Node<'_>) {
     let Some(value) = n.child_by_field_name("value") else {
         return;
     };
-    let body = st
-        .txt(value)
-        .replace("\\\r\n", " ")
-        .replace("\\\n", " ")
-        .replace("##", " ")
-        .replace('#', " ");
-    let text = format!("void grimble_macro(void) {{ {} ; }}", body.trim());
+    let text = macro_stmt_text(st.txt(value));
     let ParseResult::Parsed(tree) = parse(Language::Cpp, &text, &ParseLimits::default()) else {
         tracing::debug!(file = %st.ctx.path, "macro body did not parse");
         st.unres(n, "a macro body that cannot be parsed");
@@ -247,15 +242,7 @@ fn define(st: &mut State<'_>, n: Node<'_>) {
     inner.frames.clone_from(&st.frames);
     inner.globs.clone_from(&st.globs);
     inner.push();
-    if let Some(params) = n.child_by_field_name("parameters") {
-        for p in kids(params)
-            .into_iter()
-            .filter(|p| p.kind() == "identifier")
-        {
-            let name = st.txt(p).to_owned();
-            inner.bind(&name, Binding::Opaque);
-        }
-    }
+    bind_macro_params(st, &mut inner, n);
     visit(&mut inner, tree.root());
     let scan = inner.finish_nested();
     st.logging_seen |= scan.logging_seen;
@@ -265,6 +252,31 @@ fn define(st: &mut State<'_>, n: Node<'_>) {
             end: n.end_byte(),
             ..h
         });
+    }
+}
+
+/// A `#define` body (continuations and `#`/`##` stripped) wrapped as a C++ function statement.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn macro_stmt_text(value: &str) -> String {
+    let body = value
+        .replace("\\\r\n", " ")
+        .replace("\\\n", " ")
+        .replace("##", " ")
+        .replace('#', " ");
+    format!("void grimble_macro(void) {{ {} ; }}", body.trim())
+}
+
+/// Bind each parameter of the `#define` node `n` in `inner` as an opaque name.
+// frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
+fn bind_macro_params(st: &State<'_>, inner: &mut State<'_>, n: Node<'_>) {
+    let Some(params) = n.child_by_field_name("parameters") else {
+        return;
+    };
+    for p in kids(params)
+        .into_iter()
+        .filter(|p| p.kind() == "identifier")
+    {
+        inner.bind(st.txt(p), Binding::Opaque);
     }
 }
 
