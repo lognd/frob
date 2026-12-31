@@ -606,12 +606,7 @@ fn clause(out: &mut Lowered, cx: &mut Cx, c: &Clause) -> Result<(), LowerError> 
 ///
 /// frob:ticket 01M4XJ9HCS3WP614D698VN2V5Y
 fn fix_item(cx: &Cx, f: &ast::Fix) -> Result<FixItem, LowerError> {
-    use crate::plan::{Applicability as A, FixPlace};
-    let applicability = f.applicability.map(|a| match a.kind {
-        ast::ApplicabilityKind::Machine => A::Machine,
-        ast::ApplicabilityKind::MaybeIncorrect => A::MaybeIncorrect,
-        ast::ApplicabilityKind::HasPlaceholders => A::HasPlaceholders,
-    });
+    let applicability = f.applicability.map(fix_applicability);
     let (target, action) = match &f.kind {
         FixKind::Replace {
             placement,
@@ -620,11 +615,7 @@ fn fix_item(cx: &Cx, f: &ast::Fix) -> Result<FixItem, LowerError> {
             ..
         } => {
             require_bound(cx, target)?;
-            let place = match placement {
-                None => FixPlace::Over,
-                Some(ast::Placement::Before) => FixPlace::Before,
-                Some(ast::Placement::After) => FixPlace::After,
-            };
+            let place = fix_place(placement.as_ref());
             let template = with.text.clone();
             (
                 Some(target.text.clone()),
@@ -653,6 +644,28 @@ fn fix_item(cx: &Cx, f: &ast::Fix) -> Result<FixItem, LowerError> {
         action,
         applicability,
     })
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The plan's applicability of a fix's bracketed one.
+fn fix_applicability(a: ast::Applicability) -> crate::plan::Applicability {
+    use crate::plan::Applicability as A;
+    match a.kind {
+        ast::ApplicabilityKind::Machine => A::Machine,
+        ast::ApplicabilityKind::MaybeIncorrect => A::MaybeIncorrect,
+        ast::ApplicabilityKind::HasPlaceholders => A::HasPlaceholders,
+    }
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Where a replacement goes relative to its target: over it unless `before` or `after` is written.
+fn fix_place(placement: Option<&ast::Placement>) -> crate::plan::FixPlace {
+    use crate::plan::FixPlace;
+    match placement {
+        None => FixPlace::Over,
+        Some(ast::Placement::Before) => FixPlace::Before,
+        Some(ast::Placement::After) => FixPlace::After,
+    }
 }
 
 /// A host fix argument, carried as text: a scalar literal, or a variable path by its dotted name.

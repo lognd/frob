@@ -386,17 +386,36 @@ const PROGRAM_KEYS: &str = r"^(core\.(sshcommand|gitproxy|askpass)|credential\..
 /// and it is put back to what the non-repository scopes say (or to nothing). `url.<base>.insteadOf` is
 /// multi-valued with no reset, so a repo-local rewrite cannot be removed with `-c` and stays a known gap.
 // frob:ticket 01M9R5FK7HB2A7F9YNX11RJ712
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 fn local_program_args(exe: &std::path::Path, cwd: Option<&std::path::Path>) -> Vec<String> {
-    type Key = (Option<PathBuf>, Option<std::time::SystemTime>);
-    static CACHE: Mutex<Vec<(Key, Vec<String>)>> = Mutex::new(Vec::new());
-    let key: Key = (cwd.map(std::path::Path::to_path_buf), config_stamp(cwd));
-    let mut cache = CACHE
+    static CACHE: ProbeCache = Mutex::new(Vec::new());
+    memoized(&CACHE, probe_key(cwd), || {
+        probe_local_programs(exe, cwd, None)
+    })
+}
+
+/// What a cached git-config probe is keyed on: the directory and when its repository config last changed.
+type ProbeKey = (Option<PathBuf>, Option<std::time::SystemTime>);
+
+/// Probe results already computed, by [`ProbeKey`].
+type ProbeCache = Mutex<Vec<(ProbeKey, Vec<String>)>>;
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The cache key of a probe run in `cwd`.
+fn probe_key(cwd: Option<&std::path::Path>) -> ProbeKey {
+    (cwd.map(std::path::Path::to_path_buf), config_stamp(cwd))
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The arguments cached under `key`, or those `probe` computes (and caches).
+fn memoized(cache: &ProbeCache, key: ProbeKey, probe: impl FnOnce() -> Vec<String>) -> Vec<String> {
+    let mut cache = cache
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     if let Some((_, args)) = cache.iter().find(|(k, _)| *k == key) {
         return args.clone();
     }
-    let args = probe_local_programs(exe, cwd, None);
+    let args = probe();
     cache.push((key, args.clone()));
     args
 }
@@ -483,19 +502,10 @@ fn parse_local_programs(stdout: &str) -> Vec<String> {
 /// `GIT_CONFIG_NOSYSTEM` hides the system config, and Git for Windows keeps `core.autocrlf=true` there:
 /// without these a hardened `git merge` reads every CRLF working file as modified.
 // frob:ticket 01M9GMN4Q5TW009A49PN628MNB
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 fn line_ending_args(exe: &std::path::Path, cwd: Option<&std::path::Path>) -> Vec<String> {
-    type Key = (Option<PathBuf>, Option<std::time::SystemTime>);
-    static CACHE: Mutex<Vec<(Key, Vec<String>)>> = Mutex::new(Vec::new());
-    let key: Key = (cwd.map(std::path::Path::to_path_buf), config_stamp(cwd));
-    let mut cache = CACHE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
-    if let Some((_, args)) = cache.iter().find(|(k, _)| *k == key) {
-        return args.clone();
-    }
-    let args = probe_line_endings(exe, cwd);
-    cache.push((key, args.clone()));
-    args
+    static CACHE: ProbeCache = Mutex::new(Vec::new());
+    memoized(&CACHE, probe_key(cwd), || probe_line_endings(exe, cwd))
 }
 
 /// When the nearest `.git/config` above `cwd` was last written, so a config change invalidates the cached probe.
@@ -654,38 +664,56 @@ fn drain(mut r: impl Read + Send + 'static, cap: usize, exceeded: &Arc<AtomicBoo
 /// a large document, ticket 01M9PFW87TDN39B2V2H3X2C22G). A reader that makes no progress for [`JOIN_GRACE`]
 /// (a grandchild holds the pipe open) is detached and the result flagged truncated.
 // frob:ticket 01M9PFW87TDN39B2V2H3X2C22G
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 fn collect(d: Drain) -> (String, bool) {
-    let len = |d: &Drain| {
-        d.buf
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .len()
-    };
-    let mut seen = len(&d);
+    let truncated = !await_reader(&d);
+    if truncated {
+        warn!(
+            "output reader made no progress after the child ended; abandoning it, its output may be cut short"
+        );
+    }
+    let text = take_text(&d);
+    if !truncated {
+        d.handle.join().ok();
+    }
+    (text, truncated)
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Waits while the reader finishes or keeps making progress; false when it stalled for [`JOIN_GRACE`].
+fn await_reader(d: &Drain) -> bool {
+    let mut seen = buffered_len(d);
     let mut stalled_since = Instant::now();
     while !d.handle.is_finished() && stalled_since.elapsed() < JOIN_GRACE {
         thread::sleep(POLL);
-        let now = len(&d);
+        let now = buffered_len(d);
         if now != seen {
             seen = now;
             stalled_since = Instant::now();
         }
     }
-    let truncated = !d.handle.is_finished();
-    if truncated {
-        warn!(
-            "output reader made no progress after the child ended; abandoning it, its output may be cut short"
-        );
-    } else {
-        d.handle.join().ok();
-    }
+    d.handle.is_finished()
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// How many bytes the reader has buffered so far.
+fn buffered_len(d: &Drain) -> usize {
+    d.buf
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .len()
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Takes what the reader buffered, as lossy UTF-8.
+fn take_text(d: &Drain) -> String {
     let bytes = std::mem::take(
         &mut *d
             .buf
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner),
     );
-    (String::from_utf8_lossy(&bytes).into_owned(), truncated)
+    String::from_utf8_lossy(&bytes).into_owned()
 }
 
 /// Poll the child until exit, `timeout` or an exceeded output cap, killing the group on timeout.

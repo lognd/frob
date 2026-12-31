@@ -80,8 +80,40 @@ fn check_len(what: &'static str, found: usize, limit: usize) -> Result<(), PlanE
     }
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 fn limits_and_names(p: &PlanParts) -> Result<(), PlanError> {
     check_len("ops", p.ops.len(), MAX_OPS)?;
+    fixes_in_range(p)?;
+    check_len("fixes", p.fixes.len(), MAX_LIST)?;
+    check_len("strings", p.strings.len(), MAX_STRINGS)?;
+    check_len("variables", usize::from(p.vars), MAX_VARS)?;
+    check_len("defs", p.defs.len(), MAX_DEFS)?;
+    check_len("clauses", p.clauses.len(), MAX_LIST)?;
+    check_len("reports", p.reports.len(), MAX_LIST)?;
+    check_len("unresolved clauses", p.unresolved.len(), MAX_LIST)?;
+    check_len("prefilter", p.prefilter.len(), MAX_LIST)?;
+    for s in &p.strings {
+        check_len("string length", s.len(), MAX_STR_LEN)?;
+    }
+    rule_names_valid(p)?;
+    if !p.reads.valid() {
+        return Err(PlanError::Invalid {
+            what: "reads",
+            why: "unknown side relation bit",
+        });
+    }
+    if p.reports.is_empty() {
+        return Err(PlanError::Invalid {
+            what: "reports",
+            why: "a plan needs at least one report",
+        });
+    }
+    Ok(())
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Every fix names a variable and strings that exist.
+fn fixes_in_range(p: &PlanParts) -> Result<(), PlanError> {
     for f in &p.fixes {
         var_in_range(f.target, p.vars)?;
         match &f.action {
@@ -96,17 +128,12 @@ fn limits_and_names(p: &PlanParts) -> Result<(), PlanError> {
             FixAction::Manual { message } => str_in_range(*message, p.strings.len())?,
         }
     }
-    check_len("fixes", p.fixes.len(), MAX_LIST)?;
-    check_len("strings", p.strings.len(), MAX_STRINGS)?;
-    check_len("variables", usize::from(p.vars), MAX_VARS)?;
-    check_len("defs", p.defs.len(), MAX_DEFS)?;
-    check_len("clauses", p.clauses.len(), MAX_LIST)?;
-    check_len("reports", p.reports.len(), MAX_LIST)?;
-    check_len("unresolved clauses", p.unresolved.len(), MAX_LIST)?;
-    check_len("prefilter", p.prefilter.len(), MAX_LIST)?;
-    for s in &p.strings {
-        check_len("string length", s.len(), MAX_STR_LEN)?;
-    }
+    Ok(())
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The rule id parses and a pack provenance carries a valid pack name.
+fn rule_names_valid(p: &PlanParts) -> Result<(), PlanError> {
     if RuleId::from_str(&p.rule).is_err() {
         return Err(PlanError::Invalid {
             what: "rule id",
@@ -125,18 +152,6 @@ fn limits_and_names(p: &PlanParts) -> Result<(), PlanError> {
                 why: "must be 1-64 of a-z 0-9 - _",
             });
         }
-    }
-    if !p.reads.valid() {
-        return Err(PlanError::Invalid {
-            what: "reads",
-            why: "unknown side relation bit",
-        });
-    }
-    if p.reports.is_empty() {
-        return Err(PlanError::Invalid {
-            what: "reports",
-            why: "a plan needs at least one report",
-        });
     }
     Ok(())
 }

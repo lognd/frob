@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use gob_cache::{ArtifactKey, Cache};
 use gob_directives::frob::{Describes, Doc};
-use gob_directives::{Binding, Directive, ScanConfig, Scanner};
+use gob_directives::{Binding, Directive, DirectiveRecord, ScanConfig, Scanner};
 use gob_languages::{Language, grammar_identity};
 use gob_lock::{LockFile, file_name};
 use gob_symbols::{
@@ -56,6 +56,7 @@ fn cached_scan(
     found
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// Scans one file for well-formed `frob:doc` directives (uncached).
 ///
 /// Offsets are into the git-normalized text, the same text the symbol graph was built from.
@@ -72,29 +73,41 @@ fn scan_file(
     if !text.contains(DOC_MARKER) {
         return Vec::new();
     }
-    let symbols = extract_file(entry, &text);
+    scan_directives(entry, &text, lang, scanner)
+        .iter()
+        .filter_map(|d| stored_doc(d, &entry.path))
+        .collect()
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Every well-formed directive in `text`, scanned with the grammar when there is one.
+fn scan_directives(
+    entry: &FileEntry,
+    text: &str,
+    lang: Option<Language>,
+    scanner: &Scanner,
+) -> Vec<DirectiveRecord> {
+    let symbols = extract_file(entry, text);
     let mut ids = FileInterner::new();
     let file = ids.intern(&entry.path);
-    let mut out = Vec::new();
     // No grammar: scan lexically (same split as frob-check's directive scan).
     let result = match lang {
-        Some(lang) => scanner.scan_in(file, lang, &text, &symbols),
-        None => scanner.scan_unparsed_in(file, &text, &symbols),
+        Some(lang) => scanner.scan_in(file, lang, text, &symbols),
+        None => scanner.scan_unparsed_in(file, text, &symbols),
     };
-    for d in result.directives {
-        let Some((symbol, target)) =
-            doc_pair(&d.namespace, &d.verb, &d.args, &d.bound, &entry.path)
-        else {
-            continue;
-        };
-        out.push(Stored {
-            start: u32::from(d.span.range.start()),
-            end: u32::from(d.span.range.end()),
-            symbol,
-            target,
-        });
-    }
-    out
+    result.directives
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The stored `frob:doc` pair of one directive, or `None` when it is not a well-formed doc link.
+fn stored_doc(d: &DirectiveRecord, path: &str) -> Option<Stored> {
+    let (symbol, target) = doc_pair(&d.namespace, &d.verb, &d.args, &d.bound, path)?;
+    Some(Stored {
+        start: u32::from(d.span.range.start()),
+        end: u32::from(d.span.range.end()),
+        symbol,
+        target,
+    })
 }
 
 // frob:ticket 01M4FD0TNGWDEYHP9FHH0RPXYR

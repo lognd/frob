@@ -78,6 +78,7 @@ pub(crate) fn identity(
 }
 
 // frob:ticket 01MAMTBMZ7ATAJJD0T98KCBY15
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// Write the summary of a finished `frob test run`: every executed test with its outcome, at `HEAD`.
 ///
 /// Returns the header, or the reason none was written (a dirty tree would make the manifest claim a
@@ -88,14 +89,27 @@ pub(crate) fn identity(
 ///
 /// The reason no summary was written, as text.
 pub fn write_run_summary(ws: &Workspace, report: &RunReport, all: bool) -> Result<Header, String> {
-    let repo = ws.ledger.repo();
+    let at = clean_head(ws.ledger.repo())?;
+    let (manifest, suite) = run_manifest(report);
+    let id = identity(ws, at, suite, "unknown".to_owned(), !all);
+    summary::write(&ws.store, &id, &manifest).map_err(|e| format!("no run summary written: {e}"))
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The commit and tree of `HEAD`, or why a run summary cannot claim it (tracked files differ).
+fn clean_head(repo: &gob_git::Repo) -> Result<(String, String), String> {
     if tracked_changes(repo) {
         return Err(
             "no run summary written: tracked files differ from HEAD, so a manifest would claim a commit it was not measured on; commit the change and run `frob test run` again"
                 .to_owned(),
         );
     }
-    let at = commit_and_tree(repo, "HEAD").map_err(|e| format!("no run summary written: {e}"))?;
+    commit_and_tree(repo, "HEAD").map_err(|e| format!("no run summary written: {e}"))
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The manifest of every capture in `report`, and the `+`-joined names of the providers that ran.
+fn run_manifest(report: &RunReport) -> (Manifest, String) {
     let mut manifest = Manifest::default();
     for one in &report.runs {
         manifest.add_capture(&one.capture);
@@ -103,8 +117,7 @@ pub fn write_run_summary(ws: &Workspace, report: &RunReport, all: bool) -> Resul
     let mut suite: Vec<&str> = report.runs.iter().map(|r| r.provider().as_str()).collect();
     suite.sort_unstable();
     suite.dedup();
-    let id = identity(ws, at, suite.join("+"), "unknown".to_owned(), !all);
-    summary::write(&ws.store, &id, &manifest).map_err(|e| format!("no run summary written: {e}"))
+    (manifest, suite.join("+"))
 }
 
 /// The line that says where a run summary went, for the end of a `frob test run` message.

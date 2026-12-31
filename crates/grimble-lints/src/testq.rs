@@ -284,6 +284,7 @@ fn js_suite_skips(cx: &Ctx<'_>, call: Node<'_>) -> bool {
     })
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 fn js_test<'t>(cx: &Ctx<'t>, call: Node<'t>) -> Option<Test<'t>> {
     let (root, mods) = js_chain(cx, call.child_by_field_name("function")?)?;
     if !JS_TEST_ROOTS.contains(&root.as_str())
@@ -292,27 +293,13 @@ fn js_test<'t>(cx: &Ctx<'t>, call: Node<'t>) -> Option<Test<'t>> {
         return None;
     }
     let args = children(call.child_by_field_name("arguments")?);
-    let func = args.iter().rev().find(|a| a.is_named()).filter(|a| {
-        matches!(
-            a.kind(),
-            "arrow_function" | "function_expression" | "function"
-        )
-    })?;
-    let name_node = args
-        .iter()
-        .find(|a| a.kind() == "string" || a.kind() == "template_string")
-        .copied()
-        .unwrap_or(call);
-    let mut skipped = root.starts_with('x') || mods.iter().any(|m| m == "skip" || m == "todo");
-    let mut up = call.parent();
-    while let Some(p) = up {
-        if p.kind() == "call_expression" && js_suite_skips(cx, p) {
-            skipped = true;
-        }
-        up = p.parent();
-    }
+    let func = js_callback(&args)?;
+    let name_node = js_title(&args).unwrap_or(call);
+    let skipped = root.starts_with('x')
+        || mods.iter().any(|m| m == "skip" || m == "todo")
+        || in_skipped_suite(cx, call);
     Some(Test {
-        func: *func,
+        func,
         name_node,
         name: text(name_node, cx.src)
             .trim_matches(['"', '\'', '`'])
@@ -322,6 +309,42 @@ fn js_test<'t>(cx: &Ctx<'t>, call: Node<'t>) -> Option<Test<'t>> {
         exempt: false,
         class_open: false,
     })
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The test body: the last named argument when it is a function.
+fn js_callback<'t>(args: &[Node<'t>]) -> Option<Node<'t>> {
+    args.iter()
+        .rev()
+        .find(|a| a.is_named())
+        .filter(|a| {
+            matches!(
+                a.kind(),
+                "arrow_function" | "function_expression" | "function"
+            )
+        })
+        .copied()
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The first string argument, which titles the test.
+fn js_title<'t>(args: &[Node<'t>]) -> Option<Node<'t>> {
+    args.iter()
+        .find(|a| a.kind() == "string" || a.kind() == "template_string")
+        .copied()
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// True when an enclosing suite call skips its tests.
+fn in_skipped_suite(cx: &Ctx<'_>, call: Node<'_>) -> bool {
+    let mut up = call.parent();
+    while let Some(p) = up {
+        if p.kind() == "call_expression" && js_suite_skips(cx, p) {
+            return true;
+        }
+        up = p.parent();
+    }
+    false
 }
 
 /// C# attributes that make a method a test.

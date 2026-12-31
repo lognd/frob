@@ -120,6 +120,7 @@ impl Nfa {
 }
 
 // frob:ticket 01MADZH0DDF0C730P6CCEQCNSF
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// Whether a walk from `from` to `to` matches `path`, following at most `within` edges (no bound
 /// when `None`) and never touching a node of `avoid`, the start and end included: the walk lives
 /// in the subgraph the boundary leaves.
@@ -131,32 +132,29 @@ pub fn reach(
     within: Option<u16>,
     avoid: &BTreeSet<u32>,
 ) -> Reach {
+    let (nfa, ends) = compile(path);
+    let (sure, _) = search(&nfa, ends, edges, (from, to), within, avoid, true);
+    if sure {
+        return Reach::Yes;
+    }
+    let (any, cut) = search(&nfa, ends, edges, (from, to), within, avoid, false);
+    verdict(any, cut)
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The automaton of `path` with its `(start, accept)` states.
+fn compile(path: &PathRe) -> (Nfa, (usize, usize)) {
     let mut nfa = Nfa {
         verbs: Vec::new(),
         empty: Vec::new(),
     };
-    let (start, accept) = nfa.add(path);
-    let (sure, _) = search(
-        &nfa,
-        (start, accept),
-        edges,
-        (from, to),
-        within,
-        avoid,
-        true,
-    );
-    if sure {
-        return Reach::Yes;
-    }
-    let (any, cut) = search(
-        &nfa,
-        (start, accept),
-        edges,
-        (from, to),
-        within,
-        avoid,
-        false,
-    );
+    let ends = nfa.add(path);
+    (nfa, ends)
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The answer when no certain walk matched: `any` walk matched, or the bound `cut` the search short.
+fn verdict(any: bool, cut: bool) -> Reach {
     match (any, cut) {
         (true, _) => Reach::Maybe,
         (false, true) => Reach::Budget,

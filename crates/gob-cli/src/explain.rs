@@ -152,17 +152,37 @@ pub fn pager_command(env_pager: Option<&str>) -> (String, Vec<String>) {
     }
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// Show `page` in the pager; false when no pager could run (the caller prints plainly).
 fn page_it(id: &str, page: &str) -> bool {
-    let env = std::env::var("PAGER").ok();
-    let (name, mut args) = pager_command(env.as_deref());
+    let Some(tmp) = stage_page(id, page) else {
+        return false;
+    };
+    let ran = run_pager(&tmp);
+    if let Err(e) = std::fs::remove_file(&tmp) {
+        tracing::debug!(error = %e, "explain: staged page already gone");
+    }
+    ran
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Writes `page` to a private file the pager can open; `None` when it cannot be staged.
+fn stage_page(id: &str, page: &str) -> Option<std::path::PathBuf> {
     let tmp = std::env::temp_dir().join(format!("explain-{}-{id}.md", std::process::id()));
     // Staged and renamed into place: a symlink planted at the predictable name is replaced, never followed.
     if let Err(e) = gob_fs::write_atomic_private(&tmp, page.as_bytes()) {
         tracing::debug!(error = %e, "explain: cannot stage the page for the pager");
-        return false;
+        return None;
     }
-    args.push(gob_path::Shown::with_home(&tmp, None).to_string());
+    Some(tmp)
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Runs the `$PAGER` (or `less -R`) on the staged file at `tmp`; false when no pager could run.
+fn run_pager(tmp: &std::path::Path) -> bool {
+    let env = std::env::var("PAGER").ok();
+    let (name, mut args) = pager_command(env.as_deref());
+    args.push(gob_path::Shown::with_home(tmp, None).to_string());
     let spec = Spec {
         program: Program::Tool { name },
         args,
@@ -172,11 +192,7 @@ fn page_it(id: &str, page: &str) -> bool {
         // Not captured: the pager owns the terminal.
         capture: false,
     };
-    let ran = Runner::new(Limits { jobs: 1 }).run(&spec);
-    if let Err(e) = std::fs::remove_file(&tmp) {
-        tracing::debug!(error = %e, "explain: staged page already gone");
-    }
-    match ran {
+    match Runner::new(Limits { jobs: 1 }).run(&spec) {
         Ok(_) => true,
         Err(e) => {
             tracing::debug!(error = %e, "explain: no pager; printing");

@@ -89,6 +89,7 @@ fn hash_stage_identity(h: &mut blake3::Hasher, stage: &ToolStage) {
     );
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// The memo key of `stage`: its command line and version window plus the content of every file its `inputs` match.
 ///
 /// `None` when the stage declares no inputs (what it reads is unknown) or a glob does not parse.
@@ -108,6 +109,18 @@ fn memo_key(
     let set = input_globs(stage)?;
     let mut h = blake3::Hasher::new();
     hash_stage_identity(&mut h, stage);
+    hash_input_files(&mut h, files, &set, excluded);
+    Some(h.finalize().to_hex().to_string())
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Feeds `h` the path and digest of every file the stage reads: the implicit inputs and each match of `set` outside `excluded`.
+fn hash_input_files(
+    h: &mut blake3::Hasher,
+    files: &[gob_walk::FileEntry],
+    set: &PatternSet,
+    excluded: &[String],
+) {
     let outside = |path: &str| {
         excluded.iter().any(|d| {
             path.strip_prefix(d.as_str())
@@ -117,10 +130,9 @@ fn memo_key(
     for f in files.iter().filter(|f| {
         IMPLICIT_INPUTS.contains(&f.path.as_str()) || (set.is_match(&f.path) && !outside(&f.path))
     }) {
-        field(&mut h, "file", f.path.as_bytes());
-        field(&mut h, "digest", f.digest.as_bytes());
+        field(h, "file", f.path.as_bytes());
+        field(h, "digest", f.digest.as_bytes());
     }
-    Some(h.finalize().to_hex().to_string())
 }
 
 /// Trailing characters of a tool's output quoted in the finding.

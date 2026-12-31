@@ -779,12 +779,25 @@ fn usage_parts(
 }
 
 // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// A suggested verb close to the typed word is itself the remedy: the exact command to run instead,
 /// under the group it was typed in. A far one (clap offers `export` for `next`) is no remedy.
 fn suggested_command(
     e: &clap::Error,
     (product, group): (&str, &str),
 ) -> Option<gob_diagnostics::RemedyCommand> {
+    let best = close_suggestion(e)?;
+    let path = if group.is_empty() {
+        best
+    } else {
+        format!("{group} {best}")
+    };
+    Some(gob_diagnostics::RemedyCommand::new(product, &path))
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The subcommand clap suggests for the mistyped one, when it is close enough to be a remedy.
+fn close_suggestion(e: &clap::Error) -> Option<String> {
     // clap lists suggestions by ascending similarity, so the closest one is last.
     let subs = context_strings(e, ContextKind::SuggestedSubcommand);
     let best = subs.last()?;
@@ -793,12 +806,7 @@ fn suggested_command(
         tracing::debug!(suggested = %best, ?typed, "did-you-mean too far; dropped");
         return None;
     }
-    let path = if group.is_empty() {
-        best.clone()
-    } else {
-        format!("{group} {best}")
-    };
-    Some(gob_diagnostics::RemedyCommand::new(product, &path))
+    Some(best.clone())
 }
 
 /// The `;`-joined hints (did-you-mean, usage line, valid subcommands), if any apply.
@@ -949,29 +957,30 @@ fn wants_schema(argv: &[OsString]) -> bool {
 }
 
 // frob:ticket 01MA5Z0HMC2881BR9NFE7GBG4D
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// A group subcommand: its [`GroupDoc`] one-liner and epilogue, or the bare placeholder when none is registered.
 fn group_command(name: &'static str, path: &str, shape: &Shape<'_>) -> clap::Command {
-    let cmd = clap::Command::new(name)
-        .subcommand_required(true)
-        .arg_required_else_help(true);
+    let cmd = group_shell(name);
     match shape.groups.iter().find(|g| g.path == path) {
         Some(doc) => with_epilogue(cmd.about(doc.summary), shape.product, &doc.crumbs),
         None => cmd.about(format!("{name} commands")),
     }
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// A group subcommand that needs a subcommand and shows its help when run bare.
+fn group_shell(name: &'static str) -> clap::Command {
+    clap::Command::new(name)
+        .subcommand_required(true)
+        .arg_required_else_help(true)
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// A leaf subcommand with the verb's flags, (if it opts in) `--dry-run`, and its breadcrumb epilogue.
 fn leaf_command(name: &'static str, v: &Registered, shape: &Shape<'_>) -> clap::Command {
-    let mut cmd = clap::Command::new(name)
-        .about(v.meta.summary)
-        .hide(v.meta.deprecated_form().is_some());
+    let mut cmd = verb_shell(name, v.meta);
     if v.meta.dry_run {
-        cmd = cmd.arg(
-            Arg::new("dry_run")
-                .long("dry-run")
-                .action(ArgAction::SetTrue)
-                .help("Report what would change without changing it"),
-        );
+        cmd = cmd.arg(dry_run_arg());
     }
     let cmd = with_epilogue((v.configure)(cmd), shape.product, &v.meta.crumbs);
     if shape.relaxed {
@@ -979,6 +988,23 @@ fn leaf_command(name: &'static str, v: &Registered, shape: &Shape<'_>) -> clap::
         return cmd.mut_args(|a| a.required(false));
     }
     cmd
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The bare subcommand of a verb: its summary, hidden when its spelling is deprecated.
+fn verb_shell(name: &'static str, meta: &crate::CommandMeta) -> clap::Command {
+    clap::Command::new(name)
+        .about(meta.summary)
+        .hide(meta.deprecated_form().is_some())
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The `--dry-run` flag a verb opts into.
+fn dry_run_arg() -> Arg {
+    Arg::new("dry_run")
+        .long("dry-run")
+        .action(ArgAction::SetTrue)
+        .help("Report what would change without changing it")
 }
 
 /// Walk to the innermost subcommand; returns its space-joined path and matches.

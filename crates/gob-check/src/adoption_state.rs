@@ -414,6 +414,7 @@ fn floored(policy: &Policy) -> Policy {
     p
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// True when a waiver with `fingerprint` for `capability` is approved by an independent principal of `policy`.
 ///
 /// `rows` are all `[[approval]]` rows; `authors` are the principals that authored the terms (the commits of
@@ -427,18 +428,29 @@ pub fn waiver_approved(
     authors: &BTreeSet<String>,
 ) -> bool {
     let subject = waiver_subject(capability);
-    let mine: Vec<ApprovalEntry> = rows
-        .iter()
+    let mine = waiver_rows(rows, &subject);
+    let facts = waiver_facts(&subject, fingerprint, authors);
+    gob_lock::standing(&mine, &facts, &floored(policy)) == Standing::Satisfied
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The waiver-class `rows` recorded for `subject`.
+fn waiver_rows(rows: &[ApprovalEntry], subject: &str) -> Vec<ApprovalEntry> {
+    rows.iter()
         .filter(|r| r.subject == subject && r.class == WAIVER_CLASS)
         .cloned()
-        .collect();
-    let facts = LockFacts {
+        .collect()
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The facts a waiver of `subject` with `fingerprint` is judged against.
+fn waiver_facts(subject: &str, fingerprint: &str, authors: &BTreeSet<String>) -> LockFacts {
+    LockFacts {
         class: WAIVER_CLASS.to_owned(),
         fingerprint: fingerprint.to_owned(),
-        claim: claim_of(&subject),
+        claim: claim_of(subject),
         authors: authors.clone(),
-    };
-    gob_lock::standing(&mine, &facts, &floored(policy)) == Standing::Satisfied
+    }
 }
 
 /// The state of one `[adoption] skip` entry.

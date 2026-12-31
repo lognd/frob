@@ -355,6 +355,7 @@ fn ack_commit(repo: &Repo, id: &str, row: &gob_lock::LockEntry) -> Option<String
     found
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// The unified diff of the file behind `id` from the commit that recorded its row to the work tree.
 fn diff_of(root: &Path, id: &str, lock: &LockFile) -> Result<String, AckError> {
     let path = diff_path(id);
@@ -378,8 +379,13 @@ fn diff_of(root: &Path, id: &str, lock: &LockFile) -> Result<String, AckError> {
         .map(|b| String::from_utf8_lossy(&b).into_owned())
         .unwrap_or_default();
     let short = rev.get(..10).unwrap_or(&rev);
-    let diff = similar::TextDiff::from_lines(&then, &now);
-    let body = diff
+    Ok(unified_body(path, short, &then, &now))
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The unified diff of `then` against `now` for `path`, or a note that nothing changed since `short`.
+fn unified_body(path: &str, short: &str, then: &str, now: &str) -> String {
+    let body = similar::TextDiff::from_lines(then, now)
         .unified_diff()
         .context_radius(3)
         .header(
@@ -387,13 +393,13 @@ fn diff_of(root: &Path, id: &str, lock: &LockFile) -> Result<String, AckError> {
             &format!("{path} (work tree)"),
         )
         .to_string();
-    Ok(if body.is_empty() {
+    if body.is_empty() {
         format!(
             "{path} is unchanged since {short}; the stale facet is in a bound section or in the code it names\n"
         )
     } else {
         body
-    })
+    }
 }
 
 /// List every stale link and unacked tutorial topic, with the `frob ack` command to copy.

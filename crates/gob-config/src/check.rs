@@ -26,13 +26,9 @@ pub fn check(
     Ok(missing_knobs(&doc, product, tables))
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// One CFG001 finding per enforced field of a materialized table that `doc` lacks.
 fn missing_knobs(doc: &toml::Value, product: &str, tables: &[&TableDescription]) -> Vec<Finding> {
-    let file = format!("{product}.toml");
-    let rule = Cfg001::DEF
-        .id
-        .parse::<gob_rules::RuleId>()
-        .unwrap_or_else(|e| unreachable!("declaration validates the id: {e}"));
     let mut findings = Vec::new();
     for desc in tables.iter().filter(|d| d.materialize) {
         let present = lookup(doc, &desc.table);
@@ -40,20 +36,35 @@ fn missing_knobs(doc: &toml::Value, product: &str, tables: &[&TableDescription])
             if present.is_some_and(|t| t.get(&field.key).is_some()) {
                 continue;
             }
-            let full = format!("{}.{}", desc.table, field.key);
-            let message = format!(
-                "missing materialized knob `{full}` in {file} (default {}); run `{product} init` (or `{product} config sync`) to write it",
-                field.default_toml
-            );
-            tracing::debug!(key = %full, "CFG001");
-            findings.push(Finding::new(
-                rule.clone(),
-                Severity::Error,
-                None,
-                message,
-                &format!("{file}::{full}"),
+            findings.push(knob_finding(
+                product,
+                &desc.table,
+                &field.key,
+                &field.default_toml,
             ));
         }
     }
     findings
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The CFG001 finding for the knob `key` of `table`, absent from the product file.
+fn knob_finding(product: &str, table: &str, key: &str, default_toml: &str) -> Finding {
+    let file = format!("{product}.toml");
+    let rule = Cfg001::DEF
+        .id
+        .parse::<gob_rules::RuleId>()
+        .unwrap_or_else(|e| unreachable!("declaration validates the id: {e}"));
+    let full = format!("{table}.{key}");
+    let message = format!(
+        "missing materialized knob `{full}` in {file} (default {default_toml}); run `{product} init` (or `{product} config sync`) to write it"
+    );
+    tracing::debug!(key = %full, "CFG001");
+    Finding::new(
+        rule,
+        Severity::Error,
+        None,
+        message,
+        &format!("{file}::{full}"),
+    )
 }

@@ -283,6 +283,7 @@ pub(crate) fn declared_type(class: Node<'_>, name: &str, src: &str) -> Option<St
 /// How sure the acquire is: a typed receiver is certain, a name hint is Unknown, else not an acquire.
 ///
 /// Looking a declared type up walks the whole class, so `declared` remembers each name's answer: one walk per distinct receiver name, not per acquire.
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 fn gate(
     pair: &Pair,
     receiver: &str,
@@ -299,11 +300,14 @@ fn gate(
     if ty.as_deref().is_some_and(|t| t.contains(hint)) {
         return Some(Certainty::Certain);
     }
-    let lower = last.to_lowercase();
-    ACTION_NAME_HINTS
-        .iter()
-        .any(|h| lower.contains(h))
-        .then_some(Certainty::Unknown)
+    name_hints_action(last).then_some(Certainty::Unknown)
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// True when a receiver name (lowercased) contains one of the action-name hints.
+fn name_hints_action(receiver: &str) -> bool {
+    let lower = receiver.to_lowercase();
+    ACTION_NAME_HINTS.iter().any(|h| lower.contains(h))
 }
 
 fn event_acquire<'t>(n: Node<'t>, facts: &ClassFacts, src: &str) -> Option<Acquire<'t>> {

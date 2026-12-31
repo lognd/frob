@@ -18,6 +18,7 @@ pub struct MaterializeReport {
     pub created: bool,
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// Add every absent enforcement knob of the materialized `tables` to the file.
 ///
 /// Existing values, comments and ordering are never touched; the file is
@@ -33,40 +34,62 @@ pub fn materialize(
     tables: &[&TableDescription],
 ) -> Result<MaterializeReport, ConfigError> {
     let path = crate::config_path(root, product);
-    let (text, existed) = match gob_fs::read_regular_capped(&path, crate::load::MAX_CONFIG_BYTES) {
-        Ok(Some(t)) => (t, true),
-        Ok(None) => (String::new(), false),
-        Err(source) => return Err(ConfigError::Io { path, source }),
-    };
-    let mut doc = text
-        .parse::<DocumentMut>()
-        .map_err(|e| ConfigError::Parse {
-            path: path.clone(),
-            message: e.to_string(),
-        })?;
-    let mut added = Vec::new();
-    for desc in tables.iter().filter(|d| d.materialize) {
-        let missing: Vec<&FieldDescription> = desc
-            .fields
-            .iter()
-            .filter(|f| f.enforcement && !has_key(&doc, &desc.table, &f.key))
-            .collect();
-        if missing.is_empty() {
-            continue;
-        }
-        let table = table_at(&mut doc, &desc.table)?;
-        for field in missing {
-            insert_knob(table, field, &desc.table)?;
-            tracing::info!(table = %desc.table, key = %field.key, default = %field.default_toml, "materialized config knob");
-            added.push(format!("{}.{}", desc.table, field.key));
-        }
-    }
+    let (mut doc, existed) = read_doc(&path)?;
+    let added = add_missing(&mut doc, tables)?;
     store_doc(&path, &doc, !added.is_empty())?;
     Ok(MaterializeReport {
         created: !existed && !added.is_empty(),
         path,
         added,
     })
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The editable document at `path` (empty when the file is absent) and whether the file existed.
+fn read_doc(path: &Path) -> Result<(DocumentMut, bool), ConfigError> {
+    let (text, existed) = match gob_fs::read_regular_capped(path, crate::load::MAX_CONFIG_BYTES) {
+        Ok(Some(t)) => (t, true),
+        Ok(None) => (String::new(), false),
+        Err(source) => {
+            return Err(ConfigError::Io {
+                path: path.to_path_buf(),
+                source,
+            });
+        }
+    };
+    let doc = text
+        .parse::<DocumentMut>()
+        .map_err(|e| ConfigError::Parse {
+            path: path.to_path_buf(),
+            message: e.to_string(),
+        })?;
+    Ok((doc, existed))
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// Inserts every absent enforcement knob of the materialized `tables` into `doc`; the full keys added.
+fn add_missing(
+    doc: &mut DocumentMut,
+    tables: &[&TableDescription],
+) -> Result<Vec<String>, ConfigError> {
+    let mut added = Vec::new();
+    for desc in tables.iter().filter(|d| d.materialize) {
+        let missing: Vec<&FieldDescription> = desc
+            .fields
+            .iter()
+            .filter(|f| f.enforcement && !has_key(doc, &desc.table, &f.key))
+            .collect();
+        if missing.is_empty() {
+            continue;
+        }
+        let table = table_at(doc, &desc.table)?;
+        for field in missing {
+            insert_knob(table, field, &desc.table)?;
+            tracing::info!(table = %desc.table, key = %field.key, default = %field.default_toml, "materialized config knob");
+            added.push(format!("{}.{}", desc.table, field.key));
+        }
+    }
+    Ok(added)
 }
 
 /// Write `doc` to `path` when `due`.

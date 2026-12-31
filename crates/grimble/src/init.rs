@@ -123,13 +123,20 @@ fn ignore_state_dir(path: &Path, existing: String, due: bool) -> Result<(), CliE
     Ok(())
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The text of the ignore file at `path`; empty when it does not exist.
+fn read_ignore_file(path: &Path) -> Result<String, CliError> {
+    match gob_fs::read_regular_capped(path, gob_fs::MAX_CONFIG_BYTES) {
+        Ok(t) => Ok(t.unwrap_or_default()),
+        Err(e) => Err(internal("read", path, &e)),
+    }
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// Ensure `.grimble/` is ignored; returns whether the file changed.
 fn ensure_gitignore(root: &Path) -> Result<Step, CliError> {
     let path = root.join(".gitignore");
-    let existing = match gob_fs::read_regular_capped(&path, gob_fs::MAX_CONFIG_BYTES) {
-        Ok(t) => t.unwrap_or_default(),
-        Err(e) => return Err(internal("read", &path, &e)),
-    };
+    let existing = read_ignore_file(&path)?;
     let present = existing.lines().any(|l| IGNORE_FORMS.contains(&l.trim()));
     ignore_state_dir(&path, existing, !present)?;
     Ok(Step {

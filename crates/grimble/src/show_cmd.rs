@@ -56,36 +56,52 @@ fn collect(
     }
 }
 
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// Every scenario of the repository's models, sorted by system and name.
 fn load_scenarios(root: &std::path::Path) -> Result<Vec<Found>, CliError> {
+    let model = read_repo_models(root)?;
+    let mut out: Vec<Found> = load_roots(&model).iter().flat_map(root_scenarios).collect();
+    out.sort_by(|a, b| (&a.system, &a.scenario.name.text).cmp(&(&b.system, &b.scenario.name.text)));
+    tracing::debug!(scenarios = out.len(), "scenarios loaded");
+    Ok(out)
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The model files of the repository at `root`, read through its content source.
+fn read_repo_models(root: &std::path::Path) -> Result<grimble_model::model::ModelFiles, CliError> {
     let entries = walk_repo(root).map_err(check_error)?;
     let table = GrimbleTable::load(root).map_err(|e| config_refusal(&e))?;
     let content = gob_walk::ContentSource::locate(root);
-    let model = content.with_reader(|r| read_models(root, &entries, &table, &mut |p| r.read(p)));
-    let mut out = Vec::new();
-    for loaded in load_roots(&model) {
-        let mut scenarios = Vec::new();
-        let mut bound = BTreeSet::new();
-        let mut systems = Vec::new();
-        for f in loaded
-            .files
-            .iter()
-            .filter(|f| f.parsed.status == FileStatus::Parsed)
-        {
-            collect(
-                &f.parsed.items,
-                "",
-                &mut scenarios,
-                &mut bound,
-                &mut systems,
-            );
-        }
-        // A scenario outside any system block belongs to the model's first declared system.
-        let default = systems
-            .first()
-            .cloned()
-            .unwrap_or_else(|| "system".to_owned());
-        out.extend(scenarios.into_iter().map(|(system, scenario)| Found {
+    Ok(content.with_reader(|r| read_models(root, &entries, &table, &mut |p| r.read(p))))
+}
+
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+/// The scenarios of one loaded model root, each with the steps the model binds.
+fn root_scenarios(loaded: &grimble_model::model::LoadedRoot) -> Vec<Found> {
+    let mut scenarios = Vec::new();
+    let mut bound = BTreeSet::new();
+    let mut systems = Vec::new();
+    for f in loaded
+        .files
+        .iter()
+        .filter(|f| f.parsed.status == FileStatus::Parsed)
+    {
+        collect(
+            &f.parsed.items,
+            "",
+            &mut scenarios,
+            &mut bound,
+            &mut systems,
+        );
+    }
+    // A scenario outside any system block belongs to the model's first declared system.
+    let default = systems
+        .first()
+        .cloned()
+        .unwrap_or_else(|| "system".to_owned());
+    scenarios
+        .into_iter()
+        .map(|(system, scenario)| Found {
             system: if system.is_empty() {
                 default.clone()
             } else {
@@ -93,11 +109,8 @@ fn load_scenarios(root: &std::path::Path) -> Result<Vec<Found>, CliError> {
             },
             scenario,
             bound: bound.clone(),
-        }));
-    }
-    out.sort_by(|a, b| (&a.system, &a.scenario.name.text).cmp(&(&b.system, &b.scenario.name.text)));
-    tracing::debug!(scenarios = out.len(), "scenarios loaded");
-    Ok(out)
+        })
+        .collect()
 }
 
 /// Pick the scenario named `name` or `system.name`; refuse an unknown or ambiguous name.

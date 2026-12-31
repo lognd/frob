@@ -147,16 +147,14 @@ pub fn called_names(body: &str) -> BTreeSet<String> {
 
 // frob:ticket 01M9AEK3FSD5DK067ZDN67GMZQ
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
 /// Every function that transitively calls (by unique name) one of `seeds`.
 pub fn name_callers(
     graph: &SymbolGraph,
     sources: &mut Sources,
     seeds: &BTreeSet<Symref>,
 ) -> BTreeSet<Symref> {
-    let funcs: Vec<_> = graph
-        .records()
-        .filter(|r| matches!(r.kind, SymbolKind::Function | SymbolKind::Method))
-        .collect();
+    let funcs = function_records(graph);
     let count = name_counts(&funcs);
     let callers = callers_by_name(&funcs, sources);
     let found = reach_by_name(seeds, &count, &callers);
@@ -166,6 +164,15 @@ pub fn name_callers(
         "name-based reach computed"
     );
     found
+}
+
+/// The function and method records of `graph`.
+// frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX
+fn function_records(graph: &SymbolGraph) -> Vec<&SymbolRecord> {
+    graph
+        .records()
+        .filter(|r| matches!(r.kind, SymbolKind::Function | SymbolKind::Method))
+        .collect()
 }
 
 /// Every function reached from `seeds` by following `callers` through names `count` holds once.
