@@ -8,7 +8,7 @@ points = 5
 parent = "01M48Q27GE8C1P6JS1CXKTCQ3S"
 reporter = "lognd"
 created = "2026-12-22T22:42:06Z"
-updated = "2026-12-31T21:46:13Z"
+updated = "2026-12-31T21:46:19Z"
 
 [[acceptance]]
 text = "gob-cli accepts --/flag as an ease-of-use way to disable a flag; --help and the tutorial say so"
@@ -20,7 +20,7 @@ bound = true
 
 [[acceptance]]
 text = "A negated required flag behaves as if unspecified: the normal missing-required error appears after validation"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "Tests cover bool, valued, repeated, required, help, version and bare-run cases"
