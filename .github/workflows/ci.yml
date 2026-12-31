@@ -7,8 +7,10 @@ name: ci
 
 on:
   push:
-    branches: [main, experimental]
+    branches: [main, experimental, dev-next]
   pull_request:
+  # The first pinned checker (job `pinned-checker`) comes from a run started by hand on dev-next.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -734,6 +736,63 @@ jobs:
           case " $RESULTS " in
             *" failure "*|*" cancelled "*) echo "a required job did not pass" >&2; exit 1 ;;
           esac
+
+  # The pinned checker (docs/design/shared/throughput-2026-12/01-design.md FL3, security.md 2.2):
+  # after a green full run on dev-next, build frob, grimble and crunk optimised, fill the analysis
+  # cache with `frob check`, and save program, cache and the key that signed it as one artifact
+  # `pinned` (a tar: an artifact loses file rights and the key must stay owner-only). No secret: the
+  # artifact of a run is its own proof of origin. This job builds WITHOUT sccache and rust-cache
+  # (the shared build cache can be written by code of a ticket) and is not in `ci-required`, so it
+  # cannot block anything. A red run, a pull request or another branch never reaches it.
+  # frob:ticket 01MANH33E5DDQ4264A0PW11PWV
+  pinned-checker:
+    name: pinned checker (save the self-check program and its cache)
+    needs: [ci-required]
+    if: ${{ github.repository == 'lognd/frob' && github.ref == 'refs/heads/dev-next' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.ci-required.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    concurrency:
+      group: ${{ github.workflow }}-${{ github.ref }}-pinned-checker
+      cancel-in-progress: true
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install pinned Rust toolchain
+        run: |
+          channel=$(sed -n 's/^channel *= *"\(.*\)"/\1/p' rust-toolchain.toml)
+          rustup toolchain install "$channel" --profile minimal
+          rustup default "$channel"
+      # frob:accept TOOL002 because="a local composite action must be addressed with ./; actionlint rejects the $/ form zizmor suggests"
+      - uses: ./.github/actions/install-linker
+      - name: Make the ledger ref resolvable
+        run: bash .github/scripts/ensure-ledger-refs.sh
+      - name: Build the checker (optimised, no shared build cache)
+        run: cargo build --release -p frob-cli -p grimble -p crunk
+      - name: Fill the analysis cache with this tree
+        env:
+          XDG_CONFIG_HOME: ${{ runner.temp }}/pinned/config
+          XDG_CACHE_HOME: ${{ runner.temp }}/pinned/cache
+        run: |
+          mkdir -p "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME" "${RUNNER_TEMP}/pinned/bin"
+          cp target/release/frob target/release/grimble target/release/crunk "${RUNNER_TEMP}/pinned/bin/"
+          "${RUNNER_TEMP}/pinned/bin/frob" check --skip-tools --trust-from origin/main
+      - name: Pack program, cache and key
+        run: tar -C "${RUNNER_TEMP}/pinned" -cpf "${RUNNER_TEMP}/pinned.tar" bin config cache
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pinned
+          path: ${{ runner.temp }}/pinned.tar
+          retention-days: 90
+          if-no-files-found: error
 
   # Dev channel: build and smoke are the shared reusable workflow (also called by release.yml):
   # the matrix, the pinned dist and the smoke steps have one source there. No wheels are built

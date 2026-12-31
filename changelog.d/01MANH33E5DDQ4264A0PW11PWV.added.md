@@ -1,0 +1,1 @@
+ci: a green full run on `dev-next` saves the pinned checker (frob, grimble and crunk optimised, their analysis cache and the key that signed it) as the artifact `pinned`, and `.github/scripts/fetch-pinned.sh` takes it or says none was found; `ci.yml` now also runs on pushes to `dev-next` and by hand.

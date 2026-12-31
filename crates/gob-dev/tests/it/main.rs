@@ -11,6 +11,7 @@ mod inline;
 mod layering;
 mod owner_fns;
 mod owners;
+mod pinned_checker_workflow;
 mod readme_status;
 mod rule_pages;
 mod small_api;
