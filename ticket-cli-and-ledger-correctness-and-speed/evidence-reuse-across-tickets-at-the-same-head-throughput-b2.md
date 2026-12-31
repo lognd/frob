@@ -2,7 +2,8 @@
 id = "01MA66P27SS4Q1GWMRS9HBWCYH"
 title = "Evidence reuse across tickets at the same head (throughput b2)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
