@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 8cd1d7f7334f on staging ('fix(gob-config): refuse symlinked workspace members, validate tickets.dir, and bound the tasklist liveness probe') delivers this ticket's described fix (code H4CA6E29BADKT18N56.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:58Z"
+actor = "lognd"
+rev = 1
