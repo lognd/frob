@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:55:18Z"
+digest = "00eb8dfeba9075385c7ad3d38003185bf11426f4a86ffe66405fc98a348ae716"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgrimble-bind::it::double_outage::an_open_reach_is_quiet
+"""
+passed = true
+provider = "nextest"
+ref = "double_outage::an_open_reach_is_quiet"
+size = 227
+status = "measured"
+test_count = 1
+tests_digest = "a1463889d61d71a75f94fed91e27426fed6646b827c0c7c844d57c30093f6c3b"
+at = "2026-12-31T21:55:18Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
