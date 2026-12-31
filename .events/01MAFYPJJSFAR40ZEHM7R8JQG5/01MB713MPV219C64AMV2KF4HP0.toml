@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [4]
+captured_at = "2026-12-31T21:46:39Z"
+digest = "6ebaf9d67bb39ce160a51653911db5a67997bac2c2a15628cfb5710dfabfd875"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-cli::it::negation::a_repeated_flag_is_dropped_everywhere_but_the_plain_ones_stay
+"""
+passed = true
+provider = "nextest"
+ref = "negation::a_repeated_flag_is_dropped_everywhere_but_the_plain_ones_stay"
+size = 256
+status = "measured"
+test_count = 1
+tests_digest = "18b4e289456217cbed777fe4f280c4edce1d07976a97d35d5975e466e36735e6"
+at = "2026-12-31T21:46:39Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
