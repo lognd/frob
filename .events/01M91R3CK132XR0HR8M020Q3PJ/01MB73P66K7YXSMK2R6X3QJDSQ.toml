@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 76340d737365 on staging ('fix(gob-fs): capped reads re-check the opened handle, atomic writes use a short temp name and survive a read-only target, node_modules scan does not f') delivers this ticket's described fix (test crates/gob-fs/tests/it/node_modules.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:48Z"
+actor = "lognd"
+rev = 1
