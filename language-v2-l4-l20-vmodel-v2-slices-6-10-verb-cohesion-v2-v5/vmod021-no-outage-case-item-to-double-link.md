@@ -8,12 +8,12 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-22T02:38:03Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:55:07Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "A waypoint item cited for an outage variant whose test reaches a flow double with no for-outage case fires VMOD021 no-outage-case; unresolved links stay quiet"
-bound = false
+bound = true
 +++
 
 Standalone: VMOD021 no-outage-case needs the item-to-double link
