@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 1ad5a67b4c00 on staging ('fix(crunk): the DTCG token file, token export drift and parity files, and the tailwind and init package.json are read through the capped regular-file ') delivers this ticket's described fix (test crates/crunk-tokens/tests/it/interchange.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:34Z"
+actor = "lognd"
+rev = 1
