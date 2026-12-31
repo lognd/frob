@@ -119,6 +119,15 @@ pub fn reference_observed(
         .iter()
         .find(|r| r.id.text == rule)
         .ok_or_else(|| format!("no rule {rule}"))?;
+    Ok(observe_lines(rule, &fire_over_files(r, files)?))
+}
+
+/// The `(path, line)` pairs where reference rule `r` fires over the comment facts of each file.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn fire_over_files<'a>(
+    r: &gob_plan::grl::ast::Rule,
+    files: &[(&'a str, &str)],
+) -> Result<Vec<(&'a str, u32)>, String> {
     let mut found = Vec::new();
     for (path, text) in files {
         let facts = gob_plan::reference::facts_of(path, text)?;
@@ -126,7 +135,7 @@ pub fn reference_observed(
             found.push((*path, line));
         }
     }
-    Ok(observe_lines(rule, &found))
+    Ok(found)
 }
 
 #[cfg(test)]

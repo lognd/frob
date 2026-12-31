@@ -55,15 +55,10 @@ pub enum PruneFileError {
 ///
 /// # Errors
 /// [`PruneFileError`] when the file cannot be read or written, or is not a readable baseline.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
 pub fn prune_file(root: &Path, input: &PruneInput) -> Result<Option<PruneReport>, PruneFileError> {
     let path = root.join(BASELINE_FILE);
-    // The baseline is repository-writable: refuse a link and an oversized file rather than follow or load them.
-    if std::fs::symlink_metadata(&path).is_ok_and(|m| m.file_type().is_symlink()) {
-        return Err(PruneFileError::Io(std::io::Error::new(
-            std::io::ErrorKind::InvalidInput,
-            "a symbolic link cannot be pruned",
-        )));
-    }
+    refuse_symlink(&path)?;
     let Some(existing) = gob_fs::read_regular_capped(&path, MAX_BASELINE_BYTES)? else {
         tracing::debug!("baseline prune: no baseline file");
         return Ok(None);
@@ -72,13 +67,32 @@ pub fn prune_file(root: &Path, input: &PruneInput) -> Result<Option<PruneReport>
         tracing::debug!("baseline prune: already minimal");
         return Ok(None);
     };
-    gob_fs::write_atomic(&path, text.as_bytes())?;
+    write_pruned(&path, &text, &report)?;
+    Ok(Some(report))
+}
+
+/// Refuse a link in place of the baseline: it is repository-writable, so a link is never followed.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn refuse_symlink(path: &Path) -> Result<(), PruneFileError> {
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(PruneFileError::Io(std::io::Error::new(
+            std::io::ErrorKind::InvalidInput,
+            "a symbolic link cannot be pruned",
+        )));
+    }
+    Ok(())
+}
+
+/// Replace the baseline at `path` with the pruned `text`, atomically, and log what was removed.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn write_pruned(path: &Path, text: &str, report: &PruneReport) -> Result<(), PruneFileError> {
+    gob_fs::write_atomic(path, text.as_bytes())?;
     tracing::info!(
         removed = report.removed.len(),
         tables_deleted = report.tables_deleted.len(),
         "baseline pruned by check --fix"
     );
-    Ok(Some(report))
+    Ok(())
 }
 
 #[cfg(test)]

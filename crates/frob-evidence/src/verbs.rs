@@ -155,7 +155,17 @@ impl EvidenceAdd {
     }
 }
 
+/// The most tests one criterion may bind: the project's setting, else 50.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn max_tests_per_criterion(ws: &Workspace) -> usize {
+    match frob_pm::PmConfig::load(&ws.root) {
+        Ok(pm) => crate::done::max_tests_per_criterion(&ws.root, &ws.ledger.config().ref_name, &pm),
+        Err(_) => 50,
+    }
+}
+
 // frob:ticket 01MAMTBM969N4SD4CW62M8SCPG
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
 /// M2 to M4 at add: refuse a `measured` record offered for criteria when it is unrelated to the ticket's change or its head is stale.
 pub(crate) fn tie_check(
     ws: &Workspace,
@@ -166,10 +176,7 @@ pub(crate) fn tie_check(
     if record.accepts.is_empty() {
         return Ok(());
     }
-    let max = match frob_pm::PmConfig::load(&ws.root) {
-        Ok(pm) => crate::done::max_tests_per_criterion(&ws.root, &ws.ledger.config().ref_name, &pm),
-        Err(_) => 50,
-    };
+    let max = max_tests_per_criterion(ws);
     let subject = crate::commit::tie::Subject {
         handle,
         record,

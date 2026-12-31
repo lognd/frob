@@ -183,17 +183,23 @@ enum GraveVerdict {
 
 /// Whether the record `now` read from the moved-aside file is the one `judged` stale.
 // frob:ticket 01M92B4CFSD0DS3770736ME0NG
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
 fn judge_grave(seen: Option<&LockHolder>, judged: Option<&LockHolder>, now: u64) -> GraveVerdict {
-    let same = match (seen, judged) {
+    if is_judged_record(seen, judged, now) {
+        GraveVerdict::Discard
+    } else {
+        GraveVerdict::Restore
+    }
+}
+
+/// Whether the `seen` record is the `judged` one (same pid and start), or stale when none was judged.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn is_judged_record(seen: Option<&LockHolder>, judged: Option<&LockHolder>, now: u64) -> bool {
+    match (seen, judged) {
         (Some(a), Some(b)) => a.pid == b.pid && a.started == b.started,
         (None, None) => true,
         (Some(a), None) => holder_is_stale(a, now),
         (None, Some(_)) => false,
-    };
-    if same {
-        GraveVerdict::Discard
-    } else {
-        GraveVerdict::Restore
     }
 }
 

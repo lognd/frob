@@ -74,6 +74,21 @@ pub fn clone_args(repo: &str, git_ref: &str, dest: &Path) -> Vec<String> {
     ]
 }
 
+/// The `gh` run that clones `repo` at `git_ref` into `dest`, capturing its output.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn clone_spec(repo: &str, git_ref: &str, dest: &Path) -> Spec {
+    Spec {
+        program: Program::Tool {
+            name: "gh".to_owned(),
+        },
+        args: clone_args(repo, git_ref, dest),
+        cwd: None,
+        env: Vec::new(),
+        timeout: Duration::from_secs(300),
+        capture: true,
+    }
+}
+
 /// Shallow-clone `repo` at `git_ref` with `gh` (read-only) into `work`; returns its `tickets` directory.
 ///
 /// A clone rather than the REST contents API: no pagination, no truncated trees, one request.
@@ -84,18 +99,8 @@ pub fn clone_args(repo: &str, git_ref: &str, dest: &Path) -> Vec<String> {
 pub fn fetch(repo: &str, git_ref: &str, work: &Path) -> Result<PathBuf, ImportError> {
     let dest = work.join("src");
     tracing::info!(repo, git_ref, "cloning with gh");
-    let spec = Spec {
-        program: Program::Tool {
-            name: "gh".to_owned(),
-        },
-        args: clone_args(repo, git_ref, &dest),
-        cwd: None,
-        env: Vec::new(),
-        timeout: Duration::from_secs(300),
-        capture: true,
-    };
     let out = Runner::new(Limits { jobs: 1 })
-        .run(&spec)
+        .run(&clone_spec(repo, git_ref, &dest))
         .map_err(|e| io(work, format!("gh: {e}")))?;
     if out.status != Outcome::Exited(0) {
         return Err(io(work, format!("gh failed: {}", out.stderr.trim())));

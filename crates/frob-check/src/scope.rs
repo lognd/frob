@@ -134,14 +134,27 @@ fn branch_api_changes(
 }
 
 /// Whether the public surface of Rust file `path` differs from its merge-base blob; unreadable counts as changed.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
 fn surface_changed(repo: &Repo, root: &std::path::Path, from: &str, path: &str) -> bool {
+    match capped_blobs(repo, root, from, path) {
+        Some((b, n)) => String::from_utf8(b).map_or(true, |b| public_surface_differs(&b, &n)),
+        None => true,
+    }
+}
+
+/// The merge-base blob and the working-tree text of `path`, `None` when either is missing or unreadable.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn capped_blobs(
+    repo: &Repo,
+    root: &std::path::Path,
+    from: &str,
+    path: &str,
+) -> Option<(Vec<u8>, String)> {
     let before = repo.read_blob_at_capped(from, path, gob_fs::MAX_CONFIG_BYTES);
     let now = gob_fs::read_regular_capped(&root.join(path), gob_fs::MAX_CONFIG_BYTES);
     match (before, now) {
-        (Ok(Some(b)), Ok(Some(n))) => {
-            String::from_utf8(b).map_or(true, |b| public_surface_differs(&b, &n))
-        }
-        _ => true,
+        (Ok(Some(b)), Ok(Some(n))) => Some((b, n)),
+        _ => None,
     }
 }
 

@@ -65,15 +65,9 @@ pub fn needs_more(
     Ok(ClassFloors::read(&ws.ledger, id, max)?.above_landed(&front))
 }
 
-// frob:ticket 01MAN6PBDADACMCYJ6979RCDVV
-/// What the real close guard for measured evidence ([`crate::guard::EvidenceGuard`]) says about ticket `id` as it stands, with a `done` outcome: `None` when it would let the close through.
-///
-/// It is the very guard `ticket close` and host land run, so a dry run that asks it classifies what the close will do. The `commit` record host land writes first counts as a record for the criteria it is bound to (the guard's own rule, unchanged here), so a ticket the guard refuses now is a gap only when no `commit` record can be written for it either.
-///
-/// # Errors
-///
-/// Ledger and git failures reading the ticket and its evidence.
-pub fn measured_gap(
+/// What the evidence guard says about closing ticket `id` as `done`: its refusal, or `None`.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn guard_refusal(
     ws: &Workspace,
     id: TicketId,
 ) -> Result<Option<frob_ledger::guards::GuardFailure>> {
@@ -85,7 +79,23 @@ pub fn measured_gap(
         handle: &shown.summary.handle,
         outcome: Some(frob_ledger::model::Outcome::Done),
     };
-    let refused = guard.check(&cx).err();
+    Ok(guard.check(&cx).err())
+}
+
+// frob:ticket 01MAN6PBDADACMCYJ6979RCDVV
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+/// What the real close guard for measured evidence ([`crate::guard::EvidenceGuard`]) says about ticket `id` as it stands, with a `done` outcome: `None` when it would let the close through.
+///
+/// It is the very guard `ticket close` and host land run, so a dry run that asks it classifies what the close will do. The `commit` record host land writes first counts as a record for the criteria it is bound to (the guard's own rule, unchanged here), so a ticket the guard refuses now is a gap only when no `commit` record can be written for it either.
+///
+/// # Errors
+///
+/// Ledger and git failures reading the ticket and its evidence.
+pub fn measured_gap(
+    ws: &Workspace,
+    id: TicketId,
+) -> Result<Option<frob_ledger::guards::GuardFailure>> {
+    let refused = guard_refusal(ws, id)?;
     if refused.is_some() && !has_commit_record(ws, id)? && !landed_accepts(ws, id)?.is_empty() {
         return Ok(None);
     }

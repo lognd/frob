@@ -385,17 +385,31 @@ fn checkout_refusal(path: &str, e: &std::io::Error) -> EvidenceError {
 }
 
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
 /// Write the reverted `files` into the checkout at `root`: a `Some` is the file's before text, a `None` a file the fix created.
 fn write_before_tree(
     root: &Path,
     files: &std::collections::BTreeMap<String, Option<String>>,
 ) -> Result<()> {
     let (writes, removes) = before_tree_plan(root, files);
+    write_files(writes)?;
+    remove_files(removes)
+}
+
+/// Write each planned file, creating its directory first.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn write_files(writes: Vec<Write<'_>>) -> Result<()> {
     for (dir, target, text) in writes {
         std::fs::create_dir_all(&dir)
             .and_then(|()| std::fs::write(&target, text))
             .map_err(|e| checkout_refusal(&crate::pathtext::text(&target), &e))?;
     }
+    Ok(())
+}
+
+/// Remove each file the fix created.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn remove_files(removes: Vec<(String, std::path::PathBuf)>) -> Result<()> {
     for (path, target) in removes {
         std::fs::remove_file(&target).map_err(|e| checkout_refusal(&path, &e))?;
     }

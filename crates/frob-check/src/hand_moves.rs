@@ -92,6 +92,35 @@ fn added_content(root: &Path, paths: &[String]) -> Vec<(String, Vec<u8>)> {
         .collect()
 }
 
+/// Every deleted-to-added pair: those matched by content, then the renames git detected itself.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn moved_pairs(
+    repo: &gob_git::Repo,
+    root: &Path,
+    base_ref: &str,
+    found: &Changes,
+) -> Vec<crate::hand_moves_pair::Pair> {
+    let rev = if repo.rev_parse(base_ref).is_ok() {
+        base_ref
+    } else {
+        "HEAD"
+    };
+    let old = deleted_content(repo, rev, &found.deleted);
+    let new = added_content(root, &found.added);
+    let mut pairs = pair(&old, &new);
+    pairs.extend(
+        found
+            .renamed
+            .iter()
+            .map(|(from, to, pure)| crate::hand_moves_pair::Pair {
+                from: from.clone(),
+                to: to.clone(),
+                pure: *pure,
+            }),
+    );
+    pairs
+}
+
 /// Hand-made moves since `base_ref` whose old path still carries pins, in path order.
 // frob:ticket 01MADZ3SHRASDMFHKCJHR1CP8Y
 pub(crate) fn detect(root: &Path, base_ref: &str, sources: &PinSources<'_>) -> Vec<HandMove> {
@@ -107,24 +136,7 @@ pub(crate) fn detect(root: &Path, base_ref: &str, sources: &PinSources<'_>) -> V
         );
         return Vec::new();
     }
-    let rev = if repo.rev_parse(base_ref).is_ok() {
-        base_ref
-    } else {
-        "HEAD"
-    };
-    let old = deleted_content(&repo, rev, &found.deleted);
-    let new = added_content(root, &found.added);
-    let mut pairs = pair(&old, &new);
-    pairs.extend(
-        found
-            .renamed
-            .iter()
-            .map(|(from, to, pure)| crate::hand_moves_pair::Pair {
-                from: from.clone(),
-                to: to.clone(),
-                pure: *pure,
-            }),
-    );
+    let pairs = moved_pairs(&repo, root, base_ref, &found);
     let mut gone = found.deleted;
     gone.extend(found.renamed.iter().map(|(from, _, _)| from.clone()));
     collapse(&pairs, &gone)

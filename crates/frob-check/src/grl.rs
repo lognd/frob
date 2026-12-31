@@ -57,14 +57,19 @@ fn grl_paths(snap: &Snapshot<Frob>) -> Vec<&str> {
         .collect()
 }
 
-/// Every rule file's test result; an unreadable file is skipped with a warning.
-// frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
-fn results(snap: &Snapshot<Frob>) -> Vec<FileTest> {
-    // Examples with a model body need the grimble reader; installing it is idempotent.
+/// Install the grimble readers that examples with a model body need; installing is idempotent.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn install_example_readers() {
     gob_plan::examples::install_model_reader(grimble_check::example_model::read_example_model);
     gob_plan::examples::install_artifact_reader(
         grimble_check::example_model::read_example_artifacts,
     );
+}
+
+/// Every rule file's test result; an unreadable file is skipped with a warning.
+// frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
+fn results(snap: &Snapshot<Frob>) -> Vec<FileTest> {
+    install_example_readers();
     grl_paths(snap)
         .into_iter()
         .filter_map(|p| match snap.core.text(p) {

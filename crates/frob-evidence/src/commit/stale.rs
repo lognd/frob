@@ -28,6 +28,7 @@ fn proved_patch(ledger: &Ledger, id: TicketId) -> Result<Option<String>> {
 }
 
 // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
 /// Refuse when the newest `fails-before` proof of ticket `id` no longer matches its non-test hunks as they stand at `tip`.
 ///
 /// A ticket with no `fails-before` record passes: the bug rule's presence check (`E-DONE-REGRESSION-MISSING`) is a
@@ -45,14 +46,20 @@ pub fn check_unchanged(ledger: &Ledger, id: TicketId, handle: &str, tip: &str) -
     if now.as_deref() == Some(proved.as_str()) {
         return Ok(());
     }
-    Err(EvidenceError::Regression {
+    Err(stale_refusal(handle, tip))
+}
+
+/// The refusal that a ticket's fix changed after its regression test was proved.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn stale_refusal(handle: &str, tip: &str) -> EvidenceError {
+    EvidenceError::Regression {
         code: CODE_STALE,
         message: format!(
             "{handle}'s non-test hunks at {} are not the ones its regression test was proved against (the fix changed after `frob test prove`, so the proof says nothing about it)",
             tip.chars().take(12).collect::<String>()
         ),
         remedy: format!("frob test prove {handle} --test <exact test id>"),
-    })
+    }
 }
 
 /// The registry entry of `E-EVIDENCE-REGRESSION-STALE`: `frob explain CODE` prints it.

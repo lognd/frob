@@ -58,15 +58,21 @@ pub fn plan_from_diff(
         Some(l) => effective_base(explicit, l, default_base),
         None => explicit.unwrap_or(default_base).to_owned(),
     };
-    let changed: Vec<String> = branch_changes(ledger.repo(), &base, ledger.config())
-        .map_err(|e| WidenError::Diff(e.to_string()))?
-        .into_iter()
-        .map(|p| p.as_str().to_owned())
-        .collect();
+    let changed = changed_paths(ledger, &base)?;
     let others = store.contending_snapshot()?;
     let plan = plan_absorb(id, &scope, &changed, &others, store.shared())?;
     tracing::info!(%id, %base, add = plan.add.len(), held = plan.held.len(), "diff widen planned");
     Ok(plan)
+}
+
+/// The paths the branch changed against `base`.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn changed_paths(ledger: &Ledger, base: &str) -> Result<Vec<String>, WidenError> {
+    Ok(branch_changes(ledger.repo(), base, ledger.config())
+        .map_err(|e| WidenError::Diff(e.to_string()))?
+        .into_iter()
+        .map(|p| p.as_str().to_owned())
+        .collect())
 }
 
 /// Plan and apply a diff-driven widen: rescope the lease, then commit the ledger scope change.

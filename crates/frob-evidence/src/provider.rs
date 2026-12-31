@@ -1256,19 +1256,7 @@ pub fn run_command(
     let (tool, rest) = argv
         .split_first()
         .ok_or_else(|| EvidenceError::BadReference("empty command".to_owned()))?;
-    let program = if allowed.iter().any(|a| a == tool) {
-        match tool.as_str() {
-            "cargo" => Program::Cargo,
-            "git" => Program::Git,
-            name => Program::for_command(name),
-        }
-    } else if let Some(path) = builtin_tool(tool, &builtin_tools()) {
-        tracing::debug!(tool, path = %Shown::of(&path), "command evidence: running frob tool allowed by default");
-        Program::Hook { path }
-    } else {
-        tracing::debug!(tool, "command evidence refused: tool not allowlisted");
-        return Err(EvidenceError::ToolNotAllowed { tool: tool.clone() });
-    };
+    let program = allowed_program(tool, allowed)?;
     if matches!(
         program,
         Program::Cargo | Program::Git | Program::Tool { .. }
@@ -1287,10 +1275,34 @@ pub fn run_command(
             }
             other => EvidenceError::Exec(other),
         })?;
+    Ok(command_capture(out))
+}
+
+/// The program `tool` names: an allowlisted tool, else a frob tool allowed by default, else a refusal.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn allowed_program(tool: &String, allowed: &[String]) -> Result<Program> {
+    if allowed.iter().any(|a| a == tool) {
+        Ok(match tool.as_str() {
+            "cargo" => Program::Cargo,
+            "git" => Program::Git,
+            name => Program::for_command(name),
+        })
+    } else if let Some(path) = builtin_tool(tool, &builtin_tools()) {
+        tracing::debug!(tool, path = %Shown::of(&path), "command evidence: running frob tool allowed by default");
+        Ok(Program::Hook { path })
+    } else {
+        tracing::debug!(tool, "command evidence refused: tool not allowlisted");
+        Err(EvidenceError::ToolNotAllowed { tool: tool.clone() })
+    }
+}
+
+/// The capture of a finished command: its exit code, whether it was measured, and stdout then stderr.
+// frob:ticket 01MB6RH3F58HZZECPKMS30YMZY
+fn command_capture(out: gob_exec::Output) -> Capture {
     let (exit_code, measured) = exit_of(out.status);
     let mut transcript = out.stdout;
     transcript.push_str(&out.stderr);
-    Ok(Capture {
+    Capture {
         exit_code,
         passed: exit_code == Some(0),
         measured,
@@ -1298,7 +1310,7 @@ pub fn run_command(
         failed_tests: Vec::new(),
         non_passing: NonPassing::default(),
         transcript,
-    })
+    }
 }
 
 // frob:ticket 01M8M95BCV3XBEZPT3VBH3Q33S
