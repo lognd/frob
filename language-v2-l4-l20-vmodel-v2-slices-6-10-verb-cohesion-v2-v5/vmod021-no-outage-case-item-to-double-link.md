@@ -2,7 +2,8 @@
 id = "01MADSSWAK9EBJA8ZYMTM60JEG"
 title = "VMOD021 no-outage-case: item-to-double link"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
