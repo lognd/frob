@@ -2,7 +2,8 @@
 id = "01MAH8C68DQV874P7SWN517A6N"
 title = "frob stale Learn names drift topic"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 reporter = "lognd"
