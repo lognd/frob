@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 8b59aca1296f on staging ('fix(grimble): keep CRLF in fmt, byte-identical cold and warm check, real GRL and parse error positions, BOM, quieter Windows output') delivers this ticket's described fix (test crates/grimble/tests/it/determinism.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:33:31Z"
+actor = "lognd"
+rev = 1
