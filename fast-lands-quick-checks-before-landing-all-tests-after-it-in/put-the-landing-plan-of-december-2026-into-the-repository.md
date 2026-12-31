@@ -2,7 +2,8 @@
 id = "01MANH31YZHTRYBF47YNN879KK"
 title = "Put the landing plan of December 2026 into the repository"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 parent = "01M4GRTA9XBJCM2RY98HWZXYC7"
