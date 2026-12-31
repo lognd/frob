@@ -1,14 +1,14 @@
 +++
 id = "01MAPTB125AD2BH2RD8FCSX8XS"
 title = '`status --view law`: what the laws ask and where it stands, without the word "compliant"'
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:35Z"
-updated = "2026-12-25T14:40:35Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L23"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/grimble/src/status_cmd.rs", "crates/frob/src/status_cmd.rs", "crates/crunk/src/status.rs", "crates/gob-diagnostics/**"]

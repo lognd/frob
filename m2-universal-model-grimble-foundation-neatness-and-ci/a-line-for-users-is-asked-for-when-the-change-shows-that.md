@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9YAJ5C3XXFDZJ94S94DM"
 title = "A line for users is asked for when the change shows that they can notice it"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01M4065Y4N6DQG30TRSP2QNP8T"
 reporter = "lognd"
 created = "2026-12-25T14:39:59Z"
-updated = "2026-12-25T14:39:59Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F53"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-release/**", "crates/frob-land/**", "crates/frob-pm/**", "crates/frob/src/**", "changelog.d/**"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAWTJK22AV4FEWVAJA1F5"
 title = "`crunk diff`: one comparison for drawing against build and before against after"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:30Z"
-updated = "2026-12-25T14:40:30Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C11"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk/src/diff.rs", "crates/crunk-gallery/**", "crates/crunk-check/**", ".github/workflows/**"]

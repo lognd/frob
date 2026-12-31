@@ -1,14 +1,14 @@
 +++
 id = "01MAPTANRYY3ZMZ7HN3DTYVWEB"
 title = "Stores, caches and queues: the client library says which product it is"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T14:40:23Z"
-updated = "2026-12-25T14:40:23Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L10"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-caps/**", "crates/gob-symbols/**", "crates/grimble-bind/**", "crates/grimble-model/**", "packs/grimble-sysdesign/**"]

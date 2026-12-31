@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA9EAWZSSBWQ8FBEFMYXZ"
 title = "GRL: missing equals nothing, unreadable is Unresolved and names the place"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:10Z"
-updated = "2026-12-25T14:40:10Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L03"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-plan/**", "crates/gob-ir/src/eval/**", "packs/**"]

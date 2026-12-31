@@ -1,14 +1,14 @@
 +++
 id = "01MAG7S33FMP7ND3HNK6DZTBDN"
 title = "Add motion, theme and platform craft rules to crunk"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-23T01:20:46Z"
-updated = "2026-12-23T01:20:46Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "agent styling a site"
 capability = "motion is tokenised, both themes work and Baseline-aware features are checked"
 outcome_text = "the output ages well across browsers"

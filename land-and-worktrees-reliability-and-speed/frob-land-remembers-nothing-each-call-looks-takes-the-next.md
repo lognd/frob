@@ -1,14 +1,14 @@
 +++
 id = "01MA66P7P10ZVZVHKD7TTT7E5Z"
 title = "`frob land` remembers nothing: each call looks, takes the next step and returns"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-19T03:49:19Z"
-updated = "2026-12-25T14:49:08Z"
+updated = "2026-12-31T15:44:11Z"
 labels = ["standalone"]
 
 [[links]]

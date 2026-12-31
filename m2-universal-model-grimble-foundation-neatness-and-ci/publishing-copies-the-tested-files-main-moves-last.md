@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9YZ9GMZFTR0RFCBSR4E7"
 title = "Publishing copies the tested files; `main` moves last"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01M4065Y4N6DQG30TRSP2QNP8T"
 reporter = "lognd"
 created = "2026-12-25T14:40:00Z"
-updated = "2026-12-25T14:40:00Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F02"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = [".github/workflows/release.yml", "crates/frob-release/**", "crates/gob-version/**", "docs/design/frob/**", "packaging/**", ".github/workflows/macos.yml"]

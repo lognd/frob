@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9SAG0JTP30VANRGEMTAR"
 title = "A no, and every answer about a ticket, a page, a law or a release, is an event in the ledger"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-25T14:39:54Z"
-updated = "2026-12-25T14:39:54Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F45"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ack/**", "crates/gob-review/**", "crates/frob-ledger/**", "crates/frob/src/approve_cmd.rs"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9TJD3FFHP05NG3AJ7CTA"
 title = "A criterion is named by its words, and to take one away needs a yes"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-25T14:39:55Z"
-updated = "2026-12-25T14:39:55Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F13"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ledger/**", "crates/frob-evidence/**"]

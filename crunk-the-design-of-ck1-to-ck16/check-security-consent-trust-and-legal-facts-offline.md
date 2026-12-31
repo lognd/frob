@@ -1,14 +1,14 @@
 +++
 id = "01MAG7SZT6J23BDX1D49WT0FJ7"
 title = "Check security, consent, trust and legal facts offline"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PT6HR1KSFBDX9PP5A0CS"
 reporter = "lognd"
 created = "2026-12-23T01:21:15Z"
-updated = "2026-12-23T04:08:30Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "release owner of a crunk site"
 capability = "offline checks for CSP, secrets, SRI, consent order, trust claims and legal links"
 outcome_text = "the design cannot ship with unsafe or legally risky facts"

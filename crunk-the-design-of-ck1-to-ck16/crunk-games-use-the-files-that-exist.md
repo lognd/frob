@@ -1,14 +1,14 @@
 +++
 id = "01MAPTB4XRSSWMANF39D8DC773"
 title = "crunk: games use the files that exist"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:39Z"
-updated = "2026-12-25T14:40:39Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C24"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-spec/src/game_files.rs", "crates/crunk-rules/src/gx_files.rs", "crates/crunk-check/src/gx_pack.rs"]

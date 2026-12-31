@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA4MWR4FGHJ2TD5D7YEEB"
 title = "Packs: one loader, the name in front of everything, one switch, one pin"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:06Z"
-updated = "2026-12-25T14:40:06Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L14"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-packs/**", "crates/grimble-check/src/packs.rs", "crates/grimble-check/src/pack_pass.rs", "crates/grimble-capabilities/**", "crates/gob-lock/**", "crates/gob-config/**", "crates/grimble-model/**"]

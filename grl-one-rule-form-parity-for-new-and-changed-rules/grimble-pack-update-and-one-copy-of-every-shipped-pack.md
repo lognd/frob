@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAQ2NJCK4VG137YC4DKB4"
 title = "`grimble pack update`, and one copy of every shipped pack"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:24Z"
-updated = "2026-12-25T14:40:24Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L15"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-packs/**", "crates/grimble/src/**", "crates/crunk-check/**", "crates/crunk-rules/**", "crates/grimble-check/**", "packs/**"]

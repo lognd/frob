@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9662FNWWQSKVB2GE981V"
 title = "`frob.toml`: every setting has one place and says in the code which way is looser"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-25T14:39:34Z"
-updated = "2026-12-25T14:40:47Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F46"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/frob-check/**", "crates/grimble-check/src/config.rs", "crates/crunk-spec/**", "crates/frob/src/init/**", "crates/frob/src/config_cmd.rs", "frob.toml", "docs/reference/config/**"]

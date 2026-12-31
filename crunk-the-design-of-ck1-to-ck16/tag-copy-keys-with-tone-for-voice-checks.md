@@ -1,14 +1,14 @@
 +++
 id = "01MAG7SPZVZQ43TC31ZHRJ7SKG"
 title = "Tag copy keys with tone for voice checks"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PR3F5JQ1GBNHFE0FVVPZ"
 reporter = "lognd"
 created = "2026-12-23T01:21:06Z"
-updated = "2026-12-23T04:08:32Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "content-minded agent writing a crunk site"
 capability = "tone tags on keys feed voice checks and the packet rubric"
 outcome_text = "copy consistency is structured, not guessed"

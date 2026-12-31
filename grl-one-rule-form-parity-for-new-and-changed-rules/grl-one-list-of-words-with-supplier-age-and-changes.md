@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9ANGDGS7GXNDSB9QNN5K"
 title = "GRL: one list of words, with supplier, age and changes"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:39Z"
-updated = "2026-12-25T14:39:39Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L04"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-plan/**", "crates/gob-ir/src/registry.rs", "crates/gob-dev/src/vocab.rs", "crates/gob-dev/src/render/**", "crates/grimble-model/src/keywords.rs", "docs/reference/**"]

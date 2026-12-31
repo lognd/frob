@@ -1,14 +1,14 @@
 +++
 id = "01MAPTADYPH1MAM9WB8A2EVEBQ"
 title = "The model says when a view is seen: `shows page NAME.VIEW`"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T14:40:15Z"
-updated = "2026-12-25T14:40:15Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C17"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**", "crates/grimble-check/**", "crates/crunk-spec/**", "docs/design/grimble/**"]

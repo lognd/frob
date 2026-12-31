@@ -1,14 +1,14 @@
 +++
 id = "01MAG7S9EGEZPH47Y0PEH2QNMQ"
 title = "Serve crunk to agents over MCP with sparse-first tools"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PS4YKM4A5F1EQ9MPPJFE"
 reporter = "lognd"
 created = "2026-12-23T01:20:52Z"
-updated = "2026-12-25T14:45:44Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "coding agent told to adopt crunk"
 capability = "sparse-first tools over MCP"
 outcome_text = "it can iterate on a design without loading whole files"

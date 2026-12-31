@@ -1,14 +1,14 @@
 +++
 id = "01MAPT8WDFPRT5T8MX04QSVN62"
 title = "crunk: exports of the design values, right in all nested modes"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:24Z"
-updated = "2026-12-25T14:39:24Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C02"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-tokens/src/export/**", "crates/crunk/src/export.rs", "crates/crunk/tests/**"]

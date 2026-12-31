@@ -1,14 +1,14 @@
 +++
 id = "01MAG7S1GDV7K8E0WC1JFG1VCJ"
 title = "Add form craft rules to crunk"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-23T01:20:44Z"
-updated = "2026-12-23T01:20:44Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "agent building forms"
 capability = "autocomplete, input type and error-link guidance is given"
 outcome_text = "forms complete faster with fewer errors"

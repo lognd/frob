@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9GNT5H0525EZ2VXG6BM5"
 title = "`frob sync` fetches and sends everything; `ticket release` gives a ticket back"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-25T14:39:45Z"
-updated = "2026-12-25T14:40:53Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F10"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-worktree/**", "crates/frob-ledger/**", "crates/frob-land/**", "crates/frob/src/**"]

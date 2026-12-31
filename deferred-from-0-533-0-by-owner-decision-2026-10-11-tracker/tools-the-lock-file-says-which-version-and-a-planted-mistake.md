@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9FBZMJEFT3B9TG9GAAN5"
 title = "Tools: the lock file says which version, and a planted mistake shows that we understand the answer"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01M3ZX76WPYZQ4Q5WDQ72AWMZQ"
 reporter = "lognd"
 created = "2026-12-25T14:39:44Z"
-updated = "2026-12-25T14:39:44Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F07"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-check/src/tools.rs", "crates/gob-check/src/tool_*.rs", "crates/gob-check/src/tools/**", "crates/frob-check/src/tool_trust.rs", "crates/gob-exec/**"]

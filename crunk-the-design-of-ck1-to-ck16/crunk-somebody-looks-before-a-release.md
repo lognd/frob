@@ -1,14 +1,14 @@
 +++
 id = "01MAPTB30MZZZCE1PWA2NJJ9RN"
 title = "crunk: somebody looks before a release"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:37Z"
-updated = "2026-12-25T14:40:37Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C21"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-check/src/review.rs", "crates/crunk/src/review.rs", "crates/crunk-gallery/src/triage/**", "crates/crunk-spec/**", "crates/gob-lock/**", "crates/frob/**"]

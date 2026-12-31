@@ -1,14 +1,14 @@
 +++
 id = "01MAPT91EWW5SSDVAN3D68TRGQ"
 title = "Old debt is `PLACE = N`, and N only goes down"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-25T14:39:30Z"
-updated = "2026-12-25T14:39:30Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F18"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-rules/src/baseline.rs", "crates/gob-check/**", "crates/frob-check/**", "crates/frob-land/**", "crates/*/src/baseline_cmd.rs", "frob-baseline.toml"]

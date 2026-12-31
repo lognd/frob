@@ -1,14 +1,14 @@
 +++
 id = "01MAPTB0DY6QJ9Y73JG615ND82"
 title = "crunk: what the laws ask of a screen"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:34Z"
-updated = "2026-12-25T14:40:34Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L19"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-rules/**", "crates/crunk-check/**", "crates/crunk-spec/**", "packs/crunk-web/**"]

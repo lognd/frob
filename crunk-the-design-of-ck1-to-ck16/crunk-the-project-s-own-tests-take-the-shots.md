@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAC1XZD8EC9HXAV12GDGP"
 title = "crunk: the project's own tests take the shots"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:13Z"
-updated = "2026-12-25T14:40:13Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C09"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk/src/init/**", "crates/crunk-check/**", "crates/crunk-gallery/**", "docs/guides/crunk.md"]

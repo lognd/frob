@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAG079W13BVBG0FJTQMBH"
 title = "crunk: new rules on texts, links and what search engines read"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:17Z"
-updated = "2026-12-25T14:41:00Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C28"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-rules/**", "packs/crunk-web/**"]

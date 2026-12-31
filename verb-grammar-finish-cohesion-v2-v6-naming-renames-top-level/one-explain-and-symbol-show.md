@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9JM0B29BYJRQ2FC7Y93F"
 title = "One `explain`, and `symbol show`"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-25T14:39:47Z"
-updated = "2026-12-25T14:39:47Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F21"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/*/src/explain_cmd.rs", "crates/grimble/src/why_cmd.rs", "crates/gob-plan/**", "crates/gob-symbols/**", "crates/frob/src/find_cmd.rs"]

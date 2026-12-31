@@ -1,14 +1,14 @@
 +++
 id = "01MAPT905878VPJXAJ6A4ARQGS"
 title = "A claim is a commit that only one worktree can have made"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-25T14:39:28Z"
-updated = "2026-12-25T14:39:28Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F09"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-worktree/**", "crates/frob-lease/**", "crates/frob-ledger/src/claim_*.rs", "crates/frob/src/lease_cmd.rs", "crates/frob/src/ticket/**"]

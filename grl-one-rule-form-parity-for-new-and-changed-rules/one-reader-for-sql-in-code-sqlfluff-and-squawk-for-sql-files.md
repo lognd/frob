@@ -1,14 +1,14 @@
 +++
 id = "01MAPTARCPX9AXCW4Q5YWJN5RY"
 title = "One reader for SQL in code; sqlfluff and squawk for `.sql` files"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:26Z"
-updated = "2026-12-25T14:40:26Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L17"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-symbols/**", "crates/grimble-bind/src/caps/db.rs", "crates/grimble-bind/src/infra_sql.rs", "packs/grimble-websec/rules/sql/**", "crates/gob-check/src/tools/**"]

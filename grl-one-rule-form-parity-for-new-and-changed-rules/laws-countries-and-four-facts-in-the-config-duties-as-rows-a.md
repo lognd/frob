@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAZRCFSEW9KM9AGGB94G1"
 title = 'Laws: countries and four facts in the config, duties as rows, a report that never says "compliant"'
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:33Z"
-updated = "2026-12-25T14:41:04Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L18"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/gob-packs/**", "crates/grimble-bind/**", "crates/grimble-check/**"]

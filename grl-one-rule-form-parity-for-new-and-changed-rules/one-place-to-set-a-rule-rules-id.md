@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA65VKWYB79PSN7R880N0"
 title = "One place to set a rule: `[rules.ID]`"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:07Z"
-updated = "2026-12-25T14:40:07Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L13"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/gob-rules/src/settings.rs", "crates/grimble-check/src/config.rs", "crates/frob-check/**", "frob.toml"]

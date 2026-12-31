@@ -1,14 +1,14 @@
 +++
 id = "01MAPT92R8NW192ANAX614SC7T"
 title = "No planning rule can fail a check"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01MAFYZ3KAME3G2CMPTG2PQ9Z4"
 reporter = "lognd"
 created = "2026-12-25T14:39:31Z"
-updated = "2026-12-25T14:40:46Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F27"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-pm/**", "crates/frob-release/src/criteria.rs", "crates/frob-worktree/src/ready_gate.rs", "frob.toml", "crates/frob-worktree/src/cycle_gate.rs"]

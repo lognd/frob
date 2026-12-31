@@ -1,14 +1,14 @@
 +++
 id = "01MAPT8X186J38MREM770AFY9M"
 title = "crunk: import the values a project already has"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:25Z"
-updated = "2026-12-25T14:39:25Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C03"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-tokens/**", "crates/crunk/src/dtcg.rs", "crates/crunk/src/extract.rs"]

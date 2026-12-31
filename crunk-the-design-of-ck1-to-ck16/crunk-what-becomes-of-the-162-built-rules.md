@@ -1,14 +1,14 @@
 +++
 id = "01MAPTB3MWACM4M5BNNXS0PBK4"
 title = "crunk: what becomes of the 162 built rules"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:37Z"
-updated = "2026-12-25T14:40:37Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C20"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-rules/**", "crates/crunk-gallery/**", "docs/reference/rules/**", "tests/crunk-parity/**"]

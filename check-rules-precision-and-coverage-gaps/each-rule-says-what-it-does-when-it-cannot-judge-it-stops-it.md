@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA7GDV9GJSSM6GEF314ME"
 title = "Each rule says what it does when it cannot judge: it stops, it is owed, or it is counted"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-12-25T14:40:08Z"
-updated = "2026-12-25T14:40:08Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L25"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-rules/**", "crates/gob-check/**", "crates/gob-plan/**", "crates/grimble-check/**", "crates/grimble-lints/**", "crates/crunk-rules/**", "frob.toml", "packs/**"]

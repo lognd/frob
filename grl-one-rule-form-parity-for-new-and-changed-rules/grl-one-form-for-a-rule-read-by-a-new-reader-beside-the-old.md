@@ -1,14 +1,14 @@
 +++
 id = "01MAPT98SBTT3KWSEWXBG2FRTQ"
 title = "GRL: one form for a rule, read by a new reader beside the old one"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:37Z"
-updated = "2026-12-25T14:40:50Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L02"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-plan/**", "crates/gob-ir/**", "crates/gob-pattern/**"]

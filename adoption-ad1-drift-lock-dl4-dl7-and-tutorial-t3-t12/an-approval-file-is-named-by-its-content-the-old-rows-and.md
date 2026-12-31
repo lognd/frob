@@ -1,14 +1,14 @@
 +++
 id = "01MAPT95CPPV3CPN1T5R88V2B3"
 title = "An approval file is named by its content; the old rows and the files nobody can read go"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-25T14:39:34Z"
-updated = "2026-12-25T14:39:34Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F42"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ack/**", "crates/gob-review/**", "crates/gob-lock/**", "frob.reviews/**", "frob.lock"]

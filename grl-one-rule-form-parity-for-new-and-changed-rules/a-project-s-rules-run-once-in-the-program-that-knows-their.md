@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA5HNWHP5M4QYD5B25CD6"
 title = "A project's rules run once, in the program that knows their words"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:06Z"
-updated = "2026-12-25T14:40:06Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L12"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-check/src/grl.rs", "crates/frob-check/src/grl_rules.rs", "crates/grimble-check/src/project_rules.rs", "crates/crunk-check/**", "crates/crunk/src/**"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAPEFK9P90GK5P7NY6AGA"
 title = "The tool finds who checks at the door"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T14:40:24Z"
-updated = "2026-12-25T14:40:24Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L11"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-caps/**", "crates/grimble-bind/**", "packs/grimble-websec/**"]

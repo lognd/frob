@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA39ZQTPRP95V9TWAA8BX"
 title = "`frob_version`: one exact version judges, at home any version runs"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-25T14:40:04Z"
-updated = "2026-12-25T14:40:04Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F57"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/gob-version/**", "crates/gob-rules/**", "crates/frob/src/update/**", "crates/frob/src/init/**", "crates/frob-land/**", "docs/design/frob/update.md", "docs/guides/**"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPT923V2XA985AHVHQNBX4F"
 title = "Commands: frob's names, and what all three programs share"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-25T14:39:30Z"
-updated = "2026-12-25T14:40:46Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F20"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob/**", "crates/gob-cli/**", "crates/gob-product/**", "crates/gob-serve/**", "docs/**"]

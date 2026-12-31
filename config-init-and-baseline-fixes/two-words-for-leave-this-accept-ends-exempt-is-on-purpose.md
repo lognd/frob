@@ -1,14 +1,14 @@
 +++
 id = "01MAPT90SWA5KQCT26J533EG33"
 title = 'Two words for "leave this": `accept` ends, `exempt` is on purpose'
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-25T14:39:29Z"
-updated = "2026-12-25T14:39:29Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F19"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-directives/**", "crates/gob-rules/src/exception.rs", "crates/gob-ticket-standing/**", "crates/frob-check/**", "crates/grimble-check/**", "crates/crunk-check/**"]

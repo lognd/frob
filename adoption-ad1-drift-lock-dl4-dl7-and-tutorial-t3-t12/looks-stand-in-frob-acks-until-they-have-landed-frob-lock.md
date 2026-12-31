@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9HZX2CSKW2P6XJ05P4X4"
 title = "Looks stand in `frob.acks` until they have landed; `frob.lock` keeps the pins of packs"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-25T14:39:46Z"
-updated = "2026-12-25T14:39:46Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F17"
 labels = ["no-story", "design:open-points-2026-12", "creates:frob.acks"]
 scope = ["crates/frob-ack/**", "crates/gob-lock/**", "frob.lock", ".gitattributes", "frob.acks"]

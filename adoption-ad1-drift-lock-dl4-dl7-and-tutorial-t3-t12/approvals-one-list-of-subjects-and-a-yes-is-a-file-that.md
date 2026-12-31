@@ -1,14 +1,14 @@
 +++
 id = "01MAPT96VKWFTN754M6AVBJXE0"
 title = "Approvals: one list of subjects, and a yes is a file that lands with its change"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-25T14:39:35Z"
-updated = "2026-12-25T14:40:48Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F08"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ack/**", "crates/gob-review/**", "crates/grimble-bind/src/*approval*.rs", "crates/grimble-bind/src/grant_ack.rs", "crates/frob/src/approve_cmd.rs", "crates/grimble/src/approve*.rs"]

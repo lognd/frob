@@ -1,14 +1,14 @@
 +++
 id = "01MAG7S0A6F9FE67E55H9PHX4R"
 title = "Complete the floor accessibility rules in crunk"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-23T01:20:43Z"
-updated = "2026-12-23T04:08:31Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "accessibility reviewer of a crunk site"
 capability = "the WCAG 2.2 AA floor is checked at the right tiers"
 outcome_text = "conformance claims rest on checks that report not_run when unproven"

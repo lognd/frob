@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA3Z251ASGVCMYYBCD8HT"
 title = "GRL: `Entry`, every place where somebody outside can start our code"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:05Z"
-updated = "2026-12-25T14:40:05Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L07"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-frameworks/**", "crates/gob-plan/**", "crates/gob-symbols/**", "crates/grimble-check/**", "packs/grimble-websec/rules/**"]

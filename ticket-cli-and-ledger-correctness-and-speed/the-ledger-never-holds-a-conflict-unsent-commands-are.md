@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9G15AHEPK3ZAX1PJ77XK"
 title = "The ledger never holds a conflict: unsent commands are carried out again"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-12-25T14:39:44Z"
-updated = "2026-12-25T14:39:44Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F11"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ledger/**", "crates/gob-git/src/ledger.rs"]

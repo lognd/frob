@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9MSSAZNEQXW4CG6NPQ56"
 title = '`frob next` and `status --view work`: one order, one meaning of "can start"'
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01M48Q294B33TB7C0GSATZRGJB"
 reporter = "lognd"
 created = "2026-12-25T14:39:49Z"
-updated = "2026-12-25T14:39:49Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F28"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-pm/**", "crates/frob/src/next_cmd.rs", "crates/frob/src/board_cmd.rs", "crates/frob-ledger/**"]

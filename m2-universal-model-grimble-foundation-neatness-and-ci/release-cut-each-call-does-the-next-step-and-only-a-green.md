@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9SZ35TS2NWW05GJKTPRV"
 title = "`release cut`: each call does the next step, and only a green run gets the tag"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01M4065Y4N6DQG30TRSP2QNP8T"
 reporter = "lognd"
 created = "2026-12-25T14:39:55Z"
-updated = "2026-12-25T14:39:55Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F01"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-release/**", ".github/workflows/**"]

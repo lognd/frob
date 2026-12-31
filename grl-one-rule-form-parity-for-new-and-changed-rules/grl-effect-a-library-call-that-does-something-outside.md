@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAA29EW9E6TASSKZ89MH0"
 title = "GRL: `Effect`, a library call that does something outside"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:11Z"
-updated = "2026-12-25T14:40:11Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L08"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-symbols/**", "crates/gob-caps/**", "crates/grimble-bind/src/caps/**", "crates/gob-plan/**", "packs/**"]

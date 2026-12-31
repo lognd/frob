@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9BAHMXPTZGHV4B70KN13"
 title = "crunk: a part is one HTML file with one element per form"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:40Z"
-updated = "2026-12-25T14:39:40Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C06"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-spec/src/component_file.rs", "crates/crunk-scene/**", "crates/crunk-rules/src/component_files.rs", "crates/crunk-rules/src/rules/comp00*"]

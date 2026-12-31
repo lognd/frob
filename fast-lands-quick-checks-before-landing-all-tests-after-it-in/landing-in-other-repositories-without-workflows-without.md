@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA074NHKMPD2FEA88AEVY"
 title = "Landing in other repositories: without workflows, without GitHub, or where nobody may push"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 parent = "01M4GRTA9XBJCM2RY98HWZXYC7"
 reporter = "lognd"
 created = "2026-12-25T14:40:01Z"
-updated = "2026-12-25T14:40:01Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F50"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-land/**", "crates/frob-worktree/**"]

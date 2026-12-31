@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAQPZ4YA6XHBJCEZQBTT7"
 title = "No levels for effects: what is normal here stands in one `policy`"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-25T14:40:25Z"
-updated = "2026-12-25T14:41:02Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L16"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/grimble-bind/**", "crates/gob-caps/**", "crates/grimble-model/**", "crates/grimble/src/init.rs", "design/model.grmb"]

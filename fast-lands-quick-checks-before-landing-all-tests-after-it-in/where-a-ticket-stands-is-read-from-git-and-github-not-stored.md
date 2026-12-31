@@ -1,14 +1,14 @@
 +++
 id = "01MAPT8YYSBKG4C82DPSVKN680"
 title = "Where a ticket stands is read from git and GitHub, not stored"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 8
 parent = "01M4GRTA9XBJCM2RY98HWZXYC7"
 reporter = "lognd"
 created = "2026-12-25T14:39:27Z"
-updated = "2026-12-25T14:39:27Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F04"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ledger/**", "crates/frob-land/**", "crates/frob-evidence/src/commit/**", "crates/frob/src/ticket/**"]

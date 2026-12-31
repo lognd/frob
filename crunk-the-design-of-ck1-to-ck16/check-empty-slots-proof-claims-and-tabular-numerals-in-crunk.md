@@ -1,14 +1,14 @@
 +++
 id = "01MAG7RR9QNXTGH4EFP2JSD5RA"
 title = "Check empty slots, proof claims and tabular numerals in crunk"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-23T01:20:35Z"
-updated = "2026-12-23T01:20:35Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "agent filling a dashboard"
 capability = "designed empty/loading/error slots, honest proof and aligned figures are checked"
 outcome_text = "the screen looks considered rather than templated"

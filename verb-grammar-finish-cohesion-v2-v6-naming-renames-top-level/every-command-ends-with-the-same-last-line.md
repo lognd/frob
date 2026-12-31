@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9K8Z2Z8ZDQ20HVMJ8Y1K"
 title = "Every command ends with the same last line"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-12-25T14:39:48Z"
-updated = "2026-12-25T14:39:48Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F22"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-diagnostics/**", "crates/gob-cli/**", "crates/gob-term/**", "crates/*/src/status_cmd.rs"]

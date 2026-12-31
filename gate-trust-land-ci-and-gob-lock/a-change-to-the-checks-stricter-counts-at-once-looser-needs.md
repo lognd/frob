@@ -1,14 +1,14 @@
 +++
 id = "01MAPT97G62Z9T07K1FMW164ED"
 title = "A change to the checks: stricter counts at once, looser needs a yes"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-25T14:39:36Z"
-updated = "2026-12-25T14:40:49Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F15"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/gob-check/src/gate001.rs", "crates/gob-check/src/trust_from.rs", "crates/frob-check/**", "crates/frob/src/config_cmd.rs"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAEK6ZRJZE27S0AC37SN4"
 title = "crunk: the new rules on accessibility that read files"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:16Z"
-updated = "2026-12-25T14:40:59Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C18"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-rules/**", "packs/crunk-web/**"]

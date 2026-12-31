@@ -1,14 +1,14 @@
 +++
 id = "01MAPT8XN4CAJAX1T5XYAM0YXR"
 title = "crunk: one brief, and `[crunk]` in the host config"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:26Z"
-updated = "2026-12-25T14:39:26Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C04"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-spec/**", "crates/crunk/src/init/**", "crates/gob-config/**", "docs/reference/config/crunk.md"]

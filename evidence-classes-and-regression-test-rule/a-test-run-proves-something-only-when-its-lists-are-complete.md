@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA1EYSSZTPB35PJNJ6GVN"
 title = "A test run proves something only when its lists are complete"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-25T14:40:02Z"
-updated = "2026-12-25T14:40:02Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F29"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-tests/**", "crates/frob-evidence/**", ".github/workflows/**"]

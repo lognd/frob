@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9EQ6R1VB9J7P3KDXNHWV"
 title = "crunk reads the theme of Tailwind as text and starts no node"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:43Z"
-updated = "2026-12-25T14:39:43Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C31"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-tailwind/**", "crates/crunk-ingest/src/tailwind/**", "crates/crunk-check/src/tailwind.rs", "crates/crunk-spec/**", "crates/crunk-rules/**", ".github/workflows/ci.yml", "crates/gob-dev/changes.toml"]

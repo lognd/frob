@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9QCJ67RNQK5BFQT44EGV"
 title = "One run on `release/X.Y` tests, builds and starts everything that will be published"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01M4065Y4N6DQG30TRSP2QNP8T"
 reporter = "lognd"
 created = "2026-12-25T14:39:52Z"
-updated = "2026-12-25T14:40:54Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F43"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = [".github/workflows/**", "crates/gob-dev/src/wheel_smoke.rs", "crates/gob-dev/src/publish.rs", "crates/frob-release/**"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPT93DJVK929RATQVPRDXWY"
 title = "`gob.sibling/2`: the one document between the programs"
-type = "story"
+type = "task"
 category = "todo"
 priority = "high"
 points = 5
 parent = "01M47QSB9W3BVYZ4NPRVX11TG4"
 reporter = "lognd"
 created = "2026-12-25T14:39:32Z"
-updated = "2026-12-25T14:39:32Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F31"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-check/src/sibling/**", "crates/gob-check/src/sibling*.rs", "crates/gob-diagnostics/**", "docs/design/shared/sibling-contract.md"]

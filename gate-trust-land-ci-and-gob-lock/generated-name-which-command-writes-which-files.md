@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9HAG6WZ0V0Q0ECTBW2QM"
 title = "`[generated.NAME]`: which command writes which files"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
 reporter = "lognd"
 created = "2026-12-25T14:39:46Z"
-updated = "2026-12-25T14:39:46Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F16"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ack/src/rules/gen001.rs", "crates/gob-config/**", "crates/frob-land/**", "frob.toml"]

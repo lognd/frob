@@ -1,14 +1,14 @@
 +++
 id = "01MAG7SNT5QFG8J6SH9MFFK9XN"
 title = "Declare positive design requirements in crunk profiles"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PR3F5JQ1GBNHFE0FVVPZ"
 reporter = "lognd"
 created = "2026-12-23T01:21:05Z"
-updated = "2026-12-23T04:08:33Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "product designer of a crunk site"
 capability = "signature, charm moment, illustration system and voice are declared in profiles.toml"
 outcome_text = "distinctiveness becomes an explicit commitment someone can see missing"

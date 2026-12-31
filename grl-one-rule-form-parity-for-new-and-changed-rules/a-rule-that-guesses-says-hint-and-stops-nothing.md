@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAAR9D9JT9JT1WFQA655T"
 title = "A rule that guesses says `hint` and stops nothing"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:12Z"
-updated = "2026-12-25T14:40:12Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L06"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-plan/**", "crates/gob-rules/**", "crates/gob-ir/src/vocab/**", "crates/grimble-check/**", "crates/frob-check/src/hints.rs", "crates/gob-product/src/next_cmd.rs", "packs/**"]

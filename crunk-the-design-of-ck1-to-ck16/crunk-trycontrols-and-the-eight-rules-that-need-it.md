@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAW45EE37SNQN87RB8AAE"
 title = "crunk: `tryControls`, and the eight rules that need it"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:30Z"
-updated = "2026-12-25T14:41:04Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C10"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-check/**", "crates/crunk-rules/**", "crates/crunk/src/init/**"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAN53F95PXW56VCGZAPZP"
 title = "GRL: where a result goes (`feeds`), keys of more files, and what runs after an error"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:40:22Z"
-updated = "2026-12-25T14:40:22Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-L09"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-symbols/**", "crates/gob-ir/src/defuse.rs", "crates/gob-plan/**"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAZ4321ZV66ZADMQQNTEF"
 title = "A hole that nobody may see yet: repaired in a private copy, `release cut V --from PLACE`"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01M4065Y4N6DQG30TRSP2QNP8T"
 reporter = "lognd"
 created = "2026-12-25T14:40:33Z"
-updated = "2026-12-25T14:40:33Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F59"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-release/**", "crates/frob/src/ticket/**", "SECURITY.md", ".github/workflows/**"]

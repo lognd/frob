@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA22WXCVVB10TWETW1G9M"
 title = "Which tests came with a ticket is read from git, and that closes it"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-25T14:40:03Z"
-updated = "2026-12-25T14:40:03Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F39"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-evidence/**", "crates/frob-tests/**", "crates/frob/src/ticket/**"]

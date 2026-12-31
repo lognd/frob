@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAK9XP0253VXV733F4FG3"
 title = "`ticket plan`: one ticket for each thing the model still owes"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 8
 parent = "01M4FDAD29CBF7S4EM2FKR5TXQ"
 reporter = "lognd"
 created = "2026-12-25T14:40:21Z"
-updated = "2026-12-25T14:40:21Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F26"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob/src/plan_cmd.rs", "crates/frob-pm/**", "crates/grimble/src/graph_cmd.rs", "crates/grimble-bind/src/plan.rs"]

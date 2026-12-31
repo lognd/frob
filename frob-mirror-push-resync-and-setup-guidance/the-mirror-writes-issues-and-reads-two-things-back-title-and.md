@@ -1,14 +1,14 @@
 +++
 id = "01MAPTAJ20Z4M7F8BD9HEETH8G"
 title = "The mirror writes issues and reads two things back: title and summary"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01M6FW58SKZYQ8GM8WMDEPMD5N"
 reporter = "lognd"
 created = "2026-12-25T14:40:19Z"
-updated = "2026-12-25T14:40:19Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F14"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-mirror/**", "crates/frob/src/mirror_*.rs"]

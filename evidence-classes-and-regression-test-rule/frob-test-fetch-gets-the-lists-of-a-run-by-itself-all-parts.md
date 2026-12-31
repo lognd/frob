@@ -1,14 +1,14 @@
 +++
 id = "01MAPTA0V0W7QSKGP3PDC6EE48"
 title = "`frob test fetch` gets the lists of a run by itself, all parts of them, and the shots"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-25T14:40:02Z"
-updated = "2026-12-25T14:40:02Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F54"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-tests/**", "crates/frob-evidence/**", "crates/gob-dev/**", ".github/workflows/**"]

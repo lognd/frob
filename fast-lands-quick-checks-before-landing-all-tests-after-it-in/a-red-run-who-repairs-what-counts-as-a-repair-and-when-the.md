@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9WDGT3FG540NC44V7XH8"
 title = "A red run: who repairs, what counts as a repair, and when the change is taken back"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01M4GRTA9XBJCM2RY98HWZXYC7"
 reporter = "lognd"
 created = "2026-12-25T14:39:57Z"
-updated = "2026-12-25T14:39:57Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F49"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-land/**", "crates/frob-release/src/culprit.rs", "crates/frob-ledger/**"]

@@ -1,14 +1,14 @@
 +++
 id = "01MAPTB6XTTCPY9PE90VDNQY6D"
 title = "A look at a page from frob: the shots are fetched, both halves of the packet are joined"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:40:41Z"
-updated = "2026-12-25T14:40:41Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C30"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob/**", "crates/gob-lock/**", "crates/crunk-spec/**"]

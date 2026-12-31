@@ -1,14 +1,14 @@
 +++
 id = "01MAG7RNN8G11QAADS5F1K8G1Z"
 title = "Require reduced-motion handling for animation in crunk"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MAG7PPV3HTM9WEDP98TTVV88"
 reporter = "lognd"
 created = "2026-12-23T01:20:32Z"
-updated = "2026-12-23T01:20:32Z"
+updated = "2026-12-31T15:44:11Z"
 persona = "designer agent adding animation"
 capability = "animations are required to carry a reduced-motion branch"
 outcome_text = "vestibular-sensitive users are not made ill"

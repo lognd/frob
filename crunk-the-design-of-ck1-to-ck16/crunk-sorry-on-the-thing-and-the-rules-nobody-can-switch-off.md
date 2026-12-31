@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9D4XRC0NJZERF36ESK9K"
 title = "crunk: `sorry` on the thing, and the rules nobody can switch off"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:42Z"
-updated = "2026-12-25T14:40:52Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-C14"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/crunk-spec/**", "crates/crunk-check/**", "crates/crunk/src/status.rs"]

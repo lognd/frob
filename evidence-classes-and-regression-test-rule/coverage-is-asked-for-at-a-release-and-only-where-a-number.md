@@ -1,14 +1,14 @@
 +++
 id = "01MAPT9VS49FW8N8427AMTS5B7"
 title = "Coverage is asked for at a release, and only where a number stands"
-type = "story"
+type = "task"
 category = "todo"
 priority = "medium"
 points = 3
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-25T14:39:56Z"
-updated = "2026-12-25T14:39:56Z"
+updated = "2026-12-31T15:44:11Z"
 idempotency_key = "open-2026-12-F47"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-evidence/**", "crates/frob-tests/**", ".github/workflows/**", "docs/guides/coverage.md", "crates/frob-check/src/cov_scope.rs", "crates/frob-obligations/**"]
