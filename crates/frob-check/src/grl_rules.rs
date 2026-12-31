@@ -93,14 +93,19 @@ fn selected(id: &str, cfg: &GrlTable) -> bool {
         && !cfg.disable.iter().any(|d| d == id)
 }
 
+/// The warning for a rule file that did not compile.
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+fn not_run(path: &str, why: &str) -> String {
+    format!(
+        "{path} does not compile, so its rules did not run: {why} (run `frob rule check {path}` for the diagnostics)"
+    )
+}
+
 /// One rule file's selected plans, or the warning naming why it did not run.
 // frob:ticket 01MADYTKXNB3PQKJ5SWC9FK5ZW
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
 pub(crate) fn compile(path: &str, text: &str, cfg: &GrlTable) -> Result<Vec<Plan>, String> {
-    let fail = |why: &str| {
-        format!(
-            "{path} does not compile, so its rules did not run: {why} (run `frob rule check {path}` for the diagnostics)"
-        )
-    };
+    let fail = |why: &str| not_run(path, why);
     if let Some(d) = compile_diagnostics(path, text)
         .into_iter()
         .find(|d| d.severity == DiagSeverity::Error)

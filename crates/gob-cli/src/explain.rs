@@ -85,7 +85,20 @@ pub fn closest(pages: &[Page], wanted: &str) -> Vec<&'static str> {
     near_ids(&ids, wanted)
 }
 
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// Edit distance from `id` to the upper-cased `wanted`, a prefix either way counting as one edit.
+fn distance_to(id: &str, wanted: &str) -> usize {
+    let upper = id.to_ascii_uppercase();
+    let d = gob_text::edit_distance(&upper, wanted);
+    if upper.starts_with(wanted) || wanted.starts_with(&upper) {
+        d.min(1)
+    } else {
+        d
+    }
+}
+
 // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
 /// The ids of `known` closest to `wanted`, compared upper-case, best first, at most `SUGGESTIONS`.
 ///
 /// A near miss is within `NEAR` edits and one edit per three typed characters plus one, so a
@@ -95,14 +108,7 @@ pub fn near_ids(known: &[&'static str], wanted: &str) -> Vec<&'static str> {
     let limit = NEAR.min(1 + wanted.chars().count() / 3);
     let mut scored: Vec<(usize, &'static str)> = known
         .iter()
-        .map(|id| {
-            let upper = id.to_ascii_uppercase();
-            let mut d = gob_text::edit_distance(&upper, &wanted);
-            if upper.starts_with(&wanted) || wanted.starts_with(&upper) {
-                d = d.min(1);
-            }
-            (d, *id)
-        })
+        .map(|id| (distance_to(id, &wanted), *id))
         .filter(|(d, _)| *d <= limit)
         .collect();
     scored.sort_unstable();

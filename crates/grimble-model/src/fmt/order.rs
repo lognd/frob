@@ -146,9 +146,9 @@ fn positions(
     out
 }
 
-/// Tree keys: each path prefix is keyed by the first slot that mentions it, so a parent sorts
-/// before its children and subtrees sit together in order of first appearance.
-fn path_trees(placed: &[(u8, Shape, bool)]) -> BTreeMap<usize, Vec<usize>> {
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// The first slot that mentions each (section, path prefix).
+fn first_slots(placed: &[(u8, Shape, bool)]) -> BTreeMap<(u8, Vec<&str>), usize> {
     let mut first: BTreeMap<(u8, Vec<&str>), usize> = BTreeMap::new();
     for (slot, (s, shape, _)) in placed.iter().enumerate() {
         if let Shape::Path(p) = shape {
@@ -158,6 +158,14 @@ fn path_trees(placed: &[(u8, Shape, bool)]) -> BTreeMap<usize, Vec<usize>> {
             }
         }
     }
+    first
+}
+
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// Tree keys: each path prefix is keyed by the first slot that mentions it, so a parent sorts
+/// before its children and subtrees sit together in order of first appearance.
+fn path_trees(placed: &[(u8, Shape, bool)]) -> BTreeMap<usize, Vec<usize>> {
+    let first = first_slots(placed);
     let mut out = BTreeMap::new();
     for (slot, (s, shape, _)) in placed.iter().enumerate() {
         if let Shape::Path(p) = shape {
@@ -173,9 +181,9 @@ fn path_trees(placed: &[(u8, Shape, bool)]) -> BTreeMap<usize, Vec<usize>> {
     out
 }
 
-/// For each same-level artifact slot, the chain of names from its root through same-level
-/// `satisfies` (a same-kind `satisfies` reads as nesting, vmodel-v2.md 2.2).
-fn artifact_chains(items: &[&Item]) -> BTreeMap<usize, Vec<String>> {
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// Each artifact's written name with its slot and canonical level.
+fn artifacts_by_name(items: &[&Item]) -> BTreeMap<String, (usize, String)> {
     let mut by_name: BTreeMap<String, (usize, String)> = BTreeMap::new();
     for (n, i) in items.iter().enumerate() {
         if let Item::Entity(e) = i
@@ -188,6 +196,14 @@ fn artifact_chains(items: &[&Item]) -> BTreeMap<usize, Vec<String>> {
             );
         }
     }
+    by_name
+}
+
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// For each same-level artifact slot, the chain of names from its root through same-level
+/// `satisfies` (a same-kind `satisfies` reads as nesting, vmodel-v2.md 2.2).
+fn artifact_chains(items: &[&Item]) -> BTreeMap<usize, Vec<String>> {
+    let by_name = artifacts_by_name(items);
     let parent_of = |e: &Entity, level: &str| -> Option<String> {
         e.clauses.iter().find_map(|c| match &c.kind {
             ClauseKind::Link(l) if l.kind == LinkKind::Satisfies => {

@@ -398,6 +398,7 @@ pub fn base_fingerprint(root: &Path) -> String {
     }
 }
 
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
 /// The model of `files` as committed at the merge-base of the base ref and `HEAD` of the
 /// repository at `root`.
 #[must_use]
@@ -413,18 +414,26 @@ pub fn base_model(root: &Path, files: &ModelFiles) -> Base {
             return Base::Unresolved(why);
         }
     };
-    let prefix = project_prefix(&repo, root);
+    Base::Model(Box::new(crate::model::load(&files_at(
+        &repo, &rev, root, files,
+    ))))
+}
+
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// `files` with each file's bytes read from `rev` (files absent there are dropped) and no walk.
+fn files_at(repo: &gob_git::Repo, rev: &str, root: &Path, files: &ModelFiles) -> ModelFiles {
+    let prefix = project_prefix(repo, root);
     let mut at_base = files.clone();
     at_base.walk = None;
     at_base.files = files
         .files
         .keys()
         .filter_map(|p| {
-            let blob = repo.read_blob_at(&rev, &format!("{prefix}{p}")).ok()??;
+            let blob = repo.read_blob_at(rev, &format!("{prefix}{p}")).ok()??;
             Some((p.clone(), blob))
         })
         .collect();
-    Base::Model(Box::new(crate::model::load(&at_base)))
+    at_base
 }
 
 /// The `flow` rows of the lock.

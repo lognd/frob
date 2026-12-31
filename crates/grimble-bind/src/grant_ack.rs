@@ -463,6 +463,7 @@ fn narrows_open_host(atom: &str, approved: &[String]) -> bool {
 /// reviewer agent's row that counts approves; a listed reviewer's row whose stored verdict rejects
 /// or escalates is a vote against (a disagreement under `dual`).
 // frob:ticket 01MA5Z1HEFZZ63X51BFXXX2T72
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
 fn vote_of(ledger: &Ledger, row: &Approval) -> Option<gob_lock::Vote> {
     let Some(name) = row.reviewer_agent() else {
         return (row.reviewer.is_empty() && ledger.attesters.contains(&row.attester))
@@ -471,12 +472,19 @@ fn vote_of(ledger: &Ledger, row: &Approval) -> Option<gob_lock::Vote> {
     if counts(ledger, row) {
         return Some(gob_lock::Vote::reviewer(name, &ledger.approval, true));
     }
+    votes_against(ledger, row, name)
+        .then(|| gob_lock::Vote::reviewer(name, &ledger.approval, false))
+}
+
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// Whether a listed reviewer's stored verdict on `row` rejects or escalates.
+fn votes_against(ledger: &Ledger, row: &Approval, name: &str) -> bool {
     let read = |rel: &str| std::fs::read_to_string(ledger.root.join(rel)).ok();
     let listed = ledger.reviewer_agents.iter().any(|n| n == name) && !row.reviewed.is_empty();
-    let against = some(&row.verdict)
-        .and_then(|v| gob_review::stored_decision(v, &read))
-        .is_some_and(|d| d != gob_lock::Decision::Approved);
-    (listed && against).then(|| gob_lock::Vote::reviewer(name, &ledger.approval, false))
+    listed
+        && some(&row.verdict)
+            .and_then(|v| gob_review::stored_decision(v, &read))
+            .is_some_and(|d| d != gob_lock::Decision::Approved)
 }
 
 /// The votes of the ledger, by ballot.

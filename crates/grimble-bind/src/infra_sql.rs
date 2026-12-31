@@ -103,7 +103,19 @@ fn split_word<'a>(s: &'a str, word: &str) -> Option<(&'a str, &'a str)> {
     Some((&s[..i], &s[i + pat.len()..]))
 }
 
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// The combined (read, write) flags of a comma-separated privilege list, or the first unknown one.
+fn privileges(privs: &str) -> Result<(bool, bool), String> {
+    let (mut read, mut write) = (false, false);
+    for p in privs.split(',') {
+        let (r, w) = privilege(p.trim())?;
+        (read, write) = (read || r, write || w);
+    }
+    Ok((read, write))
+}
+
 /// Read one `GRANT` statement (without its `;`).
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
 // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
 fn read_grant(stmt: &str, line: usize, out: &mut Parsed) {
     let opaque = |why: String| Opaque { line, why };
@@ -129,16 +141,13 @@ fn read_grant(stmt: &str, line: usize, out: &mut Parsed) {
         .to_ascii_uppercase()
         .find(" WITH ")
         .map_or(to, |i| &to[..i]);
-    let (mut read, mut write) = (false, false);
-    for p in privs.split(',') {
-        match privilege(p.trim()) {
-            Ok((r, w)) => (read, write) = (read || r, write || w),
-            Err(why) => {
-                out.opaque.push(opaque(why));
-                return;
-            }
+    let (read, write) = match privileges(privs) {
+        Ok(rw) => rw,
+        Err(why) => {
+            out.opaque.push(opaque(why));
+            return;
         }
-    }
+    };
     for g in to.split(',') {
         match grantee(g) {
             Ok(principal) => out.rows.push(GrantRow {

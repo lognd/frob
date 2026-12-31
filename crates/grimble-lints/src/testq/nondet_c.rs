@@ -7,7 +7,7 @@
 
 use tree_sitter::Node;
 
-use super::ctx::Ctx;
+use super::ctx::{Callee, Ctx};
 use super::nondet::{Class, Hit, visit};
 use crate::syntax::text;
 
@@ -77,12 +77,9 @@ fn zero_delay(cx: &Ctx<'_>, call: Node<'_>) -> bool {
         .is_some_and(|a| text(a, cx.src).trim_matches(['(', ')', ' ']) == "0")
 }
 
-/// Every nondeterministic call in the function `func`.
-// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
-pub(super) fn find<'t>(cx: &Ctx<'t>, func: Node<'t>) -> Vec<Hit<'t>> {
-    let Some(body) = func.child_by_field_name("body") else {
-        return Vec::new();
-    };
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+/// Every call expression under `body` whose callee resolves.
+fn callees_in<'t>(cx: &Ctx<'t>, body: Node<'t>) -> Vec<Callee<'t>> {
     let mut calls = Vec::new();
     visit(body, &mut |n| {
         if n.kind() == "call_expression"
@@ -91,6 +88,17 @@ pub(super) fn find<'t>(cx: &Ctx<'t>, func: Node<'t>) -> Vec<Hit<'t>> {
             calls.push(c);
         }
     });
+    calls
+}
+
+/// Every nondeterministic call in the function `func`.
+// frob:ticket 01MAF11MTW7KYTHK9ZEX4Y02DJ
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+pub(super) fn find<'t>(cx: &Ctx<'t>, func: Node<'t>) -> Vec<Hit<'t>> {
+    let Some(body) = func.child_by_field_name("body") else {
+        return Vec::new();
+    };
+    let calls = callees_in(cx, body);
     let seeded = calls.iter().any(|c| is_seed(&c.segs));
     let mut hits = Vec::new();
     for c in &calls {
