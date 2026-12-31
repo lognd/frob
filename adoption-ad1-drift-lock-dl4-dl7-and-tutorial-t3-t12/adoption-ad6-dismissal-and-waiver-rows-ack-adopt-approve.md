@@ -2,7 +2,8 @@
 id = "01MAH1FX7SERRSB9Z7QG4HZ8V8"
 title = "adoption AD6: dismissal and waiver rows (ack adopt:, approve adopt:skip:), .frob/seen.json noise state"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
