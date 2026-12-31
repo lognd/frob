@@ -750,6 +750,7 @@ corpus_file!(tool002, "tool002.md");
 /// Guards the per-file split: a new markdown file must get its own `corpus_file!` line above.
 // frob:ticket 01M76JWX3J0FAVBXRSVNH34WZN
 #[test]
+#[allow(clippy::disallowed_methods)] // the guard lists the corpus directory on disk, not rule input
 fn every_corpus_file_has_a_test() {
     let dir = gob_mdtest::manifest_dir(env!("CARGO_MANIFEST_DIR")).join("tests/mdtest");
     let mut files: Vec<String> = std::fs::read_dir(&dir)
