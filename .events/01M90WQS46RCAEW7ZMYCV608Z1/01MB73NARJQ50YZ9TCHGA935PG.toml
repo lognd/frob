@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit f649ade41aec on staging ('fix(frob-land): the worktree listing for the branch delete opens the primary only when the invoking handle cannot list, so a land still opens each rep') delivers this ticket's described fix (code changelog.d/01M90WQS46RCAEW7ZMYCV608Z1.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:20Z"
+actor = "lognd"
+rev = 1
