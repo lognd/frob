@@ -2,7 +2,8 @@
 id = "01MAP8ZKC0SYBHRRCYCEK7SKWA"
 title = "grimble check caches the binding without the flow gate's base ref, so check-then-commit never fires FLOW014"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
