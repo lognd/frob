@@ -2,7 +2,8 @@
 id = "01MA5ZTM234TCAC1N8BX56M9XB"
 title = "E-LEDGER-REF-MISSING remedy: fresh clone needs a local ticket branch"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
