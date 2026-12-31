@@ -13,7 +13,7 @@ const JUNIT: &str = r#"<testsuites><testsuite name="s"><testcase classname="t" n
 fn record_summary(dir: &Path) {
     let report = dir.join("..").join(format!(
         "junit-{}.xml",
-        dir.file_name().and_then(|n| n.to_str()).unwrap_or("r")
+        gob_path::forward_slashes(Path::new(dir.file_name().unwrap_or_default()))
     ));
     std::fs::write(&report, JUNIT).expect("junit");
     let path = gob_path::forward_slashes(&report);
