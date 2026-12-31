@@ -2,7 +2,8 @@
 id = "01MA51R7GG58CWWCV12EHJ5K2F"
 title = "Adoption AD3: fixture bank and property tests"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
