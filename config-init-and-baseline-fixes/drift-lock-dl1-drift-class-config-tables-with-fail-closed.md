@@ -2,7 +2,8 @@
 id = "01MA5ASDW5WPBAA7DB6J851AJM"
 title = "Drift-lock DL1: [drift.<class>] config tables with fail-closed validation"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
