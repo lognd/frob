@@ -222,9 +222,12 @@ impl Ctx<'_> {
     }
 
     // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+    // frob:ticket 01MB73H8MHV7X514ZFS0AFV3R8
     /// The base commits naming the ticket, newest first, each with how it names it: two bulk logs, never one git call per commit.
     fn named_on_base(&self) -> Result<Vec<(String, NamedBy)>> {
         let mut by_sha = std::collections::BTreeMap::new();
+        // The same records, newest first, are the order the result is returned in: no third `git log`.
+        let mut order: Vec<String> = Vec::new();
         let messages = self.probe.out(&[
             "log",
             "--no-color",
@@ -233,10 +236,11 @@ impl Ctx<'_> {
             &self.base,
         ])?;
         for record in messages.split(RECORD_SEP) {
-            if let Some((sha, body)) = record.split_once('\n')
-                && let Some(by) = named_in_message(body, &self.ulid)
-            {
-                by_sha.insert(sha.trim().to_owned(), by);
+            if let Some((sha, body)) = record.split_once('\n') {
+                order.push(sha.trim().to_owned());
+                if let Some(by) = named_in_message(body, &self.ulid) {
+                    by_sha.insert(sha.trim().to_owned(), by);
+                }
             }
         }
         let added = self.probe.out(&[
@@ -260,12 +264,9 @@ impl Ctx<'_> {
                 by_sha.entry(sha.to_owned()).or_insert(NamedBy::Fragment);
             }
         }
-        let order = self
-            .probe
-            .out(&["log", "--format=%H", HISTORY_LIMIT, &self.base])?;
         Ok(order
-            .lines()
-            .filter_map(|sha| by_sha.get(sha).map(|by| (sha.to_owned(), *by)))
+            .into_iter()
+            .filter_map(|sha| by_sha.get(&sha).map(|by| (sha, *by)))
             .collect())
     }
 
