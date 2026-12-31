@@ -2,7 +2,8 @@
 id = "01MACYTRXHFWNC1X812Y43KZFB"
 title = "Cross-crate use imports as crossing edges; FLOW011 signature resolution"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
