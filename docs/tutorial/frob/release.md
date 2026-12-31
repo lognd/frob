@@ -20,6 +20,8 @@ frob release status 0.1.0 --text
 frob release cut 0.1.0 --dry-run --text # exit 3
 ```
 
+A repository that has version tags but no `[release]` table in frob.toml gets the gap ADOPT010 (`frob explain ADOPT010`): declare the scope there. `tag` is the tag pattern (default `v{version}`, `{version}` required), `products` lists what a release ships (one tag each, and then `{product}` must be in the pattern), `require_ci` (default true) blocks the cut when CI cannot be read, and `preview` marks products shipped as previews. `frob config show --text` lists every `[release]` knob with its default.
+
 A cut that is not READY needs `--override` with `--reason`, recorded on the milestone.
 
 fails closed: a milestone that does not exist, a dirty tree or an unmet criterion stops the cut. Next, set up a coding agent.
