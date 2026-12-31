@@ -13,7 +13,7 @@ labels = ["standalone"]
 
 [[acceptance]]
 text = "The four stale frob-cli tests and their snapshots match the current config schema and doctor output, and the frob-cli it suite passes"
-bound = true
+bound = false
 +++
 
 Standalone: CI run 50218104975 failed four frob-cli tests after evidence.reviewer_agents and LayoutPath landed
