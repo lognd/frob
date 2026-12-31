@@ -2,7 +2,8 @@
 id = "01MA5Z1HEFZZ63X51BFXXX2T72"
 title = "grimble L9b: dual approval tooling for high-risk CAPs"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
