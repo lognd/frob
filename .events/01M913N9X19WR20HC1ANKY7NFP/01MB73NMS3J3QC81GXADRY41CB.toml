@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 8441e6c9192f on staging ('fix(gob-symbols): a long run of consecutive Rust lets sizes the lowering stack from the let chain, not just the syntax depth') delivers this ticket's described fix (test crates/gob-symbols/tests/it/corpus.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:31Z"
+actor = "lognd"
+rev = 1
