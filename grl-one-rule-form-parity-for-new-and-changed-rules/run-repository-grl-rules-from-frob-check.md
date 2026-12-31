@@ -2,7 +2,8 @@
 id = "01MADYTKXNB3PQKJ5SWC9FK5ZW"
 title = "Run repository GRL rules from frob check"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
