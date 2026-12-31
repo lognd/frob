@@ -1,0 +1,1 @@
+Internal: the mixed-vocabulary functions of gob-symbols (C error facts, XML project parsing, module paths, PowerShell scripts and cmdlets, Python receivers, TypeScript islands) and grimble-bind (star exports, capability observation, error facts, flow grants, the grant ledger, grant clauses, plan subjects) are split into single-job helpers; behaviour is unchanged.

@@ -942,15 +942,9 @@ fn selector_role(kind: &ClauseKind) -> Option<(Role, &grimble_model::ast::Sel)> 
 
 /// The grant one `may` clause writes, or `None` when its `at` selector does not parse.
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
 fn grant_of(ent: &Entity, m: &grimble_model::ast::May, file: &str, span: Span) -> Option<Grant> {
-    let at = match m.at.as_ref().map(|s| s.parsed.as_ref()) {
-        None => None,
-        Some(Ok(sel)) => Some(sel.clone()),
-        Some(Err(_)) => {
-            tracing::debug!(entity = %ent.anchor, atom = %m.atom.name, "grant selector did not parse; grant skipped");
-            return None;
-        }
-    };
+    let at = parsed_at(ent, m).ok()?;
     Some(Grant {
         atom: m.atom.name.clone(),
         written: m.atom.written(),
@@ -959,20 +953,8 @@ fn grant_of(ent: &Entity, m: &grimble_model::ast::May, file: &str, span: Span) -
         at_text: m.at.as_ref().map(|s| s.text.trim().to_owned()),
         because: m.reason("because").map(str::to_owned),
         ticket: m.reason("ticket").map(str::to_owned),
-        // A written `until=` that is not a date is an empty (unreadable) window, which
-        // `Grant::expired` judges expired: a grant is never more permanent than written.
-        until: m.until().map(|kv| match &kv.value.value {
-            Value::Date(d) => d.clone(),
-            _ => String::new(),
-        }),
-        // A written `profile=` that is malformed names no real profile: the grant applies nowhere.
-        profiles: m.profiles().unwrap_or_else(|| {
-            if m.attrs.iter().any(|kv| kv.key.text == "profile") {
-                vec![UNREADABLE_PROFILE.to_owned()]
-            } else {
-                Vec::new()
-            }
-        }),
+        until: written_until(m),
+        profiles: written_profiles(m),
         via_policy: None,
         via_flow: None,
         slots: m
@@ -988,6 +970,41 @@ fn grant_of(ent: &Entity, m: &grimble_model::ast::May, file: &str, span: Span) -
             .collect(),
         file: file.to_owned(),
         span,
+    })
+}
+
+/// The parsed `at` selector of a `may` clause: `Ok(None)` when it has none, `Err` when it does not parse.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn parsed_at(ent: &Entity, m: &grimble_model::ast::May) -> Result<Option<Selector>, ()> {
+    match m.at.as_ref().map(|s| s.parsed.as_ref()) {
+        None => Ok(None),
+        Some(Ok(sel)) => Ok(Some(sel.clone())),
+        Some(Err(_)) => {
+            tracing::debug!(entity = %ent.anchor, atom = %m.atom.name, "grant selector did not parse; grant skipped");
+            Err(())
+        }
+    }
+}
+
+/// The `until=` of a `may` clause. A written one that is not a date is an empty (unreadable) window,
+/// which `Grant::expired` judges expired: a grant is never more permanent than written.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn written_until(m: &grimble_model::ast::May) -> Option<String> {
+    m.until().map(|kv| match &kv.value.value {
+        Value::Date(d) => d.clone(),
+        _ => String::new(),
+    })
+}
+
+/// The `profile=` of a `may` clause. A written one that is malformed names no real profile: the grant applies nowhere.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn written_profiles(m: &grimble_model::ast::May) -> Vec<String> {
+    m.profiles().unwrap_or_else(|| {
+        if m.attrs.iter().any(|kv| kv.key.text == "profile") {
+            vec![UNREADABLE_PROFILE.to_owned()]
+        } else {
+            Vec::new()
+        }
     })
 }
 

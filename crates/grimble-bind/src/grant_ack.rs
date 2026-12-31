@@ -249,6 +249,7 @@ fn parse_approval(t: &toml::Table) -> Option<Approval> {
 /// # Errors
 ///
 /// [`LedgerError`] for an unreadable or malformed file.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
 pub fn load(root: &Path) -> Result<Option<Vec<Approval>>, LedgerError> {
     let path = root.join(LEDGER_FILE);
     let text = match gob_symbols::read_manifest(&path) {
@@ -256,8 +257,16 @@ pub fn load(root: &Path) -> Result<Option<Vec<Approval>>, LedgerError> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
         Err(source) => return Err(LedgerError::Io { path, source }),
     };
+    let approvals = parse_ledger(&path, &text)?;
+    tracing::debug!(count = approvals.len(), "grant ledger loaded");
+    Ok(Some(approvals))
+}
+
+/// The approvals of the ledger `text` read from `path`.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn parse_ledger(path: &Path, text: &str) -> Result<Vec<Approval>, LedgerError> {
     let bad = |message: &str| LedgerError::Parse {
-        path: path.clone(),
+        path: path.to_path_buf(),
         message: message.to_owned(),
     };
     let table = text
@@ -267,16 +276,13 @@ pub fn load(root: &Path) -> Result<Option<Vec<Approval>>, LedgerError> {
         None => &[][..],
         Some(v) => v.as_array().ok_or_else(|| bad("`grant` is not an array"))?,
     };
-    let approvals = rows
-        .iter()
+    rows.iter()
         .map(|r| {
             r.as_table()
                 .and_then(parse_approval)
                 .ok_or_else(|| bad("a [[grant]] lacks a field or has a mistyped one"))
         })
-        .collect::<Result<Vec<_>, _>>()?;
-    tracing::debug!(count = approvals.len(), "grant ledger loaded");
-    Ok(Some(approvals))
+        .collect()
 }
 
 /// The ledger file text for `approvals`, sorted so the bytes are stable.

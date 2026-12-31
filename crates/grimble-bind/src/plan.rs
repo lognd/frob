@@ -1899,6 +1899,7 @@ fn count_waypoint_clauses(n: &PlanNode, out: &mut PlanFindings) {
 /// Count the subjects each PLAN rule examines over the graph nodes of `cx`.
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
 fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
     let boundaries = model
         .entities
@@ -1913,71 +1914,77 @@ fn count_subjects(model: &Model, cx: &Cx<'_>, out: &mut PlanFindings) {
         *out.subjects.entry(tier::RULE).or_default() += critical;
     }
     for n in cx.nodes.values() {
-        let evidence = Cx::evidence(n).len();
-        if evidence > 0 {
-            *out.subjects.entry("VMOD014").or_default() += evidence;
-        }
-        count_map_entries(n, out);
-        count_waypoint_clauses(n, out);
-        match n.kind {
-            "goal" if n.leaf => {
-                *out.subjects.entry("PLAN001").or_default() += 1;
-                if !n.survives.is_empty() || !n.survives_unresolved.is_empty() {
-                    *out.subjects.entry("PLAN073").or_default() +=
-                        n.survives.len() + n.survives_unresolved.len();
-                }
-                if owes_own_evidence(n) || evidence > 0 {
-                    *out.subjects.entry("PLAN005").or_default() += 1;
-                }
-            }
-            "actor" if !n.never_uses.is_empty() || !n.never_uses_unresolved.is_empty() => {
-                *out.subjects.entry("PLAN071").or_default() += n.never_uses.len();
+        count_node_subjects(n, cx, out);
+    }
+}
+
+/// Count the subjects each PLAN rule examines for the one graph node `n`.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn count_node_subjects(n: &PlanNode, cx: &Cx<'_>, out: &mut PlanFindings) {
+    let evidence = Cx::evidence(n).len();
+    if evidence > 0 {
+        *out.subjects.entry("VMOD014").or_default() += evidence;
+    }
+    count_map_entries(n, out);
+    count_waypoint_clauses(n, out);
+    match n.kind {
+        "goal" if n.leaf => {
+            *out.subjects.entry("PLAN001").or_default() += 1;
+            if !n.survives.is_empty() || !n.survives_unresolved.is_empty() {
                 *out.subjects.entry("PLAN073").or_default() +=
-                    n.never_uses.len() + n.never_uses_unresolved.len();
+                    n.survives.len() + n.survives_unresolved.len();
             }
-            "scenario" => {
-                *out.subjects.entry("PLAN003").or_default() += n.uses.len();
-                if n.leaves.iter().any(|l| !l.evidence.is_empty()) {
-                    *out.subjects.entry("PLAN072").or_default() += n.leaves.len();
-                }
-                *out.subjects.entry("PLAN006").or_default() += n.collected.len();
+            if owes_own_evidence(n) || evidence > 0 {
                 *out.subjects.entry("PLAN005").or_default() += 1;
-                *out.subjects.entry("PLAN002").or_default() += 1;
-                *out.subjects.entry("PLAN010").or_default() += 1;
             }
-            "impl" | "page" => {
-                *out.subjects.entry("PLAN004").or_default() += 1;
-                *out.subjects.entry("PLAN005").or_default() += 1;
-                if n.kind == "impl"
-                    && n.impl_step
+        }
+        "actor" if !n.never_uses.is_empty() || !n.never_uses_unresolved.is_empty() => {
+            *out.subjects.entry("PLAN071").or_default() += n.never_uses.len();
+            *out.subjects.entry("PLAN073").or_default() +=
+                n.never_uses.len() + n.never_uses_unresolved.len();
+        }
+        "scenario" => {
+            *out.subjects.entry("PLAN003").or_default() += n.uses.len();
+            if n.leaves.iter().any(|l| !l.evidence.is_empty()) {
+                *out.subjects.entry("PLAN072").or_default() += n.leaves.len();
+            }
+            *out.subjects.entry("PLAN006").or_default() += n.collected.len();
+            *out.subjects.entry("PLAN005").or_default() += 1;
+            *out.subjects.entry("PLAN002").or_default() += 1;
+            *out.subjects.entry("PLAN010").or_default() += 1;
+        }
+        "impl" | "page" => {
+            *out.subjects.entry("PLAN004").or_default() += 1;
+            *out.subjects.entry("PLAN005").or_default() += 1;
+            if n.kind == "impl"
+                && n.impl_step
+                    .as_deref()
+                    .and_then(|s| cx.nodes.get(s))
+                    .is_some_and(|s| s.idempotent)
+            {
+                *out.subjects.entry("PLAN006").or_default() += 1;
+            }
+            if n.kind == "page" || !n.pages.is_empty() {
+                *out.subjects.entry("PLAN008").or_default() += 1;
+            }
+            if n.kind == "impl" {
+                if n.clauses.iter().any(|c| c.realization_kind.is_some()) {
+                    *out.subjects.entry("PLAN007").or_default() += 1;
+                    if n.impl_step
                         .as_deref()
                         .and_then(|s| cx.nodes.get(s))
-                        .is_some_and(|s| s.idempotent)
-                {
-                    *out.subjects.entry("PLAN006").or_default() += 1;
-                }
-                if n.kind == "page" || !n.pages.is_empty() {
-                    *out.subjects.entry("PLAN008").or_default() += 1;
-                }
-                if n.kind == "impl" {
-                    if n.clauses.iter().any(|c| c.realization_kind.is_some()) {
-                        *out.subjects.entry("PLAN007").or_default() += 1;
-                        if n.impl_step
-                            .as_deref()
-                            .and_then(|s| cx.nodes.get(s))
-                            .and_then(|s| cx.nodes.get(s.owner.as_str()))
-                            .is_some_and(|a| a.channels.is_some())
-                        {
-                            *out.subjects.entry("PLAN074").or_default() += 1;
-                        }
+                        .and_then(|s| cx.nodes.get(s.owner.as_str()))
+                        .is_some_and(|a| a.channels.is_some())
+                    {
+                        *out.subjects.entry("PLAN074").or_default() += 1;
                     }
-                    if n.node.is_some() {
-                        *out.subjects.entry("PLAN009").or_default() += 1;
-                    }
+                }
+                if n.node.is_some() {
+                    *out.subjects.entry("PLAN009").or_default() += 1;
                 }
             }
-            _ => {}
         }
+        _ => {}
     }
 }
 

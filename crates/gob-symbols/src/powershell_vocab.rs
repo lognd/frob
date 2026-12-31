@@ -318,7 +318,17 @@ pub(crate) fn canonical_cmdlet(name: &str) -> Option<&'static str> {
 
 /// The canonical spelling of a cmdlet the scanner knows, ignoring case; aliases not followed.
 pub(crate) fn known_cmdlet(name: &str) -> Option<&'static str> {
-    let effect = [
+    effect_cmdlets()
+        .chain(NO_EFFECT.iter().copied())
+        .chain(SPECIAL.iter().copied())
+        // a cmdlet is `Verb-Noun`; the lowercase entries are stand-ins, not commands
+        .find(|c| c.starts_with(|ch: char| ch.is_ascii_uppercase()) && c.eq_ignore_ascii_case(name))
+}
+
+/// The cmdlets that carry an effect atom, without the `ps.` prefix.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn effect_cmdlets() -> impl Iterator<Item = &'static str> {
+    [
         CODE_EVAL,
         PROCESS_SPAWN,
         NET_CONNECT,
@@ -329,12 +339,7 @@ pub(crate) fn known_cmdlet(name: &str) -> Option<&'static str> {
     ]
     .into_iter()
     .flatten()
-    .filter_map(|p| p.strip_prefix("ps."));
-    effect
-        .chain(NO_EFFECT.iter().copied())
-        .chain(SPECIAL.iter().copied())
-        // a cmdlet is `Verb-Noun`; the lowercase entries are stand-ins, not commands
-        .find(|c| c.starts_with(|ch: char| ch.is_ascii_uppercase()) && c.eq_ignore_ascii_case(name))
+    .filter_map(|p| p.strip_prefix("ps."))
 }
 
 /// What a .NET type member does.

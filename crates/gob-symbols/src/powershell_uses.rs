@@ -28,7 +28,7 @@
 
 use tree_sitter::Node;
 
-use gob_languages::{Language, ParseLimits, ParseResult, parse};
+use gob_languages::{Language, ParseLimits, ParseResult, ParsedTree, parse};
 
 use crate::canon::PathUse;
 use crate::fold::children;
@@ -133,14 +133,18 @@ fn scan_at(src: &str, root: Node<'_>, depth: usize) -> Vec<PathUse> {
 /// The uses of a PowerShell script a spawn runs `depth` layers deep, `None` when it does not parse.
 #[must_use]
 pub fn script_uses(script: &str, depth: usize) -> Option<Vec<PathUse>> {
+    let tree = parse_script(script)?;
+    Some(scan_at(&tree.text, tree.root(), depth))
+}
+
+/// The tree of a PowerShell script, `None` when it does not parse cleanly.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn parse_script(script: &str) -> Option<ParsedTree> {
     let ParseResult::Parsed(tree) = parse(Language::PowerShell, script, &ParseLimits::default())
     else {
         return None;
     };
-    if tree.root().has_error() {
-        return None;
-    }
-    Some(scan_at(&tree.text, tree.root(), depth))
+    (!tree.root().has_error()).then_some(tree)
 }
 
 /// The first `MAX_QUOTE` characters of `s`, whitespace collapsed.

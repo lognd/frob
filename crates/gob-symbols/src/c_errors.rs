@@ -30,10 +30,10 @@ use std::collections::{BTreeSet, HashMap, HashSet};
 
 use gob_ir::Answer;
 use gob_ir::error_flow::{ErrorFacts, ErrorSet};
-use gob_languages::ParseLimits;
+use gob_languages::{ParseLimits, ParsedTree};
 use tree_sitter::Node;
 
-use crate::adapter::{Adapter, ConcreteTree, FileInput, FoldError};
+use crate::adapter::{Adapter, ConcreteTree, FileInput, FoldError, Folded};
 use crate::c::CAdapter;
 use crate::fold::{children, line_of, text_of};
 use crate::model::SymbolKind;
@@ -103,6 +103,14 @@ pub fn c_error_facts(
         return Ok(Vec::new());
     };
     let folded = adapter.fold(&tree, input)?;
+    let mut bodies = function_bodies(t, &folded, cpp);
+    bodies.sort_by_key(|b| b.symref.to_string());
+    Ok(unit_facts(&bodies, if cpp { "cpp" } else { "c" }))
+}
+
+/// Every function definition of the parsed tree that the fold also named, as a body.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn function_bodies(t: &ParsedTree, folded: &Folded, cpp: bool) -> Vec<Body> {
     let spans: HashMap<(usize, usize), (&Symref, SymbolKind)> = folded
         .file
         .symbols
@@ -123,10 +131,14 @@ pub fn c_error_facts(
         }
         stack.extend(children(n).into_iter().rev());
     }
-    bodies.sort_by_key(|b| b.symref.to_string());
-    let flow = Flow::new(&bodies, if cpp { "cpp" } else { "c" });
-    let prefix = if cpp { "cpp" } else { "c" };
-    Ok(bodies
+    bodies
+}
+
+/// The error facts of each body; overloaded names are an unknown with a reason.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn unit_facts(bodies: &[Body], prefix: &'static str) -> Vec<UnitErrorFacts> {
+    let flow = Flow::new(bodies, prefix);
+    bodies
         .iter()
         .enumerate()
         .map(|(i, b)| {
@@ -154,7 +166,7 @@ pub fn c_error_facts(
                 facts,
             }
         })
-        .collect())
+        .collect()
 }
 
 /// The sites of one function definition.

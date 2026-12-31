@@ -220,20 +220,16 @@ fn node_names(model: &Model) -> BTreeSet<String> {
 
 /// The flow a node-level grant belongs in: an existing flow from `node` to `object`, else a new one.
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
 fn route(model: &Model, node: &Entity, object: &str, grant: &Grant) -> String {
-    let from = node_name(&node.anchor);
-    let joined = model.entities.values().find(|f| {
-        f.kind == EntityKind::Flow
-            && matches!(&f.ends, Some((Some(a), Some(b)))
-                if *a == node.anchor && node_name(b).rsplit('.').next() == Some(object))
-    });
-    if let Some(f) = joined {
+    if let Some(f) = flow_between(model, node, object) {
         return format!(
             "write it in flow `{}`: `may {}` belongs under it",
             head(f),
             grant.written
         );
     }
+    let from = node_name(&node.anchor);
     let verb = if crate::caps::may_change_state(&grant.atom) {
         "writes"
     } else {
@@ -243,6 +239,16 @@ fn route(model: &Model, node: &Entity, object: &str, grant: &Grant) -> String {
         "declare `flow NAME : {from} {verb} {object} {{ may {}; }}` and move the grant there",
         grant.written
     )
+}
+
+/// An existing flow from `node` to the node named `object`.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn flow_between<'m>(model: &'m Model, node: &Entity, object: &str) -> Option<&'m Entity> {
+    model.entities.values().find(|f| {
+        f.kind == EntityKind::Flow
+            && matches!(&f.ends, Some((Some(a), Some(b)))
+                if *a == node.anchor && node_name(b).rsplit('.').next() == Some(object))
+    })
 }
 
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG

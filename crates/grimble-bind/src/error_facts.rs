@@ -103,15 +103,36 @@ pub fn of_waypoints(
     code: &Code,
     model: &Model,
 ) -> BTreeMap<String, ErrorFacts> {
-    let units: Vec<(&str, String)> = model
+    let units = waypoint_units(model, code);
+    if units.is_empty() {
+        return BTreeMap::new();
+    }
+    let by_fn = facts_by_fn(root, entries);
+    tracing::info!(
+        waypoints = units.len(),
+        functions = by_fn.len(),
+        "error facts read for waypoints"
+    );
+    units
+        .into_iter()
+        .filter_map(|(anchor, unit)| Some((anchor.to_owned(), by_fn.get(&unit)?.clone())))
+        .collect()
+}
+
+/// The waypoint anchors of `model` paired with their code unit, for the waypoints that name one.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn waypoint_units<'m>(model: &'m Model, code: &Code) -> Vec<(&'m str, String)> {
+    model
         .plan
         .iter()
         .flat_map(|p| p.node.waypoints.iter())
         .filter_map(|w| Some((w.anchor.as_str(), code_unit(code, &w.sel.text)?)))
-        .collect();
-    if units.is_empty() {
-        return BTreeMap::new();
-    }
+        .collect()
+}
+
+/// The error facts of every function of the workspace files, by symref text.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn facts_by_fn(root: &Path, entries: &[FileEntry]) -> BTreeMap<String, ErrorFacts> {
     let texts = rust_texts(root, entries);
     let files: Vec<(&FileEntry, &str)> = texts.iter().map(|(e, t)| (*e, t.as_str())).collect();
     let mut by_fn: BTreeMap<String, ErrorFacts> = gob_symbols::workspace_rust_error_facts(&files)
@@ -152,13 +173,5 @@ pub fn of_waypoints(
             },
         );
     }
-    tracing::info!(
-        waypoints = units.len(),
-        functions = by_fn.len(),
-        "error facts read for waypoints"
-    );
-    units
-        .into_iter()
-        .filter_map(|(anchor, unit)| Some((anchor.to_owned(), by_fn.get(&unit)?.clone())))
-        .collect()
+    by_fn
 }

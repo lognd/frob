@@ -937,11 +937,7 @@ pub(crate) fn fold_island(
 ) -> R<Island> {
     let exports = scan_exports(root, text);
     let mut f = new_fold(host.nest(text, base), path, exports);
-    let stmts: Vec<Node<'_>> = children(root);
-    let skip = unit_declarators(&stmts, text);
-    let names = scope_binders(Vec::new(), &stmts, text, &skip);
-    f.push_scope(names.iter().cloned().collect(), HashMap::new());
-    let kids = f.seq(&stmts, 1, true)?;
+    let kids = fold_body(&mut f, root, text)?;
     let TsFold {
         cx,
         ord_nodes,
@@ -952,10 +948,7 @@ pub(crate) fn fold_island(
         ..
     } = f;
     host.unnest(cx);
-    for s in &mut sites {
-        s.line = s.line.saturating_add(line_base);
-        s.span = (s.span.0 + base, s.span.1 + base);
-    }
+    shift_sites(&mut sites, base, line_base);
     tracing::debug!(
         path,
         base,
@@ -973,6 +966,25 @@ pub(crate) fn fold_island(
             heritage,
         },
     })
+}
+
+/// Folds the top-level statements of a script body, binding its own top-level names in one scope.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn fold_body(f: &mut TsFold<'_>, root: Node<'_>, text: &str) -> R<Vec<NodeId>> {
+    let stmts: Vec<Node<'_>> = children(root);
+    let skip = unit_declarators(&stmts, text);
+    let names = scope_binders(Vec::new(), &stmts, text, &skip);
+    f.push_scope(names.iter().cloned().collect(), HashMap::new());
+    f.seq(&stmts, 1, true)
+}
+
+/// Moves body-relative call sites to host coordinates: lines by `line_base`, byte spans by `base`.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn shift_sites(sites: &mut [Site], base: usize, line_base: u32) {
+    for s in sites {
+        s.line = s.line.saturating_add(line_base);
+        s.span = (s.span.0 + base, s.span.1 + base);
+    }
 }
 
 /// The root of a member chain.

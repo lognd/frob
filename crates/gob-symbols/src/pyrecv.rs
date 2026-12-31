@@ -153,24 +153,7 @@ pub fn python_receiver_calls(source: &str) -> PythonReceivers {
         tracing::debug!("pyrecv: file not parsed, no receiver calls");
         return PythonReceivers::default();
     };
-    let uses = path_uses("python", source);
-    let mut reached: BTreeSet<String> = uses
-        .iter()
-        .filter(|u| !u.dynamic && u.wildcards.is_empty())
-        .map(|u| u.path.clone())
-        .collect();
-    let sound =
-        |u: &crate::canon::PathUse| !u.dynamic && !u.computed && !u.maybe && u.wildcards.is_empty();
-    let refs = crate::canon::python_uses_with_annotations(source)
-        .iter()
-        .filter(|u| !u.call && sound(u))
-        .map(|u| (u.offset, u.path.clone()))
-        .collect();
-    let ctors = uses
-        .into_iter()
-        .filter(|u| u.call && sound(u))
-        .map(|u| (u.offset, u.path))
-        .collect();
+    let (mut reached, ctors, refs) = sound_uses(source);
     let mut w = Walk {
         src: &tree.text,
         ctors,
@@ -192,8 +175,46 @@ pub fn python_receiver_calls(source: &str) -> PythonReceivers {
     };
     w.visit(tree.root(), 0);
     reached.extend(std::mem::take(&mut w.imported));
+    let calls = type_calls(&mut w);
+    tracing::debug!(calls = calls.len(), "pyrecv: receiver calls typed");
+    PythonReceivers { calls, reached }
+}
+
+/// The canonical paths the file reaches, and the sound constructor calls and annotation references by offset.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn sound_uses(
+    source: &str,
+) -> (
+    BTreeSet<String>,
+    BTreeMap<usize, String>,
+    BTreeMap<usize, String>,
+) {
+    let uses = path_uses("python", source);
+    let reached: BTreeSet<String> = uses
+        .iter()
+        .filter(|u| !u.dynamic && u.wildcards.is_empty())
+        .map(|u| u.path.clone())
+        .collect();
+    let sound =
+        |u: &crate::canon::PathUse| !u.dynamic && !u.computed && !u.maybe && u.wildcards.is_empty();
+    let refs = crate::canon::python_uses_with_annotations(source)
+        .iter()
+        .filter(|u| !u.call && sound(u))
+        .map(|u| (u.offset, u.path.clone()))
+        .collect();
+    let ctors = uses
+        .into_iter()
+        .filter(|u| u.call && sound(u))
+        .map(|u| (u.offset, u.path))
+        .collect();
+    (reached, ctors, refs)
+}
+
+/// Resolves the receiver type of every pending method call of a finished walk.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn type_calls(w: &mut Walk<'_>) -> Vec<ReceiverCall> {
     let pending = std::mem::take(&mut w.pending);
-    let calls: Vec<ReceiverCall> = pending
+    pending
         .into_iter()
         .map(|p| {
             let mut call = p.call;
@@ -205,9 +226,7 @@ pub fn python_receiver_calls(source: &str) -> PythonReceivers {
             };
             call
         })
-        .collect();
-    tracing::debug!(calls = calls.len(), "pyrecv: receiver calls typed");
-    PythonReceivers { calls, reached }
+        .collect()
 }
 
 impl Walk<'_> {

@@ -1718,16 +1718,21 @@ fn star_export(cx: &Cx<'_>, stars: &mut StarSets, file: &str, name: &str) -> Sta
     if excluded {
         return StarExport::Excluded;
     }
-    let defined = code.symbols().is_some_and(|fs| {
-        fs.symbols.iter().any(|s| {
-            matches!(s.symref.target(), Target::Symbol(segs) if segs.len() == 1 && segs[0] == name)
-        })
-    });
-    if defined {
+    if defines_top_level(code, name) {
         StarExport::Defined
     } else {
         StarExport::Maybe
     }
+}
+
+/// Whether the module `code` defines a top-level symbol called `name`.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn defines_top_level(code: &CodeFile, name: &str) -> bool {
+    code.symbols().is_some_and(|fs| {
+        fs.symbols.iter().any(|s| {
+            matches!(s.symref.target(), Target::Symbol(segs) if segs.len() == 1 && segs[0] == name)
+        })
+    })
 }
 
 /// Whether the `__all__` of the module `code` at `file` lists `name`; `None` when it has none.
@@ -2093,7 +2098,8 @@ fn spelled_is_no_proof(
 #[allow(clippy::too_many_lines)]
 // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
 // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
-fn observe(cx: &Cx<'_>) -> Uses {
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn observe_calls(cx: &Cx<'_>) -> Uses {
     let edges: Vec<_> = cx
         .graph
         .edges_with_status()
@@ -2201,6 +2207,13 @@ fn observe(cx: &Cx<'_>) -> Uses {
         ms = u64::try_from(calls_started.elapsed().as_millis()).unwrap_or(u64::MAX),
         "bind stage"
     );
+    uses
+}
+
+/// What the capability scans observe: the call edges first, then every refining pass over them.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn observe(cx: &Cx<'_>) -> Uses {
+    let mut uses = observe_calls(cx);
     crate::timed("observe:resolved", || scan_resolved(cx, &mut uses));
     drop_shadowed_guesses(&mut uses);
     crate::timed("observe:function-values", || {
@@ -3167,19 +3180,12 @@ fn os_flag_terms(src: &str, flags: &str, depth: usize) -> Option<(bool, bool, bo
 /// The right-hand side of the only `name = rhs` statement of `src`, or `None` when the name is bound
 /// any other way (a second assignment, a parameter, a loop target, an import, a `global`).
 // frob:ticket 01MAF11TJ23XH5YWDQCJ5VGHZ0
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
 fn single_binding(src: &str, name: &str) -> Option<String> {
-    let word = |line: &str| {
-        line.match_indices(name).any(|(i, _)| {
-            let before = line[..i].chars().next_back();
-            let after = line[i + name.len()..].chars().next();
-            !before.is_some_and(|c| c.is_alphanumeric() || c == '_')
-                && !after.is_some_and(|c| c.is_alphanumeric() || c == '_')
-        })
-    };
     let mut found = None;
     for line in src.lines() {
         let t = line.trim_start();
-        if !word(t) {
+        if !mentions_word(t, name) {
             continue;
         }
         if let Some(rest) = t.strip_prefix(name)
@@ -3193,26 +3199,42 @@ fn single_binding(src: &str, name: &str) -> Option<String> {
             continue;
         }
         // any other line that mentions the name as a binder is not provable
-        let binder = t.starts_with("def ")
-            || t.starts_with("async def ")
-            || t.starts_with("for ")
-            || t.starts_with("import ")
-            || t.starts_with("from ")
-            || t.starts_with("global ")
-            || t.starts_with("nonlocal ")
-            || t.starts_with("with ")
-            || t.contains(" as ")
-            || t.contains(":=")
-            || t.contains("lambda")
-            || t.starts_with(name)
-                && t[name.len()..]
-                    .trim_start()
-                    .starts_with(['+', '-', '|', '&', ',', ':']);
-        if binder {
+        if binds_otherwise(t, name) {
             return None;
         }
     }
     found
+}
+
+/// Whether `line` mentions `name` as a whole identifier.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn mentions_word(line: &str, name: &str) -> bool {
+    line.match_indices(name).any(|(i, _)| {
+        let before = line[..i].chars().next_back();
+        let after = line[i + name.len()..].chars().next();
+        !before.is_some_and(|c| c.is_alphanumeric() || c == '_')
+            && !after.is_some_and(|c| c.is_alphanumeric() || c == '_')
+    })
+}
+
+/// Whether the trimmed line `t`, which is not a plain `name = rhs`, binds `name` some other way.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn binds_otherwise(t: &str, name: &str) -> bool {
+    t.starts_with("def ")
+        || t.starts_with("async def ")
+        || t.starts_with("for ")
+        || t.starts_with("import ")
+        || t.starts_with("from ")
+        || t.starts_with("global ")
+        || t.starts_with("nonlocal ")
+        || t.starts_with("with ")
+        || t.contains(" as ")
+        || t.contains(":=")
+        || t.contains("lambda")
+        || t.starts_with(name)
+            && t[name.len()..]
+                .trim_start()
+                .starts_with(['+', '-', '|', '&', ',', ':'])
 }
 
 /// The calls of `code` keyed by line, in source order; empty when the source is unreadable.

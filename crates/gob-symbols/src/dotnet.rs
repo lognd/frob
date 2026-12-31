@@ -323,10 +323,7 @@ fn decode(s: &str) -> String {
 /// Parses an `MSBuild` project file into elements; fails on any well-formedness fault.
 // frob:ticket 01M9KWXWJCSHH6K2NTV2NXJTZD
 fn parse_xml(text: &str) -> Result<Vec<Element>, DotnetError> {
-    let err = |at: usize, reason: &str| DotnetError::Xml {
-        line: gob_text::line_of(text, at),
-        reason: reason.to_owned(),
-    };
+    let err = |at: usize, reason: &str| xml_error(text, at, reason);
     let mut out: Vec<Element> = Vec::new();
     let mut stack: Vec<usize> = Vec::new();
     let mut roots = 0usize;
@@ -368,19 +365,7 @@ fn parse_xml(text: &str) -> Result<Vec<Element>, DotnetError> {
                 .ok_or_else(|| err(i, "unterminated declaration"))?;
             i += end + 1;
         } else if let Some(close) = rest.strip_prefix("</") {
-            let end = close
-                .find('>')
-                .ok_or_else(|| err(i, "unterminated end tag"))?;
-            let name = close[..end].trim();
-            let Some(top) = stack.pop() else {
-                return Err(err(i, "end tag without start tag"));
-            };
-            if out[top].name != name {
-                return Err(err(
-                    i,
-                    &format!("end tag </{name}> closes <{}>", out[top].name),
-                ));
-            }
+            let end = close_element(text, i, close, &out, &mut stack)?;
             i += end + 3;
         } else {
             let (el, used, self_closing) = parse_start_tag(&rest[1..]).map_err(|r| err(i, &r))?;
@@ -402,14 +387,56 @@ fn parse_xml(text: &str) -> Result<Vec<Element>, DotnetError> {
             i += used + 2;
         }
     }
+    finish_xml(text, out, &stack)
+}
+
+/// The XML fault at byte `at` of `text`, with its line.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn xml_error(text: &str, at: usize, reason: &str) -> DotnetError {
+    DotnetError::Xml {
+        line: gob_text::line_of(text, at),
+        reason: reason.to_owned(),
+    }
+}
+
+/// Pops the open element for the end tag `close` (the text after `</`) at byte `i`; returns the offset of its `>`.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn close_element(
+    text: &str,
+    i: usize,
+    close: &str,
+    out: &[Element],
+    stack: &mut Vec<usize>,
+) -> Result<usize, DotnetError> {
+    let end = close
+        .find('>')
+        .ok_or_else(|| xml_error(text, i, "unterminated end tag"))?;
+    let name = close[..end].trim();
+    let Some(top) = stack.pop() else {
+        return Err(xml_error(text, i, "end tag without start tag"));
+    };
+    if out[top].name != name {
+        return Err(xml_error(
+            text,
+            i,
+            &format!("end tag </{name}> closes <{}>", out[top].name),
+        ));
+    }
+    Ok(end)
+}
+
+/// Checks that every element closed and that the document is a `Project`.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn finish_xml(text: &str, out: Vec<Element>, stack: &[usize]) -> Result<Vec<Element>, DotnetError> {
     if let Some(&open) = stack.last() {
-        return Err(err(
+        return Err(xml_error(
+            text,
             text.len(),
             &format!("unclosed element <{}>", out[open].name),
         ));
     }
     match out.first() {
-        None => Err(err(0, "no root element")),
+        None => Err(xml_error(text, 0, "no root element")),
         Some(root) if !root.is("Project") => Err(DotnetError::NotProject),
         Some(_) => Ok(out),
     }

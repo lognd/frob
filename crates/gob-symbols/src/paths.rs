@@ -5,6 +5,7 @@
 /// The crate dir is everything before the first `src` directory (empty when
 /// there is none); the module path follows from the components after it
 /// (`lib.rs`/`main.rs` at the crate root and `mod.rs` contribute nothing).
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
 pub fn crate_and_module(path: &str) -> (String, Vec<String>) {
     let comps: Vec<&str> = path.split('/').collect();
     let dirs = comps.len().saturating_sub(1);
@@ -13,6 +14,12 @@ pub fn crate_and_module(path: &str) -> (String, Vec<String>) {
         Some(i) => (comps[..i].join("/"), &comps[i + 1..]),
         None => (String::new(), &comps[..]),
     };
+    (crate_dir, module_segments(rel))
+}
+
+/// The module path of the components after `src`: the file stem, except that `mod` and a root `lib`/`main` add nothing.
+// frob:ticket 01MB6QPNQCB265H9027PGYZY9Y
+fn module_segments(rel: &[&str]) -> Vec<String> {
     let mut segs: Vec<String> = rel.iter().map(|s| (*s).to_owned()).collect();
     if let Some(last) = segs.pop() {
         let stem = last.rsplit_once('.').map_or(last.as_str(), |(s, _)| s);
@@ -21,7 +28,7 @@ pub fn crate_and_module(path: &str) -> (String, Vec<String>) {
             segs.push(stem.to_owned());
         }
     }
-    (crate_dir, segs)
+    segs
 }
 
 #[cfg(test)]
