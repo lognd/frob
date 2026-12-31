@@ -68,8 +68,8 @@
 | `profile set` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Set the reader profile to `newcomer` or `experienced`. |
 | `profile show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile. |
 | `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together; it writes nothing. |
-| `refactor move` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move a file or directory and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`. |
-| `refactor rename` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you rename a function, type or method and want every frob text pin that names it rewritten (`frob:tests`, accept-at) and its lock rows listed to re-attest; prints the plan, `--apply` writes it; you rename the code in your editor (add `--source-done` afterwards to rekey baseline keys, or add `--source` to rename a Rust function and its resolved call sites too), then run `frob check`. |
+| `refactor move` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move a symbol (`path::name`) to another file, or a file or directory, and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`; a symbol move rewrites only `frob:tests` and accept-at text, lists lock rows to re-attest and owner, capability and Cargo changes as manual, and you move the code in your editor (then add `--source-done`). |
+| `refactor rename` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you rename a function, type or method and want every frob text pin that names it rewritten (`frob:tests`, accept-at) and its lock rows listed to re-attest; prints the plan, `--apply` writes it; you rename the code in your editor (add `--source-done` afterwards to rekey baseline keys), then run `frob check`. |
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
 | `release bump` | yes | yes | 0 ok, 3 refused, 4 internal | Set one lockstep version on every crate, intra-workspace pin and the wheel; idempotent. |
 | `release changelog` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Compile changelog.d fragments into a new CHANGELOG.md section for a version. |
@@ -91,7 +91,12 @@
 | `status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository's standing: branch, freshness, land lock and live checks; `--view stats` shows velocity, capacity, points remaining, throughput, cycle and lead times and cost per point instead (a figure with too little history is Unresolved with its sample count). |
 | `symbol list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Search the workspace's public fns for words describing a job, with the `[[owner]]` rows for it first, to see whether something already does it. |
 | `teach reset` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Forget taught rules (`teach reset`) or one rule (`teach reset RULE`) so the next check explains in full again. |
+| `test fetch` | no | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Admit the test manifest a CI job uploaded for a commit, as a run summary of source `ci`. |
+| `test prove` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Prove that a ticket's regression test fails without the fix and passes with it: `frob test prove <ticket> --test ID`. |
+| `test record` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Turn a junit report into the run summary of a commit. |
 | `test run` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run only the tests that reach the files changed against a base, and record the evidence. |
+| `test show` | no | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Print the run summaries stored for a commit and the tickets with test evidence measured at it. |
+| `ticket backfill` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record `commit` evidence for open tickets whose work is on the base and close those the floors allow; a dry run unless `--apply`; never waives a criterion. |
 | `ticket branch init` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Create the local `[tickets] branch` through gob-git compare-and-swap, adopting origin's copy when it has one (else a fresh orphan with a README placeholder), leaving the code checkout alone. |
 | `ticket close` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Close a ticket with an outcome once every close guard passes; repeating is a no-op. |
 | `ticket closeout` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Close a finished ticket after the fact: needs bound evidence and a reason, takes no lease and counts toward no cycle. |
@@ -101,6 +106,7 @@
 | `ticket evidence add` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Capture evidence with a provider and append it to a ticket: `ticket evidence add <ticket>`. |
 | `ticket evidence fetch` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Fetch one evidence blob, hash verified: `ticket evidence fetch <ticket> <index>`. |
 | `ticket evidence list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the evidence records of a ticket with their effective status: `ticket evidence list <ticket>`. |
+| `ticket evidence waive` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Have a reviewer agent judge a waiver before the close that uses it: `ticket evidence waive <ticket>`. |
 | `ticket fragment` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Write `changelog.d/<ULID>.<type>.md` from the ticket title (or `--sentence`, required for bug, security and incident; `--text` is the global output format); never commits. |
 | `ticket link` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Add a typed link between two tickets; repeating it is a no-op. |
 | `ticket list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List tickets from the index, filtered by category, type, parent, label or blocked; `--category triage` is the inbox; `--doable` lists what can start (todo, no open blocker, scope not leased), in dispatch order, with `--newcomer`, `--crate` and `--product` narrowing it. |
@@ -242,12 +248,13 @@ Flags a verb declares itself:
 | `land` | `--keep-worktree` | Keep the worktree and branch after landing |
 | `land` | `--no-changelog` | Close without a changelog fragment; needs --reason and is audited |
 | `land` | `--no-evidence` | Close without measured evidence; needs --reason and is audited |
+| `land` | `--no-regression <KIND>` | Close a bug or incident without a regression test (E-DONE-REGRESSION-MISSING) because none is feasible; KIND says why; needs --reason and is audited as an evidence-bypass event with scope regression |
 | `land` | `--offline` | Skip the foreground sync and the E-SYNC-STALE gate; needs --reason and warns W-SYNC-OFFLINE |
 | `land` | `--outcome <VALUE>` | Outcome the ticket is closed with (default done) |
 | `land` | `--override-base-ci` | Land despite a red or unreadable base CI; needs --reason and is audited on the ticket |
 | `land` | `--profile` | Report per-stage timings with the slowest stage flagged |
 | `land` | `--push` | Push the base branch to origin after landing |
-| `land` | `--reason <TEXT>` | Why no evidence or no changelog note is recorded (with --no-evidence or --no-changelog) |
+| `land` | `--reason <TEXT>` | Why no evidence, no changelog note or no regression test is recorded (with --no-evidence, --no-changelog or --no-regression) |
 | `land` | `--relaunch` | Merge the remote base into the kept branch of a ticket landed locally on a diverged base; never rebases; with --push, checks the result and pushes it to the [sync] remote |
 | `land` | `--timing` | Print every land stage with its seconds and, for check tool stages, whether the memo hit or missed |
 | `land` | `--train` | Land through the batched train: enqueue, then wait for the train to land this ticket |
@@ -283,10 +290,11 @@ Flags a verb declares itself:
 | `refactor list` | `--threshold <PERCENT>` | With --cochange: smallest co-change percentage listed |
 | `refactor move` | `--apply` | Write the plan (default: only print it) |
 | `refactor move` | `--plan-digest <DIGEST>` | Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest |
+| `refactor move` | `--source-done` | Symbol form only: the code is already moved (the new symbol resolves, the old does not); also rekey baseline keys |
 | `refactor rename` | `--apply` | Write the plan (default: only print it) |
 | `refactor rename` | `--plan-digest <DIGEST>` | Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest |
-| `refactor rename` | `--source-done` | The source is already renamed (the new symbol resolves, the old does not): also rekey baseline keys |
 | `refactor rename` | `--source` | Also rename the Rust definition and every call site the symbol index resolves with certainty; ambiguous sites, value references and imports are listed as manual steps |
+| `refactor rename` | `--source-done` | The source is already renamed (the new symbol resolves, the old does not): also rekey baseline keys |
 | `release adopt` | `--reason <TEXT>` | Why the tags are adopted instead of cut (recorded) |
 | `release bump` | `--allow-downgrade` | Permit a version lower than the current workspace version |
 | `release bump` | `--dry-run` | Report what would change without changing it |
@@ -317,18 +325,40 @@ Flags a verb declares itself:
 | `stale` | `--diff <ID>` | Print the diff of one listed anchor from the commit that acked it to the work tree |
 | `status` | `--section <NAME>` | With --view stats, the sections to show: velocity, remaining, throughput, times, cost (default all) |
 | `status` | `--view <VIEW>` | Report another view instead of the standing: `stats` (velocity, capacity, points remaining, throughput, cycle and lead times, cost per point) |
+| `test fetch` | `--commit <SHA>` | The commit the CI run must have tested |
+| `test fetch` | `--from <DIR>` | The downloaded artifact directory (gh run download RUN_ID -n NAME -D DIR) holding junit.xml and run.json |
+| `test fetch` | `--suite <NAME>` | The suite name of the summary |
+| `test prove` | `--accepts <N>` | 1-based acceptance criterion the record is offered for (repeatable; default: every criterion the ticket has) |
+| `test prove` | `--audit` | Replay the newest [pm.evidence] audit_sample fails-before records on this clean checkout instead of proving one ticket (the scheduled audit); findings are reported by `frob ticket doctor` |
+| `test prove` | `--dry-run` | Report what would change without changing it |
+| `test prove` | `--provider <PROVIDER>` | The test runner |
+| `test prove` | `--repeat <N>` | Run the test N times (at most 20): it must fail at least once on the before tree and pass every time at the tip |
+| `test prove` | `--test <ID>` | The regression test, by the exact id a run lists (`frob test run` prints them) |
+| `test record` | `--commit <SHA>` | The commit the report was measured on (default HEAD, which must have no uncommitted tracked changes) |
+| `test record` | `--dry-run` | Report what would change without changing it |
+| `test record` | `--junit <PATH>` | The junit XML report to record (pytest --junitxml, nextest's junit.xml, vitest or jest-junit, dotnet) |
+| `test record` | `--partial` | The report is of a selected run, not the whole suite: a later partial report for the same commit is added to it |
+| `test record` | `--suite <NAME>` | The name of the suite the report covers (part of the summary's identity) |
+| `test record` | `--toolchain <TEXT>` | The toolchain that ran it, free text (rustc 1.90.0, python 3.12) |
 | `test run` | `--all` | Run every test of the workspace instead of the touched set |
 | `test run` | `--base <REF>` | Ref to diff the work tree against (required unless --all) |
 | `test run` | `--dry-run` | Report what would change without changing it |
 | `test run` | `--record-failures` | Also record failing runs as evidence (each is one ledger commit; by default only passing runs are recorded) |
+| `test show` | `--commit <REV>` | The commit to show (default HEAD) |
+| `test show` | `--limit <N>` | List at most N failing and flaky tests per summary |
+| `ticket backfill` | `--apply` | Write the commit records and close what the evidence floors allow; without it nothing is written and the report lists what would happen |
+| `ticket backfill` | `--limit <LIMIT>` | Most tickets one run writes (at most 100); run again for the rest. Never closes with --no-evidence or raises a ticket-doctor baseline |
 | `ticket close` | `--no-changelog` | Close without a changelog fragment; needs --reason and is audited |
 | `ticket close` | `--no-evidence` | Close without measured evidence; needs --reason and is audited |
 | `ticket close` | `--no-land` | Close done although the ticket branch holds commits not merged into the base; needs --reason and is audited |
+| `ticket close` | `--no-regression <KIND>` | Close a bug or incident without a regression test (E-DONE-REGRESSION-MISSING) because none is feasible; KIND says why (ci, infra, docs, flaky, environment, external, not-reproducible); needs --reason and is audited as an evidence-bypass event with scope regression |
 | `ticket close` | `--outcome <VALUE>` | Why the ticket is done (required) |
 | `ticket close` | `--reason <TEXT>` | Free-text reason recorded on the event; required with --no-evidence and --no-changelog |
 | `ticket closeout` | `--reason <TEXT>` | Why the ticket is closed after the fact; recorded on the close event |
 | `ticket comment` | `--body <TEXT>` | Comment text (markdown) |
 | `ticket comment` | `--subtype <VALUE>` | note (default), decision, question or answer |
+| `ticket doctor` | `--archive` | Report the v1-imported done-report comments that can move into the compressed `.archive/` of the ledger; with --fix, move them in one commit (`ticket show --events` still reads them) |
+| `ticket doctor` | `--evidence` | Report what the last [pm.evidence] share_window leased closes rest on: shares by weakest evidence class and type, waivers, backfilled closes apart, commits shared by several tickets and tests cited by more than five. PM052 and PM053 fire on the same counts at the release gate; `frob explain PM052` says how to read them |
 | `ticket doctor` | `--fix` | Rewrite frontmatter that differs from its events (TICK001, E-PM-DRIFT) and scrub absolute home paths (TICK004) and local private terms (TICK005) from the ledger in one commit |
 | `ticket doctor` | `--only <CODE>` | List only issues with this code (repeatable or comma-separated), e.g. `--only WORK011` for the tickets a base commit names but the ledger still holds open; counts and the ratchet still see every issue |
 | `ticket doctor` | `--plan <FILE>` | Also report WORK012, an open ticket whose plan item reads built, from FILE = the output of `grimble status --view plan --json > FILE`; without it WORK012 is not computed |
@@ -339,11 +369,23 @@ Flags a verb declares itself:
 | `ticket evidence add` | `--accepts-all` | Offer this evidence for every acceptance criterion the ticket has now (instead of repeating --accepts N) |
 | `ticket evidence add` | `--commit <SHA>` | Commit provider only: the commit to cite (default: the ticket's land commit, else the newest base commit that names it). It must be on the base branch or have a patch-equal base commit (cherry-pick, rebase), and name the ticket by a `Frob-Ticket:` trailer, `ticket <ULID>`, a changelog.d fragment or its land event |
 | `ticket evidence add` | `--coverage` | Also measure coverage with the language's coverage tool and merge it into the [coverage] report (test providers, and `command` for C and C++ via gcov, llvm-cov or lcov; see docs/guides/coverage.md) |
+| `ticket evidence add` | `--defer` | Test providers only: record the tests --ref names and --accepts criteria without running them (status unmeasured: it binds nothing and never closes a ticket alone). `frob land --train` admits the ticket and resolves this against the train's stored run summary, writing it as measured, or names the failing tests (E-LAND-CHECK-RED). --ref must be exact ids: test(=ID), test(~PART) or ids joined by `\|` |
 | `ticket evidence add` | `--fact <FACT>` | Attestation only: an https URL, commit id or ticket handle the statement rests on (repeatable) |
 | `ticket evidence add` | `--fresh` | Run the tests again even when a passing run of the same provider and ref at this commit's tree is already shared (use after a flaky pass) |
+| `ticket evidence add` | `--from-summary <OID>` | Test providers only: bind the tests --ref selects from a stored run summary (no test runs) instead of measuring them. OID is the summary's commit; omitted, the newest summary whose commit is on the base and holds the ticket's work. Refused when the summary is stale (E-EVIDENCE-SUMMARY-STALE), a selected test did not pass (E-EVIDENCE-SUMMARY-TEST), a failed test reaches the diff (E-EVIDENCE-SUMMARY-RED) or its source is not in [pm.evidence] summary_sources (E-EVIDENCE-SUMMARY-SOURCE). --ref is test(=ID), test(~PART) or ids joined by `\|` |
 | `ticket evidence add` | `--provider <PROVIDER>` | Measurer: nextest, pytest, vitest, jest, dotnet, unity, command, file, attestation or commit (attestation is a person's statement and needs a terminal and a listed attester; commit says a commit that names the ticket is on the base, class landed, and takes --commit SHA) |
 | `ticket evidence add` | `--ref <REF>` | Nextest filter args (a package is a crate name such as `-p frob-cli`, not a directory), pytest arguments (node ids), vitest or jest arguments (test files), dotnet arguments (fully qualified test ids, an optional project path, and the flags --no-build, --no-restore and -c or --configuration <name>), unity arguments (EditMode or PlayMode, .asmdef paths and fully qualified test ids) or the command line (POSIX shell quoting, no shell run), or the file path (not for attestation) |
+| `ticket evidence add` | `--regression-test <ID>` | Test providers only: name ID (an exact id the run executed) as the ticket's regression test, the bug rule's proof (a bug or incident closes only with one; E-DONE-REGRESSION-MISSING). The ticket's diff must add or change that test (E-EVIDENCE-REGRESSION-NOT-IN-DIFF). Where no test is feasible, close with --no-regression KIND --reason TEXT instead |
+| `ticket evidence add` | `--review` | Attestation only: have the reviewer agent listed in [evidence] reviewer_agents judge the criteria (frob launches the [review] runner; the reviewer must not be an author of the ticket's files, and every answer must cite file, line and text). The record is by agent:NAME. --statement is the reason and --accepts names the criteria |
+| `ticket evidence add` | `--reviewer <NAME>` | With --review: the reviewer name (default: [review] reviewer at the base ref); it must be listed in [evidence] reviewer_agents |
 | `ticket evidence add` | `--statement <TEXT>` | Attestation only: the statement, taken whole |
+| `ticket evidence add` | `--verdict <FILE>` | With --review: read one verdict document from FILE instead of launching the runner (one criterion only) |
+| `ticket evidence waive` | `--kind <KIND>` | With --scope regression: the --no-regression KIND (ci, infra, docs, flaky, environment, external, not-reproducible); it must match the close |
+| `ticket evidence waive` | `--reason <TEXT>` | Why the waiver is right: what is not testable and what was done instead (a manual repro, a CI run URL, a monitor). It must match the close's --reason word for word and pass the review-reason check (E-EVIDENCE-WAIVER-REASON) |
+| `ticket evidence waive` | `--review` | Have the reviewer agent listed in [evidence] reviewer_agents judge the waiver (frob launches the [review] runner; the reviewer must not be an author of the ticket's files, and must answer whether the kind is right, whether the alternative is cited and whether a cheaper honest fix exists). A waiver is never self-approved |
+| `ticket evidence waive` | `--reviewer <NAME>` | The reviewer name (default: [review] reviewer at the base ref); it must be listed in [evidence] reviewer_agents |
+| `ticket evidence waive` | `--scope <SCOPE>` | What the waiver excuses: `regression` is --no-regression at close, `evidence` is --no-evidence |
+| `ticket evidence waive` | `--verdict <FILE>` | Read one verdict document from FILE instead of launching the runner |
 | `ticket fragment` | `--force` | Replace an existing fragment of the ticket |
 | `ticket fragment` | `--sentence <TEXT>` | The user-facing sentence (default: `<ticket title>.`, after `[release] fragment_prefix`; required for bug, security and incident tickets, whose titles describe the problem) |
 | `ticket fragment` | `--type <VALUE>` | Fragment type (default from the ticket type: bug and incident fixed, security security, story and epic added, anything else changed) |
