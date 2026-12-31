@@ -2,7 +2,8 @@
 id = "01MA4J2RV23NTF41SEQB9CG9ZH"
 title = "gob_tools clock findings: type the closure receivers, grant generate_pack its parse-timeout clock, drop the stale repo_support grant"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
