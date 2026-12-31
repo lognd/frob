@@ -4,6 +4,7 @@ mod bump_mtimes;
 mod c_cpp;
 mod cargo_env;
 mod common;
+mod cov_small;
 mod csharp;
 mod dotnet;
 mod graph_cache;

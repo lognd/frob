@@ -2,6 +2,7 @@
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
 mod boundary;
 mod config_docs;
+mod cov_small;
 mod oracle_gate;
 mod oracle_live;
 mod pipeline;

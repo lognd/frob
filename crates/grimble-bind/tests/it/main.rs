@@ -47,6 +47,7 @@ mod channels;
 mod claim_carve;
 mod claim_never;
 mod corpus;
+mod cov_small;
 mod crlf_spans;
 mod crossing;
 mod directive_enrol;

@@ -4,6 +4,7 @@ mod ci_parity;
 mod ci_plan;
 mod cli_flags;
 mod config_products;
+mod cov_small;
 mod dup_scan_workflow;
 mod embedded;
 mod fuzz_nightly;
