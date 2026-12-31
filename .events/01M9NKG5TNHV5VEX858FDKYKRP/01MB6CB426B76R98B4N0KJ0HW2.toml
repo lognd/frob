@@ -1,0 +1,7 @@
+kind = "transition"
+from = "in-progress"
+to = "todo"
+reason = "aged past the in-progress limit; no active work"
+at = "2026-12-31T15:43:49Z"
+actor = "lognd"
+rev = 1
