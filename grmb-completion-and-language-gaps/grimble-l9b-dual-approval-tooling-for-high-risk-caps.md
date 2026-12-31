@@ -8,12 +8,12 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-19T01:35:41Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:56:54Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "dual tier approvals can be recorded by two independent reviewers and DRIFT006/CAP005 honour them"
-bound = false
+bound = true
 +++
 
 Standalone: Discoverability slice from docs/design/shared/discoverability.md
