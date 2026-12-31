@@ -69,6 +69,7 @@ pub(crate) fn newest_per_criterion(
 
 // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
 /// Rule M5: a failing measured record stays the newest until a measured pass; a landed or attested one never overrides it.
+#[allow(clippy::trivially_copy_pass_by_ref)] // callers hold the records by reference
 fn holds_failure(prev: Option<&Newest>, new: &Newest) -> bool {
     let measured_pass = new.class == EvidenceClass::Measured && !new.failing;
     prev.is_some_and(|p| p.failing) && !measured_pass && !new.failing

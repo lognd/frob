@@ -156,7 +156,7 @@ pub fn recent_closes(ledger: &Ledger, window: u32) -> Result<Vec<Close>> {
         .into_iter()
         .filter(|s| guards_apply(s.outcome))
         .collect();
-    done.sort_by(|a, b| b.updated.cmp(&a.updated));
+    done.sort_by_key(|s| std::cmp::Reverse(s.updated));
     let mut out = Vec::new();
     let mut leased = 0usize;
     for s in &done {
