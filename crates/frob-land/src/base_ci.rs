@@ -562,6 +562,7 @@ fn file_fix_ticket(
 }
 
 // frob:ticket 01M4GWS3GBJTFXFEGSNFB7J4FQ
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 /// Add the culprit range to a red-base refusal after filing the blocking fix ticket.
 ///
 /// Any failure to read runs, find the range or file the ticket leaves the refusal as it was.
@@ -574,16 +575,20 @@ fn with_culprit(
     let Some(refusal) = err.refusal() else {
         return err;
     };
-    let base = ctx.2;
     let Some((handle, lands)) = file_fix_ticket(reader, ctx, ledger) else {
         return err;
     };
+    culprit_refusal(ctx.2, &refusal.message, &handle, &lands)
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The red-base refusal naming the culprit land commits and the blocking fix ticket.
+fn culprit_refusal(base: &str, refusal: &str, handle: &str, lands: &str) -> LandError {
     let message = format!(
-        "{}; land commits since the last green run: {}; fix ticket {handle} blocks lands until it closes",
-        refusal.message,
-        if lands.is_empty() { "none" } else { &lands }
+        "{refusal}; land commits since the last green run: {}; fix ticket {handle} blocks lands until it closes",
+        if lands.is_empty() { "none" } else { lands }
     );
-    needs_action(CODE_BASE_RED, message, red_hint(base, Some(&handle)))
+    needs_action(CODE_BASE_RED, message, red_hint(base, Some(handle)))
 }
 
 // frob:ticket 01M4Z1ND9ZM2NPAFJBF67JHDV6

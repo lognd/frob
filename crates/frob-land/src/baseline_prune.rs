@@ -251,6 +251,7 @@ pub(crate) fn mute_notes(
     notes.retain(|n| !baseline.covers_key(&n.rule, &n.fingerprint));
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 /// Prune the baseline of a land-train candidate: one full unscoped check of the candidate tree, then the merge-tree prune.
 ///
 /// Skipped (no check run) when the candidate carries no baseline file. frob:ticket 01M66JP3Y9AHPNPNK5S9ZHTAS8
@@ -269,17 +270,7 @@ pub fn prune_candidate(
         tracing::debug!("no baseline file on the train candidate; nothing to prune");
         return Ok(None);
     }
-    crate::ratchet::isolate_build_dir(&dir);
-    let head = frob_check::run(
-        &dir,
-        &CheckOptions {
-            ledger: Some(ledger.clone()),
-            skip_telemetry: true,
-            skip_tools: true,
-            ..CheckOptions::default()
-        },
-    )
-    .map_err(|e| LandError::Config(e.to_string()))?;
+    let head = check_candidate_tree(&dir, ledger)?;
     let pruned = candidate.prune_baseline(repo, base_oid, &prune_input(&head))?;
     tracing::info!(
         removed = pruned.as_ref().map_or(0, |r| r.removed.len()),
@@ -288,23 +279,39 @@ pub fn prune_candidate(
     Ok(pruned)
 }
 
-/// Prune the baseline in the worktree against the merge-tree check `input` and commit the result; the report when it changed.
-pub(crate) fn prune_on_merge_tree(
-    wt: &Repo,
-    wt_path: &Path,
-    base_oid: &str,
-    input: &PruneInput,
-) -> Result<Option<PruneReport>, LandError> {
-    let file = wt_path.join(BASELINE_FILE);
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// One full unscoped check of the candidate checkout `dir`, in an isolated build dir.
+fn check_candidate_tree(
+    dir: &Path,
+    ledger: &LedgerConfig,
+) -> Result<frob_check::CheckReport, LandError> {
+    crate::ratchet::isolate_build_dir(dir);
+    frob_check::run(
+        dir,
+        &CheckOptions {
+            ledger: Some(ledger.clone()),
+            skip_telemetry: true,
+            skip_tools: true,
+            ..CheckOptions::default()
+        },
+    )
+    .map_err(|e| LandError::Config(e.to_string()))
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The merge tree's baseline text at `file`; `None` when the file is absent.
+///
+/// A symlink or an unreadable file is refused: the pruned text is committed.
+fn read_merge_tree_baseline(file: &Path) -> Result<Option<String>, LandError> {
     // A symlink could name any file the process can read, and the pruned text is committed: never follow one.
-    if std::fs::symlink_metadata(&file).is_ok_and(|m| m.file_type().is_symlink()) {
+    if std::fs::symlink_metadata(file).is_ok_and(|m| m.file_type().is_symlink()) {
         return Err(needs_action(
             CODE_BASELINE,
             format!("{BASELINE_FILE} is a symlink on the merge tree and cannot be pruned"),
             format!("replace {BASELINE_FILE} with a regular file, commit, then frob land again"),
         ));
     }
-    let head_text = match gob_fs::read_regular_capped(&file, MAX_BASELINE_BYTES) {
+    let text = match gob_fs::read_regular_capped(file, MAX_BASELINE_BYTES) {
         Ok(Some(text)) => text,
         Ok(None) => {
             tracing::debug!("no baseline file on the merge tree; nothing to prune");
@@ -319,6 +326,21 @@ pub(crate) fn prune_on_merge_tree(
                 ),
             ));
         }
+    };
+    Ok(Some(text))
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// Prune the baseline in the worktree against the merge-tree check `input` and commit the result; the report when it changed.
+pub(crate) fn prune_on_merge_tree(
+    wt: &Repo,
+    wt_path: &Path,
+    base_oid: &str,
+    input: &PruneInput,
+) -> Result<Option<PruneReport>, LandError> {
+    let file = wt_path.join(BASELINE_FILE);
+    let Some(head_text) = read_merge_tree_baseline(&file)? else {
+        return Ok(None);
     };
     let base_text = base_baseline_text(wt, base_oid)?;
     let refuse = |e: BaselineError| {

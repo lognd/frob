@@ -35,16 +35,23 @@ struct Opened {
     root: PathBuf,
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// Read the `[claims]` and `[claims.class]` tables of the `frob.toml` at `root`.
+fn read_claim_tables(
+    root: &std::path::Path,
+) -> Result<(ClaimsTable, ClaimsClassTable), gob_config::ConfigError> {
+    let doc = gob_config::ConfigDocument::read(root, "frob")?;
+    Ok((
+        doc.table::<ClaimsTable>()?.value,
+        doc.table::<ClaimsClassTable>()?.value,
+    ))
+}
+
 /// Load the `[claims]` and `[claims.class]` tables into the window rules; `Err` carries why they cannot be read.
 // frob:ticket 01M5E1MXMVSDYCE9SZYAJEBGZG
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 fn claim_windows(root: &std::path::Path) -> Result<ClaimWindows, String> {
-    let tables = gob_config::ConfigDocument::read(root, "frob").and_then(|doc| {
-        Ok((
-            doc.table::<ClaimsTable>()?.value,
-            doc.table::<ClaimsClassTable>()?.value,
-        ))
-    });
-    match tables {
+    match read_claim_tables(root) {
         Ok((claims, class)) => ClaimWindows::from_tables(&claims, &class),
         Err(e) => Err(e.to_string()),
     }

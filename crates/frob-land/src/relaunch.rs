@@ -188,17 +188,21 @@ fn refuse_bad_remote(remote_name: &str) -> Result<(), LandError> {
     Ok(())
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The whole-tree check options for the merged worktree: this workspace's ledger and clock.
+fn merged_check_options(here: &frob_evidence::Workspace) -> CheckOptions {
+    CheckOptions {
+        ledger: Some(here.ledger.config().clone()),
+        clock: Some(here.ledger.clock().clone()),
+        skip_telemetry: true,
+        ..CheckOptions::default()
+    }
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 /// Run the whole-tree check on the merged worktree `tmp`; true when nothing reaches the fail threshold.
 fn check_merged(tmp: &Path, here: &frob_evidence::Workspace) -> Result<bool, LandError> {
-    let report = frob_check::run(
-        tmp,
-        &CheckOptions {
-            ledger: Some(here.ledger.config().clone()),
-            clock: Some(here.ledger.clock().clone()),
-            skip_telemetry: true,
-            ..CheckOptions::default()
-        },
-    )?;
+    let report = frob_check::run(tmp, &merged_check_options(here))?;
     let clean = report.exit_code() == gob_diagnostics::ExitCode::Ok;
     tracing::info!(clean, findings = report.findings.len(), "relaunch check");
     Ok(clean)

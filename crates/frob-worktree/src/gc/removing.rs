@@ -52,7 +52,17 @@ pub fn leftovers(repo: &Repo, parent: &Path) -> Vec<PathBuf> {
 /// the lock is transient, so the next entry point (`work`, `land`, `refresh`) deletes what is left. Returns one warning per
 /// directory that could not be deleted, each carrying the OS error text.
 // frob:ticket 01M9WH4FZN2YV5W3D7EQV3DSHF
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 pub fn sweep_marked(parent: &Path) -> Vec<String> {
+    marked_children(parent)
+        .iter()
+        .filter_map(|dir| delete_leftover(dir))
+        .collect()
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The marked `*.removing` directories directly under `parent`, sorted.
+fn marked_children(parent: &Path) -> Vec<PathBuf> {
     let Ok(entries) = std::fs::read_dir(parent) else {
         return Vec::new();
     };
@@ -64,18 +74,23 @@ pub fn sweep_marked(parent: &Path) -> Vec<String> {
         .filter(|p| marked(p))
         .collect();
     dirs.sort();
-    let mut failed = Vec::new();
-    for dir in dirs {
-        match gob_fs::remove_dir_all_if_present(&dir) {
-            Ok(()) => tracing::info!(dir = %Shown::of(&dir), "removing leftover deleted"),
-            Err(e) => {
-                let msg = format!("{}: leftover deletion failed: {e}", Shown::of(&dir));
-                tracing::warn!("{msg}");
-                failed.push(msg);
-            }
+    dirs
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// Delete one leftover directory; the warning text when it could not be deleted.
+fn delete_leftover(dir: &Path) -> Option<String> {
+    match gob_fs::remove_dir_all_if_present(dir) {
+        Ok(()) => {
+            tracing::info!(dir = %Shown::of(dir), "removing leftover deleted");
+            None
+        }
+        Err(e) => {
+            let msg = format!("{}: leftover deletion failed: {e}", Shown::of(dir));
+            tracing::warn!("{msg}");
+            Some(msg)
         }
     }
-    failed
 }
 
 /// Delete each of `dirs` through a jail rooted at `parent`; returns `(dir, bytes)` removed and the failures.

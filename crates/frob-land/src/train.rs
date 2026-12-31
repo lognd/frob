@@ -1309,6 +1309,7 @@ pub enum Enqueued {
     },
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 /// Put the ticket of `opts` on the train queue after its ticket-local preconditions hold.
 ///
 /// # Errors
@@ -1348,6 +1349,22 @@ pub fn enqueue(
     let pre = preconditions(repo, &cwd_root, here, &leases, &view, &base, &admitting)?;
     let head = pre.wt.rev_parse(&branch_ref(&pre.branch))?;
     let rules = enqueue_rules(&pre)?;
+    queue_entry(&pre, (id, head.to_string()), rules, opts, clock)?;
+    mark_queued(&pre.primary, clock, id, true);
+    clear_result_labels(&pre.site.ledger, id);
+    tracing::info!(ticket = %pre.handle, %head, "ticket enqueued on the land train");
+    Ok(Enqueued::Queued { id })
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// Store the queue entry for ticket `id` at `head`, replacing any earlier result.
+fn queue_entry(
+    pre: &crate::land::Preconditions,
+    (id, head_oid): (TicketId, String),
+    rules: Vec<FindingNote>,
+    opts: &LandOptions,
+    clock: &Arc<dyn Clock>,
+) -> Result<(), LandError> {
     let store = TrainStore::new(pre.repo.common_dir());
     store.clear_result(&id)?;
     store.enqueue(&QueueEntry {
@@ -1357,14 +1374,11 @@ pub fn enqueue(
         actor: pre.site.ledger.actor()?,
         // frob:ticket 01M8M95CTPP0NA4GAYKSKFXSKM
         worktree: QueueEntry::worktree_text(&pre.wt_path)?,
-        head_oid: head.to_string(),
+        head_oid,
         rules: Some(rules),
         bypass: Bypass::of(opts),
     })?;
-    mark_queued(&pre.primary, clock, id, true);
-    clear_result_labels(&pre.site.ledger, id);
-    tracing::info!(ticket = %pre.handle, %head, "ticket enqueued on the land train");
-    Ok(Enqueued::Queued { id })
+    Ok(())
 }
 
 /// Run the ticket's cheap rules at enqueue (in the agent's process, outside the land lock).
@@ -1372,6 +1386,7 @@ pub fn enqueue(
 /// A ticket new-red on its own rules is refused here, before it takes a queue slot; otherwise the raw
 /// blocking findings are returned for the queue entry, and the driver re-ratchets them rather than re-run.
 // frob:ticket 01M9WG2FWK3W8PTCH8T6HA201F
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 fn enqueue_rules(pre: &crate::land::Preconditions) -> Result<Vec<FindingNote>, LandError> {
     let ledger = pre.site.ledger.config().clone();
     let base_oid = pre.base_oid.to_string();
@@ -1383,30 +1398,35 @@ fn enqueue_rules(pre: &crate::land::Preconditions) -> Result<Vec<FindingNote>, L
     }
     let new = ratchet::without_base(judged, &base);
     if !new.is_empty() {
-        let lines: Vec<String> = new
-            .iter()
-            .map(|n| {
-                format!(
-                    "{} {}: {}",
-                    n.rule,
-                    n.path.as_deref().unwrap_or("-"),
-                    n.message
-                )
-            })
-            .collect();
-        tracing::warn!(ticket = %pre.handle, red = new.len(), "enqueue refused: ticket rules red");
-        return Err(needs_action(
-            "E-LAND-CHECK-RED",
-            format!(
-                "{} is red on its own ticket rules: {}",
-                pre.handle,
-                lines.join("; ")
-            ),
-            "fix the findings above, commit, and run `frob land --train` again",
-        ));
+        return Err(rules_red_refusal(&pre.handle, &new));
     }
     tracing::info!(ticket = %pre.handle, raw = raw.len(), "ticket rules ran at enqueue");
     Ok(raw)
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The `E-LAND-CHECK-RED` refusal listing the new findings `new` on the ticket's own rules.
+fn rules_red_refusal(handle: &str, new: &[FindingNote]) -> LandError {
+    let lines: Vec<String> = new
+        .iter()
+        .map(|n| {
+            format!(
+                "{} {}: {}",
+                n.rule,
+                n.path.as_deref().unwrap_or("-"),
+                n.message
+            )
+        })
+        .collect();
+    tracing::warn!(ticket = %handle, red = new.len(), "enqueue refused: ticket rules red");
+    needs_action(
+        "E-LAND-CHECK-RED",
+        format!(
+            "{handle} is red on its own ticket rules: {}",
+            lines.join("; ")
+        ),
+        "fix the findings above, commit, and run `frob land --train` again",
+    )
 }
 
 /// The outcome of a ticket the train landed, read back from the ledger.

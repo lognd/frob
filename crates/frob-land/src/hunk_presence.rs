@@ -320,6 +320,7 @@ pub fn audit_merges(
     Ok(out)
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 /// Refuse (`E-LAND-HUNKS-DROPPED`) when the base merge at `merged` lost lines the ticket's commits added.
 pub(crate) fn verify_after_merge(
     repo: &Repo,
@@ -334,6 +335,18 @@ pub(crate) fn verify_after_merge(
         tracing::info!(pre, merged, "every ticket hunk survived the base merge");
         return Ok(());
     }
+    Err(dropped_refusal(wt, (base, pre, merged), handle, &dropped))
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The `E-LAND-HUNKS-DROPPED` refusal naming each dropped hunk; `merge` is `(base, pre, merged)`.
+fn dropped_refusal(
+    wt: &Path,
+    merge: (&str, &str, &str),
+    handle: &str,
+    dropped: &[DroppedHunk],
+) -> LandError {
+    let (base, pre, merged) = merge;
     let mut commits: Vec<&str> = dropped.iter().map(|d| d.commit.as_str()).collect();
     commits.dedup();
     let detail: Vec<String> = dropped
@@ -343,7 +356,7 @@ pub(crate) fn verify_after_merge(
             format!("{short} {}: `{}`", d.path, d.lines.join("` / `"))
         })
         .collect();
-    Err(needs_action(
+    needs_action(
         "E-LAND-HUNKS-DROPPED",
         format!(
             "merging {base} dropped ticket lines (merge commit {merged}): {}",
@@ -355,7 +368,7 @@ pub(crate) fn verify_after_merge(
             Shown::of(wt),
             commits.join(" ")
         ),
-    ))
+    )
 }
 
 #[cfg(test)]

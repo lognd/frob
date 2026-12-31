@@ -22,7 +22,9 @@ use frob_ledger::guards::NoLeases;
 use frob_ledger::model::{Category, LinkKind};
 use gob_diagnostics::{Refusal, RefusalClass, RemedyCommand};
 
-use crate::activity::{DEFAULT_BOT_IDENTITIES, ObservedClaims, commit_facts, observed_path};
+use crate::activity::{
+    ClaimObservation, DEFAULT_BOT_IDENTITIES, ObservedClaims, commit_facts, observed_path,
+};
 use crate::claim::{E_CLAIM_LOST, remote_claim, sync_settings};
 use crate::cycle_gate::NOT_IN_CYCLE_CODE;
 use crate::error::WorktreeError;
@@ -92,16 +94,23 @@ pub(crate) struct Assessed<'a> {
     pub pauses: &'a [Pause],
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The default bot identities whose commits never count as activity.
+fn default_bots() -> Vec<String> {
+    DEFAULT_BOT_IDENTITIES
+        .iter()
+        .map(|s| (*s).to_owned())
+        .collect()
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 /// Fold the claim's new tip commits and holder-written events into `observed`.
 fn record_observations(
     repo: &gob_git::Repo,
     observed: &mut ObservedClaims,
     a: &Assessed<'_>,
 ) -> Result<(), WorktreeError> {
-    let bots: Vec<String> = DEFAULT_BOT_IDENTITIES
-        .iter()
-        .map(|s| (*s).to_owned())
-        .collect();
+    let bots = default_bots();
     let since = observed.claims.get(a.key).and_then(|c| c.tip.clone());
     let commits = commit_facts(repo, a.tip, since.as_deref()).map_err(WorktreeError::Config)?;
     observed.observe_tip(a.key, a.tip, &commits, &bots, a.now);
@@ -111,10 +120,9 @@ fn record_observations(
     Ok(())
 }
 
-/// The idle status of the claim in `a` from what `observed` already holds; reads no git and no network.
-// frob:ticket 01M5DCZ3PVHP2ZNP9SVYFFQSVP
-pub(crate) fn claim_status(observed: &ObservedClaims, a: &Assessed<'_>) -> IdleStatus {
-    let seen = observed.claims.get(a.key);
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The claim's activity times: its start, the first hard sighting and the latest soft sign.
+fn activity_times(seen: Option<&ClaimObservation>, a: &Assessed<'_>) -> ActivityTimes {
     let soft = [
         seen.and_then(|c| c.soft.as_ref()).map(|s| s.first_seen),
         a.lease.touched_at.map(gob_time::Stamp::unix),
@@ -122,11 +130,18 @@ pub(crate) fn claim_status(observed: &ObservedClaims, a: &Assessed<'_>) -> IdleS
     .into_iter()
     .flatten()
     .max();
-    let times = ActivityTimes {
+    ActivityTimes {
         claim_start: a.lease.acquired_at.unix(),
         hard: seen.and_then(|c| c.hard.as_ref()).map(|s| s.first_seen),
         soft,
-    };
+    }
+}
+
+/// The idle status of the claim in `a` from what `observed` already holds; reads no git and no network.
+// frob:ticket 01M5DCZ3PVHP2ZNP9SVYFFQSVP
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+pub(crate) fn claim_status(observed: &ObservedClaims, a: &Assessed<'_>) -> IdleStatus {
+    let times = activity_times(observed.claims.get(a.key), a);
     let windows = &a.policy.windows;
     let raw = observation_for(
         windows,

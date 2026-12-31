@@ -497,16 +497,12 @@ fn collect_land_base(run: &mut Run<'_>, common: &Path, jail: &Jail) {
     }
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 /// Plan and evict build output of every checkout; returns total bytes remaining and per-checkout build bytes.
 fn collect_build(run: &mut Run<'_>, checkouts: &[PathBuf]) -> (u64, Vec<(PathBuf, u64)>) {
     let env = run.env;
     let cfg = env.config;
-    let policy = BuildPolicy {
-        incremental_max_age: Duration::from_secs(cfg.incremental_max_age_secs),
-        keep_recent: Duration::from_secs(cfg.keep_recent_secs),
-        budget_bytes: cfg.target_budget_gb.saturating_mul(GIB),
-        keep_binaries: cfg.keep_binaries.clone(),
-    };
+    let policy = build_policy(cfg, cfg.target_budget_gb);
     let mut remaining_total = 0u64;
     let mut per = Vec::new();
     for checkout in checkouts {
@@ -522,6 +518,17 @@ fn collect_build(run: &mut Run<'_>, checkouts: &[PathBuf]) -> (u64, Vec<(PathBuf
         per.push((checkout.clone(), checkout_build));
     }
     (remaining_total, per)
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The build eviction policy for `cfg` with a budget of `budget_gb` GiB.
+fn build_policy(cfg: &GcConfig, budget_gb: u64) -> BuildPolicy {
+    BuildPolicy {
+        incremental_max_age: Duration::from_secs(cfg.incremental_max_age_secs),
+        keep_recent: Duration::from_secs(cfg.keep_recent_secs),
+        budget_bytes: budget_gb.saturating_mul(GIB),
+        keep_binaries: cfg.keep_binaries.clone(),
+    }
 }
 
 /// Plan and evict one build-output directory through `jail`; returns the bytes left in it.
@@ -591,18 +598,14 @@ fn collect_land_target(run: &mut Run<'_>, common: &Path) -> u64 {
 
 /// Evict one land target directory over `[gc] land_target_budget_gb`, never the latest build (~8VVT0ZP).
 // frob:ticket 01M4P1YTX7FMRTYCRQ08VVT0ZP
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 fn collect_one_land_target(run: &mut Run<'_>, common: &Path, name: &str) -> u64 {
     let dir = common.join(gob_cache::SHARED_DIR).join(name);
     if !dir.is_dir() {
         return 0;
     }
     let cfg = run.env.config;
-    let policy = BuildPolicy {
-        incremental_max_age: Duration::from_secs(cfg.incremental_max_age_secs),
-        keep_recent: Duration::from_secs(cfg.keep_recent_secs),
-        budget_bytes: cfg.land_target_budget_gb.saturating_mul(GIB),
-        keep_binaries: cfg.keep_binaries.clone(),
-    };
+    let policy = build_policy(cfg, cfg.land_target_budget_gb);
     let jail = Jail::new([dir.clone()]);
     let left = evict_dir(run, &CargoAdapter, &dir, &jail, &policy);
     tracing::info!(left, name, "land target collected");

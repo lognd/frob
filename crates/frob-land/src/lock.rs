@@ -661,8 +661,10 @@ fn open_lock(path: &Path) -> Result<File, LandError> {
         .map_err(|e| LandError::io(format!("opening {}", Shown::of(path)), e))
 }
 
-fn locked_refusal(path: &Path, sidecar: &Path) -> LandError {
-    let who = read_record(sidecar).map_or_else(
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// Who holds the lock: the sidecar's record described, its raw text, or a generic name.
+fn describe_holder(sidecar: &Path) -> String {
+    read_record(sidecar).map_or_else(
         || {
             gob_fs::read_regular_capped(sidecar, MAX_SIDECAR_BYTES)
                 .ok()
@@ -670,7 +672,12 @@ fn locked_refusal(path: &Path, sidecar: &Path) -> LandError {
                 .map_or_else(|| "another land".to_owned(), |s| s.trim().to_owned())
         },
         |r| r.describe(SystemClock.now().unix(), pid_alive(r.pid)),
-    );
+    )
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+fn locked_refusal(path: &Path, sidecar: &Path) -> LandError {
+    let who = describe_holder(sidecar);
     tracing::warn!(lock = %Shown::of(path), holder = %who, "land lock is held");
     LandError::Refused(
         Refusal::new(

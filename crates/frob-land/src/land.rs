@@ -868,21 +868,27 @@ pub(crate) fn redirected_ref(committed_toml: &str, invoking: &str) -> Option<Str
     (declared != invoking).then(|| declared.to_owned())
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The text of `base`'s committed `frob.toml`; `None` when it is absent, unreadable or not UTF-8.
+fn committed_frob_toml(repo: &Repo, base: &str) -> Option<String> {
+    repo.read_blob_at_capped(
+        &format!("refs/heads/{base}"),
+        "frob.toml",
+        gob_fs::MAX_CONFIG_BYTES,
+    )
+    .ok()
+    .flatten()
+    .and_then(|b| String::from_utf8(b).ok())
+}
+
 // frob:ticket 01M9TY88AM57NQMH2P8MKPF1NF
 /// Refuse a land whose invoking checkout names a base other than the one the base's own committed `frob.toml` names.
 ///
 /// The invoking checkout is usually a ticket branch, so its `[tickets] ref` can differ from the base's;
 /// land must not let a branch redirect its own land.
 fn refuse_redirected_base(repo: &Repo, base: &str, invoking_ref: &str) -> Result<(), LandError> {
-    let committed = repo
-        .read_blob_at_capped(
-            &format!("refs/heads/{base}"),
-            "frob.toml",
-            gob_fs::MAX_CONFIG_BYTES,
-        )
-        .ok()
-        .flatten()
-        .and_then(|b| String::from_utf8(b).ok());
+    let committed = committed_frob_toml(repo, base);
     match committed.and_then(|t| redirected_ref(&t, invoking_ref)) {
         Some(declared) => Err(needs_action(
             "E-LAND-BASE-REDIRECT",
@@ -1191,6 +1197,7 @@ fn reclaim_expired(
     leases.reclaim(id, &holder, &view.ticket.front.scope)
 }
 
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
 /// Refuse landing a worktree other than the holder's: from another linked worktree, or a vanished one.
 // frob:ticket 01M963JQ9J5Y0GPMA4VM08XR7X
 fn check_worktree(
@@ -1199,16 +1206,7 @@ fn check_worktree(
     wt_path: &Path,
     handle: &str,
 ) -> Result<(), LandError> {
-    let wrong = |why: String| {
-        needs_action(
-            "E-LAND-WRONG-WORKTREE",
-            why,
-            format!(
-                "run `cd \"{}\"`, then `frob land {handle}`",
-                gob_path::forward_slashes(wt_path)
-            ),
-        )
-    };
+    let wrong = |why: String| wrong_worktree(wt_path, handle, why);
     if !wt_path.join(".git").exists() {
         return Err(wrong(format!(
             "the leased worktree {} does not exist",
@@ -1223,6 +1221,19 @@ fn check_worktree(
         )));
     }
     Ok(())
+}
+
+// frob:ticket 01MB6PNRS4N90CAXW00S9ERZ8M
+/// The `E-LAND-WRONG-WORKTREE` refusal: `why`, and the `cd` into the holder's worktree that fixes it.
+fn wrong_worktree(wt_path: &Path, handle: &str, why: String) -> LandError {
+    needs_action(
+        "E-LAND-WRONG-WORKTREE",
+        why,
+        format!(
+            "run `cd \"{}\"`, then `frob land {handle}`",
+            gob_path::forward_slashes(wt_path)
+        ),
+    )
 }
 
 /// The branch checked out in the holder's worktree; it must not be the base.
