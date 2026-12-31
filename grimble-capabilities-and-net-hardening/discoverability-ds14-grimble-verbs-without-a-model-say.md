@@ -2,7 +2,8 @@
 id = "01MA5Z1A1D08S6PNV6CN8R19K2"
 title = "Discoverability DS14: grimble verbs without a model say grimble init in the envelope"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
