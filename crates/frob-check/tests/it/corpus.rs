@@ -682,22 +682,128 @@ fn runner(case: &Case) -> Vec<Finding> {
     }
 }
 
-/// The corpus drives fake tool stages through `sh`; without it the run is a named skip.
+/// One `#[test]` per corpus file so nextest runs the files in parallel (the single `mdtest_corpus`
+/// case ran them serially and passed 300 s on Windows CI). The corpus drives fake tool stages
+/// through `sh`; without it a file's run is a named skip.
+macro_rules! corpus_file {
+    ($name:ident, $file:literal) => {
+        // frob:ticket 01M76JWX3J0FAVBXRSVNH34WZN
+        #[test]
+        fn $name() {
+            if !gob_exec::require_sh(stringify!($name)) {
+                return;
+            }
+            let dir = gob_mdtest::manifest_dir(env!("CARGO_MANIFEST_DIR")).join("tests/mdtest");
+            let report = gob_mdtest::run_file(&dir.join($file), &gob_mdtest::Runner::new(runner));
+            assert!(
+                report.passed(),
+                "mdtest corpus failed:\n{}",
+                report.render_failures()
+            );
+            assert!(!report.cases.is_empty(), "no cases in {}", $file);
+        }
+    };
+}
+
+corpus_file!(ci001, "ci001.md");
+corpus_file!(ci003, "ci003.md");
+corpus_file!(ci006, "ci006.md");
+corpus_file!(ci007, "ci007.md");
+corpus_file!(ci010, "ci010.md");
+corpus_file!(ci014, "ci014.md");
+corpus_file!(cov001, "cov001.md");
+corpus_file!(drift001, "drift001.md");
+corpus_file!(drift002, "drift002.md");
+corpus_file!(drift003, "drift003.md");
+corpus_file!(drift004, "drift004.md");
+corpus_file!(drift005, "drift005.md");
+corpus_file!(drift006, "drift006.md");
+corpus_file!(drift007, "drift007.md");
+corpus_file!(drift008, "drift008.md");
+corpus_file!(exc005, "exc005.md");
+corpus_file!(gen001, "gen001.md");
+corpus_file!(grl016, "grl016.md");
+corpus_file!(ladder001, "ladder001.md");
+corpus_file!(perf001, "perf001.md");
+corpus_file!(proc001, "proc001.md");
+corpus_file!(proc002, "proc002.md");
+corpus_file!(read001, "read001.md");
+corpus_file!(ref001, "ref001.md");
+corpus_file!(refac001, "refac001.md");
+corpus_file!(scope001, "scope001.md");
+corpus_file!(sib001, "sib001.md");
+corpus_file!(test001, "test001.md");
+corpus_file!(tick001, "tick001.md");
+corpus_file!(tick002, "tick002.md");
+corpus_file!(tick003, "tick003.md");
+corpus_file!(tick004, "tick004.md");
+corpus_file!(tick005, "tick005.md");
+corpus_file!(tick007, "tick007.md");
+corpus_file!(tick008, "tick008.md");
+corpus_file!(tick009, "tick009.md");
+corpus_file!(tick010, "tick010.md");
+corpus_file!(tick011, "tick011.md");
+corpus_file!(todo002, "todo002.md");
+corpus_file!(tool001, "tool001.md");
+corpus_file!(tool002, "tool002.md");
+
+/// Guards the per-file split: a new markdown file must get its own `corpus_file!` line above.
+// frob:ticket 01M76JWX3J0FAVBXRSVNH34WZN
 #[test]
-fn mdtest_corpus() {
-    if !gob_exec::require_sh("mdtest_corpus") {
-        return;
-    }
+fn every_corpus_file_has_a_test() {
     let dir = gob_mdtest::manifest_dir(env!("CARGO_MANIFEST_DIR")).join("tests/mdtest");
-    let report = gob_mdtest::run_dir(&dir, &gob_mdtest::Runner::new(runner));
-    assert!(
-        !report.files.is_empty(),
-        "no markdown files under {}",
-        gob_mdtest::shown(&dir)
-    );
-    assert!(
-        report.passed(),
-        "mdtest corpus failed:\n{}",
-        report.render()
+    let mut files: Vec<String> = std::fs::read_dir(&dir)
+        .expect("read corpus dir")
+        .filter_map(Result::ok)
+        .filter_map(|e| gob_path::RelPath::from_host(&dir, &e.path()).ok())
+        .map(|r| r.as_str().to_owned())
+        .collect();
+    files.sort();
+    assert_eq!(
+        files,
+        [
+            "ci001.md",
+            "ci003.md",
+            "ci006.md",
+            "ci007.md",
+            "ci010.md",
+            "ci014.md",
+            "cov001.md",
+            "drift001.md",
+            "drift002.md",
+            "drift003.md",
+            "drift004.md",
+            "drift005.md",
+            "drift006.md",
+            "drift007.md",
+            "drift008.md",
+            "exc005.md",
+            "gen001.md",
+            "grl016.md",
+            "ladder001.md",
+            "perf001.md",
+            "proc001.md",
+            "proc002.md",
+            "read001.md",
+            "ref001.md",
+            "refac001.md",
+            "scope001.md",
+            "sib001.md",
+            "test001.md",
+            "tick001.md",
+            "tick002.md",
+            "tick003.md",
+            "tick004.md",
+            "tick005.md",
+            "tick007.md",
+            "tick008.md",
+            "tick009.md",
+            "tick010.md",
+            "tick011.md",
+            "todo002.md",
+            "tool001.md",
+            "tool002.md"
+        ],
+        "corpus files and corpus_file! lines must match"
     );
 }

@@ -102,12 +102,7 @@ test-group = "trybuild"
 # was 9.6 s -> 18.5 s loaded at depth 1_000_000, now 3.4 s loaded at depth 100_000. Both are far
 # under the 120 s guard, so neither needs an override.
 
-# frob:ticket 01M76JWX3J0FAVBXRSVNH34WZN
-# frob-check it mdtest_corpus (~NH34WZN) runs the whole mdtest corpus in one test and exceeded the
-# 120 s hang guard on Windows CI. It gets the same reviewed 300 s allowance as the trybuild tests.
-[[profile.ci.overrides]]
-filter = "package(frob-check) & binary(it) & test(mdtest_corpus)"
-slow-timeout = { period = "30s", terminate-after = 10 }
+# frob-check it mdtest corpus is one test per markdown file (01M76JWX3J0FAVBXRSVNH34WZN), so it needs no override.
 
 # frob:ticket 01M7HNFQ470MGXGSX3K1M61BC6
 # frob-land it twelve_ready_tickets_with_one_failing_land_eleven_and_return_the_culprit (~1M61BC6)
