@@ -975,6 +975,34 @@ fn closeout_needs_bound_evidence_and_a_reason_then_closes_done_without_a_lease()
     );
 }
 
+// frob:ticket 01MB6WXX446SVZYZ7Y30P6TZBA
+// frob:tests crates/frob/src/ticket/write.rs::Closeout.run
+#[test]
+fn closeout_no_changelog_needs_the_flag_and_records_the_reason_as_the_exemption() {
+    let dir = repo(&["changelog_fragment"]);
+    let id = chore(dir.path(), &[]);
+    let refused = frob(
+        dir.path(),
+        &["ticket", "closeout", &id, "--reason", "shipped"],
+    );
+    assert_eq!(code(&refused), 3, "{}", refusal_text(&refused));
+    assert_eq!(json(&refused)["error"]["code"], "E-DONE-CHANGELOG-FRAGMENT");
+    let closed = ok(
+        dir.path(),
+        &[
+            "ticket",
+            "closeout",
+            &id,
+            "--no-changelog",
+            "--reason",
+            "entry already in CHANGELOG.md",
+        ],
+    );
+    assert_eq!(closed["data"]["category"], "done");
+    let exempt = closed["data"]["changelog_exempt"].as_str().expect("exempt");
+    assert!(exempt.contains("entry already in CHANGELOG.md"), "{exempt}");
+}
+
 // frob:ticket 01M7AV6DMGJBMR5ATRTSEWGFDJ
 // frob:tests crates/frob-evidence/src/done.rs::criteria_required
 #[test]

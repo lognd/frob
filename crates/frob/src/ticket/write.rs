@@ -1330,6 +1330,7 @@ impl Command for Close {
 pub struct Closeout {
     ticket: String,
     reason: String,
+    no_changelog: bool,
 }
 
 /// The flags of `ticket closeout`, declared once.
@@ -1344,6 +1345,12 @@ struct CloseoutArgs {
         help = "Why the ticket is closed after the fact; recorded on the close event"
     )]
     reason: String,
+    // frob:ticket 01MB6WXX446SVZYZ7Y30P6TZBA
+    #[arg(
+        long,
+        help = "Close without a changelog fragment because the changelog already holds the entry; the --reason doubles as the audited exemption"
+    )]
+    no_changelog: bool,
 }
 
 impl Command for Closeout {
@@ -1358,9 +1365,11 @@ impl Command for Closeout {
         Ok(Self {
             ticket: a.ticket.ticket,
             reason: a.reason,
+            no_changelog: a.no_changelog,
         })
     }
 
+    // frob:ticket 01MB6WXX446SVZYZ7Y30P6TZBA
     fn run(&self, ctx: &Context) -> CliOutcome<ChangeData> {
         if self.reason.trim().is_empty() {
             return Err(CliError::Usage(
@@ -1377,7 +1386,7 @@ impl Command for Closeout {
                 self.reason.trim()
             )),
             no_evidence: false,
-            no_changelog: false,
+            no_changelog: self.no_changelog,
             no_land: false,
             no_regression: None,
         }
