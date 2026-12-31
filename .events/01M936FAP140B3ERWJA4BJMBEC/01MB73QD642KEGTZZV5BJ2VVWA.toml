@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit a9180715429b on staging ('test(crunk-rules): pin the COMP002, COMP007 and CRAFT009 message sites that had no fire test') delivers this ticket's described fix (test crates/crunk-rules/tests/it/component_rules.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:28Z"
+actor = "lognd"
+rev = 1
