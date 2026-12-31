@@ -108,7 +108,7 @@ hurt: one full dependency build needs several GB, and a `frob check` about 800 M
 - **Landing order.** Land branches one at a time, smallest cone first, and re-verify after each:
   `frob land <handle>` merges onto the base, so a branch landed second sees the first one's changes. If
   two branches touch the same files, land the one the other depends on first and rebase the second
-  onto the new base (`git rebase experimental`) before it lands; `frob land --dry-run` shows what
+  onto the new base (`git rebase staging`) before it lands; `frob land --dry-run` shows what
   would change. For a batch with no overlap, `frob land --train` batches and orders them for you
   ([build-test-ci.md](../design/shared/build-test-ci.md), "Fast lands (land train)"). Cherry-picking
   a branch by hand skips the lease and evidence re-check; do it only when `frob land` cannot.

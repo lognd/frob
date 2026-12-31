@@ -42,11 +42,12 @@ pub enum Scope {
 }
 
 /// Why the fast gate could not plan.
+// frob:ticket 01MB6K95SHY0WCW6DPNJ0TGBSK
 #[derive(Debug, thiserror::Error)]
 pub enum FastError {
     /// The diff since the base could not be listed.
     #[error(
-        "{0}; check the ref, for example: git fetch origin && cargo dev ci --fast --since origin/dev-next"
+        "{0}; check the ref, for example: git fetch origin && cargo dev ci --fast --since origin/working"
     )]
     Diff(#[from] ChangesError),
     /// The workspace crates directory could not be listed.

@@ -7,9 +7,9 @@ name: ci
 
 on:
   push:
-    branches: [main, experimental, dev-next]
+    branches: [main, staging, working]
   pull_request:
-  # The first pinned checker (job `pinned-checker`) comes from a run started by hand on dev-next.
+  # The first pinned checker (job `pinned-checker`) comes from a run started by hand on working.
   workflow_dispatch:
 
 permissions:
@@ -169,7 +169,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # frob reads the ledger ref and diffs against origin/experimental.
+          # frob reads the ledger ref and diffs against origin/staging.
           fetch-depth: 0
       # frob:accept TOOL002 because="sccache has no maintained first-party action; pinned by commit sha"
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
@@ -379,7 +379,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # frob reads the ledger ref and diffs against origin/experimental.
+          # frob reads the ledger ref and diffs against origin/staging.
           fetch-depth: 0
       # frob:accept TOOL002 because="sccache has no maintained first-party action; pinned by commit sha"
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba # v0.0.11
@@ -608,8 +608,8 @@ jobs:
   # Command profile (~RWD03DW, docs/design/shared/build-test-ci.md section 4): `cargo dev profile` times
   # every leaf command of frob, grimble and crunk against the budgets in crates/gob-dev/profile.toml,
   # in a throwaway clone. It runs parallel with the rust job on ubuntu only, and only on a push (a pull
-  # request skips it: nothing but the dev channel waits for it, and the push to experimental runs it). The report is uploaded;
-  # the deltas against the newest successful experimental report are printed, never blocking. A
+  # request skips it: nothing but the dev channel waits for it, and the push to staging runs it). The report is uploaded;
+  # the deltas against the newest successful staging report are printed, never blocking. A
   # budget breach fails the job, and the dev jobs wait for every test job, so it holds the dev channel.
   profile:
     name: profile (command budgets)
@@ -649,15 +649,15 @@ jobs:
       - name: Make the ledger ref resolvable
         shell: bash
         run: bash .github/scripts/ensure-ledger-refs.sh
-      - name: Fetch the newest successful experimental report (optional baseline)
+      - name: Fetch the newest successful staging report (optional baseline)
         shell: bash
         run: |
           mkdir -p target/profile/base
-          run_id=$(gh run list --repo "$REPO" --workflow ci.yml --branch experimental --status success --limit 1 --json databaseId --jq '.[0].databaseId' || true)
+          run_id=$(gh run list --repo "$REPO" --workflow ci.yml --branch staging --status success --limit 1 --json databaseId --jq '.[0].databaseId' || true)
           if [ -n "$run_id" ]; then
             gh run download "$run_id" --repo "$REPO" --name profile-report --dir target/profile/base || echo "run $run_id has no profile-report artifact"
           else
-            echo "no successful experimental run to compare against"
+            echo "no successful staging run to compare against"
           fi
       # GitHub runners are slower than the machines the budgets were seeded on: the factor is the headroom.
       - name: Profile every command
@@ -738,7 +738,7 @@ jobs:
           esac
 
   # The pinned checker (docs/design/shared/throughput-2026-12/01-design.md FL3, security.md 2.2):
-  # after a green full run on dev-next, build frob, grimble and crunk optimised, fill the analysis
+  # after a green full run on working, build frob, grimble and crunk optimised, fill the analysis
   # cache with `frob check`, and save program, cache and the key that signed it as one artifact
   # `pinned` (a tar: an artifact loses file rights and the key must stay owner-only). No secret: the
   # artifact of a run is its own proof of origin. This job builds WITHOUT sccache and rust-cache
@@ -748,7 +748,7 @@ jobs:
   pinned-checker:
     name: pinned checker (save the self-check program and its cache)
     needs: [ci-required]
-    if: ${{ github.repository == 'lognd/frob' && github.ref == 'refs/heads/dev-next' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.ci-required.result == 'success' }}
+    if: ${{ github.repository == 'lognd/frob' && github.ref == 'refs/heads/working' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.ci-required.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     concurrency:
@@ -811,7 +811,7 @@ jobs:
     # Needs only `changes`: the throttle reads the dev release, not test results, so the dev build
     # starts with the tests instead of after them (~REMPX).
     needs: [changes]
-    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) }}
+    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/staging"]'), github.ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
@@ -846,7 +846,7 @@ jobs:
     # that writes, waits for every test job. A commit whose tests fail wastes one build and
     # publishes nothing. Rust sources only, as the Rust test jobs.
     needs: [changes, dev-gate]
-    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) && needs.changes.outputs.rust == 'true' && needs.changes.outputs.full == 'true' && needs.dev-gate.outputs.build == 'true' }}
+    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/staging"]'), github.ref) && needs.changes.outputs.rust == 'true' && needs.changes.outputs.full == 'true' && needs.dev-gate.outputs.build == 'true' }}
     # frob:accept TOOL002 because="actionlint accepts only ./ for a local reusable workflow; zizmor suggests $/, which actionlint rejects"
     uses: ./.github/workflows/build-smoke.yml
     concurrency:
@@ -868,7 +868,7 @@ jobs:
   dev-publish:
     name: publish (replace the dev prerelease assets)
     needs: [changes, docs, rust, frob-self, fuzz, profile, cone-compare, dev-gate, dev-artifacts]
-    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/experimental"]'), github.ref) }}
+    if: ${{ github.event_name == 'push' && github.repository == 'lognd/frob' && contains(fromJSON('["refs/heads/staging"]'), github.ref) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Queue, never cancel: a half-published release must finish.

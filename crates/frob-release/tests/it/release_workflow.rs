@@ -795,7 +795,7 @@ fn a_release_run_starts_a_macos_build_and_no_dev_build_runs_for_a_tag() {
     assert!(plan.contains("frob-v*") && plan.contains("requested"));
 }
 
-/// The two copies of the plan job (tag on main or experimental, version) are one text.
+/// The two copies of the plan job (tag on main or staging, version) are one text.
 #[test]
 fn the_macos_plan_job_is_the_same_as_the_main_plan_job() {
     assert_eq!(shared()["jobs"]["plan"], macos()["jobs"]["plan"]);
@@ -1491,11 +1491,11 @@ fn the_linker_check_rejects_a_linux_job_that_compiles_without_it() {
 }
 
 /// Security audit 17: a tag only builds or publishes when its commit is an ancestor of
-/// origin/main or origin/experimental, checked in `plan` before the version step, with full
+/// origin/main or origin/staging, checked in `plan` before the version step, with full
 /// history fetched and no new approval gate on the `release` job.
 // frob:ticket 01M9637D6F61PY3AKXC7ZBZYV3
 #[test]
-fn the_plan_job_requires_the_tagged_commit_to_be_on_main_or_experimental() {
+fn the_plan_job_requires_the_tagged_commit_to_be_on_main_or_staging() {
     // The macOS file carries an identical copy (pinned in the test of the two copies).
     let wf = shared();
     let steps = wf["jobs"]["plan"]["steps"].as_array().unwrap();
@@ -1519,7 +1519,7 @@ fn the_plan_job_requires_the_tagged_commit_to_be_on_main_or_experimental() {
         "the ancestry check runs before the version step"
     );
     let run = steps[check]["run"].as_str().unwrap();
-    for branch in ["main", "experimental"] {
+    for branch in ["main", "staging"] {
         assert!(run.contains(branch), "{branch} must be an allowed branch");
     }
     assert!(run.contains("exit 1"), "an unlanded commit must fail");

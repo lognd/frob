@@ -31,7 +31,7 @@ ensure_local() {
   log "created local ${name} from origin/${name}"
 }
 
-ref="$(tickets_value ref refs/heads/experimental)"
+ref="$(tickets_value ref refs/heads/staging)"
 mode="$(tickets_value ref_mode inline)"
 branch="$(tickets_value branch frob-tickets)"
 

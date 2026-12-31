@@ -101,7 +101,7 @@ not re-lock, but it does change the tree digest and so needs trust again.
   of compiled artefacts across trust boundaries is a grimble/rule-families.md finding
   unless the MAC key comes from a secret pull-request jobs do not get.
   A second way needs no secret: program, cache and the key that signed it come from
-  one artifact (`pinned`) of the last green full run on `dev-next`, saved by a job that
+  one artifact (`pinned`) of the last green full run on `working`, saved by a job that
   does not use the shared build cache (FL3 of the throughput design). A run can write
   only its own artifacts, so where the artifact comes from is the proof; the key is
   worth nothing outside that artifact. A cache signed with any other key is a miss.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Take the pinned checker (artifact `pinned`: frob, grimble, crunk, their analysis cache and the
-# key that signed it, as one tar) from the last green full run on dev-next.
+# key that signed it, as one tar) from the last green full run on working.
 # frob:ticket 01MANH33E5DDQ4264A0PW11PWV
 # Usage: fetch-pinned.sh DEST. Needs GH_TOKEN. Sets found=true|false in $GITHUB_OUTPUT when set.
 # Found: DEST holds bin/, config/ and cache/ (export XDG_CONFIG_HOME and XDG_CACHE_HOME from it).
@@ -9,7 +9,7 @@
 set -euo pipefail
 dest=${1:?usage: fetch-pinned.sh DEST}
 report() { if [ -n "${GITHUB_OUTPUT:-}" ]; then echo "found=$1" >> "$GITHUB_OUTPUT"; fi; }
-run=$(gh run list --workflow ci.yml --branch dev-next --event push --status success --limit 1 \
+run=$(gh run list --workflow ci.yml --branch working --event push --status success --limit 1 \
   --json databaseId --jq '.[0].databaseId // empty' || true)
 mkdir -p "$dest"
 if [ -n "$run" ] && gh run download "$run" -n pinned -D "$dest" 2>/dev/null; then

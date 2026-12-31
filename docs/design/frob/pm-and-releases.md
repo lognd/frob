@@ -783,14 +783,14 @@ part of the job's design:
   smoke jobs; the crates.io and PyPI publish jobs run in a protected
   environment that needs the owner's approval (v1's reviewer gate,
   kept). The plan job first fails a tag whose commit is not an ancestor of
-  `origin/main` or `origin/experimental`, and the publish step passes the
+  `origin/main` or `origin/staging`, and the publish step passes the
   registry token only to `cargo publish --no-verify` (`crates-verify` is the
   build gate).
 - **CHANGELOG.** The v1 history moves to `CHANGELOG-v1.md`, linked from
   the top of a new `CHANGELOG.md` that `release changelog` compiles from
   fragments; the first section is 0.532.0.
 - **Dev channel branch.** "main" in section 16 means the repository's
-  default branch; in this repository that is `experimental` until main
+  default branch; in this repository that is `staging` until main
   is cut over.
 - **Dev channel workflow.** The dev channel is the last two jobs of
   `.github/workflows/ci.yml`, not a separate workflow: `workflow_run`
@@ -799,7 +799,7 @@ part of the job's design:
   and it is the trigger zizmor flags (CI006). `dev-artifacts` and
   `dev-publish` need every test job and run only when the event is a
   push, the repository is this one and `github.ref` is a dev branch
-  (`refs/heads/experimental`, listed in both `if` lines); pull requests
+  (`refs/heads/staging`, listed in both `if` lines); pull requests
   and pushes to other branches skip them. `dev-artifacts` rebuilds the
   cargo-dist archives of the tested sha by calling the reusable
   `.github/workflows/build-smoke.yml`, the one source of the matrix, the pinned

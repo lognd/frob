@@ -1,7 +1,7 @@
 //! Throwaway repositories the profiled commands run in.
 //!
 //! No scenario ever runs in the source checkout: `repo` is a local clone of it (every branch and
-//! tag copied, `origin` removed so nothing can be pushed back, `experimental` a local branch at
+//! tag copied, `origin` removed so nothing can be pushed back, `staging` a local branch at
 //! the source HEAD), `tmp` a fresh repository. Both live in a temporary directory removed on drop.
 
 use std::path::{Path, PathBuf};
@@ -71,6 +71,7 @@ fn identify(runner: &Runner, repo: &Path) -> Result<(), ProfileError> {
 ///
 /// # Errors
 /// [`ProfileError`] when the temporary directory or a git call fails.
+// frob:ticket 01MB6K95SHY0WCW6DPNJ0TGBSK
 pub fn create(runner: &Runner, kind: FixtureKind, source: &Path) -> Result<Fixture, ProfileError> {
     let dir = tempfile::tempdir().map_err(|e| ProfileError::Io(format!("temp dir: {e}")))?;
     let fixture = Fixture { dir, kind };
@@ -103,7 +104,7 @@ pub fn create(runner: &Runner, kind: FixtureKind, source: &Path) -> Result<Fixtu
             git(
                 runner,
                 &repo,
-                &["checkout", "--quiet", "-B", "experimental", &sha],
+                &["checkout", "--quiet", "-B", "staging", &sha],
             )?;
             identify(runner, &repo)?;
             tracing::info!(fixture = ?repo, %sha, "repo fixture cloned");
@@ -112,7 +113,7 @@ pub fn create(runner: &Runner, kind: FixtureKind, source: &Path) -> Result<Fixtu
             std::fs::create_dir(&repo).map_err(|e| {
                 ProfileError::Io(format!("{}: {e}", gob_path::Shown::with_home(&repo, None)))
             })?;
-            git(runner, &repo, &["init", "--quiet", "-b", "experimental"])?;
+            git(runner, &repo, &["init", "--quiet", "-b", "staging"])?;
             identify(runner, &repo)?;
             git(
                 runner,
@@ -152,7 +153,7 @@ mod tests {
     fn source(r: &Runner) -> TempDir {
         let src = tempfile::tempdir().unwrap();
         let p = src.path();
-        git(r, p, &["init", "--quiet", "-b", "experimental"]).unwrap();
+        git(r, p, &["init", "--quiet", "-b", "staging"]).unwrap();
         identify(r, p).unwrap();
         std::fs::create_dir(p.join("tickets")).unwrap();
         std::fs::write(p.join("tickets/T-1.md"), "ledger\n").unwrap();
@@ -172,11 +173,11 @@ mod tests {
         let fx = create(&r, FixtureKind::Repo, src.path()).unwrap();
         let repo = fx.path();
         assert!(repo.starts_with(fx.dir.path()) && !repo.starts_with(src.path()));
-        // The clone has the ledger, every branch and the tag, with experimental checked out.
+        // The clone has the ledger, every branch and the tag, with staging checked out.
         assert!(repo.join("tickets/T-1.md").is_file());
         assert_eq!(
             git(&r, &repo, &["branch", "--show-current"]).unwrap(),
-            "experimental"
+            "staging"
         );
         git(
             &r,
@@ -192,7 +193,7 @@ mod tests {
         git(&r, &repo, &["branch", "-f", "frob-tickets", "HEAD"]).unwrap();
         git(&r, &repo, &["tag", "-f", "v0"]).unwrap();
         // Nothing can reach back: the clone has no remote to push to.
-        assert!(git(&r, &repo, &["push", "origin", "experimental"]).is_err());
+        assert!(git(&r, &repo, &["push", "origin", "staging"]).is_err());
         assert!(git(&r, &repo, &["remote"]).unwrap().is_empty());
         assert_eq!(before, snapshot(&r, src.path()), "source checkout changed");
         assert!(!src.path().join("tickets/T-2.md").exists());

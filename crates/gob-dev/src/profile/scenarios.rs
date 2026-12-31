@@ -11,7 +11,7 @@ pub const BUILTIN: &str = include_str!("../../profile.toml");
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum FixtureKind {
-    /// A throwaway local clone of this checkout at HEAD, with `experimental` as a local branch.
+    /// A throwaway local clone of this checkout at HEAD, with `staging` as a local branch.
     Repo,
     /// A fresh git repository with one empty commit and nothing else.
     Tmp,

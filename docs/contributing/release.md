@@ -16,7 +16,7 @@ in the last section, "Not verified".
 1. `frob release cut` bumps every crate to one version (the wheels take it from
    Cargo at build time), compiles
    `CHANGELOG.md` from `changelog.d/` fragments, makes one commit on the base
-   branch (`experimental` in this repository) and creates one annotated tag per
+   branch (`staging` in this repository) and creates one annotated tag per
    product: `frob-v0.533.0`, `grimble-v0.533.0` and `crunk-v0.533.0`.
 2. Pushing the tags starts `.github/workflows/release.yml`. Only the tag
    `frob-v*` triggers it.
@@ -139,7 +139,7 @@ from `rust-lang/crates-io-auth-action`.
 
 ## Every release
 
-Run these in a checkout of the base branch (`experimental`), with a clean tree.
+Run these in a checkout of the base branch (`staging`), with a clean tree.
 Use the v2 binary; on a machine that still has v1 on `PATH`, call the v2 binary
 by its path.
 
@@ -216,7 +216,7 @@ commit and tags in one run, before the follow-up regeneration commit exists.
 ### 4. Push the commit and the tags
 
 ```sh
-git push origin experimental      # includes the docs regeneration commit
+git push origin staging      # includes the docs regeneration commit
 git push origin frob-v0.533.0 grimble-v0.533.0 crunk-v0.533.0
 ```
 
@@ -399,7 +399,7 @@ environment `pypi` or `crates-io`. A mismatch in any field is rejected.
   mark on the tested commit even though nothing waited for it (`continue-on-error` is not
   honoured on a job that calls a reusable workflow). So `ci.yml` and `release.yml` carry no
   macOS job: `macos.yml` is a `workflow_run` workflow that follows `ci` (completed on
-  experimental, after `dev-publish` moved the `dev` tag) and `release` (requested by a
+  staging, after `dev-publish` moved the `dev` tag) and `release` (requested by a
   `frob-v*` tag or a dispatch), builds both targets with `build-smoke-macos.yml`, then
   appends the archives (`append-dev`, `append-release`),
   only when the macOS build and smoke passed, and only adding files. Its checks belong to the

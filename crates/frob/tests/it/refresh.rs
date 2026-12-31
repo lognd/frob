@@ -95,7 +95,7 @@ fn missing_base_exits_one_with_e_sync_no_base() {
     let (_origin, clone) = clone_with_origin();
     std::fs::write(
         clone.path().join("frob.toml"),
-        "[tickets]\nref = \"experimental\"\nref_mode = \"trunk\"\n",
+        "[tickets]\nref = \"staging\"\nref_mode = \"trunk\"\n",
     )
     .expect("toml");
     let (code, v) = frob(clone.path(), &["remote", "refresh"]);

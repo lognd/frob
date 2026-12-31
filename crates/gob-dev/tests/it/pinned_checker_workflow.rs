@@ -1,4 +1,4 @@
-//! The pinned checker: a green full run on `dev-next` saves the self-check program and its cache.
+//! The pinned checker: a green full run on `working` saves the self-check program and its cache.
 // frob:ticket 01MANH33E5DDQ4264A0PW11PWV
 
 use std::path::PathBuf;
@@ -37,7 +37,7 @@ fn only_a_green_run_on_dev_next_saves_it() {
         "{text}"
     );
     assert!(
-        text.contains("github.ref == 'refs/heads/dev-next'"),
+        text.contains("github.ref == 'refs/heads/working'"),
         "{text}"
     );
     assert!(!text.contains("pull_request"), "{text}");
@@ -80,7 +80,7 @@ fn a_missing_artifact_makes_the_caller_build_one_and_say_so() {
     assert!(script.contains("no pinned checker found"), "{script}");
     assert!(script.contains("found=false"), "{script}");
     assert!(script.contains("--event push"), "{script}");
-    assert!(script.contains("--branch dev-next"), "{script}");
+    assert!(script.contains("--branch working"), "{script}");
 }
 
 // frob:ticket 01MANH33E5DDQ4264A0PW11PWV

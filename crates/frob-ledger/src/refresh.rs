@@ -566,8 +566,8 @@ mod tests {
 
     #[test]
     fn patterns_name_base_ledger_and_prefixes() {
-        let p = probe_patterns("experimental", Some("frob-tickets"));
-        assert!(p.contains(&"refs/heads/experimental".to_owned()));
+        let p = probe_patterns("staging", Some("frob-tickets"));
+        assert!(p.contains(&"refs/heads/staging".to_owned()));
         assert!(p.contains(&"refs/heads/frob-tickets".to_owned()));
         assert!(p.contains(&"refs/heads/ticket/*".to_owned()));
         assert!(
@@ -703,17 +703,14 @@ mod tests {
         let r = probe(
             &repo,
             &SyncTable::default(),
-            "experimental",
+            "staging",
             None,
             5,
             ProbeMode::Force,
         )
         .expect("probe");
         assert_eq!(r.state.class, ProbeClass::NoBase);
-        assert_eq!(
-            r.state.detail,
-            "origin has no experimental; origin HEAD is main"
-        );
+        assert_eq!(r.state.detail, "origin has no staging; origin HEAD is main");
     }
 
     #[test]

@@ -38,14 +38,14 @@ enum Omit {
     BaseRoot,
 }
 
-/// A work tree several commits ahead of `origin/experimental`, plus its goway-style overlay copy.
+/// A work tree several commits ahead of `origin/staging`, plus its goway-style overlay copy.
 fn fixture(omit: Omit) -> (tempfile::TempDir, std::path::PathBuf) {
     let tmp = tempfile::tempdir().unwrap();
     let src = tmp.path().join("src");
     let dst = tmp.path().join("dst");
     std::fs::create_dir_all(&src).unwrap();
     std::fs::create_dir_all(&dst).unwrap();
-    git(&src, &["init", "-q", "-b", "experimental"]);
+    git(&src, &["init", "-q", "-b", "staging"]);
     write(&src, "a/b/c.txt", "one\n");
     write(&src, "top.txt", "t\n");
     git(&src, &["add", "-A"]);
@@ -87,7 +87,7 @@ fn fixture(omit: Omit) -> (tempfile::TempDir, std::path::PathBuf) {
         .status()
         .unwrap();
     assert!(status.success());
-    git(&dst, &["init", "-q", "-b", "experimental"]);
+    git(&dst, &["init", "-q", "-b", "staging"]);
     let out = Command::new("git")
         .current_dir(&dst)
         .args(["index-pack", "--stdin"])
@@ -95,11 +95,8 @@ fn fixture(omit: Omit) -> (tempfile::TempDir, std::path::PathBuf) {
         .output()
         .unwrap();
     assert!(out.status.success());
-    git(&dst, &["update-ref", "refs/heads/experimental", &head]);
-    git(
-        &dst,
-        &["update-ref", "refs/remotes/origin/experimental", &base],
-    );
+    git(&dst, &["update-ref", "refs/heads/staging", &head]);
+    git(&dst, &["update-ref", "refs/remotes/origin/staging", &base]);
     std::fs::copy(src.join(".git/index"), dst.join(".git/index")).unwrap();
     for rel in [
         "a/b/c.txt",
@@ -122,7 +119,7 @@ fn diff_against_remote_tip_works_on_overlay() {
     let repo = Repo::discover(&dst).unwrap();
     let got = repo
         .diff_names(
-            &TreeRef::Ref("refs/remotes/origin/experimental".into()),
+            &TreeRef::Ref("refs/remotes/origin/staging".into()),
             &TreeRef::WorkTree,
         )
         .unwrap();
@@ -137,7 +134,7 @@ fn missing_subtree_is_conservative_not_an_error() {
     let repo = Repo::discover(&dst).unwrap();
     let got = repo
         .diff_names(
-            &TreeRef::Ref("refs/remotes/origin/experimental".into()),
+            &TreeRef::Ref("refs/remotes/origin/staging".into()),
             &TreeRef::WorkTree,
         )
         .unwrap();
@@ -156,7 +153,7 @@ fn missing_base_tree_is_a_named_error() {
     let repo = Repo::discover(&dst).unwrap();
     let err = repo
         .diff_names(
-            &TreeRef::Ref("refs/remotes/origin/experimental".into()),
+            &TreeRef::Ref("refs/remotes/origin/staging".into()),
             &TreeRef::WorkTree,
         )
         .unwrap_err();

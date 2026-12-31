@@ -149,7 +149,7 @@ Changes (separate commits, each revertable alone), with the expected effect:
 4. Dev and test debug info is off on Linux too (it already was on Windows): an estimated 5 to 10 percent of the
    nextest build, not separately measurable.
 5. `profile` runs on pushes only (the dev jobs already require a push). Pull requests save 1230 s of runner time;
-   push wall is unchanged. `dev-artifacts` and `dev-publish` stay push-to-experimental only
+   push wall is unchanged. `dev-artifacts` and `dev-publish` stay push-to-staging only
    (`dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job` pins it).
 6. `crates-verify` no longer needs `artifacts`; the publishing jobs still need both. A release saves the shorter of
    the two jobs' wall time.
@@ -389,7 +389,7 @@ repository and is tracked as a follow-up.
   "reason"` instead.
 - **Isolation.** No scenario runs in the source checkout. `repo` is a
   `git clone --local` of it into a temporary directory, taken at HEAD
-  with every branch and tag copied, `experimental` forced to a local
+  with every branch and tag copied, `staging` forced to a local
   branch at HEAD and `origin` removed, so no verb can push back; `tmp`
   is a fresh repository with one empty commit. A scenario not marked
   `readonly` (the default) gets a clone of its own, so mutating verbs
@@ -421,7 +421,7 @@ repository and is tracked as a follow-up.
   target/profile/base/report.json` (GitHub runners are slower than the
   seed host; the factor is the headroom), uploads `report.json` as the
   `profile-report` artifact and downloads the newest successful
-  `experimental` run's artifact with the `gh` CLI as the comparison base.
+  `staging` run's artifact with the `gh` CLI as the comparison base.
   Like every test job it is awaited by the dev-channel jobs (a test in
   frob-release pins that), so a budget breach holds the dev publish.
 

@@ -8,7 +8,7 @@ name: macos
 # job is not a pass). Here the build is the `workflow_run` of those workflows, so its check suite
 # belongs to this workflow and to the default branch tip, never to the commit that was tested or
 # tagged: the verdict of `ci` and of `release` cannot depend on an Apple runner.
-#   ci       completed on experimental with success, after dev-publish moved the `dev` tag to the
+#   ci       completed on staging with success, after dev-publish moved the `dev` tag to the
 #            tested commit: build and smoke the macOS archives and append them to the dev prerelease;
 #   release  requested by a `frob-v*` tag (or dispatched, a dry run that publishes nothing): build
 #            the archives and wheels now, in parallel with the release build, then append the
@@ -72,7 +72,7 @@ jobs:
           if [ "$HEAD_REPO" != "$REPO" ]; then
             echo "run of $HEAD_REPO, not of this repository; nothing to build"
           elif [ "$WORKFLOW" = "ci" ] && [ "$ACTION" = "completed" ]; then
-            if [ "$CONCLUSION" = "success" ] && [ "$TRIGGER" = "push" ] && [ "$HEAD_BRANCH" = "experimental" ]; then
+            if [ "$CONCLUSION" = "success" ] && [ "$TRIGGER" = "push" ] && [ "$HEAD_BRANCH" = "staging" ]; then
               # dev-publish moves the dev tag to the tested commit; the hourly throttle or a
               # superseded run leaves it elsewhere, and then there is no dev build to add to.
               tagged=$(gh api "repos/$REPO/git/ref/tags/dev" --jq '.object.sha' 2>/dev/null || true)

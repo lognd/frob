@@ -642,7 +642,7 @@ mod tests {
             &fake.program(),
             fake.dir.path(),
             ORIGIN,
-            "experimental",
+            "staging",
         )
         .expect("runs");
         let got: Vec<(&str, Verdict)> = runs.iter().map(|r| (r.sha.as_str(), r.verdict)).collect();
@@ -659,7 +659,7 @@ mod tests {
             &fake.program(),
             fake.dir.path(),
             None,
-            "experimental",
+            "staging",
         );
         assert!(none.is_err());
     }

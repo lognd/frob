@@ -67,7 +67,7 @@ mod tests {
     #[test]
     fn shallow_base_is_a_named_refusal_not_internal() {
         let err = TestsError::Git(gob_git::GitError::ShallowBase {
-            spec: "Ref(\"origin/experimental\")".into(),
+            spec: "Ref(\"origin/staging\")".into(),
             detail: "object not found".into(),
         });
         match err.into_cli() {

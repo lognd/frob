@@ -454,7 +454,7 @@ budget_ms = 500
 skip = "git runs it with four file paths during a conflicted merge and it is hidden from help; the cost is dominated by the merge, not the verb"
 
 [scenario."frob test run"]
-args = ["test", "run", "--base", "experimental", "--dry-run"]
+args = ["test", "run", "--base", "staging", "--dry-run"]
 readonly = true
 runs = 3
 exit = [0, 1, 3]

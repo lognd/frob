@@ -550,8 +550,9 @@ fn msrv_step(rv: &str) -> Step {
         ..cargo("msrv", &[])
     }
 }
+// frob:ticket 01MB6K95SHY0WCW6DPNJ0TGBSK
 
-/// The `test-dry-run` step: `frob test run` against the experimental base without running anything.
+/// The `test-dry-run` step: `frob test run` against the staging base without running anything.
 fn test_dry_run() -> Step {
     Step {
         linux_only: true,
@@ -565,7 +566,7 @@ fn test_dry_run() -> Step {
                 "test",
                 "run",
                 "--base",
-                "origin/experimental",
+                "origin/staging",
                 "--dry-run",
             ],
         )

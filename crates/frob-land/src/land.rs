@@ -3055,7 +3055,7 @@ mod tests {
             &dir,
             &["commit", "-q", "--allow-empty", "-m", "root"],
         );
-        run_git(&repo, &dir, &["branch", "experimental"]);
+        run_git(&repo, &dir, &["branch", "staging"]);
         run_git(&repo, &dir, &["branch", "ticket"]);
         let wt_dir = tmp.path().join("wt");
         run_git(
@@ -3085,16 +3085,13 @@ mod tests {
             repo: &repo,
             wt: &wt,
             primary: &dir,
-            base: "experimental",
+            base: "staging",
             branch: "ticket",
             handle: "T",
         };
         let got = publish.advance(false, || Ok(())).expect("advance");
         assert_eq!(got, tip);
-        assert_eq!(
-            repo.rev_parse(&base_ref("experimental")).expect("base"),
-            tip
-        );
+        assert_eq!(repo.rev_parse(&base_ref("staging")).expect("base"), tip);
         assert!(lock.exists(), "the index lock was never touched");
     }
 

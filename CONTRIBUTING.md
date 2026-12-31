@@ -54,7 +54,7 @@ keeps it on the orphan `frob-tickets` branch
    On Windows use `cargo dev-isolated ci` (a running `gob-dev.exe` cannot be rebuilt).
    `--keep-going` runs every step, `--step <name>` one, `--list` names them.
    Before every push, run the pre-push gate `cargo dev ci --fast --since
-   origin/dev-next`: rustfmt, typos, clippy and rustdoc on the packages the
+   origin/working`: rustfmt, typos, clippy and rustdoc on the packages the
    branch changed plus their reverse dependencies, and the gob-dev and
    frob-docgen suites, in minutes. It stops at the first failure with the
    command to rerun and lists what only CI runs (workspace tests, the
@@ -251,7 +251,7 @@ crates/<crate>/
 clippy (`-D warnings`, host and Windows target), rustdoc (`-D warnings`),
 nextest, `cargo dev gen all --check`, and on Linux the self-hosted gates
 `frob doctor`, `frob check` and a dry run of
-`frob test run --base origin/experimental`. Each check is `cargo dev ci --step
+`frob test run --base origin/staging`. Each check is `cargo dev ci --step
 <name>` (`cargo dev-isolated` on Windows); the argv lives in `crates/gob-dev/src/ci.rs` and a parity test
 fails when the workflow and `cargo dev ci` disagree. A change that does not pass
 `frob check` is not merged.

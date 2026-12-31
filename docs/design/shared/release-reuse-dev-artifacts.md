@@ -25,7 +25,7 @@ smoke, nor the duplication itself.
 2. If every archive of the five targets that `build-smoke.yml` builds exists for the full sha,
    download them, check each against its `.sha256`, and verify its provenance attestation
    (`gh attestation verify`, or the run id of the `ci` run that produced it, read from the
-   artifact's workflow run and required to be a successful `ci` run on `experimental` at that
+   artifact's workflow run and required to be a successful `ci` run on `staging` at that
    sha). Anything missing, mismatched or unattested falls back to today's rebuild; the release
    never publishes an artifact it could not trace to the tagged commit.
 3. Wheels are assembled from the already-built, already-smoked binaries instead of recompiled:
@@ -39,7 +39,7 @@ smoke, nor the duplication itself.
 
 ## Why it is safe, and what it must not weaken
 
-- The tag must still be reachable from main or experimental (the existing plan check).
+- The tag must still be reachable from main or staging (the existing plan check).
 - A reused artifact is the tested artifact: the same bytes `ci` smoked at that sha. Rebuilding
   gives a second compile whose output could differ (non-determinism); reuse removes that.
 - The dev build is throttled to one an hour, so a release commit may have no dev artifacts. The

@@ -54,7 +54,7 @@ fn assert_dev_gate(job: &Value, name: &str) {
     for needle in [
         "github.event_name == 'push'",
         "github.repository == 'lognd/frob'",
-        "refs/heads/experimental",
+        "refs/heads/staging",
         "github.ref",
     ] {
         assert!(cond.contains(needle), "job {name:?} `if` lacks {needle}");
@@ -115,7 +115,7 @@ fn dev_jobs_run_only_on_a_push_to_a_dev_branch_after_every_test_job() {
         on["push"]["branches"]
             .as_array()
             .unwrap()
-            .contains(&Value::from("experimental"))
+            .contains(&Value::from("staging"))
     );
     // Both dev jobs carry the gate; a skipped dev-artifacts also skips dev-publish.
     for name in DEV_JOBS {
@@ -212,12 +212,12 @@ fn macos_yml_follows_ci_and_release_and_calls_the_shared_build_without_secrets()
 
 // frob:ticket 01MAMDVMXA0BKA27CTNHWHVEGK
 #[test]
-fn macos_yml_builds_only_successful_published_experimental_pushes() {
-    // Only experimental pushes whose ci succeeded and whose dev build was published are built.
+fn macos_yml_builds_only_successful_published_staging_pushes() {
+    // Only staging pushes whose ci succeeded and whose dev build was published are built.
     let plan = step_text(&macos()["jobs"]["plan"]);
     for needle in [
         "\"$CONCLUSION\" = \"success\"",
-        "\"$HEAD_BRANCH\" = \"experimental\"",
+        "\"$HEAD_BRANCH\" = \"staging\"",
         "git/ref/tags/dev",
         "\"$HEAD_REPO\" != \"$REPO\"",
     ] {
