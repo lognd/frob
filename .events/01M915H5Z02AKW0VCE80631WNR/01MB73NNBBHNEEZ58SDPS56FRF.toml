@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit e6b7be7937f6 on staging ('fix(frob-ledger): a batch close commits only on the tip it folded from, device-name slugs get a suffix, and long link, alias and evidence runs fold wi') delivers this ticket's described fix (code changelog.d/01M915H5Z02AKW0VCE80631WNR.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:31Z"
+actor = "lognd"
+rev = 1
