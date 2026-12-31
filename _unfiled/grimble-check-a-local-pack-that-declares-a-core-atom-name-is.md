@@ -2,7 +2,8 @@
 id = "01MAPS0K92B0JKHPTZDZ0NBWHP"
 title = "grimble-check: a local pack that declares a core atom name is refused (own::process skipped MDL008)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
