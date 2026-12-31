@@ -2,7 +2,8 @@
 id = "01MAHEQABBWTM486XE73VNX4FP"
 title = "Split rooted_repo, unseen and seed_missing for COH001/COH002"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
