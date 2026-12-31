@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit f26f66f166f4 on staging ('fix(gob-cli): text-mode failure output escapes control, bidi and invisible characters from every source') delivers this ticket's described fix (code changelog.d/01M91ZHG4G0D1VSY0FCX3CNNZ3.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:53Z"
+actor = "lognd"
+rev = 1
