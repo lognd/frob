@@ -1,0 +1,12 @@
+kind = "create"
+title = "COH002: replace effect-shaped remove and truncate calls with classified equivalents in gob-symbols"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["gob-symbols tests pass and the touched functions no longer call remove or truncate in a decision branch"]
+body = "Standalone: COH002 burn-down slice"
+at = "2026-12-31T17:09:25Z"
+actor = "lognd"
+rev = 1
