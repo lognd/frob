@@ -124,3 +124,31 @@ slow-timeout = { period = "30s", terminate-after = 10 }
 [[profile.ci.overrides]]
 filter = "package(grimble-check) & binary(it) & test(mdtest_corpus)"
 slow-timeout = { period = "30s", terminate-after = 10 }
+
+# frob:ticket 01MANH3479YJ7RCJ620N4YHAN3
+# Structural tests: tests that read this repository and compare it with a list (does every rule
+# have a page, is this verb in the inventory, is this call allowed here). `cargo structure` (alias
+# in .cargo/config.toml) runs exactly these and builds only the crates below; a profile limits what
+# runs, not what is compiled, so the alias carries the `-p` list. Keep the two lists in step.
+# New structural tests go into a module called `structure`, which the last term picks up without
+# a list. A structural test outside the group that turns a full run red is moved in here.
+[profile.structure]
+fail-fast = false
+retries = 0
+slow-timeout = { period = "30s", terminate-after = 4 }
+failure-output = "immediate-final"
+default-filter = """
+  (package(frob-cli) & binary(it) & test(/^(cli::every_verb_is_in_the_command_inventory|envelope_invariant::|shared_verbs::|verb_table_drift::|tutorial::(every_page_passes|every_topic_of_every_product|the_topic_directory))/))
+| (package(frob-cli) & binary(siblings) & test(/^(docs_drift|docs_rule_ids|remedies)::/))
+| (package(frob-docgen) & test(/^(config_rule_ids::|verb_admission::|profile_coverage::|root::|generate::every_rule_has_a_page_and_every_page_a_rule|generate::committed_)/))
+| (package(gob-directives) & test(/every_registered_frob_and_grimble_verb_has_an_admission_row/))
+| (package(gob-dev) & binary(it) & test(/^(layering|rule_pages|vocab_drift)::/))
+| (package(frob-obligations) & test(/every_rule_is_registered_exactly_once/))
+| (package(crunk-rules) & test(/(every_rule_has_a_registry_entry_and_a_documentation_page|the_registry_page_names_every_rule_and_family)/))
+| (package(gob-rules) & binary(it) & test(/^(family_owners|facility_reuse|text_scan_needs)::/))
+| (package(frob-ledger) & test(/^persisted_paths::/))
+| (package(gob-exec) & test(/^proc001_self::/))
+| (package(gob-packs) & test(/^core_effects::/))
+| (package(gob-path) & test(/^confinement::/))
+| test(/(^|::)structure::/)
+"""

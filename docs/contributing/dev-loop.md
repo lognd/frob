@@ -42,6 +42,23 @@ the full check and fails when the scoped check missed a finding the full check r
 miss findings that only a whole-repository rule sees (for example a rule that compares two crates that
 neither the lease nor its dependents include), so the full check remains the last word before landing.
 
+## The structural tests
+
+Some tests read this repository and compare it with a list: every rule has a page, every verb is in
+the command inventory, a call is allowed only where the table says so. They go red when a change
+touches the list or the repository and not the code under test, so run them on their own before you
+hand work over:
+
+```text
+cargo structure
+```
+
+The alias runs `cargo nextest run --profile structure` over the eleven crates that hold them (`-p`,
+because a profile limits what runs, not what is compiled). The profile is in `.config/nextest.toml`
+and the crate list in `.cargo/config.toml`. A new structural test goes into a module called
+`structure`, which the profile picks up without a list. A structural test outside the group that turns
+a full run red is moved into the group by the repair, in the same commit.
+
 ## Is my binary stale?
 
 A binary that is older than the code it checks hides findings and lets CI catch what the local run

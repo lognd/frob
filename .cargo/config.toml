@@ -4,6 +4,9 @@
 # developers) use `cargo dev-isolated`, which builds gob-dev into target/dev-tool instead.
 dev = "run -p gob-dev --"
 dev-isolated = "run -p gob-dev --target-dir target/dev-tool --"
+# frob:ticket 01MANH3479YJ7RCJ620N4YHAN3
+# The structural tests (profile `structure` in .config/nextest.toml) and only the crates that hold them.
+structure = "nextest run --profile structure -p frob-cli -p frob-docgen -p gob-directives -p gob-dev -p frob-obligations -p crunk-rules -p gob-rules -p frob-ledger -p gob-exec -p gob-packs -p gob-path"
 
 # Fast linking on Linux: clang driver delegating to mold.
 # To disable: delete this block, or override per invocation with
