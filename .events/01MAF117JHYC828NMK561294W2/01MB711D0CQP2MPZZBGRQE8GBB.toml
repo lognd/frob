@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:45:25Z"
+digest = "a5df23241ae568e9c864992f045586f4c91a9770ffbf0b5024ff5585b6c3014b"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-ir::it::c_detectors::every_decidable_atom_has_a_callee_detector_in_c_and_cpp
+"""
+passed = true
+provider = "nextest"
+ref = "c_detectors::every_decidable_atom_has_a_callee_detector_in_c_and_cpp"
+size = 252
+status = "measured"
+test_count = 1
+tests_digest = "25bf453b9f8a2ee35b09946a381332d228f797553a9341b3e55669c17afd9e94"
+at = "2026-12-31T21:45:25Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
