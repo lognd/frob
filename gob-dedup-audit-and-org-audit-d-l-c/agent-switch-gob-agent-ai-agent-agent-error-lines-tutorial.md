@@ -2,7 +2,8 @@
 id = "01MA5YTRWWY32X2W3C0BXPT9RV"
 title = "Agent switch: GOB_AGENT, AI_AGENT, agent error lines, tutorial --for agent (DS4)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
