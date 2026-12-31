@@ -2,7 +2,8 @@
 id = "01MAGMH6VV0Z249H43EGEZBVHS"
 title = "adoption AD3: partial fixture for the declared-level regression"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 reporter = "lognd"

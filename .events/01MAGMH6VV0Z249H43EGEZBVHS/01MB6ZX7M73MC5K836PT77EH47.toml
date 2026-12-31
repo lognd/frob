@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "work landed on the base and every criterion is bound by landed evidence; its changelog entry is already in CHANGELOG.md, so the consumed fragment is not rewritten"
+at = "2026-12-31T21:25:44Z"
+actor = "lognd"
+rev = 1
