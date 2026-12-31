@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 84920584c284 on staging ('fix(frob-evidence): shorten a stale head on a character boundary instead of panicking on non-ASCII') delivers this ticket's described fix (test crates/frob-evidence/tests/it/evidence.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:16Z"
+actor = "lognd"
+rev = 1
