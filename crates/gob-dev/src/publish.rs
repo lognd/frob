@@ -527,6 +527,7 @@ pub fn reserve_names(
 /// Reads a `Retry-After` header (seconds or an HTTP date) first, then the
 /// "try again after `<date>`" message crates.io sends; a 429 naming no time waits
 /// five minutes. `None` when `text` is not a rate limit.
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
 pub fn rate_limit_wait(text: &str, now: jiff::Timestamp) -> Option<Duration> {
     let lower = text.to_ascii_lowercase();
     let limited = lower.contains("429")
@@ -535,32 +536,42 @@ pub fn rate_limit_wait(text: &str, now: jiff::Timestamp) -> Option<Duration> {
     if !limited {
         return None;
     }
-    let until = |date: &str| -> Option<Duration> {
-        let at = jiff::fmt::rfc2822::parse(date.trim()).ok()?.timestamp();
-        let secs = at.as_second() - now.as_second();
-        Some(Duration::from_secs(u64::try_from(secs).unwrap_or(0)))
-    };
-    let header = lower.find("retry-after:").map(|i| {
-        let rest = text[i + "retry-after:".len()..]
-            .lines()
-            .next()
-            .unwrap_or("");
-        rest.trim().to_owned()
-    });
-    let hinted = header
-        .and_then(|v| {
-            v.parse::<u64>()
-                .map(Duration::from_secs)
-                .ok()
-                .or_else(|| until(&v))
-        })
-        .or_else(|| {
-            let i = lower.find("try again after ")? + "try again after ".len();
-            let rest = text[i..].lines().next().unwrap_or("");
-            let date = rest.split(" or ").next().unwrap_or(rest);
-            until(date.trim_end_matches('.'))
-        });
+    let hinted = retry_after_header_wait(text, &lower, now)
+        .or_else(|| try_again_after_wait(text, &lower, now));
     Some(hinted.unwrap_or(FALLBACK_WAIT) + RETRY_SLACK)
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// The wait from `date` (RFC 2822) until `now`, zero when already past.
+fn wait_until_date(date: &str, now: jiff::Timestamp) -> Option<Duration> {
+    let at = jiff::fmt::rfc2822::parse(date.trim()).ok()?.timestamp();
+    let secs = at.as_second() - now.as_second();
+    Some(Duration::from_secs(u64::try_from(secs).unwrap_or(0)))
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// The wait a `Retry-After:` header names (seconds or an HTTP date); `lower` is `text` lowercased.
+fn retry_after_header_wait(text: &str, lower: &str, now: jiff::Timestamp) -> Option<Duration> {
+    let i = lower.find("retry-after:")?;
+    let value = text[i + "retry-after:".len()..]
+        .lines()
+        .next()
+        .unwrap_or("")
+        .trim();
+    value
+        .parse::<u64>()
+        .map(Duration::from_secs)
+        .ok()
+        .or_else(|| wait_until_date(value, now))
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// The wait the "try again after `<date>`" message names; `lower` is `text` lowercased.
+fn try_again_after_wait(text: &str, lower: &str, now: jiff::Timestamp) -> Option<Duration> {
+    let i = lower.find("try again after ")? + "try again after ".len();
+    let rest = text[i..].lines().next().unwrap_or("");
+    let date = rest.split(" or ").next().unwrap_or(rest);
+    wait_until_date(date.trim_end_matches('.'), now)
 }
 
 /// Sparse-index path of a crate: `1/a`, `2/ab`, `3/a/abc`, `ab/cd/abcd...`.

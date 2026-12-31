@@ -206,6 +206,18 @@ impl std::fmt::Debug for Failed {
     }
 }
 
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// Fail unless the workspace build cannot replace this running executable.
+fn refuse_rebuilding_running_tool() -> Result<(), Failed> {
+    let root = workspace_root().map_err(|e| Failed(format!("error: {e}")))?;
+    let exe = std::env::current_exe().map_err(|e| Failed(format!("error: current_exe: {e}")))?;
+    isolation::check(cfg!(windows), true, &exe, &root).map_err(|e| {
+        tracing::error!(error = %e, "refusing to rebuild the running tool");
+        Failed(format!("error: {e}"))
+    })
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
 // Returning Err from main exits 1 without std::process (PROC001 keeps it out of this crate).
 fn main() -> Result<std::process::ExitCode, Failed> {
     gob_git::install_content_backend();
@@ -214,17 +226,7 @@ fn main() -> Result<std::process::ExitCode, Failed> {
         emit(&format!("warning: logging not initialised: {e}"));
     }
     if cli.command.rebuilds_workspace() {
-        let guard = workspace_root()
-            .map_err(|e| Failed(format!("error: {e}")))
-            .and_then(|root| {
-                let exe = std::env::current_exe()
-                    .map_err(|e| Failed(format!("error: current_exe: {e}")))?;
-                isolation::check(cfg!(windows), true, &exe, &root).map_err(|e| {
-                    tracing::error!(error = %e, "refusing to rebuild the running tool");
-                    Failed(format!("error: {e}"))
-                })
-            });
-        guard?;
+        refuse_rebuilding_running_tool()?;
     }
     run(cli.command)
 }
@@ -419,6 +421,7 @@ fn bench_ic_task(
 }
 
 // frob:ticket 01M4MGEZBQ9DD7BKKZ8ZM1HA1J
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
 /// Measure `target/<profile>/deps` and fail (exit 1) when the executables exceed the budget.
 fn test_size_task(profile: &str, budget_gb: f64) -> Result<std::process::ExitCode, Failed> {
     let fail = |e: &dyn std::fmt::Display| {
@@ -428,19 +431,25 @@ fn test_size_task(profile: &str, budget_gb: f64) -> Result<std::process::ExitCod
     let root = workspace_root().map_err(|e| fail(&e))?;
     let deps = root.join("target").join(profile).join("deps");
     let measured = test_size::measure(&deps).map_err(|e| fail(&e))?;
-    #[expect(
-        clippy::cast_possible_truncation,
-        clippy::cast_sign_loss,
-        reason = "a CLI budget in GB"
-    )]
-    let budget = (budget_gb * 1e9) as u64;
-    let (line, ok) = test_size::summary(measured, budget);
+    let (line, ok) = test_size::summary(measured, budget_bytes(budget_gb));
     emit(&line);
     if ok {
         Ok(std::process::ExitCode::SUCCESS)
     } else {
         Err(Failed("test executables over budget".to_owned()))
     }
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// A CLI budget in GB as bytes.
+fn budget_bytes(budget_gb: f64) -> u64 {
+    #[expect(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "a CLI budget in GB"
+    )]
+    let bytes = (budget_gb * 1e9) as u64;
+    bytes
 }
 
 /// Run a wheel task from the workspace root, logging and reporting its error.

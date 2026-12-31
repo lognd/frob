@@ -94,11 +94,26 @@ fn fence_for(text: &str) -> String {
     "`".repeat(longest.max(2) + 1)
 }
 
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
 /// Render one rule page from its metadata and corpus examples.
 pub fn render_rule_page(meta: &RuleMeta, examples: &[Example]) -> String {
     let mut out = md_header("rules");
     out.push_str(&format!("\n# {}: {}\n\n", meta.id, meta.slug));
     out.push_str("| Field | Value |\n|---|---|\n");
+    out.push_str(&field_rows(meta));
+    out.push_str(&format!("\n{}\n", meta.explanation.trim()));
+    if !examples.is_empty() {
+        out.push_str("\n## Examples\n");
+        for ex in examples {
+            out.push_str(&render_example(ex));
+        }
+    }
+    out
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// The `| field | value |` rows of a rule page.
+fn field_rows(meta: &RuleMeta) -> String {
     let rows = [
         ("family", meta.family.to_owned()),
         ("product", meta.product.to_owned()),
@@ -111,25 +126,26 @@ pub fn render_rule_page(meta: &RuleMeta, examples: &[Example]) -> String {
         ("version", meta.version.to_string()),
         ("since", meta.since.to_owned()),
     ];
+    let mut out = String::new();
     for (k, v) in rows {
         out.push_str(&format!("| {k} | {} |\n", cell(&v)));
     }
-    out.push_str(&format!("\n{}\n", meta.explanation.trim()));
-    if !examples.is_empty() {
-        out.push_str("\n## Examples\n");
-        for ex in examples {
-            let fence = fence_for(&ex.text);
-            out.push_str(&format!("\n### {} ({})\n\n", ex.name, ex.expect));
-            if let Some(config) = &ex.config {
-                out.push_str(&format!("Config: `{}`\n\n", config.replace('`', "'")));
-            }
-            out.push_str(&format!("{fence}{}\n{}", ex.language, ex.text));
-            if !ex.text.ends_with('\n') {
-                out.push('\n');
-            }
-            out.push_str(&format!("{fence}\n"));
-        }
+    out
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// One corpus example as a heading, optional config line and a fenced block.
+fn render_example(ex: &Example) -> String {
+    let fence = fence_for(&ex.text);
+    let mut out = format!("\n### {} ({})\n\n", ex.name, ex.expect);
+    if let Some(config) = &ex.config {
+        out.push_str(&format!("Config: `{}`\n\n", config.replace('`', "'")));
     }
+    out.push_str(&format!("{fence}{}\n{}", ex.language, ex.text));
+    if !ex.text.ends_with('\n') {
+        out.push('\n');
+    }
+    out.push_str(&format!("{fence}\n"));
     out
 }
 
@@ -218,14 +234,7 @@ pub fn pages_for_products(
     products: &[crate::products::ProductRules],
     crates_dir: &Path,
 ) -> Vec<GenFile> {
-    let metas: Vec<RuleMeta> = products
-        .iter()
-        .flat_map(|(product, indexes)| {
-            indexes
-                .iter()
-                .flat_map(move |ix| ix.metas.iter().map(move |d| meta_of(product, d)))
-        })
-        .collect();
+    let metas = product_metas(products);
     tracing::debug!(rules = metas.len(), "rule pages rendered for products");
     metas
         .iter()
@@ -235,6 +244,19 @@ pub fn pages_for_products(
                 m,
                 &load_examples(crates_dir, m.id),
             )),
+        })
+        .collect()
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// Page metadata for every `#[rule]` declaration of `products`.
+fn product_metas(products: &[crate::products::ProductRules]) -> Vec<RuleMeta> {
+    products
+        .iter()
+        .flat_map(|(product, indexes)| {
+            indexes
+                .iter()
+                .flat_map(move |ix| ix.metas.iter().map(move |d| meta_of(product, d)))
         })
         .collect()
 }

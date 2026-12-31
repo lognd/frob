@@ -774,8 +774,9 @@ fn runner() -> Runner {
     Runner::new(Limits { jobs: 1 })
 }
 
-/// `PATH` with uv's tool bin dir (`uv tool dir --bin`) in front, or `None` when uv cannot say.
-fn path_with_uv_tools(root: &Path) -> Option<String> {
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// uv's tool bin dir (`uv tool dir --bin`), or `None` when uv cannot say.
+fn uv_tool_bin_dir(root: &Path) -> Option<std::path::PathBuf> {
     let query = Spec {
         program: Program::Tool {
             name: "uv".to_owned(),
@@ -786,19 +787,32 @@ fn path_with_uv_tools(root: &Path) -> Option<String> {
         timeout: QUERY_TIMEOUT,
         capture: true,
     };
-    let out = match runner().run(&query) {
-        Ok(out) if out.status == Outcome::Exited(0) => out,
+    match runner().run(&query) {
+        Ok(out) if out.status == Outcome::Exited(0) => {
+            Some(std::path::PathBuf::from(out.stdout.trim()))
+        }
         other => {
             tracing::warn!(?other, "uv tool dir --bin failed; PATH left unchanged");
-            return None;
+            None
         }
-    };
-    let bin = std::path::PathBuf::from(out.stdout.trim());
+    }
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// The current `PATH` with `bin` in front, as text, or `None` when it is not valid text.
+fn path_with_bin_first(bin: &std::path::Path) -> Option<String> {
     let rest = std::env::var_os("PATH").unwrap_or_default();
-    let joined =
-        std::env::join_paths(std::iter::once(bin.clone()).chain(std::env::split_paths(&rest)));
+    let joined = std::env::join_paths(
+        std::iter::once(bin.to_path_buf()).chain(std::env::split_paths(&rest)),
+    );
     tracing::info!(bin = ?bin, "uv tool bin dir put on PATH for the step");
     gob_path::exact_text(&joined.ok()?).map(str::to_owned)
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// `PATH` with uv's tool bin dir in front, or `None` when uv cannot say.
+fn path_with_uv_tools(root: &Path) -> Option<String> {
+    path_with_bin_first(&uv_tool_bin_dir(root)?)
 }
 
 fn spec(root: &Path, step: &Step, timeout: Duration, capture: bool) -> Spec {

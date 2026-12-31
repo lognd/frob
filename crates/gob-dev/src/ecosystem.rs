@@ -334,6 +334,7 @@ fn tail(text: &str, max: usize) -> String {
     t.chars().skip(skip).collect()
 }
 
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
 /// Turn one finished process into a [`ToolRun`].
 ///
 /// A nonzero exit is not a crash by itself (`check` exits 1 on findings); a crash is a signal, a
@@ -356,27 +357,43 @@ pub fn classify(outcome: Outcome, stdout: &str, stderr: &str, wall_ms: f64) -> T
             tail(stderr, 200)
         ));
     };
-    if let Some(err) = env.get("error").filter(|e| !e.is_null()) {
-        let text = |k: &str| {
-            err.get(k)
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .lines()
-                .next()
-                .unwrap_or_default()
-                .to_owned()
-        };
-        return ToolRun {
-            status: RunStatus::Error {
-                code: text("code"),
-                message: text("message"),
-            },
+    match envelope_error(&env) {
+        Some(status) => ToolRun {
+            status,
             findings: Vec::new(),
             wall_ms,
-        };
+        },
+        None => ToolRun {
+            status: RunStatus::Ok,
+            findings: envelope_findings(&env),
+            wall_ms,
+        },
     }
-    let findings = env
-        .get("findings")
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// The tool's own reported error in `env`, when it carries a non-null `error` object.
+fn envelope_error(env: &Value) -> Option<RunStatus> {
+    let err = env.get("error").filter(|e| !e.is_null())?;
+    let text = |k: &str| {
+        err.get(k)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .lines()
+            .next()
+            .unwrap_or_default()
+            .to_owned()
+    };
+    Some(RunStatus::Error {
+        code: text("code"),
+        message: text("message"),
+    })
+}
+
+// frob:ticket 01MB6TBVENMDR5QZHAQ44T0X0C
+/// The findings array of `env`, each with its path normalized.
+fn envelope_findings(env: &Value) -> Vec<Finding> {
+    env.get("findings")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
@@ -390,12 +407,7 @@ pub fn classify(outcome: Outcome, stdout: &str, stderr: &str, wall_ms: f64) -> T
                 message: s("message").to_owned(),
             }
         })
-        .collect();
-    ToolRun {
-        status: RunStatus::Ok,
-        findings,
-        wall_ms,
-    }
+        .collect()
 }
 
 /// Added, removed and changed findings of one rule, and its Unresolved movement.
