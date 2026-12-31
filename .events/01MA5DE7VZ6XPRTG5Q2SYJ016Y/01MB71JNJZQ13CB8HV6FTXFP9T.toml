@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:54:50Z"
+digest = "b0d2689bd59f5681deabbb570b67ebdf027d6ced08dbf9c2420e8b17a4492128"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-ack::it::review::a_tier_downgrade_in_the_branch_is_ignored_and_flagged
+"""
+passed = true
+provider = "nextest"
+ref = "review::a_tier_downgrade_in_the_branch_is_ignored_and_flagged"
+size = 247
+status = "measured"
+test_count = 1
+tests_digest = "0b234e29ab21790320023a64f145129432ea6f506a7d6cb93427e8a22b9761da"
+at = "2026-12-31T21:54:50Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
