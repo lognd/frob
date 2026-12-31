@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:49:11Z"
+digest = "97930a2ce058a7aeaa2cdd65124179687a72d61e6ba0aa49ced1db49510d9aeb"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-ack::adopt::tests::a_dismissal_needs_a_reason_an_open_gap_and_a_real_day
+"""
+passed = true
+provider = "nextest"
+ref = "adopt::tests::a_dismissal_needs_a_reason_an_open_gap_and_a_real_day"
+size = 249
+status = "measured"
+test_count = 1
+tests_digest = "2c544518e287bcc7c48ad42cb02336ee2e8d6a4b9ad59ded142837f22cb33af2"
+at = "2026-12-31T21:49:11Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
