@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 957faf43b16c on staging ('fix(frob-evidence,frob-ledger): classify 26-hex and sha256 facts as commits and stop counting attestation records without their block or verdict as me') delivers this ticket's described fix (test crates/frob-evidence/src/attestation.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:39Z"
+actor = "lognd"
+rev = 1
