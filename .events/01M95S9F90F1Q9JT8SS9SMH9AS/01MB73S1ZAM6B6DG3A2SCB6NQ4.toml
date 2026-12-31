@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 1f4f29d96ee7 on staging ('fix(release): guard and mirror #[path] modules that leave their crate') delivers this ticket's described fix (test crates/gob-dev/tests/it/embedded.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:33:22Z"
+actor = "lognd"
+rev = 1
