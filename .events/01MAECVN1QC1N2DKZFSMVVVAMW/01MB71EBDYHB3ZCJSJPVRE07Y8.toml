@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:52:28Z"
+digest = "cf9ccca4f7f960bb2607f10b420cec5374b3589641436b1c464f4b791ea61a68"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-cli::it::refactor_move::a_move_that_would_change_a_digest_is_refused_and_leaves_the_tree_as_it_was
+"""
+passed = true
+provider = "nextest"
+ref = "refactor_move::a_move_that_would_change_a_digest_is_refused_and_leaves_the_tree_as_it_was"
+size = 275
+status = "measured"
+test_count = 1
+tests_digest = "84e9590c178639d5b3b54cc80331350944035a1520aa0fc41e1d09469d9ce1ca"
+at = "2026-12-31T21:52:28Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
