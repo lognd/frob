@@ -16,8 +16,8 @@ use serde::Serialize;
 const DEFAULT_STEPS: usize = 3;
 
 /// The order steps are offered in: setup first, then the cheapest, most widely useful.
-const PRIORITY: [&str; 7] = [
-    "ADOPT000", "ADOPT004", "ADOPT001", "ADOPT003", "ADOPT006", "ADOPT007", "ADOPT009",
+const PRIORITY: [&str; 8] = [
+    "ADOPT000", "ADOPT004", "ADOPT001", "ADOPT003", "ADOPT006", "ADOPT007", "ADOPT009", "ADOPT010",
 ];
 
 /// The GitHub Actions step `--ci` prints.

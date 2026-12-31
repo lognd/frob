@@ -10,7 +10,7 @@ use std::path::Path;
 use frob_check::adoption::{Facts, GAP_CLASS, detect_from};
 use serde_json::Value;
 
-/// Facts that raise all six gaps.
+/// Facts that raise all seven gaps.
 fn loud_facts() -> Facts {
     let mut files: Vec<String> = (0..6).map(|i| format!("src/m{i}.rs")).collect();
     files.extend(["Cargo.lock", "a.css", "b.css", "c.tsx"].map(str::to_owned));
@@ -23,6 +23,7 @@ fn loud_facts() -> Facts {
         )],
         harness: BTreeSet::from([".claude".to_owned(), "AGENTS.md".to_owned()]),
         doc_symbols: 12,
+        release_tags: 2,
         ..Facts::default()
     }
 }
@@ -55,13 +56,13 @@ fn product_of(product: &str) -> (gob_cli::Cli, &'static [gob_cli::TopicFile]) {
 
 // frob:ticket 01MA5YTQ47BC5V3CD5YS4Z64F9
 #[test]
-fn the_loud_facts_raise_the_six_adoption_gaps() {
+fn the_loud_facts_raise_the_seven_adoption_gaps() {
     let gaps = detect_from(&loud_facts(), &BTreeSet::new());
     let ids: Vec<&str> = gaps.iter().map(|g| g.rule.as_str()).collect();
     assert_eq!(
         ids,
         [
-            "ADOPT001", "ADOPT003", "ADOPT004", "ADOPT006", "ADOPT007", "ADOPT009"
+            "ADOPT001", "ADOPT003", "ADOPT004", "ADOPT006", "ADOPT007", "ADOPT009", "ADOPT010"
         ]
     );
 }

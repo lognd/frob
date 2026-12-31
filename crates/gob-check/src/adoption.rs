@@ -145,6 +145,10 @@ pub struct Facts {
     pub doc_symbols: usize,
     /// True when a `frob:doc` directive exists in markdown or in code; only read when `doc_symbols` is enough to matter.
     pub doc_links: bool,
+    /// Version-looking tags (`v1.2.0`, `frob-v0.5`) in the repository's refs, for `ADOPT010`.
+    pub release_tags: usize,
+    /// True when `frob.toml` declares a `[release]` table (a release scope).
+    pub release_declared: bool,
 }
 
 impl Facts {
@@ -180,6 +184,8 @@ impl Facts {
             agent_wired,
             doc_symbols,
             doc_links,
+            release_tags: count_release_tags(root),
+            release_declared: release_declared(root),
         }
     }
 
@@ -204,6 +210,78 @@ fn agent_wired(root: &Path) -> bool {
             .ok()
             .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
             .is_some_and(|v| v.pointer("/mcpServers/frob").is_some())
+}
+
+/// True when `tag` looks like a version: after an optional non-digit prefix (`v`, `frob-v`) it starts with `N.N`.
+fn is_version_tag(tag: &str) -> bool {
+    let rest = tag.trim_start_matches(|c: char| !c.is_ascii_digit());
+    let mut parts = rest.splitn(3, '.');
+    let digits = |p: Option<&str>| {
+        p.is_some_and(|p| {
+            let n = p.chars().take_while(char::is_ascii_digit).count();
+            n > 0
+        })
+    };
+    !rest.is_empty() && digits(parts.next()) && digits(parts.next())
+}
+
+/// The names of the tags under `dir` (`.git/refs/tags`), nested names joined with `/`.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "lists the ref store directly: the gap detectors run beside the walk and never spawn git"
+)]
+fn loose_tags(dir: &Path, prefix: &str, out: &mut Vec<String>) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = format!("{prefix}{}", entry.file_name().to_string_lossy());
+        if entry.path().is_dir() {
+            loose_tags(&entry.path(), &format!("{name}/"), out);
+        } else {
+            out.push(name);
+        }
+    }
+}
+
+// frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
+/// How many version-looking tags the repository at `root` has, read from `.git/refs/tags` and `.git/packed-refs`.
+///
+/// No process is spawned. A `.git` file (a linked worktree) or an unreadable ref store reads as no tags.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the ref store directly: the gap detectors run beside the walk and never spawn git"
+)]
+fn count_release_tags(root: &Path) -> usize {
+    let git = root.join(".git");
+    let mut names = Vec::new();
+    loose_tags(&git.join("refs/tags"), "", &mut names);
+    if let Ok(packed) = std::fs::read_to_string(git.join("packed-refs")) {
+        names.extend(
+            packed
+                .lines()
+                .filter_map(|l| l.split_whitespace().nth(1))
+                .filter_map(|r| r.strip_prefix("refs/tags/"))
+                .map(str::to_owned),
+        );
+    }
+    names.sort();
+    names.dedup();
+    names.iter().filter(|n| is_version_tag(n)).count()
+}
+
+// frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
+/// True when `frob.toml` at `root` has a `[release]` table or a `[release.*]` subtable.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads frob.toml directly: the gap detectors run beside the walk, not as a rule"
+)]
+fn release_declared(root: &Path) -> bool {
+    std::fs::read_to_string(root.join("frob.toml")).is_ok_and(|t| {
+        t.lines().map(str::trim).any(|l| {
+            l.starts_with("[release]") || l.starts_with("[release.") || l.starts_with("[[release.")
+        })
+    })
 }
 
 /// The first `cap` bytes of `path` as text (cut at a char boundary), or `None` when unreadable.
@@ -590,6 +668,24 @@ fn adopt009(facts: &Facts) -> Option<Gap> {
     ))
 }
 
+// frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
+/// `ADOPT010`: version tags exist, and `frob.toml` declares no `[release]`; `frob release status` says what a release needs.
+fn adopt010(facts: &Facts) -> Option<Gap> {
+    if facts.release_tags == 0 || facts.release_declared {
+        return None;
+    }
+    Some(Gap::new(
+        "ADOPT010",
+        format!(
+            "{} version tag(s) exist and frob.toml has no [release] table",
+            facts.release_tags
+        ),
+        RemedyCommand::new("frob", "release status"),
+        "frob",
+        "release",
+    ))
+}
+
 /// `floor(log2(n))` of `n` (0 for 0 and 1): a count's order of magnitude, so a bucket changes when a count doubles.
 fn magnitude(n: usize) -> u32 {
     n.checked_ilog2().unwrap_or(0)
@@ -635,6 +731,7 @@ pub fn bucket_fingerprint(rule: &str, facts: &Facts) -> String {
             facts.harness.iter().cloned().collect::<Vec<_>>().join(",")
         ),
         "ADOPT009" => format!("symbols:{}", magnitude(facts.doc_symbols)),
+        "ADOPT010" => format!("tags:{}", magnitude(facts.release_tags)),
         _ => String::new(),
     };
     blake3::hash(format!("{rule}\0{bucket}").as_bytes())
@@ -646,8 +743,9 @@ pub fn bucket_fingerprint(rule: &str, facts: &Facts) -> String {
 /// Every gap `facts` shows, in rule order, minus the ids in `off`.
 #[must_use]
 pub fn detect_from(facts: &Facts, off: &BTreeSet<String>) -> Vec<Gap> {
-    let detectors: [fn(&Facts) -> Option<Gap>; 6] =
-        [adopt001, adopt003, adopt004, adopt006, adopt007, adopt009];
+    let detectors: [fn(&Facts) -> Option<Gap>; 7] = [
+        adopt001, adopt003, adopt004, adopt006, adopt007, adopt009, adopt010,
+    ];
     detectors
         .iter()
         .filter_map(|d| d(facts))
@@ -1155,5 +1253,56 @@ mod tests {
         };
         assert_eq!(at(12), at(13));
         assert_ne!(at(12), at(24));
+    }
+
+    // frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
+    #[test]
+    fn version_tags_are_told_from_other_tags() {
+        for yes in ["v1.2.0", "0.5.1", "frob-v0.533.1", "release-2.0"] {
+            assert!(is_version_tag(yes), "{yes}");
+        }
+        for no in ["latest", "nightly", "v1", "stable-2", "v.1", ""] {
+            assert!(!is_version_tag(no), "{no}");
+        }
+    }
+
+    // frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
+    #[test]
+    fn tags_without_a_release_table_are_a_gap_that_a_table_or_no_tag_silences() {
+        let mut f = Facts {
+            release_tags: 3,
+            ..Facts::default()
+        };
+        let gaps = detect_from(&f, &BTreeSet::new());
+        let gap = gaps.iter().find(|g| g.rule == "ADOPT010").expect("gap");
+        assert_eq!(gap.run, "frob release status");
+        assert_eq!(gap.topic.render(), "frob tutorial release");
+        f.release_declared = true;
+        assert!(detect_from(&f, &BTreeSet::new()).is_empty());
+        f.release_declared = false;
+        f.release_tags = 0;
+        assert!(detect_from(&f, &BTreeSet::new()).is_empty());
+    }
+
+    // frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
+    #[test]
+    fn collect_reads_loose_and_packed_tags_and_the_release_table() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let root = dir.path();
+        std::fs::create_dir_all(root.join(".git/refs/tags/sub")).expect("refs");
+        std::fs::write(root.join(".git/refs/tags/v1.0.0"), "abc\n").expect("tag");
+        std::fs::write(root.join(".git/refs/tags/latest"), "abc\n").expect("tag");
+        std::fs::write(root.join(".git/refs/tags/sub/v2.0"), "abc\n").expect("tag");
+        std::fs::write(
+            root.join(".git/packed-refs"),
+            "# pack-refs\nabc refs/tags/v0.9.0\nabc refs/tags/v1.0.0\nabc refs/heads/main\n^abc\n",
+        )
+        .expect("packed");
+        assert_eq!(count_release_tags(root), 3);
+        assert!(!release_declared(root));
+        std::fs::write(root.join("frob.toml"), "[release]\ntag = \"v{version}\"\n").expect("cfg");
+        assert!(release_declared(root));
+        std::fs::write(root.join("frob.toml"), "[releases]\n").expect("cfg");
+        assert!(!release_declared(root));
     }
 }

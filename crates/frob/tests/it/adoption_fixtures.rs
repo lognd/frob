@@ -15,8 +15,8 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 /// Ids of every detector that exists; the property test switches them all off.
-const DETECTORS: [&str; 6] = [
-    "ADOPT001", "ADOPT003", "ADOPT004", "ADOPT006", "ADOPT007", "ADOPT009",
+const DETECTORS: [&str; 7] = [
+    "ADOPT001", "ADOPT003", "ADOPT004", "ADOPT006", "ADOPT007", "ADOPT009", "ADOPT010",
 ];
 
 /// The fixtures this slice can express.

@@ -1,0 +1,1 @@
+A new adoption gap, ADOPT010, shows in `frob next` and `frob check --json` when a repository has version tags (such as `v1.2.0`) and `frob.toml` has no `[release]` table; run `frob release status`, then `frob tutorial release`. It is a gap, never a failure, and `[rules.ADOPT010] severity = "off"` turns it off.

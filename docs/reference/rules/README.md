@@ -23,6 +23,7 @@
 | [ADOPT006](ADOPT006.md) | agent-without-frob | none (gap) | manual | P+ | false | An AI coding harness works in the repository but frob's agent wiring is absent. |
 | [ADOPT007](ADOPT007.md) | no-design-checks | none (gap) | manual | P+ | false | UI design files exist but there is no `crunk.toml`. |
 | [ADOPT009](ADOPT009.md) | docs-without-links | none (gap) | manual | P+ | false | Markdown names many code symbols, code exists, and no `frob:doc` link ties a doc to code. |
+| [ADOPT010](ADOPT010.md) | releases-without-scope | none (gap) | manual | P+ | false | Version tags exist but `frob.toml` declares no `[release]` table. |
 
 ## AFFECT
 

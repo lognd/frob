@@ -148,3 +148,24 @@ pub struct Adopt007;
     version = 1
 )]
 pub struct Adopt009;
+
+/// Version tags exist but `frob.toml` declares no `[release]` table.
+///
+/// A gap, not a finding. It speaks when the repository's refs hold at least one tag that looks like
+/// a version (`v1.2.0`, `frob-v0.5`: an optional prefix, then `N.N`) and `frob.toml` has no
+/// `[release]` table. Tags are read from `.git/refs/tags` and `.git/packed-refs`, so a linked
+/// worktree reads as no tags. The command offered is `frob release status`, which says what a
+/// release needs; `frob tutorial release` teaches the scope.
+// frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
+#[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
+#[rule(
+    id = "ADOPT010",
+    slug = "releases-without-scope",
+    family = "ADOPT",
+    severity = Unresolved,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Adopt010;

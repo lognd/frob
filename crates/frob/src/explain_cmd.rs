@@ -15,6 +15,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "ADOPT006",
     "ADOPT007",
     "ADOPT009",
+    "ADOPT010",
     "LADDER001",
     "BASE001",
     "BASE002",
