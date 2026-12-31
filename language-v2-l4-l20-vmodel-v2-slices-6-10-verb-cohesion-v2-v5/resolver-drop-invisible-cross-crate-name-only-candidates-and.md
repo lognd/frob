@@ -2,7 +2,8 @@
 id = "01MAD95A3DMZ051F86JQVE362S"
 title = "Resolver: drop invisible cross-crate name-only candidates and type macro-argument local calls"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
