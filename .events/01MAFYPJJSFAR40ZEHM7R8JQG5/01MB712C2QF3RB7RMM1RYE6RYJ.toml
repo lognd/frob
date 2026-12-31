@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:45:57Z"
+digest = "0ebd2227e468ed6a589f244bea1e22be780acc3a40532a460c7c926be3543692"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-cli::it::negation::the_root_help_documents_the_form
+"""
+passed = true
+provider = "nextest"
+ref = "negation::the_root_help_documents_the_form"
+size = 227
+status = "measured"
+test_count = 1
+tests_digest = "938cddd4c34dd9aa7125df9232bdd80858326344cf9c5559417f5448607a6242"
+at = "2026-12-31T21:45:57Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
