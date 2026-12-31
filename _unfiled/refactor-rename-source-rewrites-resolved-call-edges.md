@@ -2,7 +2,8 @@
 id = "01MAKA8XFT1P2AZ8DTBFRZVS3D"
 title = "refactor rename: --source rewrites resolved call edges"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
