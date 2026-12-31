@@ -2,7 +2,8 @@
 id = "01MA5Z0TQ3KWF0HWQNKS2EGF67"
 title = "Discoverability DS6: error.next_command on every non-usage error, example on usage errors"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
