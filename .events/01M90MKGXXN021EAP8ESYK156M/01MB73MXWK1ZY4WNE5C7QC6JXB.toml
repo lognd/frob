@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 262238bf4656 on staging ('fix(frob-worktree): park messages cannot forge trailer lines, the activity walk ends git options before the tip, and the clone id is created exclusive') delivers this ticket's described fix (code changelog.d/01M90MKGXXN021EAP8ESYK156M.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:07Z"
+actor = "lognd"
+rev = 1
