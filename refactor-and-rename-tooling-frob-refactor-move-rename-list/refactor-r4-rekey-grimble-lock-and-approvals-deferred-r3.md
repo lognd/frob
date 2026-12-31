@@ -8,12 +8,12 @@ points = 3
 parent = "01MAFWTJ2NCAX650MRVG86D4QQ"
 reporter = "lognd"
 created = "2026-12-22T08:11:04Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:52:20Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "grimble.lock and approvals rekeyed by refactor move; E-REKEY-DIGEST and baseline carry tested"
-bound = false
+bound = true
 +++
 
 Standalone: refactor R4 rekey
