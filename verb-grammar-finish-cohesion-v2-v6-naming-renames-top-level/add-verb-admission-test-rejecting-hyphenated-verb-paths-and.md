@@ -2,7 +2,8 @@
 id = "01MADZCY499N01867EWE0075C8"
 title = "Add verb-admission test rejecting hyphenated verb paths and off-allowlist one-word verbs"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
