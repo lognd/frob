@@ -2,7 +2,8 @@
 id = "01MADF4SEHWH82J9BJ64418C1K"
 title = "Clear CI 50917 frob check errors (acks, ERR002, stale accepts)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
