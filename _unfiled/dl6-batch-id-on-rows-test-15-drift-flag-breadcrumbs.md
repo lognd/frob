@@ -2,7 +2,8 @@
 id = "01MAHCT7DW41TZ6TQED734A3N3"
 title = "DL6: batch id on rows, test 15, drift flag breadcrumbs"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
