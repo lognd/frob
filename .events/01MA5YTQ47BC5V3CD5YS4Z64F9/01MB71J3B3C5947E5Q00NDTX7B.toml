@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "landed in 640d7b3e338; criteria bound by nextest tests from the same commit; changelog entry already in CHANGELOG.md or changelog.d"
+at = "2026-12-31T21:54:34Z"
+actor = "lognd"
+rev = 1
