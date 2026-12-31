@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 0f28844c9b2e on staging ('chore(gob-dev): raise the cycle assign and cycle list profile budgets to 1000 ms') delivers this ticket's described fix (code changelog.d/01M92TXT6FA3ZYB10152WBEP2D.changed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:17Z"
+actor = "lognd"
+rev = 1
