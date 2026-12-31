@@ -4,9 +4,10 @@ title = "Behaviour tests for COV001 entries needing a workspace: write_run_summa
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-31T22:14:35Z"
-updated = "2026-12-31T22:14:35Z"
+updated = "2026-12-31T23:59:25Z"
 labels = ["standalone"]
 
 [[acceptance]]
