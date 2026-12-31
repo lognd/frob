@@ -1,0 +1,11 @@
+kind = "create"
+title = "Classify unknown-effect callees (COH002)"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+body = "Standalone: burn down COH002"
+at = "2026-12-31T21:07:36Z"
+actor = "lognd"
+rev = 1
