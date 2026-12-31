@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 2b2d4e08ef0f on staging ('fix(frob-land,frob-worktree): a land deletes the merged branch only once its worktree is gone and no worktree holds it, an unreadable git exclude file') delivers this ticket's described fix (test crates/frob-worktree/tests/it/work.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:06Z"
+actor = "lognd"
+rev = 1
