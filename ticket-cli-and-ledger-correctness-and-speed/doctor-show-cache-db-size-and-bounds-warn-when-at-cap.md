@@ -2,7 +2,8 @@
 id = "01MA5CGVGNNG1WDRHDFT5HJ9QA"
 title = "doctor: show cache db size and bounds, warn when at cap"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
