@@ -8,12 +8,12 @@ points = 3
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "lognd"
 created = "2026-12-18T17:03:48Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:48:11Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "fixture repos under crates/frob/tests/fixtures/adoption with expect.next.json; tests prove next output per fixture, check exit unchanged with every ADOPT rule off, and byte-equal next across two runs"
-bound = false
+bound = true
 +++
 
 Standalone: adoption design slice AD3: fixture bank and property tests over frob next and frob check
