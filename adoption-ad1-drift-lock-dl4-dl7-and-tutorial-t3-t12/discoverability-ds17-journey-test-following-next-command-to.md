@@ -8,12 +8,12 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T01:35:39Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:43:16Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Fails on a loop or dead end in five fixtures"
-bound = false
+bound = true
 +++
 
 Standalone: Discoverability slice from docs/design/shared/discoverability.md
