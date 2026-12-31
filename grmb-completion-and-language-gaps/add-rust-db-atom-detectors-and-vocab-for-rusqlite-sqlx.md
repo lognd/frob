@@ -8,7 +8,7 @@ points = 5
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:03:55Z"
-updated = "2026-12-31T21:45:44Z"
+updated = "2026-12-31T21:45:49Z"
 
 [[acceptance]]
 text = "db.query, db.exec, db.ddl and db.admin have Rust detector rows and vocab for rusqlite, sqlx, diesel, postgres and tokio-postgres; fixtures show each classified, and matrix cells are Exact not unknown"
