@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit f3bb6710cdd6 on staging ('fix(crunk-scene): a scene the HTML reader produced no tree for is reported as unparsable, not as a scene with no elements') delivers this ticket's described fix (test crates/crunk-scene/tests/scene.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:35Z"
+actor = "lognd"
+rev = 1
