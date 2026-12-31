@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit bf2972495aa1 on staging ('fix(gob-git): push, push_cas and worktree_add validate arguments, ref names follow check-ref-format, network git restricts protocols, blob reads have ') delivers this ticket's described fix (code changelog.d/01M91R3CYHZKMNNJK27QH11ZB9.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:49Z"
+actor = "lognd"
+rev = 1
