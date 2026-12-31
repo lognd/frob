@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:43:25Z"
+digest = "268a7c3e619aae660e81cf052b37f2271b75767359566b5200d5f5b7df933e75"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-cli::it::journey::every_adoption_fixture_reaches_a_fixed_point_or_a_human_terminal
+"""
+passed = true
+provider = "nextest"
+ref = "journey::every_adoption_fixture_reaches_a_fixed_point_or_a_human_terminal"
+size = 259
+status = "measured"
+test_count = 1
+tests_digest = "f731819ff7b96818ae15674dc28f9ddedf89e5a41876367c5a26ed5a934655d3"
+at = "2026-12-31T21:43:25Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
