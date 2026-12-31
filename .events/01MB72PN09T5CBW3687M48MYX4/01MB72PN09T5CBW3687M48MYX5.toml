@@ -1,0 +1,11 @@
+kind = "create"
+title = "Behaviour tests for COV001 entries needing a workspace: write_run_summary and friends"
+type = "task"
+category = "todo"
+priority = "medium"
+labels = ["standalone"]
+acceptance = ["write_run_summary has behaviour tests; entries that need a real provider are listed as skipped"]
+body = "Standalone: coverage burn-down task"
+at = "2026-12-31T22:14:35Z"
+actor = "lognd"
+rev = 1
