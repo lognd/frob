@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:48:40Z"
+digest = "9f7a513a91701a6d25398b1e23a911ea22dc83b01b49c94905b4617593ae65c9"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgrimble-bind::it::caps::a_python_literal_host_start_outside_the_grant_is_a_decided_error
+"""
+passed = true
+provider = "nextest"
+ref = "caps::a_python_literal_host_start_outside_the_grant_is_a_decided_error"
+size = 260
+status = "measured"
+test_count = 1
+tests_digest = "26a5e912f8b6a22ec64819c0fe19a01e125e50cd47d4ecf34ceb644dd033204e"
+at = "2026-12-31T21:48:40Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
