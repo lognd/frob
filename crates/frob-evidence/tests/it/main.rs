@@ -4,6 +4,7 @@ mod attestation;
 mod bind;
 mod capture_home;
 mod commit_provider;
+mod cov_small;
 mod coverage;
 mod coverage_cpp;
 mod coverage_csharp;
