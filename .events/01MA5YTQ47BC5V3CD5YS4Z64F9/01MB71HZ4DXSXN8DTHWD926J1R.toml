@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:54:27Z"
+digest = "c1266daf60388208b2ad0be0e3eb3fc05d653cc9cce645e097cfe33719990715"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-product::next_cmd::tests::the_setup_step_comes_first_and_only_frob_offers_it
+"""
+passed = true
+provider = "nextest"
+ref = "next_cmd::tests::the_setup_step_comes_first_and_only_frob_offers_it"
+size = 252
+status = "measured"
+test_count = 1
+tests_digest = "ba82d39f87e79dd6b91bfb626106e609c587147a008ee76434e4ae47b6e3368e"
+at = "2026-12-31T21:54:27Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
