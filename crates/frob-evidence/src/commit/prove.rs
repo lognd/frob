@@ -5,6 +5,7 @@
 //! removed whatever happens. The user's working tree is never read for content and never written.
 
 // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+// frob:ticket 01MB6HQ2HYDZ49XDMMSZQVM0VW
 
 use std::path::{Path, PathBuf};
 
@@ -58,7 +59,8 @@ pub trait Measure {
     /// # Errors
     ///
     /// Whatever the runner refuses with.
-    fn run(&self, dir: &Path, test: &str) -> Result<Capture>;
+    // frob:ticket 01MB6HQ2HYDZ49XDMMSZQVM0VW
+    fn measure_test(&self, dir: &Path, test: &str) -> Result<Capture>;
 }
 
 /// The provider's own runner, building into a warm target dir of its own.
@@ -82,7 +84,8 @@ impl<'a> Runner<'a> {
 }
 
 impl Measure for Runner<'_> {
-    fn run(&self, dir: &Path, test: &str) -> Result<Capture> {
+    // frob:ticket 01MB6HQ2HYDZ49XDMMSZQVM0VW
+    fn measure_test(&self, dir: &Path, test: &str) -> Result<Capture> {
         match self.provider {
             Provider::Nextest => run_nextest_with_env(
                 &self.ws.runner(),
@@ -491,6 +494,7 @@ pub fn prove_with(
 }
 
 // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+// frob:ticket 01MB6HQ2HYDZ49XDMMSZQVM0VW
 /// Run the test `params.repeat` times at the tip, which must pass every time: a test that does not pass there proves nothing.
 fn run_at_tip(
     dir: &Path,
@@ -501,7 +505,7 @@ fn run_at_tip(
 ) -> Result<Capture> {
     let mut tip_capture = None;
     for run in 1..=params.repeat {
-        let cap = measure.run(dir, &params.test)?;
+        let cap = measure.measure_test(dir, &params.test)?;
         match classify(&cap, &params.test, params.provider) {
             Seen::Passed => tip_capture = Some(cap),
             other => {
@@ -531,6 +535,7 @@ fn run_at_tip(
 }
 
 // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+// frob:ticket 01MB6HQ2HYDZ49XDMMSZQVM0VW
 /// Revert the fix in the checkout and run the test there: how the before tree behaves (`proved.detail` says why when it could not be measured).
 pub(super) fn run_before(
     ws: &Workspace,
@@ -561,7 +566,7 @@ pub(super) fn run_before(
             .clone_into(&mut before.tree);
         before.outcome = BeforeOutcome::Passed;
         for _ in 0..params.repeat {
-            let cap = measure.run(&checkout.path, &params.test)?;
+            let cap = measure.measure_test(&checkout.path, &params.test)?;
             before.runs += 1;
             let scrub = ws.scrub();
             before.digest = digest_hex(scrub.apply(&gob_log::redact(&cap.transcript)).as_bytes());
@@ -591,6 +596,7 @@ pub(super) fn run_before(
 }
 
 // frob:ticket 01MAMTBQPNCVPV8VXC7TCQMY59
+// frob:ticket 01MB6HQ2HYDZ49XDMMSZQVM0VW
 /// The tier the proof earns from how the before tree behaved, or the refusal when it passes there or cannot be measured and the policy has no fallback.
 fn tier_of(
     ws: &Workspace,

@@ -944,3 +944,8 @@ reason = "an incremental parser over in-memory source text; the only functions t
 lang = "rust"
 crate = "libfuzzer_sys"
 reason = "fuzz_target! expands to the harness entry point that libFuzzer calls with an in-memory byte slice; the harness process, its corpus and its reads are the fuzzer's, not an effect of the call site"
+
+[[pure_dependency]]
+lang = "rust"
+crate = "flate2"
+reason = "gzip over in-memory bytes; the repository builds it with default features off and the zlib-rs backend, a pure Rust codec, and GzEncoder and GzDecoder act only through the reader or writer the caller passes"

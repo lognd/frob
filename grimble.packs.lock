@@ -4,8 +4,8 @@ digest_scheme = 1
 
 [[pack]]
 name = "core-effects"
-version = "1.19.0"
-tree = "blake3:79871f77edf826bae339a3801fa385dbdafc557c534ca24247beeea08fcb2546"
+version = "1.20.0"
+tree = "blake3:1edf0c647255b72d8caf1f8b5b43f02adcd157cf4acc9bbe755ca5c02153da87"
 
 [pack.effects]
 
@@ -260,6 +260,7 @@ tree = "blake3:79871f77edf826bae339a3801fa385dbdafc557c534ca24247beeea08fcb2546"
 "pure:rust/blake3" = "blake3:a6890593f51b8cc3e49f0e8b0358deaaf864ef1a8778d8355fd3649deaa8ca6b"
 "pure:rust/darling" = "blake3:5ad0e2600f68e6939a88fa2bb6377efc63c411f5bfd0e63e5342289e88b4baa3"
 "pure:rust/error_set" = "blake3:bf7a88c192497ac9679d17a217bb9e0a56b717b4d3523c0288abc5ab5b1d47ce"
+"pure:rust/flate2" = "blake3:f7a059cd8c13b3e3bd6d3156ee3cc7e2e3154706b1a6ebdf14ded6703746a313"
 "pure:rust/indexmap" = "blake3:27d5bd86ed66fa0fdc1426d70fd37f9cee438109a41046c613dcb1fb7b3d6344"
 "pure:rust/inventory" = "blake3:b7da45d579a6992559974882deaef2c75c08e9ea5e8692dae440e1733c6bfb08"
 "pure:rust/jsonschema" = "blake3:57918f906a903f5c101dc1389ad76ac890c5de0d39ddd16632bfadf2787577ce"

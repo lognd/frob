@@ -56,7 +56,7 @@ impl Fake {
 }
 
 impl Measure for Fake {
-    fn run(&self, dir: &Path, _test: &str) -> frob_evidence::Result<Capture> {
+    fn measure_test(&self, dir: &Path, _test: &str) -> frob_evidence::Result<Capture> {
         self.seen_dirs.borrow_mut().push(dir.to_path_buf());
         let fixed = std::fs::read_to_string(dir.join("lib.rs"))
             .unwrap_or_default()
@@ -346,7 +346,7 @@ fn a_test_that_does_not_pass_at_the_tip_is_refused() {
     // frob:tests crates/frob-evidence/src/commit/prove.rs::prove_with
     struct Red;
     impl Measure for Red {
-        fn run(&self, _: &Path, _: &str) -> frob_evidence::Result<Capture> {
+        fn measure_test(&self, _: &Path, _: &str) -> frob_evidence::Result<Capture> {
             Ok(Fake::cap(&[TEST], &[TEST], 100, "red"))
         }
     }
