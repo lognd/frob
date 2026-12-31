@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:51:01Z"
+digest = "582e191a9ed0183873941deda25b3b0f674d9747a45f49af7b36bbe05c3e134c"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-config::drift::tests::no_value_lowers_a_class_below_its_floor
+"""
+passed = true
+provider = "nextest"
+ref = "drift::tests::no_value_lowers_a_class_below_its_floor"
+size = 237
+status = "measured"
+test_count = 1
+tests_digest = "e63097d6e85582c1a62e40fbdc7dec8cbc2020ab69bab00f901b90d7950aed4a"
+at = "2026-12-31T21:51:01Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
