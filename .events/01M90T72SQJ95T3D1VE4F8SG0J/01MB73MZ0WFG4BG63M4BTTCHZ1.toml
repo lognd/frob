@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 57ec1b9e6914 on staging ('test(frob): the e2e loop reports the land warnings when the ticket branch is not removed') delivers this ticket's described fix (test crates/frob/tests/it/e2e_init_loop.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:08Z"
+actor = "lognd"
+rev = 1
