@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:43:37Z"
+digest = "4c1ff0e0521b4c50055e88fa32d9f4e47cd5f9ae815c5ea50b9cc26b76036db5"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-evidence::it::reuse::a_new_tree_or_a_dirty_tree_shares_nothing
+"""
+passed = true
+provider = "nextest"
+ref = "reuse::a_new_tree_or_a_dirty_tree_shares_nothing"
+size = 239
+status = "measured"
+test_count = 1
+tests_digest = "f0957848a53f9923e5371b54d86d81a28ac53d9af1d2d5a699ffb5c60d28e810"
+at = "2026-12-31T21:43:37Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
