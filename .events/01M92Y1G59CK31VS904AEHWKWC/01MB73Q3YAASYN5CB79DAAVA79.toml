@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 70ab251fc133 on staging ('fix(frob-evidence): cap the v1 done-report read, refuse an unmintable ticket number, and harden the report parsers') delivers this ticket's described fix (code changelog.d/01M92Y1F7C9NCQX3J96Y707GWD.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:19Z"
+actor = "lognd"
+rev = 1
