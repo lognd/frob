@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit deb62a0fb969 on staging ('fix(gob-diagnostics): cap the edit diff, fix edits and secondary locations with an and N more tail') delivers this ticket's described fix (code changelog.d/01M91ZHMATJ5HZGB2XQPXB5VRD.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:54Z"
+actor = "lognd"
+rev = 1
