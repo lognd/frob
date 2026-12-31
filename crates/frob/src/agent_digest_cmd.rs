@@ -120,19 +120,32 @@ fn program_for(argv0: &str, cwd: &Path) -> Program {
     }
 }
 
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
 /// Write `output` to its content-addressed file under `root`, returning the path and address.
 fn store(root: &Path, output: &str) -> Result<(PathBuf, String), CliError> {
     let address = digest::address(output.as_bytes());
     let dir = root.join(ARTIFACT_DIR);
     std::fs::create_dir_all(&dir).map_err(CliError::internal)?;
     let path = dir.join(format!("{address}.log"));
-    if path.is_file() {
-        tracing::debug!(%address, "digest artifact already stored");
-    } else {
-        gob_fs::write_atomic(&path, output.as_bytes()).map_err(CliError::internal)?;
-        tracing::info!(%address, bytes = output.len(), "digest artifact stored");
-    }
+    write_unless_stored(&path, &address, output, path.is_file())?;
     Ok((path, address))
+}
+
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
+/// Write `output` to `path` unless the artifact is already `stored`.
+fn write_unless_stored(
+    path: &Path,
+    address: &str,
+    output: &str,
+    stored: bool,
+) -> Result<(), CliError> {
+    if stored {
+        tracing::debug!(%address, "digest artifact already stored");
+        return Ok(());
+    }
+    gob_fs::write_atomic(path, output.as_bytes()).map_err(CliError::internal)?;
+    tracing::info!(%address, bytes = output.len(), "digest artifact stored");
+    Ok(())
 }
 
 impl Command for AgentDigest {

@@ -246,6 +246,15 @@ pub fn rekeyed_baseline(
     out
 }
 
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
+/// Write the planned lock `edit` atomically; nothing when there is none.
+pub(crate) fn write_lock_edit(edit: Option<&gob_fs::Edit>) -> Result<(), String> {
+    match edit {
+        Some(e) => gob_fs::commit_atomic(std::slice::from_ref(e)).map_err(|e| e.to_string()),
+        None => Ok(()),
+    }
+}
+
 /// The path of `root`'s lock file.
 pub fn lock_path(root: &Path) -> std::path::PathBuf {
     root.join(gob_lock::file_name(frob_ack::PRODUCT))

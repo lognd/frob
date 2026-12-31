@@ -309,6 +309,7 @@ struct ScanOutcome {
 
 // frob:ticket 01M41ZSWGC86TY3K0NSA8AMNGF
 // frob:ticket 01M1QDTYRJ3P3GT8828GCNECVB
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
 /// Scan `entry` for directives, serving unchanged files from the artifact cache.
 ///
 /// Every file is cached by content digest, engine and grammar (files with no
@@ -375,11 +376,8 @@ fn scan_one(
     } else {
         (Vec::new(), Vec::new())
     };
-    if findings.is_empty()
-        && let Some(bytes) = encode_records(&directives)
-    {
-        cache.put_artifact(&key, &bytes);
-    }
+    let cacheable = findings.is_empty().then(|| encode_records(&directives));
+    put_scan(cache, &key, cacheable.flatten());
     if directives.is_empty() && findings.is_empty() {
         return fresh(None);
     }
@@ -387,6 +385,14 @@ fn scan_one(
         directives,
         findings,
     }))
+}
+
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
+/// Store the encoded directives of a clean scan under `key`; nothing when there are none to store.
+fn put_scan(cache: &Cache, key: &ArtifactKey, bytes: Option<Vec<u8>>) {
+    if let Some(bytes) = bytes {
+        cache.put_artifact(key, &bytes);
+    }
 }
 
 // frob:ticket 01M4FD0TNGWDEYHP9FHH0RPXYR

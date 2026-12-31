@@ -21,7 +21,7 @@ use gob_symbols::Symref;
 
 use crate::refactor_move::Step;
 use crate::refactor_pins::{REAPPROVE, REKEY};
-use crate::refactor_rekey::{Moved, Rekey, lock_path, rekeyed_lock};
+use crate::refactor_rekey::{Moved, Rekey, lock_path, rekeyed_lock, write_lock_edit};
 use crate::refactor_rename::replace_symref;
 
 // frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
@@ -136,6 +136,7 @@ pub(crate) fn lock_edit(
 
 // frob:ticket 01MAKF7T90GM2NM0EHC2NCBBZ7
 // frob:ticket 01MAMF8M29C4YJZQ61KTMJKXNE
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
 /// Read the tree the text edits left, re-key the rows whose digests still match and turn the others' steps into `reapprove`; returns the edit written, for the caller's undo.
 /// With `renamed` the carried rows also take the new symbol's recomputed `sig`.
 pub(crate) fn commit(
@@ -161,9 +162,7 @@ pub(crate) fn commit(
         })
         .collect();
     let edit = lock_edit(root, &carried, &sigs, reason)?;
-    if let Some(e) = &edit {
-        gob_fs::commit_atomic(std::slice::from_ref(e)).map_err(|e| e.to_string())?;
-    }
+    write_lock_edit(edit.as_ref())?;
     Ok(edit)
 }
 

@@ -37,6 +37,7 @@ struct Stored {
     target: Symref,
 }
 
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
 /// The cached directives under `key`, or `fresh()` stored there.
 fn cached_scan(
     cache: &Cache,
@@ -50,10 +51,16 @@ fn cached_scan(
         return hit;
     }
     let found = fresh();
-    if let Ok(bytes) = serde_json::to_vec(&found) {
+    put_scan(cache, key, serde_json::to_vec(&found));
+    found
+}
+
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
+/// Store the serialized scan under `key`; a scan that cannot be serialized is simply not cached.
+fn put_scan(cache: &Cache, key: &ArtifactKey, bytes: Result<Vec<u8>, serde_json::Error>) {
+    if let Ok(bytes) = bytes {
         cache.put_artifact(key, &bytes);
     }
-    found
 }
 
 // frob:ticket 01MB6VTA2NPB3Z0YPZ4772XKXX

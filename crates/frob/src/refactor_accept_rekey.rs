@@ -20,7 +20,7 @@ use crate::approve_cmd::split_accept;
 use crate::refactor_carry::rekeyed_approvals;
 use crate::refactor_move::{Planned, Step};
 use crate::refactor_pins::{REAPPROVE, REKEY};
-use crate::refactor_rekey::{LockPlan, Rekey, lock_path};
+use crate::refactor_rekey::{LockPlan, Rekey, lock_path, write_lock_edit};
 use crate::refactor_rename::replace_symref;
 
 /// The approval rekeys of one rename or symbol move, with the digests their old symrefs had.
@@ -171,6 +171,7 @@ pub(crate) fn lock_edit(root: &Path, rows: &[Rekey]) -> Result<Option<gob_fs::Ed
 }
 
 // frob:ticket 01MAKA8YF4ZV0PB5DGKTT49G9Z
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
 /// Read the tree the text edits left, carry the rows whose digests still match, write the `frob.lock` edit and turn the other rows' steps into `reapprove` steps; returns the edit written, for [`undone`].
 pub(crate) fn commit(
     root: &Path,
@@ -184,9 +185,7 @@ pub(crate) fn commit(
     let (carried, refused) = verify(&post, ap);
     mark_refused(steps, &refused);
     let edit = lock_edit(root, &carried)?;
-    if let Some(e) = &edit {
-        gob_fs::commit_atomic(std::slice::from_ref(e)).map_err(|e| e.to_string())?;
-    }
+    write_lock_edit(edit.as_ref())?;
     Ok(edit)
 }
 

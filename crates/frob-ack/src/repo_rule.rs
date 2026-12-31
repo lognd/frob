@@ -59,6 +59,7 @@ pub(crate) fn load(
     )
 }
 
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
 /// Stores the findings of `meta` for `inputs_digest`, best-effort.
 pub(crate) fn store(
     cache: &Cache,
@@ -84,8 +85,19 @@ pub(crate) fn store(
             anchor: r.anchor.clone(),
         })
         .collect();
-    match serde_json::to_vec(&stored) {
-        Ok(bytes) => cache.put_repo_rule(&key(inputs_digest, meta), meta.id, &bytes),
-        Err(err) => tracing::warn!(rule = meta.id, %err, "findings not serializable"),
+    put_findings(
+        cache,
+        &key(inputs_digest, meta),
+        meta.id,
+        serde_json::to_vec(&stored),
+    );
+}
+
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
+/// Store serialized findings under `key`; a serialization failure is logged and nothing is stored.
+fn put_findings(cache: &Cache, key: &str, rule: &str, bytes: Result<Vec<u8>, serde_json::Error>) {
+    match bytes {
+        Ok(bytes) => cache.put_repo_rule(key, rule, &bytes),
+        Err(err) => tracing::warn!(rule, %err, "findings not serializable"),
     }
 }

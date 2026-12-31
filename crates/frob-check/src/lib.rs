@@ -128,6 +128,7 @@ pub fn run_with_diff(
 // frob:ticket 01M4GRV9YMN2VEPCTMMD5ZJPVH
 // frob:ticket 01M9G9VR4M6G6RDX10MY56A1FQ
 // frob:ticket 01M9KJCTHFDMDFEDKJ7CAMNK7S
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
 /// [`run_with_diff`] plus the `--ticket` affected cone: the ticket's files and their dependents.
 ///
 /// Unresolved calls widen the cone, so a base commit touching none of its paths cannot change the
@@ -168,11 +169,7 @@ pub fn run_with_cone(
             FileToolMemo::for_repo(root).map(|m| Arc::new(m) as Arc<dyn gob_check::ToolMemo>);
     }
     // frob:ticket 01M8MR4XGWV1K6RDH1MMPGWX6H
-    if let Some(base_ref) = opts.trust_from.as_deref()
-        && let Ok(repo) = gob_git::Repo::discover_shared(root)
-    {
-        gob_check::trust_from::ensure_protected(&repo, base_ref)?;
-    }
+    ensure_trust_base_protected(trust_base(root, &opts))?;
     if let Some(spec) = run_opts.trust_from.as_mut() {
         spec.packs = packs::live_packs(root);
     }
@@ -183,6 +180,23 @@ pub fn run_with_cone(
         cov_scope::retain_touched(&mut report.findings, c);
     }
     Ok((report, product.diff_paths(), cone))
+}
+
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
+/// The repository and `--trust-from` ref to check for protection, when both exist.
+fn trust_base<'a>(root: &Path, opts: &'a CheckOptions) -> Option<(gob_git::Repo, &'a str)> {
+    let base_ref = opts.trust_from.as_deref()?;
+    let repo = gob_git::Repo::discover_shared(root).ok()?;
+    Some((repo, base_ref))
+}
+
+// frob:ticket 01MB74P77QY3V2X2GYWAPFQMSR
+/// Refuse a `--trust-from` ref that is not protected; nothing when there is none.
+fn ensure_trust_base_protected(base: Option<(gob_git::Repo, &str)>) -> Result<(), CheckError> {
+    if let Some((repo, base_ref)) = base {
+        gob_check::trust_from::ensure_protected(&repo, base_ref)?;
+    }
+    Ok(())
 }
 
 // frob:ticket 01M8M95B0EWH1C2EHWYJVDGC9S
