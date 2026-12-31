@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:49:53Z"
+digest = "88c6ebcdc89ded2ef9d26ac5ee4d31d59b14fb3673ba03da4fe2d84925d4a7c3"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgrimble-bind::it::caps_rust_eval::engine_methods_on_a_proven_receiver_are_certain
+"""
+passed = true
+provider = "nextest"
+ref = "caps_rust_eval::engine_methods_on_a_proven_receiver_are_certain"
+size = 253
+status = "measured"
+test_count = 1
+tests_digest = "850c0c921ee0a2d7d4f2c08051a1d8b4ef69771bbb117bbad4bab63dc84c8fd7"
+at = "2026-12-31T21:49:53Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"

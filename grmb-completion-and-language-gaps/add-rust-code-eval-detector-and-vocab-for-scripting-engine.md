@@ -8,9 +8,9 @@ points = 3
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-22T14:03:56Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:49:53Z"
 
 [[acceptance]]
 text = "Rust code.eval has a detector row (or an impossible/NotApplicable row with rationale) plus vocab for libloading, rhai, mlua and pyo3 eval; matrix cell is no longer unknown; fixtures cover each"
-bound = false
+bound = true
 +++
