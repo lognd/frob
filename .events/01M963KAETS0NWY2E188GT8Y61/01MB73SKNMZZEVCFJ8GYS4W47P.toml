@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit cd9c5c1fa5c7 on staging ('fix(crunk): run the crunk-web pack, clean fresh init, honest fix and contrast, coverage notes') delivers this ticket's described fix (test crates/crunk-rules/tests/it/contrast_rules.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:33:41Z"
+actor = "lognd"
+rev = 1
