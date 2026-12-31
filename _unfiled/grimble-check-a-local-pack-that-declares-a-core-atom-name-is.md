@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-25T14:17:24Z"
-updated = "2026-12-25T14:17:24Z"
+updated = "2026-12-31T21:57:38Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "A pack atom named like a core registry atom is PACK005 malformed and the pack is not loaded; test in grimble-check"
-bound = false
+bound = true
 +++
 
 Standalone: follow-up found by an earlier builder
