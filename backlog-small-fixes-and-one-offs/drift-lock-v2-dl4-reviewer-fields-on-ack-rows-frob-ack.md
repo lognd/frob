@@ -8,12 +8,12 @@ points = 5
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
 reporter = "lognd"
 created = "2026-12-18T20:28:03Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:54:38Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob ack takes --reviewer-agent and --reviewed-digest; lock rows record reviewer and reviewed digest; the tier of a class is read from max(working tree, base ref frob.toml); self ack refused at review tier; reviewer must be listed at the base ref, not an author, and quote the packet digest; downgrade flagged; tests and doc Decisions written"
-bound = false
+bound = true
 +++
 
 Standalone: drift-lock-v2 DL4: class tiers must be enforced on frob ack, with reviewer fields on lock rows, so a self-attestation cannot satisfy a review tier and an in-branch frob.toml tier downgrade is not honoured

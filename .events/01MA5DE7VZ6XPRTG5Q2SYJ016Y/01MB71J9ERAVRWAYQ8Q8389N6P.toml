@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:54:38Z"
+digest = "afaaecbb5b5bbedf397681add33d1d2e8f6499520b4adea7e15dc8b5c355f3c5"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-ack::it::review::a_self_ack_never_meets_the_default_review_tier
+"""
+passed = true
+provider = "nextest"
+ref = "review::a_self_ack_never_meets_the_default_review_tier"
+size = 240
+status = "measured"
+test_count = 1
+tests_digest = "5743d77a4d2ef003835edef30acc67cd76a8d5672c7038ae2e842f5fe2fc335b"
+at = "2026-12-31T21:54:38Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
