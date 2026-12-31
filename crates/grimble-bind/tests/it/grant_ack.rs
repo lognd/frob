@@ -539,3 +539,49 @@ fn an_old_name_grant_row_reads_as_legacy_and_is_rewritten_in_the_one_schema() {
     write(dir.path(), grant_ack::LEDGER_FILE, &text);
     assert_eq!(grant_ack::load(dir.path()).unwrap().unwrap(), rows);
 }
+
+fn agent_row(reviewer: &str) -> Approval {
+    Approval {
+        node: "node/a".into(),
+        atom: "exec".into(),
+        args: vec![],
+        rule: String::new(),
+        until: String::new(),
+        profiles: vec![],
+        selectors: vec![],
+        attester: String::new(),
+        reason: "r".into(),
+        at: AT.into(),
+        reviewer: reviewer.into(),
+        reviewed: "abc123".into(),
+        verdict: String::new(),
+        model: String::new(),
+    }
+}
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/grimble-bind/src/grant_ack.rs::agent_approved
+#[test]
+fn agent_approved_lists_only_rows_of_a_reviewer_the_base_ref_names() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let root = dir.path();
+    let rows = [agent_row("agent:rev"), agent_row("agent:other")];
+    // No repository: no reviewer is listed, so no agent row counts.
+    assert!(grant_ack::agent_approved(root, &rows).is_empty());
+
+    write(
+        root,
+        "frob.toml",
+        "[evidence]\nreviewer_agents = [\"rev\"]\n[review]\nrequire_verdict = false\n",
+    );
+    commit_all(root);
+    git(root, &["branch", "-M", "main"]);
+    let human = Approval {
+        reviewer: String::new(),
+        reviewed: String::new(),
+        attester: ME.into(),
+        ..agent_row("")
+    };
+    let listed = grant_ack::agent_approved(root, &[rows[0].clone(), rows[1].clone(), human]);
+    assert_eq!(listed, ["node/a: exec by agent:rev (reviewed abc123)"]);
+}

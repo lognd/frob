@@ -208,3 +208,45 @@ fn stale_severity_follows_the_drift008_age_ladder() {
     );
     assert_eq!(sev(&fx), "error");
 }
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/frob-ack/src/stale.rs::stale_items
+#[test]
+fn stale_items_lists_a_missing_topic_then_a_drifted_one_with_its_age() {
+    let fx = with_tutorial();
+    let inputs = frob_ack::Inputs::collect(fx.root()).unwrap();
+    let items = frob_ack::stale::stale_items(&inputs, &inputs.now);
+    assert_eq!(items.len(), 1, "{items:?}");
+    assert_eq!(items[0].id, TOPIC);
+    assert_eq!(items[0].kind, "missing");
+    assert_eq!(items[0].class, "tutorial");
+    assert_eq!(items[0].age_days, None);
+
+    fx.ack(&[TOPIC]);
+    let inputs = frob_ack::Inputs::collect(fx.root()).unwrap();
+    assert!(frob_ack::stale::stale_items(&inputs, &inputs.now).is_empty());
+
+    fx.edit(TOPIC, "run frob check", "run frob check --json");
+    age_lock(&fx, 4);
+    let inputs = frob_ack::Inputs::collect(fx.root()).unwrap();
+    let items = frob_ack::stale::stale_items(&inputs, &inputs.now);
+    assert_eq!(items.len(), 1, "{items:?}");
+    assert_eq!(items[0].kind, "drift");
+    assert_eq!(items[0].stale_facets, ["file"]);
+    assert_eq!(items[0].age_days, Some(4));
+}
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/frob-ack/src/tier.rs::Downgrade.describe
+#[test]
+fn a_downgrade_describes_the_ignored_tier_under_its_table_key() {
+    let d = frob_ack::tier::Downgrade {
+        class: "doc-code",
+        base: gob_lock::Tier::Review,
+        head: gob_lock::Tier::SelfAck,
+    };
+    assert_eq!(
+        d.describe(),
+        "[drift.doc_code] tier is `review` at the base ref and `self` in the working tree; the lower tier is ignored"
+    );
+}

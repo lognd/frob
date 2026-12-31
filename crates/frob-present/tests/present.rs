@@ -351,3 +351,20 @@ fn live_set_width_changes_the_redraw_width() {
     let last = text.rsplit('\r').next().unwrap_or("");
     assert!(last.trim_end().chars().count() < 30, "{text:?}");
 }
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/frob-present/src/presenter.rs::Live.tick
+#[test]
+fn live_tick_draws_nothing_without_a_stage_and_advances_the_frame_with_one() {
+    let buf = Buf::default();
+    let l = Live::new(buf.clone(), Palette::plain(), Glyphs::ascii(), 80);
+    l.tick().unwrap();
+    assert_eq!(buf.text(), "", "no active stage: nothing to redraw");
+    l.stage_start(&StageId::new("work"), None).unwrap();
+    let before = buf.text().len();
+    l.tick().unwrap();
+    l.tick().unwrap();
+    let drawn = buf.text();
+    assert!(drawn.len() > before, "each tick redraws the live line");
+    assert!(drawn.contains("work"), "{drawn}");
+}

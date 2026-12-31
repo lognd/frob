@@ -482,3 +482,26 @@ fn ambient_env_reaches_children_and_spec_env_wins() {
     let out = runner.run(&spec).unwrap();
     assert_eq!(out.stdout.trim(), "ambient spec");
 }
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/gob-exec/src/runner.rs::Runner.run_with_input
+#[test]
+fn run_with_input_feeds_the_child_stdin_then_closes_it() {
+    let runner = Runner::new(Limits { jobs: 1 });
+    let spec = Spec {
+        program: Program::Tool {
+            name: "sort".into(),
+        },
+        args: vec![],
+        cwd: None,
+        env: vec![],
+        timeout: Duration::from_secs(10),
+        capture: true,
+    };
+    // `sort` writes only after stdin reaches end of file, so a sorted answer proves the pipe was closed.
+    let out = runner
+        .run_with_input(&spec, &gob_exec::EnvPolicy::Inherit, b"pear\napple\n")
+        .expect("sort runs");
+    assert_eq!(out.status, Outcome::Exited(0));
+    assert_eq!(out.stdout.lines().collect::<Vec<_>>(), ["apple", "pear"]);
+}

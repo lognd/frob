@@ -988,3 +988,28 @@ fn a_poisoned_stratum_node_taints_only_the_subjects_that_read_it() {
         [Verdict::Unresolved { .. }]
     ));
 }
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/gob-ir/src/eval/ctx.rs::Ctx.derived
+#[test]
+fn derived_names_only_relations_an_earlier_stratum_produced() {
+    let m = calls_model(false, true);
+    let p = RuleProgram::new(rule("REACH001"), Polarity::Pc)
+        .message("a reaches itself")
+        .stratum("calls", |ctx| ctx.rel_calls())
+        .stratum("reach", |ctx| {
+            assert!(ctx.derived("missing").is_none(), "an unknown name");
+            assert!(ctx.derived("reach").is_none(), "not yet derived");
+            let calls = ctx.derived("calls").expect("earlier stratum");
+            assert_eq!(calls.iter().count(), ctx.rel_calls().iter().count());
+            calls.closure()
+        })
+        .subjects(fn_units)
+        .check(|ctx, s| {
+            assert!(ctx.derived("nope").is_none());
+            let reach = ctx.derived("reach").expect("derived");
+            Observation::reach(ctx.holds(&reach, s, s), Vec::new())
+        });
+    let out = run(&m, &p);
+    assert_eq!(out.findings.len(), 2);
+}

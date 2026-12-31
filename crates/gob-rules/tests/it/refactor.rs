@@ -64,3 +64,22 @@ fn no_moves_means_no_findings() {
     // frob:tests crates/gob-rules/src/rules/refac001.rs::Refac001
     assert!(run(Vec::new()).is_empty());
 }
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/gob-rules/src/refactor.rs::RefactorHost.hand_moves
+#[test]
+fn the_host_hands_over_its_moves_in_order_and_an_empty_host_reports_none() {
+    let host = Host(vec![
+        mv("src/a.rs", "src/b.rs", true, 1),
+        mv("src/old", "src/new", false, 3),
+    ]);
+    let dynamic: &dyn RefactorHost = &host;
+    let seen: Vec<(&str, &str)> = dynamic
+        .hand_moves()
+        .iter()
+        .map(|m| (m.from.as_str(), m.to.as_str()))
+        .collect();
+    assert_eq!(seen, [("src/a.rs", "src/b.rs"), ("src/old", "src/new")]);
+    assert!(Host(Vec::new()).hand_moves().is_empty());
+    assert!(run(Vec::new()).is_empty());
+}

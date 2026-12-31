@@ -283,3 +283,18 @@ fn a_retry_else_chain_past_the_bound_is_a_nesting_diagnostic() {
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].contains("retry"), "{got:?}");
 }
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/grimble-model/src/plan.rs::Hop.text
+#[test]
+fn a_hop_writes_the_token_the_lexer_reads_back_as_one_arrow() {
+    use grimble_model::plan::Hop;
+    assert_eq!(Hop::Seq.text(), "->");
+    assert_eq!(Hop::Try.text(), "-!>");
+    for hop in [Hop::Seq, Hop::Try] {
+        let lexed = grimble_model::lex::lex(hop.text());
+        assert!(lexed.diags.is_empty(), "{:?}", lexed.diags);
+        // The arrow and the end-of-file marker: one token for the hop.
+        assert_eq!(lexed.tokens.len(), 2, "{:?}", lexed.tokens);
+    }
+}

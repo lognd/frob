@@ -370,3 +370,32 @@ fn an_unreadable_manifest_makes_every_package_product() {
     ]);
     assert_eq!(run(&files).file_class("crates/s/src/lib.rs"), Prod);
 }
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/gob-symbols/src/test_scope/mod.rs::ScopeMap.files
+#[test]
+fn files_lists_every_classified_file_with_its_class_and_test_ranges() {
+    let files = tree(&[
+        ("Cargo.toml", LIB),
+        (
+            "src/lib.rs",
+            "pub fn api() {}\n#[cfg(test)]\nmod tests {\n    fn helper() {}\n}\n",
+        ),
+        ("tests/it.rs", "#[test]\nfn t() {}\n"),
+    ]);
+    let map = run(&files);
+    let listed = map.files();
+    let lib = listed.get("src/lib.rs").expect("lib classified");
+    assert_eq!(lib.class, Prod);
+    assert_eq!(lib.test_ranges.len(), 1, "{:?}", lib.test_ranges);
+    let at = files["src/lib.rs"].find("fn helper").unwrap();
+    assert!(lib.test_ranges[0].contains(&at));
+    let it = listed
+        .get("tests/it.rs")
+        .expect("integration test classified");
+    assert_eq!(it.class, Test);
+    assert!(
+        !listed.contains_key("Cargo.toml"),
+        "only sources are classified"
+    );
+}

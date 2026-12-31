@@ -263,3 +263,14 @@ fn the_subject_digest_follows_class_subject_fingerprint_and_claim_only() {
     };
     assert_ne!(p.subject_digest(), moved.subject_digest());
 }
+
+// frob:ticket 01MB70B006HKQDTQ9NW9RRJ8WG
+// frob:tests crates/gob-lock/src/review.rs::Reviewer.review
+#[test]
+fn a_reviewer_is_shown_each_rendered_packet_and_answers_through_the_trait() {
+    let scripted = ScriptedReviewer::new("{\"verdict\":1}");
+    let rev: &dyn Reviewer = &scripted;
+    assert_eq!(rev.review("first packet"), "{\"verdict\":1}");
+    assert_eq!(rev.review("second packet"), "{\"verdict\":1}");
+    assert_eq!(scripted.seen(), ["first packet", "second packet"]);
+}

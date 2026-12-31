@@ -1,6 +1,7 @@
 //! One integration-test binary per crate (audit M17): fewer links, one process pool.
 // frob:ticket 01M4CTE9W9QH6SBZSJ3E0E8M28
 // frob:ticket 01M5AH5JNAB2APDDP317HGFM86
+mod adoption;
 mod autocrlf;
 mod baseline_rules;
 mod check;

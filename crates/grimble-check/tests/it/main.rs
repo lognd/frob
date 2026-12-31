@@ -30,6 +30,7 @@ mod finding_floods;
 mod log_cache;
 mod log_rules;
 mod mermaid;
+mod models_read;
 mod neat037;
 mod opaque;
 mod pack001_core;
