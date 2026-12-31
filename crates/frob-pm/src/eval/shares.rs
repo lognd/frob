@@ -22,6 +22,7 @@ pub struct ShareCounts {
 
 // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
 /// `part` over `whole` as a share; zero when there is no whole.
+#[allow(clippy::cast_precision_loss)] // window counts are tiny
 fn share(part: usize, whole: usize) -> f64 {
     if whole == 0 {
         return 0.0;
