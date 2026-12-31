@@ -145,6 +145,7 @@ impl Binding {
 
 /// Merges a second binding of one name: equal aliases agree, two shadows stay a shadow and any
 /// other mix keeps every possible origin as [`Binding::Maybe`].
+// frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
 fn bind(map: &mut BTreeMap<String, Binding>, name: &str, b: Binding) {
     let merged = match map.get(name) {
         None => b,
@@ -159,7 +160,7 @@ fn bind(map: &mut BTreeMap<String, Binding>, name: &str, b: Binding) {
             if origins.is_empty() {
                 Binding::Shadow
             } else if origins.len() == 1 && !shadowed {
-                Binding::Alias(origins.remove(0), false)
+                Binding::Alias(origins[0].clone(), false)
             } else {
                 Binding::Maybe(origins, shadowed)
             }
@@ -512,6 +513,7 @@ mod rust {
 
     /// `full` with a leading `self::` / `super::` made relative to the file's module instead of
     /// the inline module `chain` it is written in; other paths are returned unchanged.
+    // frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
     fn rebase(chain: &[String], full: &str) -> String {
         let segs: Vec<&str> = full.split("::").collect();
         let (skip, mut base) = match segs.first().copied() {
@@ -520,7 +522,7 @@ mod rust {
                 let n = segs.iter().take_while(|s| **s == "super").count();
                 let mut base = chain.to_vec();
                 let keep = base.len().saturating_sub(n);
-                base.truncate(keep);
+                base.drain(keep..);
                 // supers beyond the inline modules climb out of the file's module
                 let left = n.saturating_sub(chain.len());
                 let mut out: Vec<String> = vec!["super".to_owned(); left];
@@ -795,6 +797,7 @@ mod rust {
     }
 
     /// Collects the path calls and macro calls in the token tree `tt` of a macro body.
+    // frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
     fn body_calls(src: &str, tt: Node<'_>, out: &mut Vec<BodyCall>) {
         let mut cursor = tt.walk();
         let kids: Vec<Node<'_>> = tt.children(&mut cursor).collect();
@@ -863,7 +866,7 @@ mod rust {
                     && segs.len() == 1
                     && kids.get(end + 1).is_some_and(|t| t.kind() == "token_tree")
                 {
-                    out.push(BodyCall::Macro(segs.remove(0)));
+                    out.push(BodyCall::Macro(segs[0].clone()));
                 }
             }
             i = end.max(i + 1);

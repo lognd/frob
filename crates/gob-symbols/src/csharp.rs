@@ -1700,6 +1700,7 @@ fn arg_count(args: Option<Node<'_>>) -> Option<usize> {
 }
 
 /// The call expression text, whitespace collapsed and capped.
+// frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
 fn site_text(text: &str, n: Node<'_>) -> String {
     let mut t = collapse_ws(text_of(text, n));
     if t.len() > 96 {
@@ -1707,7 +1708,7 @@ fn site_text(text: &str, n: Node<'_>) -> String {
         while !t.is_char_boundary(cut) {
             cut -= 1;
         }
-        t.truncate(cut);
+        t.drain(cut..);
     }
     t
 }

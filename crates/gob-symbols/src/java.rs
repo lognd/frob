@@ -171,6 +171,7 @@ fn declared_names(text: &str, n: Node<'_>) -> Vec<String> {
 }
 
 /// Every method invocation and object creation under `m`, as caller-less call sites.
+// frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
 fn collect_calls(text: &str, m: Node<'_>, bound: &[String], out: &mut Vec<CallSite>) {
     let mut stack = children(m);
     while let Some(x) = stack.pop() {
@@ -184,7 +185,7 @@ fn collect_calls(text: &str, m: Node<'_>, bound: &[String], out: &mut Vec<CallSi
                 while !t.is_char_boundary(cut) {
                     cut -= 1;
                 }
-                t.truncate(cut);
+                t.drain(cut..);
             }
             CallSite {
                 caller: Symref::file(""),

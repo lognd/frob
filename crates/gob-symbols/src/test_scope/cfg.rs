@@ -245,6 +245,7 @@ pub(crate) fn is_test_gated(c: &Cfg) -> bool {
 
 /// The conjunction of `parts`, flattened; `Const(true)` when empty.
 // frob:ticket 01MA0G55APP2PBADSJV1707WNY
+// frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
 pub(crate) fn all_of(parts: Vec<Cfg>) -> Cfg {
     let mut flat = Vec::new();
     for p in parts {
@@ -256,7 +257,7 @@ pub(crate) fn all_of(parts: Vec<Cfg>) -> Cfg {
     }
     match flat.len() {
         0 => Cfg::Const(true),
-        1 => flat.remove(0),
+        1 => flat.pop().unwrap_or(Cfg::Const(true)),
         _ => Cfg::All(flat),
     }
 }

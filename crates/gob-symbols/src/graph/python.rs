@@ -51,6 +51,7 @@ pub(super) struct PyIndex {
 }
 
 /// The dotted module name of `path` (everything up to a `src/` root, or a leading `lib/`, stripped; `__init__` dropped), empty for none.
+// frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
 fn module_name(path: &str) -> String {
     let stem = path.rsplit_once('.').map_or(path, |(s, _)| s);
     let mut parts: Vec<&str> = stem.split('/').collect();
@@ -63,7 +64,7 @@ fn module_name(path: &str) -> String {
     {
         parts.drain(..=i);
     } else if parts.first() == Some(&"lib") && parts.len() > 1 {
-        parts.remove(0);
+        parts.drain(..1);
     }
     parts.join(".")
 }

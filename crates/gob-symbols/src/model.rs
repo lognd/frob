@@ -655,13 +655,14 @@ pub struct FileSymbols {
 
 // frob:ticket 01M44YQSZ3YEXRDW9RKER9HRA2
 /// The unit key of a partial type: its symref segments without the `[dupN]` mark on the last one.
+// frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
 fn partial_key(symref: &Symref) -> Vec<String> {
     let mut segs = symref.segments().to_vec();
     if let Some(last) = segs.last_mut()
         && let Some(i) = last.rfind("[dup")
         && last.ends_with(']')
     {
-        last.truncate(i);
+        last.drain(i..);
     }
     segs
 }

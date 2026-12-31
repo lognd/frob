@@ -72,6 +72,7 @@ fn arg_count(x: Node<'_>) -> usize {
 }
 
 /// The command text, whitespace collapsed and capped.
+// frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
 fn command_text(text: &str, x: Node<'_>) -> String {
     let mut t = text_of(text, x)
         .split_whitespace()
@@ -82,7 +83,7 @@ fn command_text(text: &str, x: Node<'_>) -> String {
         while !t.is_char_boundary(cut) {
             cut -= 1;
         }
-        t.truncate(cut);
+        t.drain(cut..);
     }
     t
 }

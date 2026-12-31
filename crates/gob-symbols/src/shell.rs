@@ -146,6 +146,7 @@ fn is_captured(n: Node<'_>) -> bool {
 }
 
 /// Feeds every uncaptured plain-word simple command under `root` to `sink` as a caller-less call site.
+// frob:ticket 01MB6H7W72S99NPRKYWEB62ZHY
 fn collect_commands(text: &str, root: Node<'_>, sink: &mut dyn FnMut(CallSite)) {
     let mut stack = vec![root];
     while let Some(x) = stack.pop() {
@@ -171,7 +172,7 @@ fn collect_commands(text: &str, root: Node<'_>, sink: &mut dyn FnMut(CallSite)) 
             while !t.is_char_boundary(cut) {
                 cut -= 1;
             }
-            t.truncate(cut);
+            t.drain(cut..);
         }
         let args = children(x)
             .iter()
