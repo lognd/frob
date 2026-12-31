@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit b94c0ce5527d on staging ('fix(gob-git): checkout sync does not write through a linked directory and writes files atomically') delivers this ticket's described fix (test crates/gob-git/tests/it/ledger.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:44Z"
+actor = "lognd"
+rev = 1
