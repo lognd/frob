@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:55:40Z"
+digest = "2f9066304870bc5bda3916da5fc87aa95a9175e00f4576e01f9722bf7d41997b"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-tests::it::c_cpp::macro_and_unity_tests_are_tests_and_helpers_are_not
+"""
+passed = true
+provider = "nextest"
+ref = "c_cpp::macro_and_unity_tests_are_tests_and_helpers_are_not"
+size = 246
+status = "measured"
+test_count = 1
+tests_digest = "7e2bfd943282f2066d2ae6020e4d825cc9319179bb06a7ce05d58d5e0ce249ac"
+at = "2026-12-31T21:55:40Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
