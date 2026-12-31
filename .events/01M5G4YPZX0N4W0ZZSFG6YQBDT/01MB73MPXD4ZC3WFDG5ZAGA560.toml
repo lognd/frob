@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 3d23f4df55f0 on staging ('feat(mdtest): declare never-unresolved rules so the coverage gate stops requiring an unresolved case (ticket 01M5G4YPZX0N4W0ZZSFG6YQBDT)') delivers this ticket's described fix (test crates/gob-mdtest/coverage-allowlist.toml). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:00Z"
+actor = "lognd"
+rev = 1

@@ -2,13 +2,14 @@
 id = "01M5G4YPZX0N4W0ZZSFG6YQBDT"
 title = "Rules that never emit Unresolved keep a kind=unresolved allowlist entry"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "wont-fix"
 priority = "medium"
 points = 3
 parent = "01M47QTS14TAZQ67NN2M9NHDJP"
 reporter = "lognd"
 created = "2026-10-21T21:12:56Z"
-updated = "2026-11-14T08:32:15Z"
+updated = "2026-12-31T22:31:00Z"
 labels = ["no-story"]
 scope = ["crates/gob-mdtest/coverage-allowlist.toml"]
 +++
