@@ -2,7 +2,8 @@
 id = "01MA5YTQ47BC5V3CD5YS4Z64F9"
 title = "next is never empty: ADOPT000, git setup steps and the gate line (DS2)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
