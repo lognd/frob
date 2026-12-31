@@ -1,0 +1,1 @@
+`frob next` no longer reads the evidence of every unleased close while looking for the newest leased ones: a close no lease preceded is only counted as backfilled, so its evidence records are skipped. On a ledger with hundreds of such closes this removes most of the verb's run time.

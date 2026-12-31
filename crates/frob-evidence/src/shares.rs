@@ -2,9 +2,9 @@
 
 // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use frob_ledger::event::EventBody;
+use frob_ledger::event::{Event, EventBody};
 use frob_ledger::index::Summary;
 use frob_ledger::model::Category;
 use frob_ledger::{Ledger, TicketId};
@@ -91,38 +91,44 @@ fn is_waiver(scope: Option<&str>) -> bool {
 }
 
 // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
-/// What the close of `summary` rested on.
-fn read_close(ledger: &Ledger, summary: &Summary) -> Result<Close> {
+// frob:ticket 01MB6XR1CY45F3J3QVPH31F3HD
+/// What the close of `summary` rested on. A close no lease preceded is only ever counted as backfilled
+/// (`summarize`, `bugs_without_regression`), so its evidence is not read: that read costs several ledger
+/// walks per ticket and `frob next` meets hundreds of such closes before it fills the window.
+fn read_close(ledger: &Ledger, summary: &Summary, events: &[Event]) -> Result<Close> {
     let id: TicketId = summary.id;
     let mut leased = false;
     let mut waived = false;
-    let events = ledger.events(id)?;
-    let audits = crate::commit::audit::latest_verdicts(&events)
-        .into_values()
-        .collect();
-    for event in &events {
+    for event in events {
         match &event.body {
             EventBody::Transition(t) if t.to == Category::InProgress => leased = true,
             EventBody::EvidenceBypass(b) if is_waiver(b.scope.as_deref()) => waived = true,
             _ => {}
         }
     }
-    let weakest = crate::class_low::newest_per_criterion(ledger, id)?
-        .values()
-        .map(|n| n.class)
-        .min();
     let mut close = Close {
         handle: summary.handle.clone(),
         ty: summary.ty.to_string(),
         leased,
-        weakest,
+        weakest: None,
         waived,
         commits: Vec::new(),
         tests: Vec::new(),
         unread_tests: 0,
         tier: None,
-        audits,
+        audits: Vec::new(),
     };
+    if !leased {
+        tracing::debug!(handle = %close.handle, waived, "close read without a lease; evidence not read");
+        return Ok(close);
+    }
+    close.audits = crate::commit::audit::latest_verdicts(events)
+        .into_values()
+        .collect();
+    close.weakest = crate::class_low::newest_per_criterion(ledger, id)?
+        .values()
+        .map(|n| n.class)
+        .min();
     for stored in list(ledger, id)? {
         let r = stored.record;
         if let Some(block) = r.regression.as_ref() {
@@ -140,7 +146,11 @@ fn read_close(ledger: &Ledger, summary: &Summary) -> Result<Close> {
     Ok(close)
 }
 
+/// Closes whose events the first ledger walk reads.
+const CLOSE_BATCH: usize = 512;
+
 // frob:ticket 01MAMTBTDY4G28K0HCPZF83N2B
+// frob:ticket 01MB6XR1CY45F3J3QVPH31F3HD
 /// The newest closes that claimed a change, newest first, read until `window` of them were leased.
 ///
 /// # Errors
@@ -159,13 +169,24 @@ pub fn recent_closes(ledger: &Ledger, window: u32) -> Result<Vec<Close>> {
     done.sort_by_key(|s| std::cmp::Reverse(s.updated));
     let mut out = Vec::new();
     let mut leased = 0usize;
-    for s in &done {
-        if leased >= window as usize {
-            break;
+    // One sync and one tree walk per batch of closes, not per close; a batch walk reads the whole
+    // ledger tree whatever its size, so the batches double.
+    let mut rest: &[Summary] = &done;
+    let mut size = CLOSE_BATCH;
+    while !rest.is_empty() && leased < window as usize {
+        let (batch, tail) = rest.split_at(size.min(rest.len()));
+        rest = tail;
+        size = size.saturating_mul(2);
+        let ids: BTreeSet<TicketId> = batch.iter().map(|s| s.id).collect();
+        let mut events = ledger.events_many(&ids)?;
+        for s in batch {
+            if leased >= window as usize {
+                break;
+            }
+            let close = read_close(ledger, s, &events.remove(&s.id).unwrap_or_default())?;
+            leased += usize::from(close.leased);
+            out.push(close);
         }
-        let close = read_close(ledger, s)?;
-        leased += usize::from(close.leased);
-        out.push(close);
     }
     tracing::info!(closes = out.len(), leased, window, "recent closes read");
     Ok(out)

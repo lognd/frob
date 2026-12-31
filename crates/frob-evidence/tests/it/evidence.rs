@@ -1505,3 +1505,47 @@ fn a_ticket_never_started_is_sent_to_work_and_a_started_one_to_test() {
         "frob test run --base <ref>"
     );
 }
+
+// frob:ticket 01MB6XR1CY45F3J3QVPH31F3HD
+#[test]
+fn a_close_without_a_lease_is_counted_but_its_evidence_is_not_read() {
+    // frob:tests crates/frob-evidence/src/shares.rs::read_close
+    let dir = repo("base");
+    let ledger = ledger(dir.path());
+    let st = store(dir.path(), 16_384);
+    let close_with_test = |lease: bool| {
+        let (id, handle) = ticket(&ledger, TicketType::Task);
+        if lease {
+            ledger
+                .transition(id, frob_ledger::model::Category::InProgress, None, None)
+                .expect("start");
+        }
+        let mut rec = hash_file(
+            dir.path(),
+            "data.txt",
+            &[1],
+            frob_ledger::model::Stamp::from_unix(1_800_000_000),
+        )
+        .expect("hash");
+        rec.tests = vec!["a_test".to_owned()];
+        events::append(&ledger, id, &rec).expect("append");
+        let guard = EvidenceGuard::for_ticket(&ledger, &st, id).expect("guard");
+        ledger
+            .close(id, Some(Outcome::Done), None, &[&guard])
+            .expect("closes");
+        handle
+    };
+    let leased = close_with_test(true);
+    let unleased = close_with_test(false);
+    let closes = frob_evidence::shares::recent_closes(&ledger, 10).expect("closes");
+    let by = |h: &str| closes.iter().find(|c| c.handle == h).expect("close");
+    assert!(by(&leased).leased);
+    assert_eq!(by(&leased).tests, vec!["a_test".to_owned()]);
+    assert!(!by(&unleased).leased);
+    assert!(
+        by(&unleased).tests.is_empty(),
+        "evidence of an unleased close is skipped"
+    );
+    let report = frob_evidence::shares::summarize(&closes, 10);
+    assert_eq!((report.leased, report.backfilled), (1, 1));
+}
