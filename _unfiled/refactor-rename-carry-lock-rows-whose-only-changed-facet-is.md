@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-24T16:48:33Z"
-updated = "2026-12-24T20:21:54Z"
+updated = "2026-12-31T21:55:27Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "rename --source-done carries a self-ack lock row when body, doc, attr, contract equal and writes the recomputed sig with a Rename log entry; reviewed rows stay reapprove; tests"
-bound = false
+bound = true
 +++
 
 Standalone: follow-up of 01MAKF7T90GM2NM0EHC2NCBBZ7: rename lock rows still reapprove
