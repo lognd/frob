@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 331d70c34b74 on staging ('fix(gob-exec): a git pack rejects an attached -c option, the process tree walk is linear, the pack digest is verified at spawn, and a merged branch is') delivers this ticket's described fix (code changelog.d/01M90HBQ1J7Z5ZMXZR0Y0VT1JE.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:05Z"
+actor = "lognd"
+rev = 1
