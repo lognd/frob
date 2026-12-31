@@ -2,7 +2,8 @@
 id = "01MA6VZ6TP348W9FBQP9ATNHTF"
 title = "DS11 follow-ups: empty token fails closed, stdio-only gate enforced in code"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA5Z1600T0ZBZGRNV9S5901M"
