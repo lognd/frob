@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 3656f78fd2c6 on staging ('fix(frob-check): a retired or unknown --fail-on spelling is a usage error instead of silently using the configured gate') delivers this ticket's described fix (test crates/frob-check/tests/it/check.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:50Z"
+actor = "lognd"
+rev = 1
