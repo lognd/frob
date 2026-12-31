@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:55:50Z"
+digest = "748ef27a6f52e9321f49aee42c039ca2e33b56f1195608b0344c823cd72369ee"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgrimble-check::it::testq_rules::c_and_cpp_tests_have_roles_and_the_empty_one_is_the_only_hit
+"""
+passed = true
+provider = "nextest"
+ref = "testq_rules::c_and_cpp_tests_have_roles_and_the_empty_one_is_the_only_hit"
+size = 264
+status = "measured"
+test_count = 1
+tests_digest = "e307443deefd4c5560c1c763e010ad652dfa761decb2aed439ff0fb7b49a8016"
+at = "2026-12-31T21:55:50Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
