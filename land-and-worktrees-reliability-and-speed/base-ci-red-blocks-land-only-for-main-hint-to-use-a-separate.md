@@ -2,7 +2,8 @@
 id = "01MA65AXQJB58TAX5DZKXSV8M6"
 title = "Base-CI red blocks land only for main; hint to use a separate branch"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
