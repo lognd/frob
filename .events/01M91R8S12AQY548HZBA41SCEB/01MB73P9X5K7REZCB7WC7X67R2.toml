@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 2cdf9506bd3a on staging ('fix(frob-evidence): the allowed_tools reference lists every refused git flag and subcommand, and test and design scans read through a capped regular-f') delivers this ticket's described fix (code changelog.d/01M91R7NQXE8WPRGE0G8Z2R233.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:52Z"
+actor = "lognd"
+rev = 1
