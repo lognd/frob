@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 626abffe9515 on staging ('fix(grimble-check): follow env -S, report dynamic wrapped commands and unparsable macros, carry eval functions back') delivers this ticket's described fix (test crates/grimble-check/src/log/tests_lang.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:35Z"
+actor = "lognd"
+rev = 1
