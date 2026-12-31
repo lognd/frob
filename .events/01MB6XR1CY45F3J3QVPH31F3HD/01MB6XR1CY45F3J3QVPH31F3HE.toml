@@ -1,0 +1,11 @@
+kind = "create"
+title = "frob next warm median 5.2 s exceeds the 3 s budget in the CI profile job"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 5
+labels = ["standalone"]
+body = "Standalone: profile job red on staging"
+at = "2026-12-31T20:47:58Z"
+actor = "lognd"
+rev = 1
