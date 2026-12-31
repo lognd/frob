@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit af588e475ab9 on staging ('fix(crunk-gallery): the triage token is no longer served by GET /, travels in the URL fragment printed to the launching terminal, and is compared in c') delivers this ticket's described fix (test crates/crunk-gallery/tests/it/triage.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:41Z"
+actor = "lognd"
+rev = 1
