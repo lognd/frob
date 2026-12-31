@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit c11a52924575 on staging ('fix(crunk-spec): a session or mock_set id is a plain lowercase name; the looping tests assert one case each') delivers this ticket's described fix (test crates/crunk-spec/tests/it/spec.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:43Z"
+actor = "lognd"
+rev = 1
