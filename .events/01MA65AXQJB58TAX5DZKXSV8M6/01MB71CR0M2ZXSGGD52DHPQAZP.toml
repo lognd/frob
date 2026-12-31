@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:51:36Z"
+digest = "3e1ccbfacb999f9624ee5aa6d314e54204c802416173c20f883ddbb0fdaf6365"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-land::base_ci::tests::a_red_base_off_the_default_branch_warns_naming_the_run_and_the_default
+"""
+passed = true
+provider = "nextest"
+ref = "base_ci::tests::a_red_base_off_the_default_branch_warns_naming_the_run_and_the_default"
+size = 269
+status = "measured"
+test_count = 1
+tests_digest = "8dc7d7226f3616ce8c6a1ab6d7ffc04b35e4808be4bb1d6f029449644321b11b"
+at = "2026-12-31T21:51:36Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
