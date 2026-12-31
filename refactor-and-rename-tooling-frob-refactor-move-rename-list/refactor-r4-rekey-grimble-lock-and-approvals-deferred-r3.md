@@ -2,7 +2,8 @@
 id = "01MAECVN1QC1N2DKZFSMVVVAMW"
 title = "refactor R4: rekey grimble.lock and approvals, deferred R3 tests"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAFWTJ2NCAX650MRVG86D4QQ"
