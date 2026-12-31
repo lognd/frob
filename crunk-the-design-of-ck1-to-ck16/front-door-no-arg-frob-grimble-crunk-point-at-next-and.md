@@ -2,7 +2,8 @@
 id = "01MA5YTNGJPHQR5WKTQJJZXYB8"
 title = "Front door: no-arg frob, grimble, crunk point at next and tutorial (DS1)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
