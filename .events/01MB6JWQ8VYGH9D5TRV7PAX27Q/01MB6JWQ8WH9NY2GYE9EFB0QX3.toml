@@ -1,0 +1,12 @@
+kind = "create"
+title = "COV001 burn-down: frob-evidence small entry points"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given the frob-evidence small public entry points, when the crate tests run, then each is reached by a bound test"]
+body = "Standalone: warnings burn-down"
+at = "2026-12-31T17:38:17Z"
+actor = "lognd"
+rev = 1
