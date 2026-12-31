@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-24T07:28:51Z"
-updated = "2026-12-24T07:28:51Z"
+updated = "2026-12-31T21:43:46Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob refactor move accepts a method or impl-qualified symref and a list of symbols, with tests and docs"
-bound = false
+bound = true
 +++
 
 Standalone: follow-up of the symbol move slice 01MAJWJH9NY23V3F13HVAKG1VN
