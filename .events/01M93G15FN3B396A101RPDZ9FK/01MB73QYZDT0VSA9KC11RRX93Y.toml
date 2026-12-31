@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit f052944c74fa on staging ('fix(crunk-rules,crunk-check): CRAFT004 skips non-family --font custom properties and has a test per message site, GX014 reads UnityEngine-qualified co') delivers this ticket's described fix (test crates/crunk-rules/tests/it/craft_presence_rules.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:47Z"
+actor = "lognd"
+rev = 1
