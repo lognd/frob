@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "landed in 9e3302d992e; criteria bound; changelog entry already in CHANGELOG.md or changelog.d"
+at = "2026-12-31T21:34:28Z"
+actor = "lognd"
+rev = 1
