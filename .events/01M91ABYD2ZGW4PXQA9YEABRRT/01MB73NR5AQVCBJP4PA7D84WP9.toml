@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 4be86e0da9c0 on staging ('fix(crunk-scene): the enclosing svg of each element is found in one pass and a rule's at-rule by node, so deep or rule-heavy scenes stay linear') delivers this ticket's described fix (test crates/crunk-scene/tests/scene.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:34Z"
+actor = "lognd"
+rev = 1
