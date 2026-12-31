@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 6a38874f6d37 on staging ('fix(frob-land): report no live holder of a free lock, refuse a failed lockfile stage or reset, prune by file, tie train liveness to the lock and keep ') delivers this ticket's described fix (code changelog.d/01M93G1S1A9TV1NEE1DTTK0PYT.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:56Z"
+actor = "lognd"
+rev = 1
