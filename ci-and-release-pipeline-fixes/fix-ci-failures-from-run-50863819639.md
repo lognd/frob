@@ -2,7 +2,8 @@
 id = "01MACYZ5YJ4PWD5F5F3967PB8K"
 title = "Fix CI failures from run 50863819639"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAGAR54YDQTVZHSXT30KA66Z"
