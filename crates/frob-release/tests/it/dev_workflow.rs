@@ -38,7 +38,9 @@ const DEV_JOBS: [&str; 2] = ["dev-artifacts", "dev-publish"];
 /// dev channel waits for `rust` alone. A crunk-only push does not refresh the channel, and a
 /// docs-only push (which skips `rust` too) leaves the channel alone as well. `ci-required` is the
 /// branch-protection aggregate over jobs the dev channel already awaits.
-const SCOPED_JOBS: [&str; 5] = [
+/// `pinned-checker` runs after `ci-required` and publishes nothing, so no publisher awaits it.
+const SCOPED_JOBS: [&str; 6] = [
+    "pinned-checker",
     "crunk",
     "crunk-node",
     "crunk-parity",
