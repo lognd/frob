@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 756a755745a5 on staging ('fix(crunk-layout,crunk-spec,gob-diagnostics): a huge repeat() column count no longer overflows the focus grid, a year past 9999 is refused as a Date, ') delivers this ticket's described fix (test crates/crunk-layout/tests/it/focus.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:33:11Z"
+actor = "lognd"
+rev = 1
