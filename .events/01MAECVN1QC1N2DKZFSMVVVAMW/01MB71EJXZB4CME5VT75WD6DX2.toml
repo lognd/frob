@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:52:35Z"
+digest = "bc7db29fbc21f3eb4c329446e2eb7fa39f58c4b721c1c9996b619c0f3aeef8d3"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-cli::it::refactor_move::a_real_baseline_key_is_carried_to_the_new_path
+"""
+passed = true
+provider = "nextest"
+ref = "refactor_move::a_real_baseline_key_is_carried_to_the_new_path"
+size = 247
+status = "measured"
+test_count = 1
+tests_digest = "7fce5c6b385b089568767d04599f5c38df306c4bf289fa4c6c5fdf60b56ff248"
+at = "2026-12-31T21:52:35Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
