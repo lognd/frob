@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 95b096e14bef on staging ('fix(frob-ledger): skip and report an oversized event blob instead of failing the whole batch') delivers this ticket's described fix (test crates/frob-ledger/tests/it/blob_cap.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:32:10Z"
+actor = "lognd"
+rev = 1
