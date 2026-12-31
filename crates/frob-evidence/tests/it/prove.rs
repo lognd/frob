@@ -374,7 +374,8 @@ fn a_dry_run_names_the_revert_and_runs_nothing() {
 mod audit {
     use super::*;
     use frob_evidence::commit::audit::{
-        CODE_UNPROVEN, Candidate, Verdict, candidates, note, replay_with, unproven_issues,
+        CODE_UNPROVEN, Candidate, Verdict, candidates, note, replay, replay_and_note, replay_with,
+        sample_size, unproven_issues,
     };
 
     fn candidate(r: &Rig) -> Candidate {
@@ -473,5 +474,40 @@ mod audit {
         let replay = replay_with(&r.ws, &candidate(&r), &fake).expect("replay");
         assert_eq!(replay.verdict, Verdict::Inconclusive);
         assert!(fake.runs.borrow().is_empty(), "nothing ran");
+    }
+
+    // frob:ticket 01MB6WGSX1CNJ4WAM4EVN3G6XF
+    #[test]
+    fn the_audit_sample_is_read_from_the_base_ref() {
+        // frob:tests crates/frob-evidence/src/commit/audit.rs::sample_size
+        let r = rig(true);
+        assert_eq!(sample_size(&r.ws).expect("default"), 5, "the default");
+        commit_file(
+            r.dir.path(),
+            "frob.toml",
+            "[tickets]\nref_mode = \"trunk\"\n\n[pm.evidence]\naudit_sample = 7\n",
+            &["raise the sample"],
+        );
+        let ws =
+            Workspace::open(r.dir.path(), std::sync::Arc::new(gob_time::SystemClock)).expect("ws");
+        assert_eq!(sample_size(&ws).expect("configured"), 7);
+    }
+
+    // frob:ticket 01MB6WGSX1CNJ4WAM4EVN3G6XF
+    #[test]
+    fn a_replay_that_cannot_run_is_inconclusive_and_carries_the_error() {
+        // frob:tests crates/frob-evidence/src/commit/audit.rs::replay
+        // frob:tests crates/frob-evidence/src/commit/audit.rs::replay_and_note
+        let r = rig(true);
+        let mut cand = candidate(&r);
+        cand.id = "01ARZ3NDEKTSV4RRFFQ69G5FAV".parse().expect("other id");
+        assert!(replay(&r.ws, &cand).is_err(), "no such ticket");
+        let noted = replay_and_note(&r.ws, &cand);
+        assert_eq!(noted.verdict, Verdict::Inconclusive);
+        assert_eq!(noted.outcome, None);
+        assert!(!noted.detail.is_empty(), "the error is carried");
+        assert!(noted.tip.is_empty());
+        assert_eq!(noted.candidate, cand);
+        assert!(issues(&r).is_empty(), "no note for an inconclusive replay");
     }
 }

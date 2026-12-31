@@ -1,0 +1,1 @@
+Tests now name the frob-evidence audit entry points (the audit sample read from the base ref, the replay that cannot run) so COV001 sees them covered; the other public functions of the crate were already covered.
