@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit b0f739f0b080 on staging ('fix(gob-git): a staged diff no longer reports every symlink as added, a worktree read does not follow a linked directory, and branch arguments cannot ') delivers this ticket's described fix (test crates/gob-git/tests/it/index_diff.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:04Z"
+actor = "lognd"
+rev = 1
