@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:54:22Z"
+digest = "1f2955a0fbae2ef7e584198cd2f3ca49ffa17bca54c941f80bfa3372a4b1894d"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-product::next_cmd::tests::with_no_step_left_both_views_name_the_gate_and_next_command_is_it
+"""
+passed = true
+provider = "nextest"
+ref = "next_cmd::tests::with_no_step_left_both_views_name_the_gate_and_next_command_is_it"
+size = 267
+status = "measured"
+test_count = 1
+tests_digest = "4bf0f662b1e879b81105464a073a188efcb76062683ad884c8c983236dcd21af"
+at = "2026-12-31T21:54:22Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
