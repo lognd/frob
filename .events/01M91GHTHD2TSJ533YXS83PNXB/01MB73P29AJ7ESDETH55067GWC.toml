@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 0ad3ee75aaf6 on staging ('fix(gob-git): blob and worktree reads are capped instead of unbounded') delivers this ticket's described fix (code changelog.d/01M91GHTHD2TSJ533YXS83PNXB.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:44Z"
+actor = "lognd"
+rev = 1
