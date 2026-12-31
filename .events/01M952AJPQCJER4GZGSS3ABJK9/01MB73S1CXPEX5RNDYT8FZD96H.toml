@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit e7ee93b5110a on staging ('fix(release): make every crate that embeds a repo file self-contained for crates.io') delivers this ticket's described fix (code crates/grimble/embedded/docs/reference/rules/VMOD002.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:33:22Z"
+actor = "lognd"
+rev = 1
