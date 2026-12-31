@@ -4,9 +4,10 @@ title = "refactor: split COH001 multi-job functions into single-job helpers (bat
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2026-12-31T21:48:24Z"
-updated = "2026-12-31T21:48:24Z"
+updated = "2026-12-31T23:59:27Z"
 labels = ["standalone"]
 
 [[acceptance]]
