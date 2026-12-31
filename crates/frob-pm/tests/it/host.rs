@@ -70,6 +70,7 @@ fn an_unreadable_ledger_relays_the_required_unresolved_finding() {
 // frob:tests crates/frob-pm/src/host.rs::PmHost.design_graph
 // frob:tests crates/frob-pm/src/host.rs::PmHost.landed_design
 // frob:tests crates/frob-pm/src/host.rs::PmHost.passing_runs
+// frob:tests crates/frob-pm/src/host.rs::PmHost.evidence_shares
 #[test]
 fn the_stub_host_answers_lease_questions() {
     assert_eq!(Stub.live_leases(), Some(BTreeSet::new()));
@@ -77,6 +78,7 @@ fn the_stub_host_answers_lease_questions() {
     assert!(Stub.design_graph().is_none());
     assert!(Stub.landed_design().is_none());
     assert!(Stub.passing_runs().is_none());
+    assert_eq!(Stub.evidence_shares(), Ok(None));
 }
 
 // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate

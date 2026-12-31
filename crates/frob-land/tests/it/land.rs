@@ -4409,8 +4409,7 @@ fn backfill_hints_refuse_without_a_summary_then_offer_the_tests_the_work_added()
 // frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
 // frob:tests crates/frob-land/src/backfill.rs::hints
 #[test]
-fn backfill_hints_say_so_when_the_summary_lists_none_of_the_added_tests_and_skip_closable_tickets()
-{
+fn backfill_hints_say_so_when_the_summary_lists_none_of_the_added_tests() {
     use frob_evidence::summary::Outcome;
     use frob_land::backfill::Hint;
     if !git_available() {
@@ -4421,6 +4420,15 @@ fn backfill_hints_say_so_when_the_summary_lists_none_of_the_added_tests_and_skip
     let (_, head) = git_out(&fx.root, &["rev-parse", "HEAD"]);
     store_summary(&fx, head.trim(), &[("pkg it::other", Outcome::Pass)]);
     assert_eq!(backfill_hints(&fx)[0].1, Hint::NoTests);
+}
+
+// frob:ticket 01MAMTBPBH9BR9BS8E8VJ24QYR
+// frob:tests crates/frob-land/src/backfill.rs::hints
+#[test]
+fn backfill_hints_skip_closable_tickets() {
+    if !git_available() {
+        return;
+    }
     let fx = Fixture::new();
     host_squashed(&fx, TicketType::Docs, &["the page exists"]);
     assert!(

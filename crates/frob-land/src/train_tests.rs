@@ -116,3 +116,29 @@ pub(crate) fn store_summary(
     summary::write(&ws.store, &id, manifest)
         .map_err(|e| format!("no train run summary stored: {e}"))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Debug)]
+    struct Never;
+
+    impl TrainTestRunner for Never {
+        fn run(&self, _req: &TrainTestRequest<'_>) -> Result<Manifest, String> {
+            Err("never run".to_owned())
+        }
+    }
+
+    // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+    // frob:tests crates/frob-land/src/train_tests.rs::install
+    #[test]
+    fn the_first_installed_runner_wins_and_a_second_install_says_so() {
+        let first = install(Arc::new(Never));
+        let second = install(Arc::new(Never));
+        assert!(!second, "a second install is refused");
+        assert!(installed().is_some());
+        // The process-wide slot is set once: the second call never wins, whoever held the first.
+        let _ = first;
+    }
+}

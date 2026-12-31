@@ -1,0 +1,1 @@
+CI hygiene: the test-manifest comment parses as a `frob:ticket` directive, the weekly regression audit drops sccache and runs within 60 minutes, the new workflow steps carry their net.connect grants, and the train-test and deferred-evidence units are split and bound to tests.

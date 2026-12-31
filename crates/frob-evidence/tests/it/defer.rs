@@ -214,8 +214,8 @@ fn a_ticket_with_nothing_deferred_resolves_to_nothing_and_has_no_stale_proof() {
 }
 
 #[test]
-fn the_trains_filterset_covers_every_named_test_and_unnamed_failures_are_found() {
-    // frob:tests crates/frob-evidence/src/commit/defer.rs::unnamed_failures
+fn the_trains_filterset_covers_every_named_test() {
+    // frob:tests crates/frob-evidence/src/commit/defer.rs::nextest_expression
     let expr = defer::nextest_expression(&[
         "test(=a::one) | test(~two)".to_owned(),
         "-E 'bare'".to_owned(),
@@ -223,7 +223,11 @@ fn the_trains_filterset_covers_every_named_test_and_unnamed_failures_are_found()
     .expect("expression");
     assert_eq!(expr, "test(=a::one) | test(~two) | test(~bare)");
     assert!(defer::nextest_expression(&["package(=x)".to_owned()]).is_err());
+}
 
+#[test]
+fn failures_outside_the_named_tests_are_found() {
+    // frob:tests crates/frob-evidence/src/commit/defer.rs::unnamed_failures
     let mut m = Manifest::default();
     m.note("bin a::one", Outcome::Fail);
     m.note("b::other", Outcome::Fail);

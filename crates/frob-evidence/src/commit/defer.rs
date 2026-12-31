@@ -180,6 +180,43 @@ pub enum Verdict {
 }
 
 // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// The train's run summary must come from a source `[pm.evidence] summary_sources` lists, or `handle`'s deferred evidence cannot bind.
+fn check_source(run: &TrainRun<'_>, handle: &str) -> Result<()> {
+    let source = run.header.source.as_str();
+    if run.sources.iter().any(|s| s == source) {
+        return Ok(());
+    }
+    Err(EvidenceError::Summary {
+        code: "E-EVIDENCE-SUMMARY-SOURCE",
+        message: format!(
+            "the train's run summary has source `{source}`, which [pm.evidence] summary_sources ({}) does not list, so {handle}'s deferred evidence cannot bind",
+            run.sources.join(", ")
+        ),
+        remedy: "add `train` to summary_sources in frob.toml on the base branch (a branch cannot widen it for itself)".to_owned(),
+    })
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
+/// `record` tied to the change, or the reason the member is red when it is unrelated or stale.
+fn tie_or_red(
+    ws: &Workspace,
+    id: TicketId,
+    handle: &str,
+    record: EvidenceRecord,
+) -> Result<std::result::Result<EvidenceRecord, Red>> {
+    match crate::verbs::tie_check(ws, id, handle, &record) {
+        Ok(()) => Ok(Ok(record)),
+        Err(e @ (EvidenceError::Unrelated { .. } | EvidenceError::StaleHead { .. })) => {
+            Ok(Err(Red {
+                tests: record.tests.clone(),
+                message: e.to_string(),
+            }))
+        }
+        Err(other) => Err(other),
+    }
+}
+
+// frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA
 /// One pending record resolved against `run`: the measured record, or why the member is red.
 fn resolve_one(
     ws: &Workspace,
@@ -188,17 +225,7 @@ fn resolve_one(
     run: &TrainRun<'_>,
     pending: &EvidenceRecord,
 ) -> Result<std::result::Result<EvidenceRecord, Red>> {
-    let source = run.header.source.as_str();
-    if !run.sources.iter().any(|s| s == source) {
-        return Err(EvidenceError::Summary {
-            code: "E-EVIDENCE-SUMMARY-SOURCE",
-            message: format!(
-                "the train's run summary has source `{source}`, which [pm.evidence] summary_sources ({}) does not list, so {handle}'s deferred evidence cannot bind",
-                run.sources.join(", ")
-            ),
-            remedy: "add `train` to summary_sources in frob.toml on the base branch (a branch cannot widen it for itself)".to_owned(),
-        });
-    }
+    check_source(run, handle)?;
     let req = Request {
         provider: pending.provider,
         filter: &pending.reference,
@@ -220,16 +247,7 @@ fn resolve_one(
         block.run = Some(run.run_id.to_owned());
     }
     crate::design::stamp(ws, id, &mut record);
-    match crate::verbs::tie_check(ws, id, handle, &record) {
-        Ok(()) => Ok(Ok(record)),
-        Err(e @ (EvidenceError::Unrelated { .. } | EvidenceError::StaleHead { .. })) => {
-            Ok(Err(Red {
-                tests: record.tests.clone(),
-                message: e.to_string(),
-            }))
-        }
-        Err(other) => Err(other),
-    }
+    tie_or_red(ws, id, handle, record)
 }
 
 // frob:ticket 01MAMTBS2DWCGD9Y81QJD9KGJA

@@ -282,8 +282,8 @@ jobs:
           "GIT_TEMPLATE_DIR=$tpl" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
       - name: nextest
         run: cargo $DEV ci --step nextest
-      # frob:ticket 01MAMTBSRH0XM7FZAM6A9JS95F: the manifest of every run, pass or fail, for
-      # `frob test fetch` (gh run download RUN_ID -n NAME -D DIR). Never fails the job.
+      # frob:ticket 01MAMTBSRH0XM7FZAM6A9JS95F
+      # The manifest of every run, pass or fail, for `frob test fetch` (gh run download RUN_ID -n NAME -D DIR). Never fails the job.
       - name: Stage the test manifest
         if: ${{ always() }}
         continue-on-error: true
