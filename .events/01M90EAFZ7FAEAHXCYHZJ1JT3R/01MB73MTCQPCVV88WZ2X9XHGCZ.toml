@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 50378c2bc768 on staging ('fix(gob-pattern): grammar matching is step-budgeted, regexes compile once per thread, and the tree view is iterative') delivers this ticket's described fix (test crates/gob-pattern/tests/it/patterns.rs). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:04Z"
+actor = "lognd"
+rev = 1
