@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit bfb2042116c2 on staging ('build(deps): bump globset 0.4.21, darling 0.24, syn 3, ulid 3, anstream 1.0') delivers this ticket's described fix (code changelog.d/01M9528RJ71YA3H6JWB0YNVBVJ.fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:33:19Z"
+actor = "lognd"
+rev = 1
