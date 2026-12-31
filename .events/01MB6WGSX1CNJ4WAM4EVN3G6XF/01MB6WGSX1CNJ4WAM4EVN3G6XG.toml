@@ -1,0 +1,11 @@
+kind = "create"
+title = "Cover frob-evidence public fns (COV001 slice 2)"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+body = "Standalone: burn down COV001"
+at = "2026-12-31T20:26:32Z"
+actor = "lognd"
+rev = 1
