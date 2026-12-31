@@ -1,0 +1,6 @@
+kind = "cycle"
+op = "retro"
+text = "Coordinator cycle: renamed branches, burned down CAP001/COV001/COH004 findings, fixed base resolution for flow approval."
+at = "2026-12-31T19:45:31Z"
+actor = "lognd"
+rev = 1
