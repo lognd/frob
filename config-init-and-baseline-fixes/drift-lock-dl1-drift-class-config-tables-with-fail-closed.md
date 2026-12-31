@@ -8,12 +8,12 @@ points = 3
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-18T19:41:44Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:50:54Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob.toml [drift.doc-code|doc-doc|tutorial|generated-pin] parse and validate; unknown class, unknown tier, bad durations, warn_after >= error_after and a tier that lowers a class below its floor are config errors; schema and reference docs regenerated; tests cover each refusal"
-bound = false
+bound = true
 +++
 
 Standalone: Drift-lock-v2 slice DL1 (config half): [drift.<class>] tables with tier, severity, warn_after, error_after; unknown class or tier fails closed
