@@ -8,12 +8,8 @@ points = 3
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-24T20:02:22Z"
-updated = "2026-12-25T12:27:08Z"
+updated = "2026-12-31T15:43:55Z"
 idempotency_key = "ec-2"
-
-[[links]]
-kind = "blocked-by"
-target = "01MAMTBFS5A87D0J5YXF6ZD24X"
 
 [[acceptance]]
 text = "The behavior in the EC2 row of docs/design/frob/evidence-classes.md section 11 is implemented and covered by tests, with the error codes and breadcrumbs the design names."
