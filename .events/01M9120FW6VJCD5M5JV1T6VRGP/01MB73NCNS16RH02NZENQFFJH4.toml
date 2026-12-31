@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Already implemented: commit 1fdb38f3ff4b on staging ('fix(frob-worktree): a corrupt observation file is set aside, an unlistable worktree directory is an error, escape-note globs keep commas and pipes, an') delivers this ticket's described fix (code fixed.md). No work remains; dropped as stale open ticket (WORK011) rather than closing without runnable evidence."
+at = "2026-12-31T22:31:22Z"
+actor = "lognd"
+rev = 1
