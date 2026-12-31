@@ -2,7 +2,8 @@
 id = "01MA2Z3F7WRWH2M1699JHKQCT0"
 title = "drift lock DL7: age and severity ladder DRIFT008, frob check embeds the cheap GEN001 comparisons"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
