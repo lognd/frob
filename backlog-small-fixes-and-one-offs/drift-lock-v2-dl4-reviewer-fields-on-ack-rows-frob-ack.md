@@ -2,7 +2,8 @@
 id = "01MA5DE7VZ6XPRTG5Q2SYJ016Y"
 title = "drift-lock-v2 DL4: reviewer fields on ack rows, frob ack reviewer path and base-ref tier protection"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
