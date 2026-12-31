@@ -8,12 +8,12 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T01:31:58Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:54:15Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "next is never empty: git repo, identity and commit steps first, ADOPT000 frob init when no frob.toml, and nothing to do; gate: <p> check with an agent one-liner when no step is left"
-bound = false
+bound = true
 +++
 
 Standalone: discoverability audit slice DS2 (docs/design/shared/discoverability.md section 6)
