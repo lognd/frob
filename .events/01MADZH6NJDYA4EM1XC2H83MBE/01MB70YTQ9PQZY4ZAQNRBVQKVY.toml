@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:44:02Z"
+digest = "8de997cf606fadd64068919ce44e03b8292ce2822472ef7b78ba5fb67e7259e0"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tgob-plan::it::lint_pack::each_lint_fires_on_the_bad_rule_and_not_on_the_good_one
+"""
+passed = true
+provider = "nextest"
+ref = "lint_pack::each_lint_fires_on_the_bad_rule_and_not_on_the_good_one"
+size = 252
+status = "measured"
+test_count = 1
+tests_digest = "eb9c8b988ba20b9f5323b92b4a50c8e8380f2e873873f07dd9cce6c56e5c2092"
+at = "2026-12-31T21:44:02Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
