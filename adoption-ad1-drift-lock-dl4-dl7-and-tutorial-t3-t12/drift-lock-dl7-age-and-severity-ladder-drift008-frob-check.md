@@ -8,11 +8,11 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T21:39:01Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2026-12-31T21:26:37Z"
 
 [[acceptance]]
 text = "DRIFT008 fires past warn_after and error_after per config and frob check runs the cheap GEN001 comparisons"
-bound = false
+bound = true
 +++
 
 drift-lock-v2 slice DL7; needs DL2.

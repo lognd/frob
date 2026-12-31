@@ -1,0 +1,79 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2026-12-31T21:26:37Z"
+digest = "8de5efeac8b7fd1c169ee07936779caf7f6b2e202f7ec21d963b694e9b8ec043"
+exit_code = 0
+head = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+inline = """
+run summary 48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b (ci, suite nextest, platform x86_64-windows) at 26b8ef2dfc16f561b048dfc4efe54fff24116dfe
+pass\tfrob-ack::it::ack::a_fresh_worktree_shares_the_primary_checkouts_cache_not_its_own
+pass\tfrob-ack::it::ack::acked_signature_change_fires_drift003_and_ack_clears_it
+pass\tfrob-ack::it::ack::changed_public_signature_with_unacked_dependents_fires_affect001
+pass\tfrob-ack::it::ack::code_and_doc_changes_under_an_acked_binding_fire_drift001_naming_the_facet
+pass\tfrob-ack::it::ack::crlf_checkout_under_autocrlf_is_not_drift_but_a_real_edit_still_is
+pass\tfrob-ack::it::ack::describes_in_a_doc_pairs_without_a_code_side_frob_doc
+pass\tfrob-ack::it::ack::doc_to_missing_heading_fires_drift002_with_nearest_heading
+pass\tfrob-ack::it::ack::drift002_on_a_moved_anchor_names_the_new_location
+pass\tfrob-ack::it::ack::evaluate_matches_check_and_is_served_from_cache_on_repeat
+pass\tfrob-ack::it::ack::lock_and_symbols_agree_on_the_digest_scheme
+pass\tfrob-ack::it::ack::outer_attribute_change_on_an_acked_symbol_fires_drift001_on_attr
+pass\tfrob-ack::it::ack::path_target_acks_every_symbol_and_all_reacks_tracked
+pass\tfrob-ack::it::ack::reack_of_unchanged_state_is_a_no_op
+pass\tfrob-ack::it::ack::reviewed_set_acks_the_class_read_and_refuses_a_set_that_moved
+pass\tfrob-ack::it::ack::reviewed_set_refuses_an_omitted_or_cleared_row_and_stamps_one_batch_id
+pass\tfrob-ack::it::ack::revoke_marks_the_row_fires_drift005_and_a_self_ack_cannot_undo_it
+pass\tfrob-ack::it::ack::scheme_one_lock_under_version_two_is_all_reattest
+pass\tfrob-ack::it::ack::ticket_is_recorded_validated_and_judged_against_the_ledger
+pass\tfrob-ack::it::ack::unknown_target_and_empty_request_are_errors
+pass\tfrob-ack::it::ack::verbs_ack_why_and_affects_work_end_to_end
+pass\tfrob-ack::it::ack::version_one_lock_is_all_reattest_and_ack_all_under_scheme_two_clears_it
+pass\tfrob-ack::it::affect001_corpus::mdtest_corpus
+pass\tfrob-ack::it::host::a_host_serves_the_bundle_it_was_built_from
+pass\tfrob-ack::it::host::bind_yields_one_rule_per_declared_rule
+pass\tfrob-ack::it::host::drift006_judges_only_configured_classes_and_fails_closed
+pass\tfrob-ack::it::host::drift006_severity_follows_the_class_and_its_age_ladder
+pass\tfrob-ack::it::host::partial_parse_files_lists_only_files_with_parse_holes
+pass\tfrob-ack::it::host::the_digest_is_stable_and_follows_the_repository_content
+pass\tfrob-ack::it::review::a_judged_verdict_meets_review_and_the_same_ack_is_then_a_no_op
+pass\tfrob-ack::it::review::a_plain_plan_names_the_topic_and_writes_nothing
+pass\tfrob-ack::it::review::a_rejection_after_a_first_approval_is_a_disagreement_and_approves_nothing
+pass\tfrob-ack::it::review::a_reviewer_listed_only_in_the_branch_is_not_honoured
+pass\tfrob-ack::it::review::a_second_reviewer_with_another_model_is_recorded_on_top_and_meets_dual
+pass\tfrob-ack::it::review::a_self_ack_never_meets_the_default_review_tier
+pass\tfrob-ack::it::review::a_tier_downgrade_in_the_branch_is_ignored_and_flagged
+pass\tfrob-ack::it::review::a_verdict_file_is_judged_stored_beside_the_lock_and_a_bad_one_writes_nothing
+pass\tfrob-ack::it::review::an_author_of_the_change_cannot_review_it
+pass\tfrob-ack::it::review::an_unknown_base_ref_is_an_error_and_a_broken_manifest_never_lowers_a_tier
+pass\tfrob-ack::it::review::an_unlisted_reviewer_and_a_stock_reason_are_refused
+pass\tfrob-ack::it::review::frob_ack_refuses_the_shared_review_cases_with_the_codes_grimble_uses
+pass\tfrob-ack::it::review::the_default_key_floor_makes_dual_unreachable_for_reviewers
+pass\tfrob-ack::it::review::tiers_a_lock_row_cannot_record_are_refused
+pass\tfrob-ack::it::review::two_sessions_of_one_model_and_one_principal_twice_do_not_meet_dual
+pass\tfrob-ack::it::stale::an_unacked_topic_fires_drift005_and_an_edit_after_ack_fires_drift001_until_acked
+pass\tfrob-ack::it::stale::stale_help_learn_breadcrumb_names_the_drift_topic
+pass\tfrob-ack::it::stale::stale_lists_every_stale_row_with_the_command_and_diff_shows_the_edit
+pass\tfrob-ack::it::stale::stale_severity_follows_the_drift008_age_ladder
+pass\tfrob-ack::it::stale::stale_severity_is_the_reporting_rules_own_severity
+pass\tfrob-ack::it::stale::without_a_manifest_topics_are_not_pinned
+pass\tfrob-ack::it::workspace::evaluate_over_a_generated_workspace_has_no_dangling_doc_target
+"""
+passed = true
+provider = "nextest"
+ref = "frob-ack::it stale::stale_severity_follows_the_drift008_age_ladder"
+size = 4272
+status = "measured"
+test_count = 50
+tests_digest = "d19d912cfe01ace40e60f547ce0843afb929de15ca94473ac83748afde9632fc"
+at = "2026-12-31T21:26:37Z"
+actor = "lognd"
+rev = 1
+
+[summary]
+digest = "48c1ebaf2225de4cdf7f790d5bebb0b08229d4cbfcd03fea7965b9eba24fd67b"
+source = "ci"
+
+[summary.at]
+commit = "26b8ef2dfc16f561b048dfc4efe54fff24116dfe"
+platform = "x86_64-windows"
+suite = "nextest"
+tree = "3157cd17beec365a81e82bfda6f9be221b8b65fb"
