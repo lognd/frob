@@ -1,0 +1,11 @@
+kind = "create"
+title = "Split COH004 mixed-vocabulary fns in gob-dev"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+body = "Standalone: burn down COH004"
+at = "2026-12-31T19:48:52Z"
+actor = "lognd"
+rev = 1
