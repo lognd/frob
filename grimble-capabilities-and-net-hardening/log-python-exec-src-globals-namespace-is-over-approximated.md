@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PTDJ3SZXGSGV2DD5XG0P9"
 reporter = "lognd"
 created = "2026-10-30T04:03:10Z"
-updated = "2026-12-23T08:06:08Z"
+updated = "2026-12-31T21:27:00Z"
 labels = ["no-story", "no-criteria"]
 scope = ["crates/grimble-check/src/log/**", "docs/design/output-atoms.md"]
 +++
