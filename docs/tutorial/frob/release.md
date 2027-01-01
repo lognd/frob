@@ -3,7 +3,7 @@ id: release
 title: Cut a release
 status: built
 next: agents | Let a coding agent work here
-defs: 6b48206fe0e827e9
+defs: f5e939fa79209959
 ---
 
 A release is a milestone: a version, a goal and exit criteria. Create one, then ask what blocks it. `frob release status` never fails; it lists unmet criteria, open tickets, bad changelog fragments and CI state:
@@ -20,7 +20,7 @@ frob release status 0.1.0 --text
 frob release cut 0.1.0 --dry-run --text # exit 3
 ```
 
-A repository that has version tags but no `[release]` table in frob.toml gets the gap ADOPT010 (`frob explain ADOPT010`): declare the scope there. `tag` is the tag pattern (default `v{version}`, `{version}` required), `products` lists what a release ships (one tag each; with more than one product, `{product}` must be in the pattern), `require_ci` (default true) blocks the cut when CI cannot be read, and `preview` marks products shipped as previews.
+A repository that has version tags but no `[release]` table in frob.toml gets the gap ADOPT010 (`frob explain ADOPT010`): declare the scope there. The keys are: tag, the tag pattern (default `v{version}`, `{version}` required); products, what a release ships (one tag each; with more than one product, `{product}` must be in the pattern); require_ci (default true), which blocks the cut when CI cannot be read; and preview, which marks products shipped as previews.
 
 A cut that is not READY needs `--override` with `--reason`, recorded on the milestone.
 

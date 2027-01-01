@@ -226,15 +226,11 @@ fn is_version_tag(tag: &str) -> bool {
 }
 
 /// The names of the tags under `dir` (`.git/refs/tags`), nested names joined with `/`.
-#[allow(
-    clippy::disallowed_methods,
-    reason = "lists the ref store directly: the gap detectors run beside the walk and never spawn git"
-)]
 fn loose_tags(dir: &Path, prefix: &str, out: &mut Vec<String>) {
-    let Ok(entries) = std::fs::read_dir(dir) else {
+    let Ok(entries) = gob_fs::dir_entries(dir) else {
         return;
     };
-    for entry in entries.flatten() {
+    for entry in entries {
         let name = format!("{prefix}{}", entry.file_name().to_string_lossy());
         if entry.path().is_dir() {
             loose_tags(&entry.path(), &format!("{name}/"), out);
