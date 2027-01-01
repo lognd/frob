@@ -147,6 +147,12 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "remote"
+tokens = 278
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "summaries"
 tokens = 253
 status = "built"
