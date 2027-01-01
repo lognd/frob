@@ -7,7 +7,7 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T09:26:13Z"
-updated = "2027-01-01T09:26:13Z"
+updated = "2027-01-01T12:12:26Z"
 labels = ["no-story", "standalone"]
 scope = ["crates/frob-ledger/src/id.rs", "crates/frob-ledger/src/privacy.rs", "docs/README.md", "docs/tutorial/MANIFEST.toml"]
 
