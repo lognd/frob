@@ -1,4 +1,4 @@
-//! HIST001 and HIST002: pairs of model nodes that change together in git history against what the model says.
+//! HIST001, HIST002 and HIST003: pairs of model nodes that change together in git history against what the model says.
 //!
 //! The decisions here are pure. The product reads the git window, maps paths to nodes through `owns`, and hands
 //! over [`CochangeFacts`]; nothing in this module touches git or the file system. The measures follow
@@ -6,18 +6,22 @@
 //! s / n_A` and lift `L = s * N / (n_A * n_B)`, all compared as integer ratios so no float decides a finding.
 
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+// frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use gob_rules::UnresolvedReason;
 
-use crate::{ArchReport, HIST_CLAIM, HIST_HIDDEN, Verdict};
+use crate::{ArchReport, HIST_CLAIM, HIST_HIDDEN, HIST_SHOTGUN, Verdict};
 
 /// A node needs this many transactions before any pair with it is judged (section 5.5: rarely seen nodes are noise).
 pub const MIN_NODE_TRANSACTIONS: u64 = 20;
 
 /// Transactions two nodes must share.
 pub const MIN_SHARED: u64 = 10;
+
+/// A node with at least this many partners passing the HIST001 measure test is shotgun surgery (HIST003).
+pub const SHOTGUN_PARTNERS: usize = 4;
 
 /// One grouped transaction of the window: its key and the nodes it touched.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -267,17 +271,60 @@ fn against_claim(facts: &CochangeFacts, counts: &Counts<'_>) -> Vec<Verdict> {
     out
 }
 
-/// Run `HIST001` and `HIST002` over `facts`, recording subjects and what does not apply into `report`.
+/// The `HIST003` findings: nodes whose changes co-change with `SHOTGUN_PARTNERS` or more partners.
+///
+/// A partner passes the HIST001 measure test (lift 2.0) whether or not a relation is declared: declared fan-out does not
+/// excuse change fan-out. A pair where one node lies inside the other (a test node) is not a partner.
+// frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
+fn shotgun(facts: &CochangeFacts, counts: &Counts<'_>) -> Vec<Verdict> {
+    let mut partners: BTreeMap<&str, Vec<(&str, Measure)>> = BTreeMap::new();
+    for &(a, b) in counts.pair.keys() {
+        if !facts.nodes.contains_key(a) || !facts.nodes.contains_key(b) || is_contained(facts, a, b)
+        {
+            continue;
+        }
+        let m = counts.measure(a, b);
+        if m.passes((2, 1)) {
+            partners.entry(a).or_default().push((b, m));
+            partners.entry(b).or_default().push((a, m));
+        }
+    }
+    partners
+        .into_iter()
+        .filter(|(_, ps)| ps.len() >= SHOTGUN_PARTNERS)
+        .map(|(node, ps)| {
+            let listed: Vec<String> = ps
+                .iter()
+                .map(|(p, m)| format!("`{p}` ({})", m.describe()))
+                .collect();
+            reported(
+                HIST_SHOTGUN,
+                &facts.nodes[node],
+                format!(
+                    "`{node}` changed together with {} partners: {}. Every feature touching it drags these along. Reported, never gating: split what the partners need from it, or accept the node with a reason (a prelude or facade every feature touches by design)",
+                    ps.len(),
+                    listed.join("; ")
+                ),
+                format!("hist/shotgun/{node}"),
+            )
+        })
+        .collect()
+}
+
+/// Run `HIST001`, `HIST002` and `HIST003` over `facts`, recording subjects and what does not apply into `report`.
 ///
 /// A shallow clone (or any history that cannot be judged) gives one non-required Unresolved per applicable rule.
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+// frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
 pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
-    let hidden_applies = facts.nodes.len() >= 2;
-    if !hidden_applies {
-        report.not_applicable.insert(
-            HIST_HIDDEN,
-            "the model declares fewer than two nodes that own files".to_owned(),
-        );
+    let pairs_apply = facts.nodes.len() >= 2;
+    if !pairs_apply {
+        for rule in [HIST_HIDDEN, HIST_SHOTGUN] {
+            report.not_applicable.insert(
+                rule,
+                "the model declares fewer than two nodes that own files".to_owned(),
+            );
+        }
     }
     if facts.claims.is_empty() {
         report.not_applicable.insert(
@@ -289,33 +336,33 @@ pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
     let window = match &facts.history {
         History::Window(w) => w,
         History::Unresolved(reason) => {
-            let unresolved = |rule, file: &str, anchor: String| {
+            let unresolved = |rule, file: &str| {
                 Verdict::unresolved(
                     rule,
                     UnresolvedReason::Opaque(reason.clone()),
                     (file, (0, 0)),
                     shallow_message(reason),
-                    anchor,
+                    "hist/history".to_owned(),
                 )
             };
-            if hidden_applies && let Some(file) = facts.nodes.values().next() {
-                report
-                    .findings
-                    .push(unresolved(HIST_HIDDEN, file, "hist/history".to_owned()));
+            if pairs_apply && let Some(file) = facts.nodes.values().next() {
+                for rule in [HIST_HIDDEN, HIST_SHOTGUN] {
+                    report.findings.push(unresolved(rule, file));
+                }
             }
             if let Some(c) = facts.claims.first() {
-                report
-                    .findings
-                    .push(unresolved(HIST_CLAIM, &c.file, "hist/history".to_owned()));
+                report.findings.push(unresolved(HIST_CLAIM, &c.file));
             }
             return;
         }
     };
     let counts = Counts::of(window);
     let (found, seen) = hidden(facts, &counts);
-    if hidden_applies {
+    if pairs_apply {
         report.subjects.insert(HIST_HIDDEN, seen);
         report.findings.extend(found);
+        report.subjects.insert(HIST_SHOTGUN, facts.nodes.len());
+        report.findings.extend(shotgun(facts, &counts));
     }
     if !facts.claims.is_empty() {
         report.subjects.insert(HIST_CLAIM, facts.claims.len());
@@ -324,14 +371,15 @@ pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
     tracing::debug!(
         window = window.len(),
         findings = report.findings.len(),
-        "HIST001 and HIST002 evaluated"
+        "HIST001, HIST002 and HIST003 evaluated"
     );
 }
 
-/// Record that no git history can be read here, so both rules are not applicable.
+/// Record that no git history can be read here, so the history rules are not applicable.
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+// frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
 pub fn history_unavailable(why: &str, report: &mut ArchReport) {
-    for rule in [HIST_HIDDEN, HIST_CLAIM] {
+    for rule in [HIST_HIDDEN, HIST_CLAIM, HIST_SHOTGUN] {
         report.not_applicable.insert(rule, why.to_owned());
     }
 }
@@ -487,7 +535,7 @@ mod tests {
             file: "m.grmb".into(),
         });
         let r = run(&f);
-        assert_eq!(r.findings.len(), 2);
+        assert_eq!(r.findings.len(), 3);
         for v in &r.findings {
             assert_eq!(v.severity, Severity::Unresolved);
             assert!(v.message.contains("fetch-depth: 0"), "{}", v.message);
@@ -536,5 +584,93 @@ mod tests {
         let r = run(&f);
         let anchors: Vec<_> = r.findings.iter().map(|v| v.anchor.as_str()).collect();
         assert_eq!(anchors, ["hist/a~b", "hist/c_apart_d"], "{:?}", r.findings);
+    }
+
+    /// A hub `h` with `k` partners of 12 shared transactions each, 10 more alone each, and 200 of `z` alone.
+    fn hub_window(k: usize) -> Vec<HistTx> {
+        let mut w = Vec::new();
+        for p in 0..k {
+            let name = format!("p{p}");
+            for i in 0..12 {
+                w.push(tx(p * 1000 + i, &["h", &name]));
+            }
+            for i in 12..22 {
+                w.push(tx(p * 1000 + i, &[&name]));
+            }
+        }
+        for i in 0..10 {
+            w.push(tx(90_000 + i, &["h"]));
+        }
+        for i in 0..200 {
+            w.push(tx(95_000 + i, &["z"]));
+        }
+        w
+    }
+
+    fn hub_facts(k: usize) -> CochangeFacts {
+        let mut f = facts(History::Window(hub_window(k)));
+        f.nodes = std::iter::once("h".to_owned())
+            .chain((0..k).map(|p| format!("p{p}")))
+            .chain(["z".to_owned()])
+            .map(|n| (n, "m.grmb".to_owned()))
+            .collect();
+        f
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::shotgun
+    #[test]
+    fn a_node_with_four_passing_partners_reports_hist003_listing_them() {
+        let r = run(&hub_facts(4));
+        let hits: Vec<_> = r
+            .findings
+            .iter()
+            .filter(|v| v.rule == HIST_SHOTGUN)
+            .collect();
+        assert_eq!(hits.len(), 1, "{:?}", r.findings);
+        assert_eq!(hits[0].anchor, "hist/shotgun/h");
+        for p in ["p0", "p1", "p2", "p3"] {
+            assert!(
+                hits[0].message.contains(&format!("`{p}`")),
+                "{}",
+                hits[0].message
+            );
+        }
+        assert!(
+            hits[0].message.contains("4 partners"),
+            "{}",
+            hits[0].message
+        );
+        assert_reported(hits[0]);
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::shotgun
+    #[test]
+    fn a_node_with_three_partners_is_silent_for_hist003() {
+        let r = run(&hub_facts(3));
+        assert!(
+            r.findings.iter().all(|v| v.rule != HIST_SHOTGUN),
+            "{:?}",
+            r.findings
+        );
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::shotgun
+    #[test]
+    fn declared_flows_do_not_excuse_shotgun_surgery() {
+        let mut f = hub_facts(4);
+        for p in 0..4 {
+            f.edges.insert(("h".into(), format!("p{p}")));
+        }
+        let r = run(&f);
+        assert!(r.findings.iter().any(|v| v.rule == HIST_SHOTGUN));
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::shotgun
+    #[test]
+    fn contained_partners_do_not_count() {
+        let mut f = hub_facts(4);
+        f.contained.insert(("p0".into(), "h".into()));
+        let r = run(&f);
+        assert!(r.findings.iter().all(|v| v.rule != HIST_SHOTGUN));
     }
 }

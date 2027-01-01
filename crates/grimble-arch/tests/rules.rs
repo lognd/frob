@@ -195,6 +195,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-arch/src/rules/stab001.rs::Stab001
     // frob:tests crates/grimble-arch/src/rules/hist001.rs::Hist001
     // frob:tests crates/grimble-arch/src/rules/hist002.rs::Hist002
+    // frob:tests crates/grimble-arch/src/rules/hist003.rs::Hist003
     if case.rule.as_str().starts_with("HIST") {
         return hist_runner(case);
     }
@@ -242,6 +243,9 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
 /// `tests` makes `billing` part of `app`, `shallow` makes the history unreadable.
 fn hist_facts(words: &str) -> grimble_arch::CochangeFacts {
     let has = |w: &str| words.split_whitespace().any(|x| x == w);
+    if has("hub") || has("few") {
+        return hub_facts(words);
+    }
     let tx = |i: usize, nodes: &[&str]| grimble_arch::HistTx {
         key: format!("T{i}"),
         nodes: nodes.iter().map(|n| (*n).to_owned()).collect(),
@@ -291,6 +295,52 @@ fn hist_facts(words: &str) -> grimble_arch::CochangeFacts {
         } else {
             Vec::new()
         },
+    }
+}
+
+// frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
+/// The history a HIST003 example describes: node `core` changes with four partners (`hub`) or three (`few`), each pair
+/// sharing 12 transactions, in a window of 200 more transactions of `elsewhere`; `shallow` makes it unreadable.
+fn hub_facts(words: &str) -> grimble_arch::CochangeFacts {
+    let has = |w: &str| words.split_whitespace().any(|x| x == w);
+    let partners: Vec<String> = (0..if has("hub") { 4 } else { 3 })
+        .map(|p| format!("part{p}"))
+        .collect();
+    let tx = |i: usize, nodes: &[&str]| grimble_arch::HistTx {
+        key: format!("T{i}"),
+        nodes: nodes.iter().map(|n| (*n).to_owned()).collect(),
+    };
+    let mut window = Vec::new();
+    for (p, name) in partners.iter().enumerate() {
+        for i in 0..12 {
+            window.push(tx(p * 100 + i, &["core", name]));
+        }
+        for i in 12..22 {
+            window.push(tx(p * 100 + i, &[name]));
+        }
+    }
+    for i in 0..10 {
+        window.push(tx(900 + i, &["core"]));
+    }
+    for i in 0..200 {
+        window.push(tx(1000 + i, &["elsewhere"]));
+    }
+    let file = "design/model.grmb";
+    grimble_arch::CochangeFacts {
+        history: if has("shallow") {
+            grimble_arch::History::Unresolved("history-shallow".to_owned())
+        } else {
+            grimble_arch::History::Window(window)
+        },
+        nodes: partners
+            .iter()
+            .map(String::as_str)
+            .chain(["core"])
+            .map(|n| (n.to_owned(), file.to_owned()))
+            .collect(),
+        edges: BTreeSet::new(),
+        contained: BTreeSet::new(),
+        claims: Vec::new(),
     }
 }
 
@@ -491,7 +541,7 @@ fn host_binds_and_converts() {
     // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
     // frob:tests crates/grimble-arch/src/host.rs::ArchHost.arch_subjects_of
     // frob:tests crates/grimble-verdict/src/lib.rs::Verdict.into_finding
-    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 14);
+    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 15);
     assert_eq!(
         grimble_arch::host::ArchHost::arch_subjects_of(&Fixed, "DEAD001"),
         7

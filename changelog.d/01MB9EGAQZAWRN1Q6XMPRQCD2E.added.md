@@ -1,0 +1,1 @@
+grimble: HIST003 arch-shotgun-surgery reports a model node whose changes co-change with four or more partner nodes (each passing the HIST001 measure test, declared relation or not); never gating, a non-required Unresolved, and history-shallow on a shallow clone.
