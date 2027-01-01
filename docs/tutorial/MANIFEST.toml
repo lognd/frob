@@ -81,6 +81,12 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "doctor"
+tokens = 444
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "drift"
 tokens = 431
 status = "built"

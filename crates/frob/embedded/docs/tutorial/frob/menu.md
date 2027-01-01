@@ -27,6 +27,7 @@ topic: profile
 topic: teach
 topic: symbol
 topic: explain
+topic: doctor
 topic: cheat
 ---
 
