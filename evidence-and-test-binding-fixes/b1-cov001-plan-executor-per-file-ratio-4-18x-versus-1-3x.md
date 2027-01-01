@@ -8,7 +8,7 @@ points = 3
 parent = "01MAGAR3ZBT5YTTR9D02X288FF"
 reporter = "lognd"
 created = "2026-10-20T10:16:09Z"
-updated = "2026-12-31T21:25:54Z"
+updated = "2027-01-01T12:45:31Z"
 labels = ["no-story"]
 scope = ["crates/gob-plan/src/exec/**"]
 
