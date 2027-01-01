@@ -1,0 +1,12 @@
+kind = "create"
+title = "COH001 split: near_ids, with_flag, read_grant, idempotent_shortfall"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given the four functions, when split into single-job helpers, then behaviour is unchanged and the crates tests pass"]
+body = "Standalone: refactor burn-down"
+at = "2027-01-01T04:59:13Z"
+actor = "lognd"
+rev = 1
