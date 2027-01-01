@@ -1,0 +1,16 @@
+kind = "field"
+field = "body"
+old = """
+## Start here
+
+Behaviour-preserving splits of decide-and-act functions (COH002): base advance and train fast-forward, conflicted-merge abort, gc removal, waiting-record release, land watchdog stall release, lease and waiter reaping, checkout file removal. Style: see the batch coh2b commit. Touched files are in scope."""
+new = """
+## Start here\r
+\r
+Behaviour-preserving splits of decide-and-act functions (COH002): base advance and train fast-forward, conflicted-merge abort, gc removal, waiting-record release, land watchdog stall release, lease and waiter reaping, checkout file removal. Style: see the batch coh2b commit. Touched files are in scope.
+
+No story: standalone COH002 burn-down batch, no owning story (the parent is an epic)."""
+reason = "record the no-story reason in the body"
+at = "2027-01-01T12:03:43Z"
+actor = "lognd"
+rev = 1

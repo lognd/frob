@@ -8,7 +8,7 @@ points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T08:15:59Z"
-updated = "2027-01-01T12:03:39Z"
+updated = "2027-01-01T12:03:43Z"
 labels = ["no-story"]
 scope = ["crates/frob-land/src/land.rs", "crates/frob-land/src/train_close.rs", "crates/frob-land/src/lock.rs", "crates/frob-lease/src/store.rs", "crates/frob-worktree/src/gc/jail.rs", "crates/gob-git/src/ledger.rs"]
 
@@ -20,3 +20,5 @@ bound = false
 ## Start here
 
 Behaviour-preserving splits of decide-and-act functions (COH002): base advance and train fast-forward, conflicted-merge abort, gc removal, waiting-record release, land watchdog stall release, lease and waiter reaping, checkout file removal. Style: see the batch coh2b commit. Touched files are in scope.
+
+No story: standalone COH002 burn-down batch, no owning story (the parent is an epic).
