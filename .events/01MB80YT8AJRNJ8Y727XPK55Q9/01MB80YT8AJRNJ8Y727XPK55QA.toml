@@ -1,0 +1,17 @@
+kind = "create"
+title = "Tutorial topic: frob remote (refresh, status)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+scope = ["docs/tutorial/frob/**"]
+acceptance = ["Given a fresh repo with no remote, When the remote tutorial runs, Then status and refresh print the local-only freshness line"]
+body = """
+## Start here
+Add the remote tutorial page, register it, embed it and list it in the menu.
+
+Standalone: tutorial topic, no epic"""
+at = "2027-01-01T07:03:20Z"
+actor = "lognd"
+rev = 1
