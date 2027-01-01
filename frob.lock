@@ -6572,6 +6572,21 @@ reviewed = "2f9f1913f9e48d8bd12d50e0b12c143ae2899931bb550bb3537d84a761b981f2"
 verdict = "66e52f24af1c7bd58cca22ed79c7f12cb9816d62fe0c707248912ff9dcb4a05b"
 
 [[symbol]]
+identity = "docs/tutorial/frob/cycle.md"
+symref = "docs/tutorial/frob/cycle.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "3f1b43b71684f78d5ac016e23309aedb052141540f5d9d33b57511e107aa9df7"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T05:40:03.8923827Z"
+reason = "Ran the cycle page commands in a scratch repo with a built frob: cycle new/list/assign/show run, --start required, over-capacity assign refused exit 3 E-CYCLE-OVER-CAPACITY, --over-commit needs --reason; plan --apply, unassign, close --retro match help; embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "3726522065cd86ff312c286b7c537c5a3e94232b4caa4aeccbe9fe47e5bfa6da"
+verdict = "f59e00988fcad25f75db55279d27c8281b66c13ec1d5019bf447a21eb061e0e0"
+
+[[symbol]]
 identity = "docs/tutorial/frob/drift.md"
 symref = "docs/tutorial/frob/drift.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
