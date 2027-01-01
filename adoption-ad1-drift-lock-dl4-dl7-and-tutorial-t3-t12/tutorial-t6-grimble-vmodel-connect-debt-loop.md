@@ -2,14 +2,13 @@
 id = "01MA2PVW0DJD758E8938PDCWHE"
 title = "tutorial T6: grimble: `vmodel` + `connect` + `debt` + `loop`"
 type = "task"
-category = "done"
-outcome = "done"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:15:04Z"
-updated = "2027-01-01T15:24:02Z"
+updated = "2027-01-01T15:40:11Z"
 idempotency_key = "e0-slice-T6"
 
 [[links]]
