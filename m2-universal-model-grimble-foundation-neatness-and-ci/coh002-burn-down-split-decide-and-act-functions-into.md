@@ -8,7 +8,8 @@ points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T06:18:21Z"
-updated = "2027-01-01T06:18:21Z"
+updated = "2027-01-01T07:01:53Z"
+scope = ["crates/frob-evidence/src/commit/prove.rs", "crates/frob-land/src/**", "crates/frob-worktree/src/claim_reclaim.rs", "crates/frob-worktree/src/claim_restore.rs"]
 
 [[acceptance]]
 text = "Given the touched functions in frob-land, frob-worktree and frob-evidence, when they run, then behaviour is unchanged and each decision is separate from its effect"
