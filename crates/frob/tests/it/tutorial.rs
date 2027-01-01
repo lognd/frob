@@ -101,19 +101,51 @@ fn the_story_type_is_never_taught_as_a_command() {
 // frob:tests crates/gob-cli/src/tutorial_run.rs::run_commands
 #[test]
 fn every_example_fence_runs_under_the_real_tool() {
+    // frob:ticket 01MB87S00QYQADEKCSEGSAZ969
+    // Every fence runs in its own temp repo, so the fences are independent; a bounded pool of
+    // threads pulls them from one shared queue, and failures are reported in page order.
     let cli = frob_cli::cli();
-    let mut ran = 0;
+    let mut jobs: Vec<(&str, usize, String)> = Vec::new();
     for (id, text) in TOPICS {
         let page = parse_page(text).expect("page");
         for fence in fences(&page).iter().filter(|f| f.runnable()) {
             assert_eq!(fence.lang, "sh", "{id}: only command fences are run here");
-            let dir = tutorial_repo();
-            gob_cli::run_tutorial_commands(&cli, "frob", &fence.source, dir.path())
-                .unwrap_or_else(|e| panic!("{id}:{}: {e}", fence.line));
-            ran += 1;
+            jobs.push((id, fence.line, fence.source.clone()));
         }
     }
-    assert!(ran >= 1, "the first topic teaches one checked example");
+    assert!(
+        !jobs.is_empty(),
+        "the first topic teaches one checked example"
+    );
+    let workers = std::thread::available_parallelism()
+        .map_or(1, std::num::NonZero::get)
+        .min(4);
+    let next = std::sync::atomic::AtomicUsize::new(0);
+    let failures = std::sync::Mutex::new(Vec::<(usize, String)>::new());
+    std::thread::scope(|scope| {
+        for _ in 0..workers {
+            scope.spawn(|| {
+                loop {
+                    let at = next.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    let Some((id, line, source)) = jobs.get(at) else {
+                        break;
+                    };
+                    let dir = tutorial_repo();
+                    if let Err(e) = gob_cli::run_tutorial_commands(&cli, "frob", source, dir.path())
+                    {
+                        failures
+                            .lock()
+                            .expect("failures")
+                            .push((at, format!("{id}:{line}: {e}")));
+                    }
+                }
+            });
+        }
+    });
+    let mut failures = failures.into_inner().expect("failures");
+    failures.sort();
+    let lines: Vec<String> = failures.into_iter().map(|(_, m)| m).collect();
+    assert!(lines.is_empty(), "{}", lines.join("\n"));
 }
 
 // frob:tests crates/gob-cli/src/tutorial_run.rs::run_commands
