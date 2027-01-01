@@ -1,0 +1,1 @@
+Added behaviour tests for gob-trust public fns that lacked a reaching test (classify, is_secret_path, is_control_path, Grant.expired, Grant.permits, ReviewFacts.widens, ReviewFacts.needs_typed_name, Entry.who, Entry.granted_at).

@@ -217,3 +217,25 @@ fn default_store_path_sits_beside_the_machine_key() {
         assert_eq!(p.parent(), gob_trust::default_key_path().unwrap().parent());
     }
 }
+
+// frob:ticket 01MB8CHCV1F1KKWAR8G93VK3KC
+// frob:tests crates/gob-trust/src/store/entry.rs::Entry.who
+#[test]
+fn an_entry_records_who_granted_it() {
+    let d = tempfile::tempdir().unwrap();
+    let mut s = open(&d);
+    s.grant(ident("abc"), "digest1", "alice", NOW, false)
+        .unwrap();
+    assert_eq!(s.list(NOW)[0].0.who(), "alice");
+}
+
+// frob:ticket 01MB8CHCV1F1KKWAR8G93VK3KC
+// frob:tests crates/gob-trust/src/store/entry.rs::Entry.granted_at
+#[test]
+fn an_entry_records_the_grant_time() {
+    let d = tempfile::tempdir().unwrap();
+    let mut s = open(&d);
+    s.grant(ident("abc"), "digest1", "alice", NOW, false)
+        .unwrap();
+    assert_eq!(s.list(NOW)[0].0.granted_at(), NOW);
+}

@@ -107,3 +107,39 @@ fn every_shared_agent_marker_makes_the_session_agent() {
         assert_eq!(presence(true, true, env), Presence::Agent, "{marker}");
     }
 }
+
+// frob:ticket 01MB8CHCV1F1KKWAR8G93VK3KC
+// frob:tests crates/gob-trust/src/prompt.rs::ReviewFacts.widens
+#[test]
+fn a_review_with_an_added_effect_widens() {
+    let f = facts(vec![line("net api.example.com", Delta::Added)], false);
+    assert!(f.widens());
+}
+
+// frob:ticket 01MB8CHCV1F1KKWAR8G93VK3KC
+// frob:tests crates/gob-trust/src/prompt.rs::ReviewFacts.widens
+#[test]
+fn a_review_with_only_kept_and_removed_effects_does_not_widen() {
+    let f = facts(
+        vec![
+            line("fs.read", Delta::Unchanged),
+            line("net", Delta::Removed),
+        ],
+        false,
+    );
+    assert!(!f.widens());
+}
+
+// frob:ticket 01MB8CHCV1F1KKWAR8G93VK3KC
+// frob:tests crates/gob-trust/src/prompt.rs::ReviewFacts.needs_typed_name
+#[test]
+fn a_subprocess_pack_needs_its_name_typed() {
+    assert!(facts(vec![], true).needs_typed_name());
+}
+
+// frob:ticket 01MB8CHCV1F1KKWAR8G93VK3KC
+// frob:tests crates/gob-trust/src/prompt.rs::ReviewFacts.needs_typed_name
+#[test]
+fn an_unchanged_pack_without_subprocess_needs_no_typed_name() {
+    assert!(!facts(vec![line("fs.read", Delta::Unchanged)], false).needs_typed_name());
+}
