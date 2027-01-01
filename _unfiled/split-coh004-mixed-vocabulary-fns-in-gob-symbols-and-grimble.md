@@ -2,7 +2,8 @@
 id = "01MB6QPNQCB265H9027PGYZY9Y"
 title = "Split COH004 mixed-vocabulary fns in gob-symbols and grimble-bind"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
