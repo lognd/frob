@@ -8,8 +8,8 @@ points = 2
 parent = "01MA2PTBG4GWBS2AMWM0FKXJZT"
 reporter = "lognd"
 created = "2026-10-30T14:12:38Z"
-updated = "2026-12-25T14:48:17Z"
-labels = ["no-story", "good-first"]
+updated = "2027-01-01T00:14:00Z"
+labels = ["no-story"]
 scope = ["crates/frob-check/**, crates/gob-check/**"]
 
 [[acceptance]]
