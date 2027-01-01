@@ -407,6 +407,12 @@ readonly = true
 exit = [0, 1]
 budget_ms = 500
 
+[scenario."frob rule word list"]
+args = ["rule", "word", "list"]
+readonly = true
+exit = [0]
+budget_ms = 500
+
 [scenario."frob rule word show"]
 args = ["rule", "word", "show", "test"]
 readonly = true
@@ -725,6 +731,12 @@ budget_ms = 500
 args = ["rule", "check"]
 readonly = true
 exit = [0, 1]
+budget_ms = 500
+
+[scenario."grimble rule word list"]
+args = ["rule", "word", "list"]
+readonly = true
+exit = [0]
 budget_ms = 500
 
 [scenario."grimble rule word show"]

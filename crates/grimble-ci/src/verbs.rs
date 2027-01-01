@@ -104,7 +104,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
     (
         "rule",
         &[
-            "test", "check", "words", "fmt", "new", "why", "dismiss", "fix",
+            "test", "check", "word", "fmt", "new", "why", "dismiss", "fix",
         ],
     ),
     ("explain", &[]),
