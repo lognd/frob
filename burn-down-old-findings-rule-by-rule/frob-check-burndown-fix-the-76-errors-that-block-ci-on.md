@@ -2,7 +2,8 @@
 id = "01MA2TQ46M03BZSRYP9HGEKVVD"
 title = "frob check burndown: fix the 76 errors that block CI on experimental (run 50139030371)"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT63YTMYQ0PRD3KZ089FY"

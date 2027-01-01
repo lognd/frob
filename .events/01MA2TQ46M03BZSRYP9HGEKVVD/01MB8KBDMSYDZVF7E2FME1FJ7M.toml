@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "landed in ccf2240f8 and 092025b67: burndown fixes and doc regeneration are on staging; evidence already recorded for both criteria"
+at = "2027-01-01T12:24:46Z"
+actor = "lognd"
+rev = 1
