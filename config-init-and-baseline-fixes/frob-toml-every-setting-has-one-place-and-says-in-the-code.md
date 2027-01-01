@@ -8,14 +8,10 @@ points = 8
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-25T14:39:34Z"
-updated = "2026-12-31T15:44:11Z"
+updated = "2027-01-01T09:35:45Z"
 idempotency_key = "open-2026-12-F46"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-config/**", "crates/frob-check/**", "crates/grimble-check/src/config.rs", "crates/crunk-spec/**", "crates/frob/src/init/**", "crates/frob/src/config_cmd.rs", "frob.toml", "docs/reference/config/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "Every row of 08-commands.md that says where a setting moves is done, the family tables `[neat]`, `[log]`, `[coh]` are gone, and this repository's own file is converted"
