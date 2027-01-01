@@ -652,4 +652,32 @@ mod tests {
         let ok = plan_new(&[c], day("2026-10-06"), day("2026-10-07"), "g", None);
         assert_eq!(ok, Ok(NewPlan::Create));
     }
+
+    // frob:ticket 01MB88TM8CFQR2MGHK2ZGZ375X
+    // frob:tests crates/frob-pm/src/cycle/lifecycle.rs::next_cycle
+    #[test]
+    fn next_cycle_is_the_earliest_unclosed_start_after_this_one() {
+        let this = cycle("2026-10-05", "2026-10-11", State::Active);
+        let later = cycle("2026-10-19", "2026-10-25", State::Planned);
+        let soon = cycle("2026-10-12", "2026-10-18", State::Planned);
+        let closed = cycle("2026-10-12", "2026-10-18", State::Closed);
+        let before = cycle("2026-09-28", "2026-10-04", State::Planned);
+        let others = [later, closed, before, soon.clone(), this.clone()];
+        assert_eq!(next_cycle(&this, &others).map(|c| c.id), Some(soon.id));
+        assert!(next_cycle(&this, std::slice::from_ref(&this)).is_none());
+    }
+
+    // frob:ticket 01MB88TM8CFQR2MGHK2ZGZ375X
+    // frob:tests crates/frob-pm/src/model.rs::Cycle.effective_end
+    // frob:tests crates/frob-pm/src/model.rs::Cycle.alias
+    #[test]
+    fn effective_end_prefers_the_early_close_and_alias_appends_the_ordinal() {
+        let mut c = cycle("2026-10-05", "2026-10-11", State::Active);
+        assert_eq!(c.effective_end(), day("2026-10-11"));
+        c.ended = Some(day("2026-10-08"));
+        assert_eq!(c.effective_end(), day("2026-10-08"));
+        assert_eq!(c.alias(), "2026-10-05..2026-10-11");
+        c.ordinal = 3;
+        assert_eq!(c.alias(), "2026-10-05..2026-10-11.3");
+    }
 }

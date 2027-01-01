@@ -256,4 +256,22 @@ mod tests {
         }
         assert!(check_blind(&Fake::new(true, true), 9).is_ok());
     }
+
+    // frob:ticket 01MB88TM8CFQR2MGHK2ZGZ375X
+    // frob:tests crates/frob-mirror/src/blind.rs::Disposition.may_create
+    // frob:tests crates/frob-mirror/src/blind.rs::Disposition.marks_unmirrored
+    // frob:tests crates/frob-mirror/src/blind.rs::Disposition.is_deleted
+    #[test]
+    fn only_a_gone_issue_is_deleted_and_nothing_is_ever_recreated() {
+        let moved = Disposition::Moved("https://example.test/issues/2".to_owned());
+        for d in [&moved, &Disposition::NotVisible, &Disposition::Unmirrored] {
+            assert!(!d.may_create());
+        }
+        assert!(Disposition::Unmirrored.marks_unmirrored());
+        assert!(Disposition::Unmirrored.is_deleted());
+        assert!(!Disposition::NotVisible.marks_unmirrored());
+        assert!(!Disposition::NotVisible.is_deleted());
+        assert!(!moved.marks_unmirrored());
+        assert!(!moved.is_deleted());
+    }
 }

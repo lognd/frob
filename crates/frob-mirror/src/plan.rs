@@ -192,4 +192,27 @@ mod tests {
         let got = select(items, &cur, &plan(3), 3);
         assert_eq!(got[0].ticket, "a");
     }
+
+    // frob:ticket 01MB88TM8CFQR2MGHK2ZGZ375X
+    // frob:tests crates/frob-mirror/src/plan.rs::WorkClass.mutates
+    #[test]
+    fn only_the_classes_that_write_spend_a_mutation() {
+        assert!(WorkClass::Recovery.mutates());
+        assert!(WorkClass::Update.mutates());
+        assert!(WorkClass::Create.mutates());
+        assert!(!WorkClass::Reconcile.mutates());
+        assert!(!WorkClass::Sweep.mutates());
+    }
+
+    // frob:ticket 01MB88TM8CFQR2MGHK2ZGZ375X
+    // frob:tests crates/frob-mirror/src/plan.rs::Cursors.complete
+    #[test]
+    fn completing_an_item_moves_only_its_own_class_cursor() {
+        let mut cur = Cursors::default();
+        assert_eq!(cur.get(WorkClass::Update), None);
+        cur.complete(&item(WorkClass::Update, 4, "t1"));
+        cur.complete(&item(WorkClass::Update, 9, "t2"));
+        assert_eq!(cur.get(WorkClass::Update), Some((9, "t2")));
+        assert_eq!(cur.get(WorkClass::Create), None);
+    }
 }

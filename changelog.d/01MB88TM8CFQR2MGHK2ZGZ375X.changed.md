@@ -1,0 +1,1 @@
+Added behaviour tests for ten public fns that lacked a reaching test (Disposition may_create/marks_unmirrored/is_deleted, format_marker, WorkClass mutates, Cursors complete, next_cycle, Cycle effective_end/alias, object_of_path).

@@ -174,3 +174,22 @@ pub fn refold_at_commits(
     tracing::debug!(object = %id, events = events.len(), "pm document refolded for integrate");
     folded.object.render().map_err(|e| e.to_string())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01MB88TM8CFQR2MGHK2ZGZ375X
+    // frob:tests crates/frob-pm/src/merge.rs::object_of_path
+    #[test]
+    fn object_paths_name_their_kind_and_id_or_are_refused() {
+        let id = ObjectId::mint();
+        let (kind, got) = object_of_path(&format!("_milestones/{id}/milestone.md")).unwrap();
+        assert_eq!(kind, ObjectKind::Milestone);
+        assert_eq!(got, id);
+        let (kind, _) = object_of_path(&format!("_cycles/{id}/cycle.md")).unwrap();
+        assert_eq!(kind, ObjectKind::Cycle);
+        assert!(object_of_path("_cycles/not-a-ulid/cycle.md").is_err());
+        assert!(object_of_path(&format!("_cycles/{id}/notes.md")).is_err());
+    }
+}

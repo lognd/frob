@@ -256,4 +256,20 @@ mod tests {
         assert_eq!(parse_marker("frob:v1 kid=a", "R_1"), Some(Err(())));
         assert_eq!(parse_marker("nothing", "R_1"), None);
     }
+
+    // frob:ticket 01MB88TM8CFQR2MGHK2ZGZ375X
+    // frob:tests crates/frob-mirror/src/marker.rs::format_marker
+    #[test]
+    fn formatted_marker_is_one_line_naming_every_field_and_parses_back() {
+        let m = signed(&ring(3));
+        let text = format_marker(&m);
+        assert!(!text.contains('\n'));
+        assert!(text.contains("kid=k1"));
+        assert!(text.contains("ulid=01ABC"));
+        assert!(text.contains("nonce=n1"));
+        assert!(text.contains(&format!("mac={}", m.tag.to_hex())));
+        let parsed = parse_marker(&text, "R_1").unwrap().unwrap();
+        assert_eq!(parsed.fields.ulid, "01ABC");
+        assert_eq!(parsed.tag.to_hex(), m.tag.to_hex());
+    }
 }
