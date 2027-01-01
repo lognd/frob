@@ -1455,6 +1455,7 @@ fn landed_outcome(
 ///
 /// As [`land`]; a ticket the train found red returns `E-LAND-CHECK-RED` with the failing evidence
 /// and one the train evicted returns `E-LAND-TRAIN-EVICTED`.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
 pub fn land_train(
     root: &Path,
     opts: &TrainOptions,
@@ -1462,16 +1463,39 @@ pub fn land_train(
 ) -> Result<LandOutcome, LandError> {
     let probe = begin(root, &opts.land, clock)?;
     let cfg = read_config(&probe.repo, &probe.base)?;
-    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-    // frob:accept COH002 because="train mode gate: the sequence of landings runs only when the train is enabled and the run is not a dry run"
-    if opts.land.dry_run || !cfg.train {
+    let plain = opts.land.dry_run || !cfg.train;
+    land_or_drive(root, opts, clock, probe, plain, cfg.train)
+}
+
+/// Lands plainly when `plain`, otherwise drives the train for the probed ticket.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn land_or_drive(
+    root: &Path,
+    opts: &TrainOptions,
+    clock: &Arc<dyn Clock>,
+    probe: Begun,
+    plain: bool,
+    train: bool,
+) -> Result<LandOutcome, LandError> {
+    if plain {
         tracing::info!(
-            train = cfg.train,
+            train,
             dry_run = opts.land.dry_run,
             "land --train uses the plain land"
         );
         return land(root, &opts.land, clock);
     }
+    drive_train(root, opts, clock, probe)
+}
+
+/// Enqueues the probed ticket and drives the train until it has a result or the wait runs out.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn drive_train(
+    root: &Path,
+    opts: &TrainOptions,
+    clock: &Arc<dyn Clock>,
+    probe: Begun,
+) -> Result<LandOutcome, LandError> {
     // The landed member's own worktree is gone by the time the result is read back.
     let primary = primary_root(&probe.repo)?;
     let (id, handle, common) = (

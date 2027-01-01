@@ -716,7 +716,63 @@ fn take_text(d: &Drain) -> String {
     String::from_utf8_lossy(&bytes).into_owned()
 }
 
+/// What one poll of the child found.
+enum Poll {
+    /// The output cap was exceeded.
+    Exceeded,
+    /// The child exited with this code (`None` when signaled).
+    Exited(Option<i32>),
+    /// The timeout elapsed.
+    TimedOut,
+    /// Nothing to do yet.
+    Running,
+}
+
+/// Pure: the poll verdict from the cap flag, the child's exit (if reaped) and the elapsed time.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn classify_poll(
+    exceeded: bool,
+    exited: Option<std::process::ExitStatus>,
+    elapsed: Duration,
+    timeout: Duration,
+) -> Poll {
+    if exceeded {
+        Poll::Exceeded
+    } else if let Some(status) = exited {
+        Poll::Exited(status.code())
+    } else if elapsed >= timeout {
+        Poll::TimedOut
+    } else {
+        Poll::Running
+    }
+}
+
+/// Acts on a poll verdict: kills the group when it is over, and returns the outcome if so.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn settle_poll(
+    child: &mut Child,
+    poll: &Poll,
+    timeout: Duration,
+) -> Result<Option<Outcome>, ExecError> {
+    match poll {
+        Poll::Exceeded => {
+            kill_group(child);
+            child.wait().map_err(ExecError::Wait)?;
+            Ok(Some(Outcome::Signaled))
+        }
+        Poll::Exited(code) => Ok(Some((*code).map_or(Outcome::Signaled, Outcome::Exited))),
+        Poll::TimedOut => {
+            warn!(pid = child.id(), ?timeout, "timeout; killing process group");
+            kill_group(child);
+            child.wait().map_err(ExecError::Wait)?;
+            Ok(Some(Outcome::TimedOut))
+        }
+        Poll::Running => Ok(None),
+    }
+}
+
 /// Poll the child until exit, `timeout` or an exceeded output cap, killing the group on timeout.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
 fn supervise(
     child: &mut Child,
     started: Instant,
@@ -724,22 +780,15 @@ fn supervise(
     exceeded: &AtomicBool,
 ) -> Result<Outcome, ExecError> {
     loop {
-        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-        // frob:accept COH002 because="the output limit check decides when to kill the process group, and the decision reads live process state"
-        if exceeded.load(Ordering::Relaxed) {
-            kill_group(child);
-            child.wait().map_err(ExecError::Wait)?;
-            return Ok(Outcome::Signaled);
-        }
-        if let Some(st) = child.try_wait().map_err(ExecError::Wait)? {
-            return Ok(st.code().map_or(Outcome::Signaled, Outcome::Exited));
-        }
-        // frob:accept COH002 because="the timeout check decides when to kill the process group, and the decision reads live process state"
-        if started.elapsed() >= timeout {
-            warn!(pid = child.id(), ?timeout, "timeout; killing process group");
-            kill_group(child);
-            child.wait().map_err(ExecError::Wait)?;
-            return Ok(Outcome::TimedOut);
+        let exited = child.try_wait().map_err(ExecError::Wait)?;
+        let poll = classify_poll(
+            exceeded.load(Ordering::Relaxed),
+            exited,
+            started.elapsed(),
+            timeout,
+        );
+        if let Some(outcome) = settle_poll(child, &poll, timeout)? {
+            return Ok(outcome);
         }
         thread::sleep(POLL);
     }

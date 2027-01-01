@@ -362,66 +362,153 @@ fn record_override(dir: &Path, me: &LockHolder, argv: &[String]) {
     );
 }
 
+/// What one claim attempt leads to, decided from the create result and the holder found.
+enum ClaimStep {
+    /// Wait for a speculative holder and try again.
+    Wait(u32),
+    /// A live holder owns the lock.
+    Held(LockHolder),
+    /// The lock is stale or unreadable: discard it and try again.
+    Reclaim(Option<LockHolder>),
+}
+
+/// Pure: whether a holder blocks the claim, is waited on, or is reclaimed.
+fn classify_holder(
+    holder: Option<LockHolder>,
+    stale: bool,
+    role: Role,
+    before_deadline: bool,
+) -> ClaimStep {
+    match holder {
+        Some(h) if !stale => {
+            if role == Role::Explicit && h.speculative && before_deadline {
+                ClaimStep::Wait(h.pid)
+            } else {
+                ClaimStep::Held(h)
+            }
+        }
+        other => ClaimStep::Reclaim(other),
+    }
+}
+
+/// Reads the holder once more after a grace when the first read found none: the holder may have
+/// created the file but not yet written its body.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn holder_after_grace(path: &Path, first: Option<LockHolder>) -> Option<LockHolder> {
+    if first.is_some() {
+        return first;
+    }
+    std::thread::sleep(PARTIAL_WRITE_GRACE);
+    read_holder(path)
+}
+
+/// Acts on the step for a taken lock; `Some` ends the claim with that error.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn act_on_step(path: &Path, started: u64, step: ClaimStep) -> Option<LockError> {
+    match step {
+        ClaimStep::Wait(holder) => {
+            tracing::info!(
+                holder,
+                "waiting for the speculative background check to finish"
+            );
+            std::thread::sleep(POLL);
+            None
+        }
+        ClaimStep::Held(h) => Some(LockError::Held(h)),
+        ClaimStep::Reclaim(stale) => {
+            tracing::warn!(holder = ?stale, "reclaiming a stale check lock");
+            discard_stale_lock(path, stale.as_ref(), started);
+            None
+        }
+    }
+}
+
+/// Handles a taken lock file: reads its holder, judges it and acts. `Ok(true)` means a reclaim
+/// happened and consumed an attempt.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn contend(path: &Path, me: &LockHolder, role: Role, deadline: Instant) -> Result<bool, LockError> {
+    let holder = holder_after_grace(path, read_holder(path));
+    let stale = holder.as_ref().map(|h| holder_is_stale(h, me.started));
+    let before_deadline = Instant::now() < deadline;
+    let step = classify_holder(holder, stale.unwrap_or(true), role, before_deadline);
+    let reclaimed = matches!(step, ClaimStep::Reclaim(_));
+    match act_on_step(path, me.started, step) {
+        Some(e) => Err(e),
+        None => Ok(reclaimed),
+    }
+}
+
+/// The result of one claim attempt.
+enum Claim {
+    /// The lock is ours.
+    Got(CheckLock),
+    /// A stale lock was discarded; an attempt is used up.
+    Reclaimed,
+    /// A speculative holder was waited on.
+    Waited,
+}
+
+/// Acts on one create result: a won create writes the body and returns the lock; a taken file is
+/// contended; anything else is an I/O error. `Reclaimed` and `Waited` mean try again.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn settle_create(
+    created: std::io::Result<std::fs::File>,
+    path: &Path,
+    me: &LockHolder,
+    role: Role,
+    deadline: Instant,
+    body: &[u8],
+) -> Result<Claim, LockError> {
+    let io = |source| LockError::Io {
+        path: path.to_path_buf(),
+        source,
+    };
+    match created {
+        Ok(f) => {
+            write_body(f, body).map_err(io)?;
+            tracing::debug!(lock = ?path, pid = me.pid, "took the check lock");
+            let lock = CheckLock {
+                path: Some(path.to_path_buf()),
+                pid: me.pid,
+                started: me.started,
+            };
+            Ok(Claim::Got(lock))
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
+            let reclaimed = contend(path, me, role, deadline)?;
+            Ok(if reclaimed {
+                Claim::Reclaimed
+            } else {
+                Claim::Waited
+            })
+        }
+        Err(e) => Err(io(e)),
+    }
+}
+
 /// Claim the lock file at `path` for `me`, waiting on a speculative holder and reclaiming stale ones.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
 fn claim_loop(
     path: &Path,
     me: &LockHolder,
     role: Role,
     max_wait: Duration,
 ) -> Result<CheckLock, LockError> {
-    let pid = me.pid;
-    let io = |source| LockError::Io {
-        path: path.to_path_buf(),
-        source,
-    };
     let body = serde_json::to_vec(me).expect("LockHolder serializes");
     let deadline = Instant::now() + max_wait;
     let mut attempts = 0;
     while attempts < CLAIM_ATTEMPTS {
-        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-        // frob:accept COH002 because="exclusive create decides who owns the claim, so the body write must follow the create result inside the loop"
-        match OpenOptions::new().write(true).create_new(true).open(path) {
-            Ok(f) => {
-                write_body(f, &body).map_err(io)?;
-                tracing::debug!(lock = ?path, pid, "took the check lock");
-                return Ok(CheckLock {
-                    path: Some(path.to_path_buf()),
-                    pid,
-                    started: me.started,
-                });
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                let mut holder = read_holder(path);
-                if holder.is_none() {
-                    // The holder may have created the file but not yet written its body.
-                    std::thread::sleep(PARTIAL_WRITE_GRACE);
-                    holder = read_holder(path);
-                }
-                match holder {
-                    Some(h) if !holder_is_stale(&h, me.started) => {
-                        if role == Role::Explicit && h.speculative && Instant::now() < deadline {
-                            tracing::info!(
-                                holder = h.pid,
-                                "waiting for the speculative background check to finish"
-                            );
-                            std::thread::sleep(POLL);
-                            continue;
-                        }
-                        return Err(LockError::Held(h));
-                    }
-                    stale => {
-                        tracing::warn!(holder = ?stale, "reclaiming a stale check lock");
-                        discard_stale_lock(path, stale.as_ref(), me.started);
-                        attempts += 1;
-                    }
-                }
-            }
-            Err(e) => return Err(io(e)),
+        let created = OpenOptions::new().write(true).create_new(true).open(path);
+        match settle_create(created, path, me, role, deadline, &body)? {
+            Claim::Got(lock) => return Ok(lock),
+            Claim::Reclaimed => attempts += 1,
+            Claim::Waited => {}
         }
     }
-    Err(io(std::io::Error::other(
-        "lock contended by concurrent reclaimers",
-    )))
+    Err(LockError::Io {
+        path: path.to_path_buf(),
+        source: std::io::Error::other("lock contended by concurrent reclaimers"),
+    })
 }
 
 #[cfg(test)]

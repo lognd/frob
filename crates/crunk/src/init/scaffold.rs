@@ -99,6 +99,16 @@ fn existing_css_dir(root: &Path) -> Option<String> {
         .map(|d| (*d).to_owned())
 }
 
+/// Writes the reset stylesheet when `wanted`; the path written, if any.
+// frob:ticket 01MB9BT0Z9VK8FQPQVFJND6WW3
+fn write_reset(reset: &Path, wanted: bool) -> Result<Option<PathBuf>, InitError> {
+    if !wanted {
+        return Ok(None);
+    }
+    write_file(reset, RESET_CSS)?;
+    Ok(Some(reset.to_path_buf()))
+}
+
 /// Write the scaffold for `preset` into `root`.
 ///
 /// # Errors
@@ -113,7 +123,8 @@ pub fn scaffold(
     css_root: Option<&str>,
 ) -> Result<InitData, InitError> {
     let config = root.join("crunk.toml");
-    if config.exists() && !force {
+    let config_present = config.exists();
+    if config_present && !force {
         return Err(InitError::Exists);
     }
     let base =
@@ -156,12 +167,8 @@ pub fn scaffold(
         written.push(keep);
     }
     let reset = css_root.join("base").join("reset.css");
-    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-    // frob:accept COH002 because="scaffolding writes the reset file only when forced or absent, so the existence check and the write belong together"
-    if force || !reset.exists() {
-        write_file(&reset, RESET_CSS)?;
-        written.push(reset);
-    }
+    let reset_present = reset.exists();
+    written.extend(write_reset(&reset, force || !reset_present)?);
     if let Some(path) = ensure_gitattributes(root)? {
         written.push(path);
     }
