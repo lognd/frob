@@ -2,13 +2,14 @@
 id = "01MB7ZX9AS8ZNY1029N0CWEXPW"
 title = "COH002 burn-down batch 2: split decide-and-act fns in claim evict, idle-agent evict, observation saves, gc branch delete and coverage setup"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T06:45:01Z"
-updated = "2027-01-01T13:42:54Z"
+updated = "2027-01-01T13:54:06Z"
 labels = ["no-story"]
 scope = ["crates/frob-worktree/src/**", "crates/frob-evidence/src/**"]
 
