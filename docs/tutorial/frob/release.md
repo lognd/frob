@@ -3,7 +3,7 @@ id: release
 title: Cut a release
 status: built
 next: agents | Let a coding agent work here
-defs: f5e939fa79209959
+defs: 9cb5fb6537a7a280
 ---
 
 A release is a milestone: a version, a goal and exit criteria. Create one, then ask what blocks it. `frob release status` never fails; it lists unmet criteria, open tickets, bad changelog fragments and CI state:
