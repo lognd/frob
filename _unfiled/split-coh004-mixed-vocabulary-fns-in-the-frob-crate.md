@@ -2,7 +2,8 @@
 id = "01MB6SF7NPGYQ66RVWZSGZ4KX7"
 title = "Split COH004 mixed-vocabulary fns in the frob crate"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
