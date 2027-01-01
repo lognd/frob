@@ -242,16 +242,21 @@ mod tests {
         assert!(compute_handles(&[], 4).is_empty());
     }
 
-    // frob:ticket 01MB84DPK76WE6SG9PZVXFQQHM
+    // frob:ticket 01MB894EJTZ6NGEVKQ9MJF8ABV
     // frob:tests TicketId.mint
-    // frob:tests EventId.mint
     #[test]
-    fn minted_ids_are_distinct_canonical_and_increasing() {
+    fn minted_ticket_ids_are_distinct_canonical_and_increasing() {
         let a = TicketId::mint();
         let b = TicketId::mint();
         assert_ne!(a, b);
         assert!(a < b, "ids minted in sequence sort in sequence");
         assert_eq!(parse_ulid(&a.to_string()).map(TicketId::from_ulid), Some(a));
+    }
+
+    // frob:ticket 01MB894EJTZ6NGEVKQ9MJF8ABV
+    // frob:tests EventId.mint
+    #[test]
+    fn minted_event_ids_are_distinct_and_canonical_length() {
         let e = EventId::mint();
         assert_ne!(e.to_string(), EventId::mint().to_string());
         assert_eq!(e.to_string().len(), ULID_LEN);
