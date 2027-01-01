@@ -1,0 +1,1 @@
+Release guide: names the configured base branch instead of a fixed one, uses a version placeholder, and adds cutting in an isolated clone, overriding a superseded-CI not-ready, transplanting the cut events to the real ledger, and merging the base back into working.

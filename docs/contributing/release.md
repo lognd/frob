@@ -3,7 +3,7 @@
 > **Status:** current | **Owner:** frob | **Decisions:** none | **Audience:** owner
 
 How-to guide (Diataxis: task). Read this if you are the owner cutting a frob
-release, here 0.533.0 as the worked example (0.532.0 is already tagged). It lists the one-time setup, the
+release; `<version>` stands for the version you cut (for example 0.533.13). It lists the one-time setup, the
 steps for every release, and what to do when a step fails.
 
 Design background is in [pm-and-releases.md](../design/frob/pm-and-releases.md). The commands
@@ -16,8 +16,8 @@ in the last section, "Not verified".
 1. `frob release cut` bumps every crate to one version (the wheels take it from
    Cargo at build time), compiles
    `CHANGELOG.md` from `changelog.d/` fragments, makes one commit on the base
-   branch (`staging` in this repository) and creates one annotated tag per
-   product: `frob-v0.533.0`, `grimble-v0.533.0` and `crunk-v0.533.0`.
+   branch (the `[check] base` in `frob.toml`) and creates one annotated tag per
+   product: `frob-v<version>`, `grimble-v<version>` and `crunk-v<version>`.
 2. Pushing the tags starts `.github/workflows/release.yml`. Only the tag
    `frob-v*` triggers it.
 3. The workflow runs these jobs: `artifacts` (the shared build-smoke workflow: the tag
@@ -139,14 +139,14 @@ from `rust-lang/crates-io-auth-action`.
 
 ## Every release
 
-Run these in a checkout of the base branch (`staging`), with a clean tree.
+Run these in a checkout of the base branch (the configured `[check] base`), with a clean tree. If the primary checkout has the base branch checked out and dirty, cut in an isolated clone instead, see "Cut in an isolated clone" below.
 Use the v2 binary; on a machine that still has v1 on `PATH`, call the v2 binary
 by its path.
 
 ### 1. Check readiness
 
 ```sh
-frob release status 0.533.0
+frob release status <version>
 ```
 
 Read the report: exit criteria, open tickets, fragments, CI on the branch tip,
@@ -155,7 +155,7 @@ for a human view. Fix blockers first.
 
 Check the `[release] preview` list in `frob.toml`. The cut only bumps versions and compiles the
 changelog; it never edits `frob.toml`, so a product that graduates from preview in this release
-(as grimble did in 0.533) must be removed from `preview` in its own commit BEFORE the cut. Otherwise
+(as grimble did in <version>) must be removed from `preview` in its own commit BEFORE the cut. Otherwise
 its tag message and its changelog heading still say "(preview)". The cut needs a clean tree, so
 that edit cannot be made after it starts.
 
@@ -163,30 +163,54 @@ Preview the changelog section without
 writing anything:
 
 ```sh
-frob release changelog --version 0.533.0 --dry-run
+frob release changelog --version <version> --dry-run
 ```
 
 ### 2. Cut the release locally
 
-The milestone `0.533.0` must exist. The cut refuses a dirty tree, a checkout off
+The milestone `<version>` must exist. The cut refuses a dirty tree, a checkout off
 the base branch, an existing tag, and a status that is not READY.
 
 ```sh
-frob release cut 0.533.0 --dry-run   # the plan: files, changelog section, tags, readiness; writes nothing
-frob release cut 0.533.0
+frob release cut <version> --dry-run   # the plan: files, changelog section, tags, readiness; writes nothing
+frob release cut <version>
 ```
 
 The first command applies the same refusals except readiness, which it reports as `not_ready` instead
-of refusing, and changes no file, commit, tag or ledger event. The second makes the commit `chore(release): cut 0.533.0` and the three tags locally and
+of refusing, and changes no file, commit, tag or ledger event. The second makes the commit `chore(release): cut <version>` and the three tags locally and
 records the cut on the milestone. Nothing is pushed yet. Look at it:
 
 ```sh
 git log -1 --stat
-git tag --list '*-v0.533.0'
+git tag --list '*-v<version>'
 ```
 
 To cut despite a not-ready status, add `--override --reason "text"`; the reason
 is recorded on the milestone. Use it rarely.
+
+### Cut in an isolated clone
+
+When the primary checkout has the base branch checked out with uncommitted work, do not
+stash or clean it. Cut in a separate clone instead (the 0.533.13 cut did):
+
+1. `git clone` the repository from GitHub into a scratch directory. The clone has its own
+   base branch and its own `frob-tickets` ref, so the cut cannot touch your checkout or the
+   real ledger.
+2. Set `user.name` and `user.email` in that clone (`git config`). Without them the cut fails
+   with `E-GIT-IDENTITY`.
+3. Run the dry run and the cut there, then steps 3 and 4 (docs, push the commit and tags).
+4. If `frob release cut <version> --dry-run` reports NOT READY only because a superseded run
+   was cancelled on the same commit that has a green run, cut with
+   `--override --reason "text"` and name the green run in the reason. Any other not-ready
+   cause is a real blocker.
+5. The cut wrote the milestone-override, cut and transition events to the clone's local
+   `frob-tickets`, which origin does not have. Transplant them to the real ledger: in a ledger
+   clone, cherry-pick those commits from the clone's `frob-tickets` onto the real
+   `frob-tickets`. Where the cherry-pick conflicts on the milestone file, keep origin's
+   `milestone.md` and its `state = "released"`. Then push fast-forward only:
+   `git fetch -q origin frob-tickets; git merge-base --is-ancestor origin/frob-tickets frob-tickets && git push -q origin frob-tickets:frob-tickets`.
+6. After the cut, merge the base branch back into `working` so the bump and changelog
+   commits reach it.
 
 ### 3. Regenerate the generated docs (a follow-up commit)
 
@@ -199,7 +223,7 @@ a separate commit on top of the cut commit:
 ```sh
 CARGO_BUILD_JOBS=2 cargo dev gen all
 git status --short
-git commit -am "docs: regenerate after the 0.533.0 bump"
+git commit -am "docs: regenerate after the <version> bump"
 ```
 
 Expect changes on every release (version headers only, in several hundred files).
@@ -216,11 +240,11 @@ commit and tags in one run, before the follow-up regeneration commit exists.
 ### 4. Push the commit and the tags
 
 ```sh
-git push origin staging      # includes the docs regeneration commit
-git push origin frob-v0.533.0 grimble-v0.533.0 crunk-v0.533.0
+git push origin <base>      # includes the docs regeneration commit
+git push origin frob-v<version> grimble-v<version> crunk-v<version>
 ```
 
-`frob release cut 0.533.0 --push` does both in step 2, which skips step 3; do not use it. The `frob-v0.533.0` tag
+`frob release cut <version> --push` does both in step 2, which skips step 3; do not use it. The `frob-v<version>` tag
 starts the release workflow. The `grimble-v` tag starts nothing.
 
 ### 5. Approve the environments
@@ -251,9 +275,9 @@ and does not block later releases.
 ### 6. Verify
 
 ```sh
-frob release notes --version 0.533.0 --text
-gh release view frob-v0.533.0
-uv tool install --force frob==0.533.0
+frob release notes --version <version> --text
+gh release view frob-v<version>
+uv tool install --force frob==<version>
 frob --version
 cargo search frob-cli
 ```
@@ -264,8 +288,8 @@ fragment comes first); compare it with what `gh release view` shows. GitHub caps
 release body at 125,000 characters and rejects a longer one, so the `release` job cuts
 the notes to 120,000 bytes at a line boundary and ends them with a link to the full
 section in `CHANGELOG.md` at the tag. A first release with a very large section
-(0.533.0 is about 347 KB) therefore shows a truncated body by design. Check also
-that PyPI shows 0.533.0 of `frob`, `grimble` and `crunk`, each with three files, and that crates.io shows the
+(a first release can be about 347 KB) therefore shows a truncated body by design. Check also
+that PyPI shows <version> of `frob`, `grimble` and `crunk`, each with three files, and that crates.io shows the
 version for every published crate. (`cargo search frob-cli` is an example name;
 use any shipped crate.)
 
@@ -291,7 +315,7 @@ version number.
 
 ### The cut failed (steps 2 to 4 above)
 
-Re-run the same command: `frob release cut 0.533.0`. It picks up where it
+Re-run the same command: `frob release cut <version>`. It picks up where it
 stopped; the failure matrix is in `crates/frob-release/src/cut.rs`.
 
 | Failure | State left | Re-run |
@@ -339,12 +363,12 @@ If you tagged by hand, delete the bad tag locally and on origin, and use
 In the Actions run, choose "Re-run failed jobs". The publishing jobs have not
 started, because they need `artifacts`. If the cause is in the repository (a code or
 workflow fix), a re-run uses the workflow file of the tagged commit, so the fix
-needs a new patch version (for example 0.533.1) and a new cut.
+needs a new patch version (for example the next patch) and a new cut.
 
 ### `release` (GitHub release) failed
 
 Choose "Re-run failed jobs". If a half-made release exists and the re-run says
-the release already exists, delete it with `gh release delete frob-v0.533.0`
+the release already exists, delete it with `gh release delete frob-v<version>`
 (keep the tag) and re-run the job.
 
 ### `crates` failed partway
@@ -386,7 +410,7 @@ environment `pypi` or `crates-io`. A mismatch in any field is rejected.
 - To keep users on v1: `uv tool install frob==0.531.0` (see
   [upgrade-from-v1.md](../migration/upgrade-from-v1.md)).
 - To withdraw a bad release from resolution, yank it. On PyPI use the project's
-  release page (Manage, Yank). On crates.io run `cargo yank --version 0.533.0
+  release page (Manage, Yank). On crates.io run `cargo yank --version <version>
   <crate>` for each crate. A yank does not delete files and can be undone; fix
   forward with a patch release.
 
@@ -399,7 +423,7 @@ environment `pypi` or `crates-io`. A mismatch in any field is rejected.
   mark on the tested commit even though nothing waited for it (`continue-on-error` is not
   honoured on a job that calls a reusable workflow). So `ci.yml` and `release.yml` carry no
   macOS job: `macos.yml` is a `workflow_run` workflow that follows `ci` (completed on
-  staging, after `dev-publish` moved the `dev` tag) and `release` (requested by a
+  the base branch, after `dev-publish` moved the `dev` tag) and `release` (requested by a
   `frob-v*` tag or a dispatch), builds both targets with `build-smoke-macos.yml`, then
   appends the archives (`append-dev`, `append-release`),
   only when the macOS build and smoke passed, and only adding files. Its checks belong to the
