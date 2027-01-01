@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-31T22:14:35Z"
-updated = "2026-12-31T23:59:25Z"
+updated = "2027-01-01T03:19:30Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "write_run_summary has behaviour tests; entries that need a real provider are listed as skipped"
-bound = false
+bound = true
 +++
 
 Standalone: coverage burn-down task
