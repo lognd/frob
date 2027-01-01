@@ -9,6 +9,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use gob_symbols::is_test_path;
 use serde::{Deserialize, Serialize};
 
 /// Test files a repository needs before `ADOPT002` speaks (one stray test is not "tests found").
@@ -88,23 +89,6 @@ impl CheckTally {
             tracing::debug!(%err, "check tally not written");
         }
     }
-}
-
-/// True when `path` is a test file by its name alone: under a `tests` or `test` directory, or named like a test.
-#[must_use]
-pub fn is_test_path(path: &str) -> bool {
-    let name = path.rsplit('/').next().unwrap_or(path);
-    let stem = name.split('.').next().unwrap_or(name);
-    let in_dir = path
-        .split('/')
-        .rev()
-        .skip(1)
-        .any(|d| d == "tests" || d == "test");
-    in_dir
-        || stem.starts_with("test_")
-        || stem.ends_with("_test")
-        || name.contains(".test.")
-        || name.contains(".spec.")
 }
 
 /// True when `path` is a `.grmb` model file.
@@ -193,7 +177,29 @@ fn has_branch(repo: &gob_git::Repo, name: &str) -> bool {
     local.contains(name) || remote.iter().any(|r| r.ends_with(&tail))
 }
 
+/// The commit facts of `commits` (`(author, message)` pairs), with the tickets branch not yet probed.
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+fn summarize_commits<'a>(commits: impl Iterator<Item = (&'a str, &'a str)> + Clone) -> Activity {
+    let authors: std::collections::BTreeSet<&str> = commits
+        .clone()
+        .map(|(author, _)| author)
+        .filter(|a| !a.is_empty())
+        .collect();
+    Activity {
+        authors: authors.len(),
+        agent_trailers: commits.into_iter().any(|(_, m)| has_agent_trailer(m)),
+        tickets_branch: false,
+    }
+}
+
+/// True when the history shows a team or an agent, so the tickets branch is worth looking for.
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+fn should_probe_tickets_branch(activity: &Activity) -> bool {
+    activity.is_active()
+}
+
 /// Read the recent history and the tickets branch of the repository at `root`; empty when there is no readable history.
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
 #[must_use]
 pub fn read_activity(root: &Path) -> Activity {
     let Ok(repo) = gob_git::Repo::discover(root) else {
@@ -202,17 +208,12 @@ pub fn read_activity(root: &Path) -> Activity {
     let Ok(commits) = repo.first_parent_commits("HEAD", HISTORY_COMMITS) else {
         return Activity::default();
     };
-    let authors: std::collections::BTreeSet<&str> = commits
-        .iter()
-        .map(|c| c.author.as_str())
-        .filter(|a| !a.is_empty())
-        .collect();
-    let mut activity = Activity {
-        authors: authors.len(),
-        agent_trailers: commits.iter().any(|c| has_agent_trailer(&c.message)),
-        tickets_branch: false,
-    };
-    if activity.is_active() {
+    let mut activity = summarize_commits(
+        commits
+            .iter()
+            .map(|c| (c.author.as_str(), c.message.as_str())),
+    );
+    if should_probe_tickets_branch(&activity) {
         activity.tickets_branch =
             tickets_branch_name(root).is_none_or(|name| has_branch(&repo, &name));
     }
@@ -261,29 +262,6 @@ impl Probed {
 mod tests {
     use super::*;
 
-    // frob:tests crates/gob-check/src/adoption_probe.rs::is_test_path
-    #[test]
-    fn test_paths_are_told_by_directory_or_name() {
-        for yes in [
-            "tests/a.rs",
-            "crates/x/tests/it/b.rs",
-            "src/a_test.go",
-            "test_a.py",
-            "web/a.test.ts",
-            "web/a.spec.tsx",
-        ] {
-            assert!(is_test_path(yes), "{yes}");
-        }
-    }
-
-    // frob:tests crates/gob-check/src/adoption_probe.rs::is_test_path
-    #[test]
-    fn source_paths_are_not_test_paths() {
-        for no in ["src/lib.rs", "src/contest.rs", "docs/latest.md", "a/b.py"] {
-            assert!(!is_test_path(no), "{no}");
-        }
-    }
-
     // frob:tests crates/gob-check/src/adoption_probe.rs::has_agent_trailer
     #[test]
     fn an_agent_trailer_names_an_agent() {
@@ -293,6 +271,36 @@ mod tests {
         assert!(!has_agent_trailer(
             "fix\n\nCo-Authored-By: Ada Lovelace <ada@example.com>"
         ));
+    }
+
+    // frob:tests crates/gob-check/src/adoption_probe.rs::summarize_commits
+    #[test]
+    fn summary_counts_distinct_non_empty_authors() {
+        let got = summarize_commits([("a", "x"), ("b", "y"), ("a", "z"), ("", "w")].into_iter());
+        assert_eq!(got.authors, 2);
+    }
+
+    // frob:tests crates/gob-check/src/adoption_probe.rs::summarize_commits
+    #[test]
+    fn summary_flags_an_agent_trailer_in_any_message() {
+        let msg = "f\n\nCo-Authored-By: Claude <n@a.com>";
+        assert!(summarize_commits([("a", "x"), ("a", msg)].into_iter()).agent_trailers);
+    }
+
+    // frob:tests crates/gob-check/src/adoption_probe.rs::should_probe_tickets_branch
+    #[test]
+    fn a_quiet_history_is_not_probed() {
+        assert!(!should_probe_tickets_branch(&Activity::default()));
+    }
+
+    // frob:tests crates/gob-check/src/adoption_probe.rs::should_probe_tickets_branch
+    #[test]
+    fn a_two_author_history_is_probed() {
+        let a = Activity {
+            authors: 2,
+            ..Activity::default()
+        };
+        assert!(should_probe_tickets_branch(&a));
     }
 
     // frob:tests crates/gob-check/src/adoption_probe.rs::CheckTally
