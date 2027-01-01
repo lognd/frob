@@ -2,7 +2,8 @@
 id = "01MA2PVWTTXTB9G2CNSBDTH6CH"
 title = "tutorial T7: frob: `work`, `evidence`, `gates`, `release`, `config`, `cheat`"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
