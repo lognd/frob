@@ -6591,6 +6591,21 @@ reviewed = "2f9f1913f9e48d8bd12d50e0b12c143ae2899931bb550bb3537d84a761b981f2"
 verdict = "66e52f24af1c7bd58cca22ed79c7f12cb9816d62fe0c707248912ff9dcb4a05b"
 
 [[symbol]]
+identity = "docs/tutorial/frob/coord.md"
+symref = "docs/tutorial/frob/coord.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "3f589645edb91e3cf0d1b95aa8d3749e852284210227a267b13f8e51b6a8fd9a"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T17:19:32.8669614Z"
+reason = "Ran frob coord status with the real binary: without frob.toml E-NO-CONFIG exit 3, after init prints no live full checks exit 0, --json gives data.checks empty array, --schema prints CoordStatusData with worktree branch pid started argv speculative, --bogus E-USAGE exit 2, a lock left by a dead pid is excluded; text line format (worktree, pid, since, speculative marker, argv) read from coord source; embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "847386cad4a8f242153f24af3af9688c7dfbd00ba46aa39b435ea4d0b76f5559"
+verdict = "c3ecb981a20c5c081f89858335308c2902369c840ab91c3452614f0c1035b203"
+
+[[symbol]]
 identity = "docs/tutorial/frob/cycle.md"
 symref = "docs/tutorial/frob/cycle.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
