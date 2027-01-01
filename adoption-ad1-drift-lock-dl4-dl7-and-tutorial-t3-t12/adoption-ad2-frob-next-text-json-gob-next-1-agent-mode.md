@@ -2,7 +2,8 @@
 id = "01MA2PVQ29AB2BDMKJGZPNA0AN"
 title = "adoption AD2: `frob next` (text, `--json`, `gob.next/1`, agent mode), `grimble next`, `crunk next` over the shared macro"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
