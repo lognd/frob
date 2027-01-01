@@ -8,8 +8,8 @@ points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T06:45:01Z"
-updated = "2027-01-01T06:45:01Z"
-scope = ["crates/frob-worktree", "crates/frob-evidence"]
+updated = "2027-01-01T07:01:48Z"
+scope = ["crates/frob-worktree/src/**", "crates/frob-evidence/src/**"]
 
 [[acceptance]]
 text = "Given the listed fns, When COH002 runs over crates/frob-worktree and crates/frob-evidence, Then each decision is separate from its effect and behaviour and tests are unchanged"
