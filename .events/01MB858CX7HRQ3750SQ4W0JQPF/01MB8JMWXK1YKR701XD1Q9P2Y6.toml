@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "host-land: landed at c87b7061d95b8604b382409b69ef60cbf255c069 but not closed: no commit record: E-EVIDENCE-COMMIT-GONE: only 0 of the 1 substantive lines commit c87b7061d95b8604b382409b69ef60cbf255c069 added in scope are still in the tip of refs/heads/staging; nothing was recorded; record one by hand with `frob ticket evidence add ~4W0JQPF --provider commit --commit <sha on the base>`"
+at = "2027-01-01T12:12:26Z"
+actor = "lognd"
+rev = 1
