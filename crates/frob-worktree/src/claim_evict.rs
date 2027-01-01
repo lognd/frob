@@ -262,6 +262,7 @@ impl Workspace<'_> {
     /// # Errors
     /// Same as [`Self::evict_claim`].
     // frob:ticket 01M5DZJ99WRFPNK6WS3KZWDC0G
+    // frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
     #[allow(clippy::too_many_lines)]
     pub fn evict_claim_confirming(
         &self,
@@ -333,9 +334,7 @@ impl Workspace<'_> {
         let holder = lease.holder.actor.clone();
         let checked = check_evictable(&ctx);
         // The observation is this clone's evidence; keep it even when the eviction is refused.
-        if let Err(e) = observed.save(&path) {
-            tracing::warn!(error = %e, "could not save the observation file");
-        }
+        observed.save_if(true, &path, "could not save the observation file");
         checked.map_err(|why| precondition_refusal(why, &handle))?;
         let ages = prior_eviction_ages(&self.ledger.events(id)?, &holder, now);
         let flap_days = policy.windows.flap_repeat_days();
@@ -343,34 +342,13 @@ impl Workspace<'_> {
         let confirm_human =
             lease.holder_kind() == HolderKind::Human && !policy.windows.evict_human_auto();
         let needs_confirm = flapped || confirm_human;
-        let confirmed = needs_confirm && {
-            let question = format!("Evict {holder}'s claim on {handle}?");
-            let ok = confirm(&question);
-            tracing::info!(%holder, flapped, confirm_human, ok, "claim evict confirmation asked");
-            ok
+        let why = if flapped {
+            ConfirmWhy::Flapped(flap_days)
+        } else {
+            ConfirmWhy::HumanHolder
         };
-        if needs_confirm && !confirmed {
-            let why = if flapped {
-                format!(
-                    "was already evicted in the last {flap_days} days; a repeat needs a human to confirm"
-                )
-            } else {
-                "is held by a human and `[claims] evict_human = \"confirm\"`".to_owned()
-            };
-            tracing::info!(%holder, flapped, confirm_human, "claim evict needs confirmation");
-            return Err(WorktreeError::Refused(
-                Refusal::new(
-                    E_EVICT_CONFIRM,
-                    RefusalClass::GuardNeedsAction,
-                    format!("{holder}'s claim on {handle} {why}"),
-                )
-                .with_command(
-                    RemedyCommand::new("frob", "claim evict")
-                        .arg(handle)
-                        .flag("reason", "<why>")
-                        .switch("yes"),
-                ),
-            ));
+        if needs_confirm && !ask_confirmation(confirm, &holder, &handle, why) {
+            return Err(confirm_refusal(&holder, &handle, why));
         }
         let req = EvictRequest {
             handle: bare.to_owned(),
@@ -383,11 +361,8 @@ impl Workspace<'_> {
         };
         match evict(repo, &req)? {
             EvictOutcome::Evicted { parked } => {
-                observed.evictions.push(now);
-                observed.claims.remove(&key);
-                if let Err(e) = observed.save(&path) {
-                    tracing::warn!(error = %e, "could not save the observation file");
-                }
+                observed.note_evicted(now, &key);
+                observed.save_if(true, &path, "could not save the observation file");
                 self.leases.release(id, None)?;
                 let parked_record = ParkRecord {
                     handle: bare.to_owned(),
@@ -411,25 +386,84 @@ impl Workspace<'_> {
                     flapped,
                 })
             }
-            EvictOutcome::Active { tip } => Err(WorktreeError::Refused(
-                Refusal::new(
-                    E_EVICT_ACTIVE,
-                    RefusalClass::GuardNeedsAction,
-                    format!(
-                        "{holder} pushed {tip} to {handle} since this clone looked; not evicted"
-                    ),
-                )
-                .with_remedy("rerun later: the idle clock restarts from the new push"),
-            )),
-            EvictOutcome::AlreadyEvicted => Err(WorktreeError::Refused(
+            other => Err(unevicted_refusal(other, &holder, &handle)),
+        }
+    }
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// Why an eviction needs a human to confirm it.
+#[derive(Debug, Clone, Copy)]
+enum ConfirmWhy {
+    /// The holder was already evicted inside this many days.
+    Flapped(u64),
+    /// The holder is a human and `[claims] evict_human = "confirm"`.
+    HumanHolder,
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// Ask the confirmation callback whether to evict `holder`'s claim on `handle`.
+fn ask_confirmation(
+    confirm: &mut dyn FnMut(&str) -> bool,
+    holder: &str,
+    handle: &str,
+    why: ConfirmWhy,
+) -> bool {
+    let question = format!("Evict {holder}'s claim on {handle}?");
+    let ok = confirm(&question);
+    tracing::info!(%holder, ?why, ok, "claim evict confirmation asked");
+    ok
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// The refusal for an eviction nobody confirmed.
+fn confirm_refusal(holder: &str, handle: &str, why: ConfirmWhy) -> WorktreeError {
+    let text = match why {
+        ConfirmWhy::Flapped(days) => format!(
+            "was already evicted in the last {days} days; a repeat needs a human to confirm"
+        ),
+        ConfirmWhy::HumanHolder => {
+            "is held by a human and `[claims] evict_human = \"confirm\"`".to_owned()
+        }
+    };
+    tracing::info!(%holder, ?why, "claim evict needs confirmation");
+    WorktreeError::Refused(
+        Refusal::new(
+            E_EVICT_CONFIRM,
+            RefusalClass::GuardNeedsAction,
+            format!("{holder}'s claim on {handle} {text}"),
+        )
+        .with_command(
+            RemedyCommand::new("frob", "claim evict")
+                .arg(handle)
+                .flag("reason", "<why>")
+                .switch("yes"),
+        ),
+    )
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// The refusal for an eviction push that did not evict (the holder pushed, another clone won, or offline).
+fn unevicted_refusal(outcome: EvictOutcome, holder: &str, handle: &str) -> WorktreeError {
+    match outcome {
+        EvictOutcome::Active { tip } => WorktreeError::Refused(
+            Refusal::new(
+                E_EVICT_ACTIVE,
+                RefusalClass::GuardNeedsAction,
+                format!("{holder} pushed {tip} to {handle} since this clone looked; not evicted"),
+            )
+            .with_remedy("rerun later: the idle clock restarts from the new push"),
+        ),
+        EvictOutcome::Offline(why) => offline_refusal(handle, &why),
+        EvictOutcome::AlreadyEvicted | EvictOutcome::Evicted { .. } => {
+            WorktreeError::Refused(
                 Refusal::new(
                     E_EVICT_GONE,
                     RefusalClass::GuardNeedsAction,
                     format!("another clone already evicted {handle}"),
                 )
                 .with_command(RemedyCommand::new("frob", "work").arg(handle)),
-            )),
-            EvictOutcome::Offline(why) => Err(offline(&why)),
+            )
         }
     }
 }

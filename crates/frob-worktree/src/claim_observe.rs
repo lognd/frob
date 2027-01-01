@@ -23,6 +23,7 @@ use crate::next::fetch_claim_tip;
 /// # Errors
 /// Lease or ledger read failures.
 // frob:ticket 01M5DDB4ZTR3ZWPJNCMJHN764G
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
 pub fn observe_live_claims(
     ledger: &Ledger,
     leases: &LeaseStore,
@@ -78,9 +79,7 @@ pub fn observe_live_claims(
             recorded += 1;
         }
     }
-    if dirty && let Err(e) = observed.save(&path) {
-        tracing::warn!(error = %e, "could not save the observation file");
-    }
+    observed.save_if(dirty, &path, "could not save the observation file");
     tracing::info!(recorded, "claim activity observed during sync");
     Ok(recorded)
 }

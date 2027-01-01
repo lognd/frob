@@ -169,8 +169,18 @@ pub fn run_coverage(ws: &Workspace, provider: Provider, reference: &str) -> Cove
     )
 }
 
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// Create the coverage output directory; the error text when it cannot be made.
+fn ensure_out_dir(language: &str, out_dir: &std::path::Path) -> Result<(), String> {
+    std::fs::create_dir_all(out_dir).map_err(|e| {
+        tracing::warn!(language, error = %e, "cannot create the coverage output directory");
+        e.to_string()
+    })
+}
+
 // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
 // frob:ticket 01M9GMGTSD29YP7J7KC7JC8H7J
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
 /// Run `p` end to end: tool check, command, parse, per-language file, merged report. Never fails.
 pub fn run_provider(ws: &Workspace, p: &dyn CoverageProvider, reference: &str) -> CoverageSummary {
     let language = p.language();
@@ -190,9 +200,8 @@ pub fn run_provider(ws: &Workspace, p: &dyn CoverageProvider, reference: &str) -
         );
     }
     let out_dir = ws.root.join(REPORT_DIR).join("raw").join(language);
-    if let Err(e) = std::fs::create_dir_all(&out_dir) {
-        tracing::warn!(language, error = %e, "cannot create the coverage output directory");
-        return summary(language, CoverageStatus::NotRun, Some(e.to_string()));
+    if let Err(why) = ensure_out_dir(language, &out_dir) {
+        return summary(language, CoverageStatus::NotRun, Some(why));
     }
     let plan = match p.plan(ws, reference, &out_dir) {
         Ok(plan) => plan,

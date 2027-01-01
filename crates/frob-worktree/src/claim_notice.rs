@@ -52,6 +52,7 @@ impl Workspace<'_> {
     ///
     /// [`WorktreeError`] from the ledger or the lease store.
     // frob:ticket 01M5DCZ3PVHP2ZNP9SVYFFQSVP
+    // frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
     pub fn claim_idle_notices(
         &self,
         policy: &EvictPolicy,
@@ -108,9 +109,7 @@ impl Workspace<'_> {
                 status,
             });
         }
-        if cleared && let Err(e) = observed.save(&path) {
-            tracing::warn!(error = %e, "stale claim acknowledgements could not be cleared");
-        }
+        observed.save_if(cleared, &path, "stale claim acknowledgements could not be cleared");
         tracing::info!(claims = out.len(), "claim idle notices built");
         Ok(out)
     }

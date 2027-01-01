@@ -422,6 +422,7 @@ impl Workspace<'_> {
     ///
     /// [`WorktreeError`] from the ledger, the lease store or git.
     // frob:ticket 01M5DJW52ZBQRYN9ZSTGSJJYF3
+    // frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
     #[allow(clippy::too_many_lines)]
     pub fn evict_one_idle_agent(
         &self,
@@ -481,31 +482,12 @@ impl Workspace<'_> {
                 tracing::debug!(%handle, refusal = ?refusal, "claim not evictable");
                 continue;
             }
-            let req = EvictRequest {
-                handle: handle.trim_start_matches('~').to_owned(),
-                holder: lease.holder.actor.clone(),
-                evictor: evictor.clone(),
-                observed: tip,
-                idle_secs: ctx.idle_secs,
-                window_secs: ctx.window_secs.unwrap_or(0),
-                reason: "idle agent claim evicted by work --next".to_owned(),
-            };
+            let req = idle_request(&lease, &handle, (evictor.clone(), tip), &ctx);
             match evict(repo, &req)? {
                 EvictOutcome::Evicted { parked } => {
-                    observed.evictions.push(now);
-                    observed.claims.remove(&key);
-                    if let Err(e) = observed.save(&path) {
-                        tracing::warn!(error = %e, "could not save the observation file");
-                    }
-                    let parked_record = ParkRecord {
-                        handle: req.handle.clone(),
-                        evictor: req.evictor.clone(),
-                        holder: req.holder.clone(),
-                        observed: req.observed.clone(),
-                        idle_secs: ctx.idle_secs,
-                        window_secs: req.window_secs,
-                        reason: req.reason.clone(),
-                    };
+                    observed.note_evicted(now, &key);
+                    observed.save_if(true, &path, "could not save the observation file");
+                    let parked_record = idle_park_record(&req);
                     // The remote claim is already gone: do both local steps, then report the first failure.
                     let released = self.leases.release(lease.ticket, None);
                     let recorded = self.record_eviction(
@@ -526,10 +508,41 @@ impl Workspace<'_> {
                 other => tracing::info!(%handle, outcome = ?other, "eviction did not happen"),
             }
         }
-        if let Err(e) = observed.save(&path) {
-            tracing::warn!(error = %e, "could not save the observation file");
-        }
+        observed.save_if(true, &path, "could not save the observation file");
         Ok(None)
+    }
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// The eviction request for an idle agent claim: `evictor` and the observed `tip` of the claim branch.
+fn idle_request(
+    lease: &frob_lease::Lease,
+    handle: &str,
+    (evictor, tip): (String, String),
+    ctx: &EvictContext,
+) -> EvictRequest {
+    EvictRequest {
+        handle: handle.trim_start_matches('~').to_owned(),
+        holder: lease.holder.actor.clone(),
+        evictor,
+        observed: tip,
+        idle_secs: ctx.idle_secs,
+        window_secs: ctx.window_secs.unwrap_or(0),
+        reason: "idle agent claim evicted by work --next".to_owned(),
+    }
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// The park record an idle-agent eviction writes to the ticket, as `req` states it.
+fn idle_park_record(req: &EvictRequest) -> ParkRecord {
+    ParkRecord {
+        handle: req.handle.clone(),
+        evictor: req.evictor.clone(),
+        holder: req.holder.clone(),
+        observed: req.observed.clone(),
+        idle_secs: req.idle_secs,
+        window_secs: req.window_secs,
+        reason: req.reason.clone(),
     }
 }
 

@@ -1,0 +1,1 @@
+Internal: claim eviction, idle-agent eviction, observation-file saves, gc branch deletion and stamp writes, and coverage output setup are split into small decision and effect units (COH002); behaviour is unchanged.

@@ -209,6 +209,24 @@ impl ObservedClaims {
         gob_fs::write_atomic(path, text.as_bytes()).map_err(|e| e.to_string())
     }
 
+    /// Save to `path` when `needed`; a failure is logged as `failure` and never raised.
+    // frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+    pub fn save_if(&self, needed: bool, path: &Path, failure: &str) {
+        if !needed {
+            return;
+        }
+        if let Err(e) = self.save(path) {
+            tracing::warn!(error = %e, "{failure}");
+        }
+    }
+
+    /// Record an eviction at `now` and forget the observation of `claim`.
+    // frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+    pub fn note_evicted(&mut self, now: i64, claim: &str) {
+        self.evictions.push(now);
+        self.claims.remove(claim);
+    }
+
     /// Set (or clear, with `None`) the acknowledged notice rank of `claim`.
     // frob:ticket 01M5DCZ3PVHP2ZNP9SVYFFQSVP
     pub fn set_acked_rank(&mut self, claim: &str, rank: Option<usize>) {

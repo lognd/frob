@@ -202,6 +202,7 @@ fn is_pushed(env: &WorktreeEnv<'_>, branch: &str) -> bool {
 ///
 /// A message when the path is not admitted or git refuses to remove the worktree
 /// (it is then left exactly as it was).
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
 pub fn remove(env: &WorktreeEnv<'_>, cand: &Candidate) -> Result<u64, String> {
     let Decision::Remove {
         branch,
@@ -225,27 +226,33 @@ pub fn remove(env: &WorktreeEnv<'_>, cand: &Candidate) -> Result<u64, String> {
     if *delete_branch {
         // Re-check the merge and delete against the tip just verified, so a commit made after the
         // decision (the worktree is gone, but the branch is not) is never discarded.
-        let full = format!("refs/heads/{branch}");
-        let verified = env
-            .repo
-            .rev_parse(&full)
-            .ok()
-            .filter(|_| is_merged(env, branch));
-        let Some(tip) = verified else {
-            tracing::warn!(branch, "gc kept the branch: it is no longer merged");
-            return Ok(bytes);
-        };
-        match git(
-            env.repo,
-            env.primary,
-            &["update-ref", "-d", &full, &tip.to_string()],
-        ) {
-            Ok((0, _)) => tracing::info!(branch, "gc deleted merged ticket branch"),
-            Ok((_, o)) => tracing::warn!(branch, output = %o.trim(), "gc kept the branch"),
-            Err(e) => tracing::warn!(branch, error = %e, "gc kept the branch"),
-        }
+        delete_merged_branch(env, branch);
     }
     Ok(bytes)
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// Delete `branch` when it is still merged at its current tip; otherwise keep it (both are logged).
+fn delete_merged_branch(env: &WorktreeEnv<'_>, branch: &str) {
+    let full = format!("refs/heads/{branch}");
+    let verified = env
+        .repo
+        .rev_parse(&full)
+        .ok()
+        .filter(|_| is_merged(env, branch));
+    let Some(tip) = verified else {
+        tracing::warn!(branch, "gc kept the branch: it is no longer merged");
+        return;
+    };
+    match git(
+        env.repo,
+        env.primary,
+        &["update-ref", "-d", &full, &tip.to_string()],
+    ) {
+        Ok((0, _)) => tracing::info!(branch, "gc deleted merged ticket branch"),
+        Ok((_, o)) => tracing::warn!(branch, output = %o.trim(), "gc kept the branch"),
+        Err(e) => tracing::warn!(branch, error = %e, "gc kept the branch"),
+    }
 }
 
 /// Prune git's records of worktrees whose directories are gone.

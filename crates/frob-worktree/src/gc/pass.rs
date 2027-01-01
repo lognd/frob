@@ -207,7 +207,30 @@ pub const fn report_only(mode: Mode, windows: bool) -> bool {
     windows && matches!(mode, Mode::Auto)
 }
 
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// The stamp after a pass that produced `report`, following `prev` at time `now`.
+fn next_stamp(report: &Report, prev: &Stamp, now: SystemTime) -> Stamp {
+    Stamp {
+        last_run_unix: unix(now),
+        last_reclaimed_bytes: report.reclaimed_bytes,
+        total_reclaimed_bytes: prev
+            .total_reclaimed_bytes
+            .saturating_add(report.reclaimed_bytes),
+        passes: prev.passes.saturating_add(1),
+        usage: report.usage.clone(),
+    }
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// Write `next` under `common`; a failure is a warning in the report.
+fn save_stamp(run: &mut Run<'_>, common: &Path, next: &Stamp) {
+    if let Err(e) = stamp::save(common, next) {
+        run.warn(format!("gc stamp not saved: {e}"));
+    }
+}
+
 // frob:ticket 01M9G9VM27BNH3GM7HT07JV6W5
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
 /// Run one pass in `mode`; never fails, problems are warnings in the report.
 pub fn run(env: &Env<'_>, mode: Mode) -> Report {
     let started = Instant::now();
@@ -262,19 +285,9 @@ pub fn run(env: &Env<'_>, mode: Mode) -> Report {
     }
     run.report.usage = usage;
     run.report.elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-    if mode != Mode::DryRun {
-        let next = Stamp {
-            last_run_unix: unix(env.now),
-            last_reclaimed_bytes: run.report.reclaimed_bytes,
-            total_reclaimed_bytes: stamp
-                .total_reclaimed_bytes
-                .saturating_add(run.report.reclaimed_bytes),
-            passes: stamp.passes.saturating_add(1),
-            usage: run.report.usage.clone(),
-        };
-        if let Err(e) = stamp::save(&common, &next) {
-            run.warn(format!("gc stamp not saved: {e}"));
-        }
+    let next = (mode != Mode::DryRun).then(|| next_stamp(&run.report, &stamp, env.now));
+    if let Some(next) = next {
+        save_stamp(&mut run, &common, &next);
     }
     tracing::info!(
         reclaimed = run.report.reclaimed_bytes,
