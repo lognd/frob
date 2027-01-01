@@ -2,7 +2,8 @@
 id = "01MA2PVP30P9554QMYEJ5AB8C0"
 title = "adoption AD1: `class: gap`, `next[]` in the check document, the `ADOPT` family with four detectors (001, 003, 004, 007), rule pages, `check_remedy` test"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
