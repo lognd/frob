@@ -8,14 +8,10 @@ points = 5
 parent = "01M4H0WWHV461NXWVCCNKAH3YP"
 reporter = "lognd"
 created = "2026-12-25T14:39:21Z"
-updated = "2026-12-25T14:39:21Z"
+updated = "2027-01-01T09:35:41Z"
 idempotency_key = "open-2026-12-F36"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["docs/design/shared/drift-lock-v2.md", "docs/design/shared/security.md", "docs/design/shared/adoption.md", "docs/design/shared/config-consolidation.md", "docs/design/shared/rules.md", "docs/design/shared/verb-cohesion.md", "docs/design/grimble/independent-approval.md"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "These pages name no key, flag, code or command that the decisions removed"
