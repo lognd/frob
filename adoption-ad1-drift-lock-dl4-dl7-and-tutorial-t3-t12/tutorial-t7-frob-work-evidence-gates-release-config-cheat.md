@@ -2,14 +2,13 @@
 id = "01MA2PVWTTXTB9G2CNSBDTH6CH"
 title = "tutorial T7: frob: `work`, `evidence`, `gates`, `release`, `config`, `cheat`"
 type = "task"
-category = "done"
-outcome = "done"
+category = "todo"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:15:04Z"
-updated = "2027-01-01T15:24:06Z"
+updated = "2027-01-01T15:40:16Z"
 idempotency_key = "e0-slice-T7"
 
 [[acceptance]]
