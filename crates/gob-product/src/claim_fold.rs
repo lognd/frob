@@ -120,6 +120,21 @@ fn place_of(f: &Value) -> String {
     }
 }
 
+// frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
+/// The member name `C[X, Y]` of a member finding: the row's `anchor` when it has one, else the pair read from the
+/// message, which starts "`never X depends on Y`" (or "flows to"). `None` when neither names a pair.
+#[must_use]
+pub fn member_name(parent: &str, anchor: Option<&str>, message: &str) -> Option<String> {
+    if let Some(a) = anchor.filter(|a| a.contains('[')) {
+        return Some(a.strip_prefix("claim/").unwrap_or(a).to_owned());
+    }
+    let sentence = message.strip_prefix("`never ")?.split('`').next()?;
+    let (x, y) = sentence
+        .split_once(" depends on ")
+        .or_else(|| sentence.split_once(" flows to "))?;
+    Some(format!("{}[{x}, {y}]", claim_name(parent)))
+}
+
 /// `a, b, c, d, e, ... (N; --json lists all)`.
 fn listed(names: &[String]) -> String {
     let head = names
@@ -135,24 +150,32 @@ fn listed(names: &[String]) -> String {
     }
 }
 
+// frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
 /// The block text of one folded group of member rows.
 fn block(key: &Key, members: &[&Value]) -> String {
+    let parent = match key {
+        Key::Root { parent, .. } | Key::Reason { parent, .. } => parent.as_str(),
+    };
     let names: Vec<String> = members
         .iter()
-        .filter_map(|m| field(m, "anchor"))
-        .map(|a| a.strip_prefix("claim/").unwrap_or(a).to_owned())
+        .filter_map(|m| member_name(parent, field(m, "anchor"), field(m, "message")?))
         .collect();
     let n = members.len();
     match key {
-        Key::Root { parent, root, .. } => format!(
-            "claim {}: {n} members refuted by 1 edge\n  root    {root}\n  breaks  {}\n  see     `--json` lists every member with its `parent` and `root`",
+        Key::Root {
+            parent, root, rule, ..
+        } => format!(
+            "claim {}: {n} members refuted by 1 edge\n  root    {root}\n  breaks  {}\n  or      accept one member: accept {rule} on {} owner= until= because=\n  see     `grimble explain claim {}`; `--json` lists every member with its `parent` and `root`",
             claim_name(parent),
-            listed(&names)
+            listed(&names),
+            names.first().map_or("C[X, Y]", String::as_str),
+            claim_name(parent)
         ),
         Key::Reason { parent, reason, .. } => format!(
-            "claim {}: {n} members undecided: {reason}\n  members {}\n  see     `--json` lists every member with its `parent`",
+            "claim {}: {n} members undecided: {reason}\n  members {}\n  see     `grimble explain claim {}`; `--json` lists every member with its `parent`",
             claim_name(parent),
-            listed(&names)
+            listed(&names),
+            claim_name(parent)
         ),
     }
 }

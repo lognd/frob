@@ -3,6 +3,7 @@
 // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
 // frob:ticket 01MAEZ6AQG13BEXVSP0YMH3XW7
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+// frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
 
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
 use gob_cli::{CliError, Command, Context, ExplainData, Outcome, Page};
@@ -241,12 +242,12 @@ pub struct Explain {
 struct Args {
     #[arg(
         value_name = "RULE",
-        help = "A rule id (CAP002), an error code (E-USAGE), a verb path (vet refresh) or a language or GRL word (ambient, node, is pure); or `links`, `layers`, `flow NAME`, `outage NODE`, `rest LABEL`"
+        help = "A rule id (CAP002), an error code (E-USAGE), a verb path (vet refresh) or a language or GRL word (ambient, node, is pure); or `links`, `layers`, `flow NAME`, `claim NAME`, `outage NODE`, `rest LABEL`"
     )]
     rule: String,
     #[arg(
         value_name = "NAME",
-        help = "The flow, node or label to explain, after `flow`, `outage` or `rest`; the second word of a verb path"
+        help = "The flow, node or label to explain, after `flow`, `claim`, `outage` or `rest`; the second word of a verb path"
     )]
     name: Option<String>,
 }
@@ -295,8 +296,11 @@ impl Explain {
             "links" => crate::links_cmd::lines(&root())?,
             "outage" => self.outage_rows(&root())?,
             "rest" => self.rest_rows(&root())?,
-            // A bare `flow` is the keyword, answered from the vocabulary.
-            "flow" if self.name.is_none() => return Ok(None),
+            // A bare `flow` or `claim` is the keyword, answered from the vocabulary.
+            "flow" | "claim" if self.name.is_none() => return Ok(None),
+            "claim" => {
+                crate::explain_claim::rows(&root(), self.name.as_deref().unwrap_or_default())?
+            }
             "layers" | "flow" => self.flow_rows(&root(), &word)?,
             _ => return Ok(None),
         };
@@ -474,6 +478,25 @@ mod tests {
             gob_cli::run_for_test(&cli, &["explain", "exemptt", "--text"], dir.path());
         assert_eq!(exit, 2);
         assert!(format!("{out}{err}").contains("exempt"), "{out}{err}");
+    }
+
+    // frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
+    // frob:tests crates/grimble/src/explain_cmd.rs::Explain.view_rows
+    #[test]
+    fn explain_where_points_at_explain_claim_and_an_unknown_claim_is_a_usage_error() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let cli = crate::cli();
+        let (exit, out, err) =
+            gob_cli::run_for_test(&cli, &["explain", "where", "--text"], dir.path());
+        assert_eq!(exit, 0, "{out}{err}");
+        assert!(out.contains("grimble explain claim NAME"), "{out}");
+        let (exit, out, err) =
+            gob_cli::run_for_test(&cli, &["explain", "claim", "nope", "--text"], dir.path());
+        assert_eq!(exit, 2, "{out}{err}");
+        assert!(
+            format!("{out}{err}").contains("grimble explain where"),
+            "{out}{err}"
+        );
     }
 
     // frob:tests crates/grimble/src/explain_cmd.rs::PAGES

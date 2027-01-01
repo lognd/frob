@@ -3553,6 +3553,7 @@ impl<'a> Checker<'a> {
     }
 
     // frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+    // frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
     /// An accept on a `where` claim names one member `C[X, Y]` (claim-compaction.md 4.4): on the parent it is MDL009
     /// `accept-names-member`, and a member the claim does not have is MDL006.
     fn accept_member(&mut self, top: &crate::model::TopExcRec<'_>, rec: usize, anchor: &str) {
@@ -3577,7 +3578,7 @@ impl<'a> Checker<'a> {
             AcceptTarget::Plain | AcceptTarget::Member(_) => return,
             AcceptTarget::NotWhere => (
                 "MDL009",
-                "`[X, Y]` names a member of a `where` claim, and this item is not one".to_owned(),
+                "`[X, Y]` names a member of a `where` claim, and this item is not one; see `grimble explain where`".to_owned(),
             ),
             AcceptTarget::Parent(all) => (
                 "MDL009",
@@ -3592,9 +3593,10 @@ impl<'a> Checker<'a> {
             AcceptTarget::NoMember(all) => (
                 "MDL006",
                 format!(
-                    "`{}` is not a member of the claim (members: {})",
+                    "`{}` is not a member of the claim (members: {}); `grimble explain claim {}` lists them",
                     x.on_written().unwrap_or_default(),
-                    list_head(&all)
+                    list_head(&all),
+                    x.on.as_ref().map(RefPath::written).unwrap_or_default()
                 ),
             ),
         };

@@ -17,6 +17,7 @@ pub mod config_for;
 pub mod docs_plan;
 pub mod doctor;
 pub mod exceptions;
+mod explain_claim;
 pub mod explain_cmd;
 pub mod fmt_cmd;
 pub mod graph_cmd;

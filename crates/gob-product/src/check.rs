@@ -587,7 +587,7 @@ mod tests {
         assert_eq!(lines.len(), 2, "{lines:#?}");
         assert_eq!(
             lines[0],
-            "m.grmb:3:1: error CLAIM001 claim crate_fence: 34 members refuted by 1 edge\n  root    flow/time_on_stats\n  breaks  crate_fence[a0, b], crate_fence[a1, b], crate_fence[a2, b], crate_fence[a3, b], crate_fence[a4, b], ... (34; --json lists all)\n  see     `--json` lists every member with its `parent` and `root`"
+            "m.grmb:3:1: error CLAIM001 claim crate_fence: 34 members refuted by 1 edge\n  root    flow/time_on_stats\n  breaks  crate_fence[a0, b], crate_fence[a1, b], crate_fence[a2, b], crate_fence[a3, b], crate_fence[a4, b], ... (34; --json lists all)\n  or      accept one member: accept CLAIM001 on crate_fence[a0, b] owner= until= because=\n  see     `grimble explain claim crate_fence`; `--json` lists every member with its `parent` and `root`"
         );
         assert_eq!(lines[1], "m.grmb:3:1: error CLAIM001 refuted alone");
         assert_eq!(
@@ -595,6 +595,24 @@ mod tests {
             Some(35),
             "the document keeps every member"
         );
+    }
+
+    // frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
+    // frob:tests crates/gob-product/src/claim_fold.rs::member_name
+    #[test]
+    fn a_member_row_without_an_anchor_is_named_from_its_message() {
+        use crate::claim_fold::member_name;
+        let msg =
+            "`never a depends on b` (attr layer 1 <= 2) is refuted by the declared flow path f";
+        assert_eq!(
+            member_name("claim/crate_fence", None, msg).as_deref(),
+            Some("crate_fence[a, b]")
+        );
+        assert_eq!(
+            member_name("claim/c", Some("claim/c[x, y]"), msg).as_deref(),
+            Some("c[x, y]")
+        );
+        assert_eq!(member_name("claim/c", None, "no pair here"), None);
     }
 
     // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
