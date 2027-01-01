@@ -12,7 +12,7 @@
 //! Accesses whose owner is unresolved or external (declared outside the repository) are excluded from the
 //! denominator, so a maybe-access is never the basis of a finding, and are counted in the message.
 
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -117,7 +117,7 @@ impl Measures {
 }
 
 /// The finding of one envious unit: a non-required Unresolved, never gating.
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 fn reported(unit: &EnvyUnit, m: &Measures) -> Verdict {
     let excluded = match (unit.unresolved, unit.external) {
         (0, 0) => String::new(),
@@ -144,7 +144,7 @@ fn reported(unit: &EnvyUnit, m: &Measures) -> Verdict {
 }
 
 /// Run `COH005` over `facts`, recording the subjects judged and the findings into `report`.
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 pub fn analyze_envy(facts: &EnvyFacts, report: &mut ArchReport) {
     if facts.units.is_empty() {
         report.not_applicable.insert(

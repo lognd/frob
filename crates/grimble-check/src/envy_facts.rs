@@ -4,7 +4,7 @@
 //! `frob:dispatcher`, and methods of impls of traits declared outside the repository. Each remaining unit keeps its
 //! own, foreign, unresolved and external access counts.
 
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 
 use std::collections::{BTreeSet, HashMap};
 
@@ -67,7 +67,7 @@ fn excluded(
         .is_some_and(|t| marked_exempt(t, offset(rec.span.start())))
 }
 
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 /// A byte offset as `usize`.
 fn offset(at: gob_text::TextSize) -> usize {
     usize::try_from(u32::from(at)).unwrap_or(usize::MAX)
@@ -99,7 +99,7 @@ fn tally(rec: &SymbolRecord, accesses: &[UnitAccess]) -> EnvyUnit {
 }
 
 /// The COH005 facts of the walk: one row per judged unit with at least one resolved access.
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 pub fn envy_facts(graph: &SymbolGraph, read: &dyn Fn(&str) -> Option<String>) -> EnvyFacts {
     let traits = local_traits(graph);
     let mut texts = HashMap::new();

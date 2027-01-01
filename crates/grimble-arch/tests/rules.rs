@@ -363,7 +363,7 @@ fn hist_runner(case: &gob_mdtest::Case) -> Vec<Finding> {
         .collect()
 }
 
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 /// Run one COH005 example: the page's words describe the unit's accesses, so no symbol graph is needed.
 ///
 /// `envy` is a unit with 1 own and 6 foreign accesses (5 distinct members of `order.rs`, 1 of `other.rs`), `own` one

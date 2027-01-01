@@ -175,14 +175,14 @@ fn member_sets(model: &Model) -> BTreeMap<String, BTreeMap<String, &Entity>> {
 }
 
 /// `members=` and the sorted member anchors: what a `where` claim promises.
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 fn members_fingerprint<'a>(anchors: impl Iterator<Item = &'a String>) -> String {
     let list = anchors.cloned().collect::<Vec<_>>().join("|");
     format!("members={list}")
 }
 
 /// The members of `then` that `now` lacks, in order: the weakening of an edit (claim-compaction.md Q6).
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 fn removed<'a>(
     then: &'a BTreeMap<String, &'a Entity>,
     now: Option<&BTreeMap<String, &Entity>>,
@@ -193,7 +193,7 @@ fn removed<'a>(
 }
 
 /// The `where` claims of `model` that lost members against `base` and have no live approval row.
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 fn member_pending(
     model: &Model,
     base: &Model,
@@ -229,7 +229,7 @@ fn member_pending(
 }
 
 /// Put the members an unapproved edit removed back into `model`, so they stay in force.
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 fn restore_members(model: &mut Model, base: &Model, pending: &[Pending]) {
     let then = member_sets(base);
     for p in pending.iter().filter(|p| is_claim(&p.subject)) {

@@ -1,6 +1,6 @@
 //! COH005: A unit that uses other types' members far more than its own.
 
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 
 use gob_rules::{Out, RepoRule, rule};
 

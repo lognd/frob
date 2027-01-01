@@ -1637,7 +1637,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
     for top in &idx.top_exceptions {
         let x = &top.exc.exception;
         let Some(on) = &x.on else { continue };
-        // frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+        // frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
         // `accept ... on C[X, Y]` holds one member of a `where` claim.
         let anchor = if x.member.is_some() {
             grimble_model::accept_member_anchor(&idx, &top.ctx, x)

@@ -358,7 +358,7 @@ pub struct Exception {
 
 impl Exception {
     /// The `on` target as written: `C` or `C[X, Y]`.
-    // frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+    // frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
     #[must_use]
     pub fn on_written(&self) -> Option<String> {
         let on = self.on.as_ref()?;

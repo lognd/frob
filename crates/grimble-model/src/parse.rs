@@ -1092,7 +1092,7 @@ impl Parser<'_> {
     }
 
     /// `[X, Y]` after an `accept ... on C`: the two nodes of one member of a `where` claim.
-    // frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+    // frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
     fn member_ref(&mut self) -> PResult<(RefPath, RefPath)> {
         self.expect_p(Punct::LBracket)?;
         let x = self.ref_path("a node name")?;

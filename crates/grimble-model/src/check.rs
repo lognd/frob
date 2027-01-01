@@ -3552,7 +3552,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    // frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+    // frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
     // frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
     /// An accept on a `where` claim names one member `C[X, Y]` (claim-compaction.md 4.4): on the parent it is MDL009
     /// `accept-names-member`, and a member the claim does not have is MDL006.
@@ -3893,7 +3893,7 @@ fn link_error(link: LinkKind, kind: Option<&str>, tkind: Option<&str>) -> Option
     }
 }
 
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 /// The first few names of `all`, with how many more there are.
 fn list_head(all: &[String]) -> String {
     const SHOWN: usize = 4;

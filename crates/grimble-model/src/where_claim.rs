@@ -394,7 +394,7 @@ pub enum AcceptTarget {
     Member(String),
 }
 
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 /// Judge what an accept on the item `rec` names (claim-compaction.md 4.4). `ends` holds the full names of the two nodes of
 /// `on C[X, Y]`, `None` when no member was written. Pure: it reads the lowering only.
 #[must_use]
@@ -430,7 +430,7 @@ pub fn accept_target(
     }
 }
 
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 /// The anchor of the member an `accept ... on C[X, Y]` names, resolved from the scope `ctx`; `None` when the exception
 /// writes no member or any part does not resolve to one.
 #[must_use]

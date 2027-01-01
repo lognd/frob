@@ -98,7 +98,7 @@ pub const HIST_CLAIM: &str = "HIST002";
 /// Rule id of the shotgun surgery rule (a node that changes together with four or more partners).
 pub const HIST_SHOTGUN: &str = "HIST003";
 
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 /// Rule id of the feature envy rule (a unit that uses other types' members more than its own).
 pub const COH_ENVY: &str = "COH005";
 

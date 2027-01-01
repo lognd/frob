@@ -302,7 +302,7 @@ fn fence(layers: &[(&str, u32)]) -> String {
     s
 }
 
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 // frob:tests crates/grimble-bind/src/claim_approval.rs::pending
 #[test]
 fn a_where_claim_losing_members_needs_approval_and_gaining_members_does_not() {
@@ -324,7 +324,7 @@ fn a_where_claim_losing_members_needs_approval_and_gaining_members_does_not() {
     assert_eq!(pending(&base, &claim_model("")).len(), 1, "claim deleted");
 }
 
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 // frob:tests crates/grimble-bind/src/claim_approval.rs::apply
 #[test]
 fn an_unapproved_member_removal_puts_the_base_members_back() {

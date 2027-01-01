@@ -759,7 +759,7 @@ fn unity_vocab(root: &std::path::Path) -> Option<gob_ir::engine::EngineVocab> {
 
 /// Run the architecture rules over the walk (graph built from the bound code, uncached).
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
-// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 // frob:ticket 01MB9EG9Y85T2W0C58F1GXEHBK
 fn arch_report(
     root: &std::path::Path,

@@ -342,7 +342,7 @@ fn accept_findings(accepts: &str) -> Vec<(String, String, String)> {
     all
 }
 
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 // frob:tests crates/grimble-model/src/where_claim.rs::accept_target
 #[test]
 fn accept_names_one_member_of_a_where_claim() {
@@ -363,7 +363,7 @@ fn accept_names_one_member_of_a_where_claim() {
     assert_eq!(unknown[0].0, "MDL006", "{unknown:?}");
 }
 
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 // frob:tests crates/grimble-model/src/where_claim.rs::accept_target
 #[test]
 fn a_member_reference_on_an_ordinary_claim_is_mdl009() {
@@ -376,7 +376,7 @@ fn a_member_reference_on_an_ordinary_claim_is_mdl009() {
     assert_eq!(got.len(), 1, "{got:?}");
 }
 
-// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
 // frob:tests crates/grimble-model/src/ast.rs::on_written
 #[test]
 fn a_member_accept_formats_and_reparses() {
