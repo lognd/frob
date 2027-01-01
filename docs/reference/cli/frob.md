@@ -18,6 +18,7 @@
 | `agent uninstall` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Remove only the files and registrations frob installed, leaving user additions alone. |
 | `approve` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record a human's independent approval of a subject on the `[[approval]]` row. |
 | `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
+| `baseline list` | yes | no | 0 ok, 2 usage, 4 internal | Print every baselined key with the text that says which finding it is, optionally of one rule. |
 | `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
 | `board show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the scrumban board: columns by category with WIP limits, the expedite lane and card ages. |
 | `check` | no | no | 0 ok, 1 negative, 2 usage, 3 refused, 4 internal | Run the rules over the repository and report findings; exit 1 at or above `fail_on`. |

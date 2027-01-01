@@ -9,6 +9,7 @@
 | `agent brief` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Return the agent-guidelines file: the project's own, else the built-in default. |
 | `approve` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Approve (or `--reject`) screen states: record a human review into crunk.lock; needs a terminal unless --non-interactive. |
 | `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
+| `baseline list` | yes | no | 0 ok, 2 usage, 4 internal | Print every baselined key with the text that says which finding it is, optionally of one rule. |
 | `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
 | `cache ls` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the location, size and row counts of the repository's check cache. |
 | `cache prune` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Delete cache rows no run of this build can hit, or every row with `--all`. |

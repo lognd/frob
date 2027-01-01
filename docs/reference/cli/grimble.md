@@ -9,6 +9,7 @@
 | `ack` | no | yes | 0 ok, 2 usage, 3 refused, 4 internal | Acknowledge flows and symbols: record their digests in grimble.lock and commit it on the current branch. |
 | `approve` | no | yes | 0 ok, 2 usage, 3 refused, 4 internal | Approve the pending capability grants as an attester or a separate reviewer agent. |
 | `baseline adopt` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record the standing Error findings of `RULE` as baselined debt, under a reason and an owning ticket. |
+| `baseline list` | yes | no | 0 ok, 2 usage, 4 internal | Print every baselined key with the text that says which finding it is, optionally of one rule. |
 | `baseline prune` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove baseline keys whose finding no longer occurs, judged by one full unscoped check. |
 | `check` | no | no | 0 ok, 1 negative, 2 usage, 3 refused, 4 internal | Run the rules over the repository and print the `gob.sibling/1` document; exit 1 when the gate fails. |
 | `config diff` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Compare the policy in `grimble.toml` at one ref with another ref or the working copy, naming each weakening. |

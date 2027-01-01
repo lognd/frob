@@ -115,7 +115,7 @@ pub const VERBS: &[(&str, &[&str])] = &[
     ("graph", &["why", "list"]),
     ("land", &[]),
     ("migrate", &[]),
-    ("baseline", &["adopt", "prune"]),
+    ("baseline", &["adopt", "list", "prune"]),
     ("train", &["status", "run", "drain", "drop"]),
     ("start", &[]),
     ("ledger", &["merge"]),
