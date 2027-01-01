@@ -902,6 +902,12 @@ skip = "read-only but parses the public fns of every workspace crate, so its cos
 [scenario."frob baseline adopt"]
 skip = "rewrites frob-baseline.toml and needs a rule id, a reason and an owning ticket, so it is not safe to time against the repo fixture; the cost is one full check plus a file write"
 
+[scenario."frob baseline list"]
+args = ["baseline", "list"]
+readonly = true
+exit = [0]
+budget_ms = 500
+
 [scenario."frob baseline prune"]
 skip = "rewrites frob-baseline.toml after one full unscoped check, so it mutates the repo fixture and its cost is that of `frob check`, already profiled"
 
@@ -979,11 +985,23 @@ skip = "prints a bundled tutorial topic and does no repository work; the cost is
 [scenario."grimble baseline adopt"]
 skip = "rewrites frob-baseline.toml and needs a rule id, a reason and an owning ticket, so it is not safe to time against the repo fixture"
 
+[scenario."grimble baseline list"]
+args = ["baseline", "list"]
+readonly = true
+exit = [0]
+budget_ms = 500
+
 [scenario."grimble baseline prune"]
 skip = "rewrites frob-baseline.toml after one full grimble check, so it mutates the repo fixture and its cost is that of `grimble check`"
 
 [scenario."crunk baseline adopt"]
 skip = "rewrites the baseline and needs a rule id, a reason and an owning ticket, so it is not safe to time against the repo fixture"
+
+[scenario."crunk baseline list"]
+args = ["baseline", "list"]
+readonly = true
+exit = [0]
+budget_ms = 500
 
 [scenario."crunk baseline prune"]
 skip = "rewrites the baseline after one full crunk check, so it mutates the repo fixture and its cost is that of `crunk check`"

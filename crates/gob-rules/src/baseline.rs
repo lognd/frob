@@ -158,6 +158,21 @@ impl Default for Baseline {
     }
 }
 
+/// One baselined key with the text that says which finding it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BaselineRow {
+    /// The rule whose table holds the key.
+    pub rule: String,
+    /// The tool that owns the table.
+    pub tool: String,
+    /// The burn-down ticket of the table.
+    pub ticket: String,
+    /// The fingerprint, 64 lowercase hex digits.
+    pub key: String,
+    /// The subject text recorded at adopt or prune time; empty for a row written before subjects existed.
+    pub subject: String,
+}
+
 /// What a prune removed.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PruneReport {
@@ -384,6 +399,28 @@ impl Baseline {
             out.push_str("]\n");
         }
         out
+    }
+
+    /// Every baselined key as a row, optionally only those of `rule`; a key without subject text has an empty `subject`.
+    // frob:ticket 01MB9BMQGT6TEDTRJCRVA073VG
+    pub fn rows(&self, rule: Option<&str>) -> Vec<BaselineRow> {
+        let mut rows = Vec::new();
+        for (id, t) in self
+            .rules
+            .iter()
+            .filter(|(id, _)| rule.is_none_or(|r| r == id.as_str()))
+        {
+            for key in &t.findings {
+                rows.push(BaselineRow {
+                    rule: id.clone(),
+                    tool: t.tool.clone(),
+                    ticket: t.ticket.clone(),
+                    key: key.clone(),
+                    subject: t.subjects.get(key).cloned().unwrap_or_default(),
+                });
+            }
+        }
+        rows
     }
 
     /// Total number of baselined keys.

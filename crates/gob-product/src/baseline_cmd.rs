@@ -46,6 +46,96 @@ pub struct BaselinePruneData {
     pub path: String,
 }
 
+/// One row of `baseline list`.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct BaselineListRow {
+    /// The rule whose table holds the key.
+    pub rule: String,
+    /// The ticket that owns paying the table down.
+    pub ticket: String,
+    /// The fingerprint, 64 hex digits.
+    pub key: String,
+    /// Which finding it is (the finding's message when the row was written or last pruned); empty for a legacy row.
+    pub subject: String,
+}
+
+/// Output of `baseline list`.
+#[derive(Debug, Clone, Serialize, JsonSchema)]
+pub struct BaselineListData {
+    /// The baseline file read, relative to the repository root.
+    pub path: String,
+    /// Every baselined key, by rule then key.
+    pub rows: Vec<BaselineListRow>,
+    /// Rows that carry no subject text; `baseline prune` writes it.
+    pub unlabelled: usize,
+}
+
+/// The rows of the baseline text `existing` (all of `tool`'s and every other tool's tables), optionally of one `rule`.
+///
+/// # Errors
+/// [`BaselineError`] when the text is not a valid baseline.
+// frob:ticket 01MB9BMQGT6TEDTRJCRVA073VG
+pub fn list_text(
+    existing: Option<&str>,
+    rule: Option<&str>,
+    path: &str,
+) -> Result<BaselineListData, BaselineError> {
+    let baseline = match existing {
+        Some(text) => Baseline::parse(text)?,
+        None => Baseline::default(),
+    };
+    let rows: Vec<BaselineListRow> = baseline
+        .rows(rule)
+        .into_iter()
+        .map(|r| BaselineListRow {
+            rule: r.rule,
+            ticket: r.ticket,
+            key: r.key,
+            subject: r.subject,
+        })
+        .collect();
+    let unlabelled = rows.iter().filter(|r| r.subject.is_empty()).count();
+    Ok(BaselineListData {
+        path: path.to_owned(),
+        rows,
+        unlabelled,
+    })
+}
+
+/// One printed line per row, then a hint when some rows carry no text.
+// frob:ticket 01MB9BMQGT6TEDTRJCRVA073VG
+#[must_use]
+pub fn list_lines(data: &BaselineListData) -> Vec<String> {
+    let mut lines: Vec<String> = data
+        .rows
+        .iter()
+        .map(|r| {
+            let subject = if r.subject.is_empty() {
+                "(no text; `baseline prune` writes it)"
+            } else {
+                r.subject.as_str()
+            };
+            format!(
+                "{} {} {} {}",
+                r.rule,
+                r.ticket,
+                &r.key[..12.min(r.key.len())],
+                subject
+            )
+        })
+        .collect();
+    if lines.is_empty() {
+        lines.push(format!("{} holds no baselined keys", data.path));
+    } else if data.unlabelled > 0 {
+        lines.push(format!(
+            "{} of {} row(s) have no text; run `baseline prune` once to write it",
+            data.unlabelled,
+            data.rows.len()
+        ));
+    }
+    lines
+}
+
 /// A ticket handle as the ledger writes it: `~` and at least four letters or digits.
 fn is_handle(ticket: &str) -> bool {
     ticket
@@ -124,6 +214,20 @@ pub fn adopt(
     })
 }
 
+/// The rows of the baseline file `name` at `root`, optionally of one `rule`.
+///
+/// # Errors
+/// A usage error for an unreadable baseline or a rule that is not an id; an internal one for IO.
+// frob:ticket 01MB9BMQGT6TEDTRJCRVA073VG
+pub fn list(root: &Path, name: &str, rule: Option<&str>) -> Result<BaselineListData, CliError> {
+    if let Some(r) = rule {
+        r.parse::<RuleId>()
+            .map_err(|e| CliError::Usage(format!("`{r}` is not a rule id: {e}")))?;
+    }
+    let existing = read_text(root, name)?;
+    list_text(existing.as_deref(), rule, name).map_err(|e| CliError::Usage(e.to_string()))
+}
+
 /// Prune `tool`'s tables of the baseline at `root` against one full unscoped `report`.
 ///
 /// # Errors
@@ -187,6 +291,14 @@ macro_rules! baseline_verbs {
             ticket: String,
         }
 
+        /// The flags of `baseline list`.
+        #[derive(Debug, Clone, clap::Args)]
+        #[command(about = None, long_about = None)]
+        struct ListArgs {
+            #[arg(value_name = "RULE", help = "Only this rule's rows")]
+            rule: Option<String>,
+        }
+
         /// The flags of `baseline prune`: none beyond the global ones.
         #[derive(Debug, Clone, clap::Args)]
         #[command(about = None, long_about = None)]
@@ -206,6 +318,35 @@ macro_rules! baseline_verbs {
         #[rustfmt::skip]
         #[command(verb = "baseline prune", next = "check", topic = "menu", example = "baseline prune", product = $product, idempotent = true, exits(ok, refused, usage, internal))]
         pub struct BaselinePrune;
+
+        /// Print every baselined key with the text that says which finding it is, optionally of one rule.
+        #[derive(Debug, Clone, Default, gob_cli::Command)]
+        #[rustfmt::skip]
+        #[command(verb = "baseline list", next = "baseline prune", topic = "menu", example = "baseline list <rule>", product = $product, idempotent = true, exits(ok, usage, internal))]
+        pub struct BaselineList {
+            rule: Option<String>,
+        }
+
+        impl Command for BaselineList {
+            type Data = $crate::baseline_cmd::BaselineListData;
+
+            fn configure(cmd: ClapCommand) -> ClapCommand {
+                gob_cli::augment::<ListArgs>(cmd)
+            }
+
+            fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+                let a = gob_cli::parse::<ListArgs>(m)?;
+                Ok(Self { rule: a.rule })
+            }
+
+            fn run(&self, ctx: &Context) -> Outcome<Self::Data> {
+                let root = $crate::workspace::locate_root($product, &ctx.cwd);
+                let name = gob_rules::baseline_file_name(&root);
+                let data = $crate::baseline_cmd::list(&root, &name, self.rule.as_deref())?;
+                let rows = $crate::baseline_cmd::list_lines(&data);
+                Ok(Payload::new(data).with_rendered(rows))
+            }
+        }
 
         impl Command for BaselineAdopt {
             type Data = $crate::baseline_cmd::BaselineAdoptData;
@@ -285,7 +426,48 @@ macro_rules! baseline_verbs {
 
         /// Register the `baseline` verbs.
         pub fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
-            cli.register::<BaselineAdopt>().register::<BaselinePrune>()
+            cli.register::<BaselineAdopt>()
+                .register::<BaselinePrune>()
+                .register::<BaselineList>()
         }
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const KEY_A: &str = "0e22defaf42bb08d35b059ac06b98df7369cfa8b7d7ea03e76ffa4a434d7478d";
+    const KEY_B: &str = "0fcbc946afee66a8533c44c33241fcc6c96db40f275065d7f88bca8e95823624";
+
+    fn text() -> String {
+        format!(
+            "version = 2\n\n[grimble.DUP005]\nreason = \"r\"\nticket = \"~ABCD\"\nfindings = [\n  \"{KEY_A}  `a::f` has the same shapes as `b::g`\",\n  \"{KEY_B}\",\n]\n"
+        )
+    }
+
+    // frob:tests crates/gob-product/src/baseline_cmd.rs::list_text
+    #[test]
+    fn list_shows_text_for_labelled_rows_and_counts_legacy_ones() {
+        let data = list_text(Some(&text()), None, "frob-baseline.toml").unwrap();
+        assert_eq!(data.rows.len(), 2);
+        assert_eq!(data.unlabelled, 1);
+        let lines = list_lines(&data);
+        assert!(lines[0].contains("`a::f`"), "{lines:?}");
+        assert!(lines[1].contains("no text"), "{lines:?}");
+        assert!(lines[2].contains("1 of 2"), "{lines:?}");
+    }
+
+    // frob:tests crates/gob-product/src/baseline_cmd.rs::list_text
+    #[test]
+    fn list_filters_by_rule_and_reads_a_missing_file_as_empty() {
+        assert!(
+            list_text(Some(&text()), Some("DOC001"), "b")
+                .unwrap()
+                .rows
+                .is_empty()
+        );
+        let none = list_text(None, None, "frob-baseline.toml").unwrap();
+        assert!(list_lines(&none)[0].contains("no baselined keys"));
+    }
 }

@@ -17,7 +17,7 @@ pub const GROUPS: &[GroupDoc] = &[
     ),
     GroupDoc::new(
         "baseline",
-        "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones.",
+        "Use when a rule's standing findings are debt to pay down later: `baseline adopt` records them, `baseline prune` drops fixed ones, `baseline list [RULE]` prints each row with the finding it names.",
         "check",
         "menu",
         "baseline prune",

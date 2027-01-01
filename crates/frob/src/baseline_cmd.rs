@@ -96,6 +96,50 @@ pub struct BaselineAdopt {
 )]
 pub struct BaselinePrune;
 
+/// The flags of `baseline list`.
+#[derive(Debug, Clone, clap::Args)]
+#[command(about = None, long_about = None)]
+struct ListArgs {
+    #[arg(value_name = "RULE", help = "Only this rule's rows")]
+    rule: Option<String>,
+}
+
+/// Print every baselined key with the text that says which finding it is, optionally of one rule.
+// frob:ticket 01MB9BMQGT6TEDTRJCRVA073VG
+#[derive(Debug, Clone, Default, gob_cli::Command)]
+#[command(
+    verb = "baseline list",
+    next = "baseline prune",
+    topic = "menu",
+    example = "baseline list <rule>",
+    product = "frob",
+    idempotent = true,
+    exits(ok, usage, internal)
+)]
+pub struct BaselineList {
+    rule: Option<String>,
+}
+
+impl Command for BaselineList {
+    type Data = gob_product::baseline_cmd::BaselineListData;
+
+    fn configure(cmd: ClapCommand) -> ClapCommand {
+        gob_cli::augment::<ListArgs>(cmd)
+    }
+
+    fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
+        let a = gob_cli::parse::<ListArgs>(m)?;
+        Ok(Self { rule: a.rule })
+    }
+
+    fn run(&self, ctx: &Context) -> Outcome<Self::Data> {
+        let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
+        let data = gob_product::baseline_cmd::list(&root, BASELINE_FILE, self.rule.as_deref())?;
+        let rows = gob_product::baseline_cmd::list_lines(&data);
+        Ok(Payload::new(data).with_pretty(rows))
+    }
+}
+
 /// Add the table for `rule` to the baseline text `existing`, returning the new text and the key count.
 ///
 /// # Errors
@@ -265,7 +309,9 @@ impl Command for BaselinePrune {
 
 /// Register the `baseline` verbs.
 pub fn register(cli: gob_cli::Cli) -> gob_cli::Cli {
-    cli.register::<BaselineAdopt>().register::<BaselinePrune>()
+    cli.register::<BaselineAdopt>()
+        .register::<BaselinePrune>()
+        .register::<BaselineList>()
 }
 
 #[cfg(test)]
