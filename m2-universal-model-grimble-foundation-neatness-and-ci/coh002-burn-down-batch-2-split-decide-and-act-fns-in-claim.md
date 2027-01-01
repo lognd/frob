@@ -8,7 +8,8 @@ points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T06:45:01Z"
-updated = "2027-01-01T07:01:48Z"
+updated = "2027-01-01T08:38:20Z"
+labels = ["no-story"]
 scope = ["crates/frob-worktree/src/**", "crates/frob-evidence/src/**"]
 
 [[acceptance]]
