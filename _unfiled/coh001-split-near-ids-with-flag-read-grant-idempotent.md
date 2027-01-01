@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T04:59:13Z"
-updated = "2027-01-01T04:59:13Z"
+updated = "2027-01-01T13:51:06Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Given the four functions, when split into single-job helpers, then behaviour is unchanged and the crates tests pass"
-bound = false
+bound = true
 +++
 
 Standalone: refactor burn-down
