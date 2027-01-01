@@ -8,7 +8,7 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-31T23:14:52Z"
-updated = "2027-01-01T01:03:27Z"
+updated = "2027-01-01T01:03:29Z"
 labels = ["creates:crates/grimble-bind/src/runner.rs", "no-story"]
 scope = ["crates/grimble-bind/src/runner.rs", "crates/grimble-bind/tests/it/**", "crates/grimble-bind/src/runner.rs"]
 
@@ -21,4 +21,6 @@ text = "Given runners and case paths when grouped then the first runner whose ca
 bound = false
 +++
 
-Part of vmodel v2 slice 7 (ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV), evidence-strength.md 4.2. Pure declaration, validation and selection only; wiring into counting, VMOD018 oracle overlap and frob:verifies stay with slice 7.
+Part of vmodel v2 slice 7 (ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV), evidence-strength.md 4.2. Pure declaration, validation and selection only.
+
+no-story: internal grimble-bind library slice under the slice-7 parent, not a user-visible feature by itself.

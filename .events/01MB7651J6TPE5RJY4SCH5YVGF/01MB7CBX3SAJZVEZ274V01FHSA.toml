@@ -1,0 +1,10 @@
+kind = "field"
+field = "body"
+old = "Part of vmodel v2 slice 7 (ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV), evidence-strength.md 4.2. Pure declaration, validation and selection only; wiring into counting, VMOD018 oracle overlap and frob:verifies stay with slice 7."
+new = """
+Part of vmodel v2 slice 7 (ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV), evidence-strength.md 4.2. Pure declaration, validation and selection only.
+
+no-story: internal grimble-bind library slice under the slice-7 parent, not a user-visible feature by itself."""
+at = "2027-01-01T01:03:29Z"
+actor = "lognd"
+rev = 1
