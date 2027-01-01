@@ -8,7 +8,7 @@ points = 5
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-12-17T18:53:35Z"
-updated = "2027-01-01T15:24:31Z"
+updated = "2027-01-01T15:24:38Z"
 
 [[acceptance]]
 text = "frob doctor reports a declared check tool, an allowed tool or cargo-nextest of a Rust root that is not on PATH, with an install hint (crates/frob/src/doctor_tools.rs unit tests)"
