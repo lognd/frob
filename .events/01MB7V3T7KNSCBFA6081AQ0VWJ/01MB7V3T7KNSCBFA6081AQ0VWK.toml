@@ -1,0 +1,12 @@
+kind = "create"
+title = "COV001 batch 4: tests for public fns"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given the listed public functions, when their new tests run, then each function is reached by a test that asserts behaviour"]
+body = "Standalone: coverage burn-down"
+at = "2027-01-01T05:21:12Z"
+actor = "lognd"
+rev = 1
