@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = """host-land: landed at 2304ed9995b331a86b39a26ec3ebd8c7e2020198 but not closed: E-DONE-CHANGELOG-FRAGMENT: closing ~VN3G6XF needs a changelog fragment (changelog_fragment, REL003, ~HE2EX99): changelog.d/01MB6WGSX1CNJ4WAM4EVN3G6XF.<type>.md must exist (remedy: run `frob ticket fragment ~VN3G6XF` in the ticket's worktree (writes changelog.d/<ULID>.<type>.md from the title; add --type added|changed|fixed|removed|deprecated|security and --sentence "<one user-facing sentence>" to set them), edit the sentence, and commit it; or, when the change has no user-visible effect, close with `--no-changelog --reason <why>` (audited as a changelog-exempt event)); the change is landed, so record the stronger evidence with `frob ticket evidence add ~VN3G6XF ...` (a `--no-evidence` waiver is not applied for you), then `frob ticket close ~VN3G6XF --outcome done`"""
+at = "2027-01-01T09:33:44Z"
+actor = "lognd"
+rev = 1
