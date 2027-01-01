@@ -1,0 +1,11 @@
+kind = "create"
+title = "COH001 burn-down follow-up: split evaluate_on and bind_with_error_facts"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
+acceptance = ["Given evaluate_on and bind_with_error_facts when grimble check runs then neither fires COH001 and behaviour is unchanged"]
+at = "2027-01-01T02:05:28Z"
+actor = "lognd"
+rev = 1
