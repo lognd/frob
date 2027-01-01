@@ -2,7 +2,8 @@
 id = "01MAN76MJNRQNS6EF0MCFVMWWM"
 title = "Put the language review of December 2026 into the repository"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
