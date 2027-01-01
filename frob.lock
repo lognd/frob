@@ -6827,6 +6827,21 @@ reviewed = "6547689b71c65c02b42fe9274ddfc239c1c5069dcdf34798ca1e06c4a0288132"
 verdict = "4b1149190ea107d05734bd7fb46f49a846549da4fea13d9961fe00f5f0acdd57"
 
 [[symbol]]
+identity = "docs/tutorial/frob/symbol.md"
+symref = "docs/tutorial/frob/symbol.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "b5286c6b6d9296e440a8e1428eaeeecdd98c401dc44e33db217c3703986fb8e0"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T13:10:30.8131999Z"
+reason = "Ran symbol list against a scratch workspace with a built frob: pub fn hits only (pub(crate), private and tests-module fns excluded), name match 2 vs doc match 1 ordered best first, Owners section from a matching [[owner]] row, no match prints the no-match line exit 0 (also with no crates dir), no words E-USAGE exit 2, outside git E-NO-CONFIG exit 3 naming git init, --json hits carry file and line; limit 20 and scoring match find_cmd.rs; embedded copy byte-identical; manifest row tokens 387 sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "74781585b808298fdf8da971b6ba61ecd734a48f25a546fc7ca7a2c187e7b5dd"
+verdict = "aaf6fdeb5ba155dd0d465f123874522d5991214210e78e9512365629a2d36d79"
+
+[[symbol]]
 identity = "docs/tutorial/frob/teach.md"
 symref = "docs/tutorial/frob/teach.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
