@@ -48,6 +48,7 @@ pub static TOPICS: &[gob_cli::TopicFile] = gob_cli::tutorial_topics!(
     "symbol",
     "explain",
     "doctor",
+    "coord",
     "cheat"
 );
 
