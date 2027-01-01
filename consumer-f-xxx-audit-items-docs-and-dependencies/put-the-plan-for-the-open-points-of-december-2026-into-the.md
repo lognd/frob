@@ -8,18 +8,18 @@ points = 1
 parent = "01M4H0WWHV461NXWVCCNKAH3YP"
 reporter = "lognd"
 created = "2026-12-25T14:39:18Z"
-updated = "2027-01-01T09:33:44Z"
+updated = "2027-01-01T09:33:52Z"
 idempotency_key = "open-2026-12-O01"
 labels = ["no-story", "design:open-points-2026-12", "creates:docs/design/shared/open-points-2026-12/**"]
 scope = ["docs/design/README.md", "docs/design/pages.toml", "docs/README.md", "docs/design/shared/open-points-2026-12/**"]
 
 [[acceptance]]
 text = "The page checks are green"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "Every link inside the folder leads somewhere, and the page says that the folder goes when the last ticket of its list is closed"
-bound = false
+bound = true
 +++
 
 The folder `docs/design/shared/open-points-2026-12/` with its line in `docs/design/README.md` and its rows in `docs/design/pages.toml`.
