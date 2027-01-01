@@ -2,7 +2,8 @@
 id = "01MA50V616Z4T57KJ7RVYS966T"
 title = "grimble next and crunk next via shared adoption detectors"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
