@@ -8,14 +8,10 @@ points = 2
 parent = "01MAMTB76B4XGMP317ZCTG18WY"
 reporter = "lognd"
 created = "2026-12-25T14:39:50Z"
-updated = "2026-12-25T14:39:50Z"
+updated = "2027-01-01T09:35:46Z"
 idempotency_key = "open-2026-12-F33"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-directives/**", "crates/frob-tests/**", "crates/frob-evidence/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "The ticket K hears of the test in its own check before it lands"
