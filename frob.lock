@@ -6722,6 +6722,21 @@ reviewed = "205df6befaf038a245e57085ebc424dee6794b9bad9ca169bbdc67f0917a46a3"
 verdict = "ede1b46be018c0d04eac5f834e016076f496a13735ddea00c79178a2452c4b90"
 
 [[symbol]]
+identity = "docs/tutorial/frob/profile.md"
+symref = "docs/tutorial/frob/profile.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "053cc9505e20f6d9d0e55f338afc9f0280c8eb6318a3a51e64322efd93f54e73"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T11:43:32.1683143Z"
+reason = "Ran the profile page fence in a scratch repo with a built frob: show reports newcomer chosen false, set experienced writes .frob/profile.toml and show then says experienced, repeating set reports already, set newcomer restores it; the three-ticket suggestion (SUGGEST_AFTER 3, only while unchosen), presentation-only and local-file claims match profile_cmd.rs and profile.rs; embedded copy byte-identical; manifest row tokens 210 sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "15f642900b76d574fe8cbf55f7e4fe03bc03beaa23cd8de4af131a31ba706b43"
+verdict = "569f7f98504dd50fc31ead1eebb99f5280ebf6e9ea9a2089561f29f76815f4b0"
+
+[[symbol]]
 identity = "docs/tutorial/frob/ratchet.md"
 symref = "docs/tutorial/frob/ratchet.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
