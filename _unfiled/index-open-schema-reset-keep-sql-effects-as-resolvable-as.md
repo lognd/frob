@@ -2,12 +2,13 @@
 id = "01MB8FZJG5F4YKN2QPEFT5P96Y"
 title = "Index::open schema reset: keep SQL effects as resolvable as before the COH002 split"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T11:25:53Z"
-updated = "2027-01-01T12:12:33Z"
+updated = "2027-01-01T12:12:26Z"
 labels = ["no-story", "standalone"]
 scope = ["crates/frob-ledger/src/index.rs", "changelog.d/*.md"]
 
