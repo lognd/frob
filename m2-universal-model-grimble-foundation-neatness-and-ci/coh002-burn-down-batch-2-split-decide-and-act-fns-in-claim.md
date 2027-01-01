@@ -8,13 +8,13 @@ points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T06:45:01Z"
-updated = "2027-01-01T08:38:20Z"
+updated = "2027-01-01T13:42:54Z"
 labels = ["no-story"]
 scope = ["crates/frob-worktree/src/**", "crates/frob-evidence/src/**"]
 
 [[acceptance]]
 text = "Given the listed fns, When COH002 runs over crates/frob-worktree and crates/frob-evidence, Then each decision is separate from its effect and behaviour and tests are unchanged"
-bound = false
+bound = true
 +++
 
 ## Start here
