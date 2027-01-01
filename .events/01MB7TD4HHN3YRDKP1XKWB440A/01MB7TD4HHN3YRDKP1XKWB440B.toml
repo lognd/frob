@@ -1,0 +1,12 @@
+kind = "create"
+title = "tutorial: frob cycle topic"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given a newcomer reads the topic, when they run its commands, then each command and flag exists and the page passes the tutorial checker"]
+body = "Standalone: tutorial coverage"
+at = "2027-01-01T05:08:49Z"
+actor = "lognd"
+rev = 1
