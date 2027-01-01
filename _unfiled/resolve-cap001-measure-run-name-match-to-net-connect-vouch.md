@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-31T17:17:43Z"
-updated = "2027-01-01T09:33:44Z"
+updated = "2027-01-01T09:33:54Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob check reports no CAP001 for Measure.run net.connect or flate2 unvouched-dependency"
-bound = false
+bound = true
 +++
 
 Standalone: CI frob check has two required-unresolved CAP001 findings at node frob; fix in code and pack data instead of accepts

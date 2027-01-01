@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T09:33:54Z"
+digest = "ec6adadfba2045567f83a5c2a4499f7cfe5989e50331a7bd285f2e867c845484"
+head = "855910860bbfa9b4dc1bf4cf8933128c5b3cf19e"
+passed = true
+provider = "commit"
+ref = "5f977a65b91b18578eead3666ad9f23ecf653145"
+size = 0
+status = "measured"
+at = "2027-01-01T09:33:54Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MB6HQ2HYDZ49XDMMSZQVM0VW.changed.md", "crates/frob-evidence/src/commit/prove.rs", "crates/frob-evidence/tests/it/prove.rs", "crates/gob-ir/embedded/packs/core-effects/atoms.toml", "crates/gob-ir/embedded/packs/core-effects/pack.toml", "crates/gob-packs/tests/it/core_effects.rs", "grimble.packs.lock", "packs/core-effects/atoms.toml", "packs/core-effects/pack.toml"]
+scope_lines = 18
+surviving = 18
+unscoped = true
