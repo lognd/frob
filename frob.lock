@@ -6707,6 +6707,21 @@ reviewed = "35934a659a5014ca3db752af1e771c548e5ff5b3e85dd9fa8048b12c441502c2"
 verdict = "ef63a6896502633fff2b2e5098c5a50f530d4304874b987f67314d64c080caa5"
 
 [[symbol]]
+identity = "docs/tutorial/frob/pack.md"
+symref = "docs/tutorial/frob/pack.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "06cc299938354f4391e3bd8135cc0a9cd898fb6d94297aad123a14555c13fc3b"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T08:14:03.0820643Z"
+reason = "Ran both pack page fences in a scratch repo with a built frob and no terminal: pack trust and pack trust --tools --yes each exit 3 E-TRUST-NEEDS-HUMAN naming no pack; prose matches pack trust --help and trust_cmd.rs docs (terminal or agent marker, --yes skips only the confirmation, lists every stage and program); only pack trust exists; embedded copy byte-identical; manifest row tokens=200 sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "205df6befaf038a245e57085ebc424dee6794b9bad9ca169bbdc67f0917a46a3"
+verdict = "ede1b46be018c0d04eac5f834e016076f496a13735ddea00c79178a2452c4b90"
+
+[[symbol]]
 identity = "docs/tutorial/frob/ratchet.md"
 symref = "docs/tutorial/frob/ratchet.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
