@@ -1,0 +1,177 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2027-01-01T15:01:05Z"
+digest = "f6fad35a6a573c2846436b4f9fde3042183ff5d2634fb61344169632ca40ecf5"
+exit_code = 0
+head = "0dc86cfd0647c050de76e903fbe1f5c74c9eb717"
+inline = '''
+   Compiling windows-sys v0.61.2
+   Compiling getrandom v0.4.3
+   Compiling winapi-util v0.1.11
+   Compiling same-file v1.0.6
+   Compiling walkdir v2.5.0
+   Compiling syn v2.0.119
+   Compiling tempfile v3.27.0
+   Compiling tracing-attributes v0.1.31
+   Compiling tracing v0.1.44
+   Compiling serde_json v1.0.157
+   Compiling memchr v2.8.3
+   Compiling gix-utils v0.3.6
+   Compiling gob-path v0.533.13 (<worktree>\crates\gob-path)
+   Compiling gix-features v0.49.1
+   Compiling schemars v1.2.2
+   Compiling ignore v0.4.33
+   Compiling tree-sitter v0.27.0
+   Compiling byteorder v1.5.0
+   Compiling hash32 v0.3.1
+   Compiling gob-walk v0.533.13 (<worktree>\crates\gob-walk)
+   Compiling gob-fs v0.533.13 (<worktree>\crates\gob-fs)
+   Compiling getrandom v0.3.4
+   Compiling heapless v0.8.0
+   Compiling gob-caps v0.533.13 (<worktree>\crates\gob-caps)
+   Compiling cortexkit-tree-sitter-scss v1.0.1
+   Compiling faster-hex v0.10.1
+   Compiling gob-ir v0.533.13 (<worktree>\crates\gob-ir)
+   Compiling gob-languages v0.533.13 (<worktree>\crates\gob-languages)
+   Compiling gob-macros v0.533.13 (<worktree>\crates\gob-macros)
+   Compiling gix-hash v0.26.2
+   Compiling gix-quote v0.8.0
+   Compiling gob-rules v0.533.13 (<worktree>\crates\gob-rules)
+   Compiling gix-fs v0.22.1
+   Compiling nu-ansi-term v0.50.3
+   Compiling anstyle-wincon v3.0.11
+   Compiling tracing-subscriber v0.3.23
+   Compiling gix-tempfile v24.0.0
+   Compiling gob-time v0.533.13 (<worktree>\crates\gob-time)
+   Compiling anstyle-query v1.1.5
+   Compiling anstream v1.0.0
+   Compiling gob-log v0.533.13 (<worktree>\crates\gob-log)
+   Compiling gix-command v0.10.1
+   Compiling gob-exec v0.533.13 (<worktree>\crates\gob-exec)
+   Compiling gix-hashtable v0.16.0
+   Compiling gob-lock v0.533.13 (<worktree>\crates\gob-lock)
+   Compiling gix-object v0.64.1
+   Compiling gob-config v0.533.13 (<worktree>\crates\gob-config)
+   Compiling gob-diagnostics v0.533.13 (<worktree>\crates\gob-diagnostics)
+   Compiling clap_builder v4.6.7
+   Compiling clap v4.6.7
+   Compiling gob-serve v0.533.13 (<worktree>\crates\gob-serve)
+   Compiling gob-term v0.533.13 (<worktree>\crates\gob-term)
+   Compiling gob-cli v0.533.13 (<worktree>\crates\gob-cli)
+   Compiling gob-trust v0.533.13 (<worktree>\crates\gob-trust)
+   Compiling gix-lock v24.0.0
+   Compiling gob-cache v0.533.13 (<worktree>\crates\gob-cache)
+   Compiling gix-glob v0.27.1
+   Compiling gob-symbols v0.533.13 (<worktree>\crates\gob-symbols)
+   Compiling gix-commitgraph v0.39.0
+   Compiling gix-revwalk v0.35.0
+   Compiling gix-attributes v0.35.0
+   Compiling gix-traverse v0.61.0
+   Compiling gix-packetline v0.22.2
+   Compiling gix-sec v0.14.2
+   Compiling gix-index v0.55.0
+   Compiling gix-ignore v0.22.1
+   Compiling gix-ref v0.67.1
+   Compiling gix-worktree v0.56.0
+   Compiling gix-pathspec v0.20.0
+   Compiling gix-filter v0.34.0
+   Compiling gix-url v0.38.0
+   Compiling gix-discover v0.55.0
+   Compiling gix-diff v0.67.1
+   Compiling gix-pack v0.74.2
+   Compiling gix-dir v0.29.1
+   Compiling gix-transport v0.59.2
+   Compiling gix-config v0.60.0
+   Compiling gix-revision v0.49.1
+   Compiling gix-shallow v0.13.0
+   Compiling gix-refspec v0.45.1
+   Compiling gix-macros v0.1.6
+   Compiling gix-protocol v0.65.1
+   Compiling gix-odb v0.84.0
+   Compiling gix-submodule v0.34.0
+   Compiling gix-merge v0.20.1
+   Compiling gix-status v0.34.1
+   Compiling gix-worktree-state v0.34.1
+   Compiling gix v0.87.1
+   Compiling gob-pattern v0.533.13 (<worktree>\crates\gob-pattern)
+   Compiling gob-plan v0.533.13 (<worktree>\crates\gob-plan)
+   Compiling gob-git v0.533.13 (<worktree>\crates\gob-git)
+   Compiling gob-directives v0.533.13 (<worktree>\crates\gob-directives)
+   Compiling gob-review v0.533.13 (<worktree>\crates\gob-review)
+   Compiling gob-packs v0.533.13 (<worktree>\crates\gob-packs)
+   Compiling bit-vec v0.8.0
+   Compiling bit-set v0.8.0
+   Compiling ahash v0.8.12
+   Compiling gob-check v0.533.13 (<worktree>\crates\gob-check)
+   Compiling object v0.39.1
+   Compiling strum_macros v0.28.0
+   Compiling referencing v0.58.5
+   Compiling jsonschema-value v0.58.5
+   Compiling strum v0.28.0
+   Compiling ar_archive_writer v0.5.5
+   Compiling fancy-regex v0.19.2
+   Compiling gob-frameworks v0.533.13 (<worktree>\crates\gob-frameworks)
+   Compiling crunk-values v0.533.13 (<worktree>\crates\crunk-values)
+   Compiling jsonschema v0.58.5
+   Compiling crunk-spec v0.533.13 (<worktree>\crates\crunk-spec)
+   Compiling psm v0.1.32
+   Compiling gob-product v0.533.13 (<worktree>\crates\gob-product)
+   Compiling crunk-scene v0.533.13 (<worktree>\crates\crunk-scene)
+   Compiling crunk-tailwind v0.533.13 (<worktree>\crates\crunk-tailwind)
+   Compiling stacker v0.1.25
+   Compiling crunk-tokens v0.533.13 (<worktree>\crates\crunk-tokens)
+   Compiling crunk-ingest v0.533.13 (<worktree>\crates\crunk-ingest)
+   Compiling recursive-proc-macro-impl v0.1.1
+   Compiling recursive v0.1.1
+   Compiling crunk-layout v0.533.13 (<worktree>\crates\crunk-layout)
+   Compiling grimble-verdict v0.533.13 (<worktree>\crates\grimble-verdict)
+   Compiling rand_core v0.9.5
+   Compiling sqlparser v0.64.0
+   Compiling crunk-rules v0.533.13 (<worktree>\crates\crunk-rules)
+   Compiling crunk-gallery v0.533.13 (<worktree>\crates\crunk-gallery)
+   Compiling grimble-capabilities v0.533.13 (<worktree>\crates\grimble-capabilities)
+   Compiling grimble-model v0.533.13 (<worktree>\crates\grimble-model)
+   Compiling gob-ticket-standing v0.533.13 (<worktree>\crates\gob-ticket-standing)
+   Compiling grimble-bind v0.533.13 (<worktree>\crates\grimble-bind)
+   Compiling crunk-check v0.533.13 (<worktree>\crates\crunk-check)
+   Compiling crunk-query v0.533.13 (<worktree>\crates\crunk-query)
+   Compiling ppv-lite86 v0.2.21
+   Compiling gob-fix v0.533.13 (<worktree>\crates\gob-fix)
+   Compiling quick-error v1.2.3
+   Compiling similar v2.7.0
+   Compiling rusty-fork v0.3.1
+   Compiling rand_chacha v0.9.0
+   Compiling grimble-arch v0.533.13 (<worktree>\crates\grimble-arch)
+   Compiling grimble-vet v0.533.13 (<worktree>\crates\grimble-vet)
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
+   Compiling grimble-ci v0.533.13 (<worktree>\crates\grimble-ci)
+   Compiling grimble-lints v0.533.13 (<worktree>\crates\grimble-lints)
+   Compiling unarray v0.1.4
+   Compiling proptest v1.11.0
+   Compiling grimble-check v0.533.13 (<worktree>\crates\grimble-check)
+   Compiling crunk v0.533.13 (<worktree>\crates\crunk)
+   Compiling grimble v0.533.13 (<worktree>\crates\grimble)
+    Finished `test` profile [unoptimized] target(s) in 6m 06s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID cefa4477-bb4c-437c-8b26-f16e3f97c020 with nextest profile: default
+    Starting 6 tests across 8 binaries (628 tests skipped)
+        PASS [   0.077s] grimble::it next::an_empty_repository_has_nothing_to_do
+        PASS [   0.084s] grimble::it next::next_lists_only_this_products_gaps_and_works_without_a_config
+        PASS [   0.088s] grimble::it next::next_text_names_the_product
+        PASS [   0.092s] crunk::it next::an_empty_repository_has_nothing_to_do
+        PASS [   0.094s] crunk::it next::next_lists_only_this_products_gaps_and_works_without_a_config
+        PASS [   0.098s] crunk::it next::next_text_names_the_product
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.104s] 6 tests run: 6 passed, 628 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p grimble -p crunk next::next_lists_only next::next_text next::an_empty"
+size = 7446
+status = "measured"
+test_count = 3
+tests_digest = "0817c574dd37990b4704b98c867a4b97ab6b166b768daf828647e620c92a0921"
+at = "2027-01-01T15:01:05Z"
+actor = "lognd"
+rev = 1

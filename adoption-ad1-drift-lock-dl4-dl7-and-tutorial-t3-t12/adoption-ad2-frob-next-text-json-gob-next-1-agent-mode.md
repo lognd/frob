@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:14:59Z"
-updated = "2027-01-01T15:00:45Z"
+updated = "2027-01-01T15:01:05Z"
 idempotency_key = "e0-slice-AD2"
 
 [[links]]
@@ -21,7 +21,7 @@ bound = true
 
 [[acceptance]]
 text = "grimble next and crunk next exist over the shared macro"
-bound = false
+bound = true
 +++
 
 Slice AD2 of docs/design/shared/adoption.md. Needs: AD1.
