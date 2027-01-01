@@ -1,0 +1,13 @@
+kind = "create"
+title = "CI: cargo fmt drift and typos false positive on tutorial defs digest"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+scope = ["typos.toml", "crates/**/*.rs"]
+acceptance = ["Given the staging CI docs spelling and fmt steps, when a tutorial defs digest spells a word or a builder skips fmt, then CI stays green"]
+body = "Standalone: CI hygiene fix found in staging run 53109834493"
+at = "2027-01-01T08:18:28Z"
+actor = "lognd"
+rev = 1
