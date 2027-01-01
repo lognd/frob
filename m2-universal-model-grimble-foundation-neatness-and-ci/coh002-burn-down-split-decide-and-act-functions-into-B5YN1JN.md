@@ -8,13 +8,13 @@ points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T08:15:59Z"
-updated = "2027-01-01T12:03:43Z"
+updated = "2027-01-01T13:50:50Z"
 labels = ["no-story"]
 scope = ["crates/frob-land/src/land.rs", "crates/frob-land/src/train_close.rs", "crates/frob-land/src/lock.rs", "crates/frob-lease/src/store.rs", "crates/frob-worktree/src/gc/jail.rs", "crates/gob-git/src/ledger.rs"]
 
 [[acceptance]]
 text = "Given the touched functions in frob-land, frob-lease, frob-worktree and gob-git, when they run, then behaviour is unchanged and each decision is separate from its effect"
-bound = false
+bound = true
 +++
 
 ## Start here
