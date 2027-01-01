@@ -409,6 +409,21 @@ impl LeaseStore {
         Ok(moved)
     }
 
+    // frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+    /// Delete an expired lease's file; one already gone is fine.
+    fn remove_expired(&self, lease: &Lease) -> Result<(), LeaseError> {
+        let path = self.lease_path(lease.ticket);
+        tracing::info!(ticket = %lease.ticket, holder = %lease.holder, "lease expired and removed");
+        match gob_fs::retry_transient(|| fs::remove_file(&path)) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                tracing::debug!(ticket = %lease.ticket, "expired lease file already gone");
+                Ok(())
+            }
+            Err(e) => Err(LeaseError::io(format!("removing {}", Shown::of(&path)), e)),
+        }
+    }
+
     /// Live leases, deleting expired ones (requires the lock).
     // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
     fn live_pruned(&self, _lock: &LockGuard, now: Stamp) -> Result<Vec<Lease>, LeaseError> {
@@ -417,17 +432,7 @@ impl LeaseStore {
             if lease.is_live(now) {
                 live.push(lease);
             } else {
-                let path = self.lease_path(lease.ticket);
-                tracing::info!(ticket = %lease.ticket, holder = %lease.holder, "lease expired and removed");
-                match gob_fs::retry_transient(|| fs::remove_file(&path)) {
-                    Ok(()) => {}
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                        tracing::debug!(ticket = %lease.ticket, "expired lease file already gone");
-                    }
-                    Err(e) => {
-                        return Err(LeaseError::io(format!("removing {}", Shown::of(&path)), e));
-                    }
-                }
+                self.remove_expired(&lease)?;
             }
         }
         Ok(live)

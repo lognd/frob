@@ -346,6 +346,17 @@ fn load_checked(
     Ok(originals)
 }
 
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Put the original text back into every file already written.
+fn roll_back(root: &Path, written: &[&String], originals: &BTreeMap<String, String>) {
+    for done in written {
+        if let Err(e) = write_atomic(&root.join(done), originals[*done].as_bytes()) {
+            tracing::error!(path = %done, err = %e, "restore after failed fix failed");
+        }
+    }
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
 /// Write every output atomically; on a failure restore the files already written.
 fn write_all(
     root: &Path,
@@ -355,11 +366,7 @@ fn write_all(
     let mut written: Vec<&String> = Vec::new();
     for (path, text) in outputs {
         if let Err(err) = write_atomic(&root.join(path), text.as_bytes()) {
-            for done in &written {
-                if let Err(e) = write_atomic(&root.join(done), originals[*done].as_bytes()) {
-                    tracing::error!(path = %done, err = %e, "restore after failed fix failed");
-                }
-            }
+            roll_back(root, &written, originals);
             return Err(CheckError::FixIo(format!(
                 "E-CHECK-FIX-IO: write {path}: {err}"
             )));

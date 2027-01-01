@@ -199,13 +199,25 @@ fn create(path: &Path) -> Result<(), TrustError> {
     let linked = gob_fs::write_atomic_private(&tmp, &bytes)
         .map_err(io("write", &tmp))
         .and_then(|()| gob_fs::link_no_clobber(&tmp, path).map_err(io("publish", path)));
+    log_published(&linked, path);
+    drop_temp_key(&tmp);
+    linked
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Note a published key.
+fn log_published(linked: &Result<(), TrustError>, path: &Path) {
     if linked.is_ok() {
         tracing::info!(path = ?path, "machine key published");
     }
-    if let Err(e) = fs::remove_file(&tmp) {
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Remove the temp key file once the key is published or the attempt failed; a leftover is logged.
+fn drop_temp_key(tmp: &Path) {
+    if let Err(e) = fs::remove_file(tmp) {
         tracing::warn!(path = ?tmp, error = %e, "could not remove temp key file");
     }
-    linked
 }
 
 #[cfg(unix)]

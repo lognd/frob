@@ -336,17 +336,36 @@ impl Ledger {
     }
 
     /// Record that the ledger at commit `hex` held no home path; best effort, a failure only costs a full scan next time.
+    // frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
     fn record_clean_scan(&self, hex: &str) {
         let path = self.clean_scan_path();
-        if let Some(parent) = path.parent()
-            && let Err(e) = std::fs::create_dir_all(parent)
-        {
-            tracing::warn!(error = %e, "cannot create the clean-scan record directory");
+        if !ensure_record_dir(&path) {
             return;
         }
-        if let Err(e) = std::fs::write(&path, format!("{CLEAN_SCAN_VERSION} {hex}\n")) {
-            tracing::warn!(error = %e, path = %Shown::of(&path), "cannot record the clean TICK004 scan");
+        write_clean_scan(&path, hex);
+    }
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Create the directory holding the clean-scan record; false (logged) when it cannot be made.
+fn ensure_record_dir(path: &std::path::Path) -> bool {
+    let Some(parent) = path.parent() else {
+        return true;
+    };
+    match std::fs::create_dir_all(parent) {
+        Ok(()) => true,
+        Err(e) => {
+            tracing::warn!(error = %e, "cannot create the clean-scan record directory");
+            false
         }
+    }
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Write the clean-scan record; a failure is logged and dropped.
+fn write_clean_scan(path: &std::path::Path, hex: &str) {
+    if let Err(e) = std::fs::write(path, format!("{CLEAN_SCAN_VERSION} {hex}\n")) {
+        tracing::warn!(error = %e, path = %Shown::of(path), "cannot record the clean TICK004 scan");
     }
 }
 

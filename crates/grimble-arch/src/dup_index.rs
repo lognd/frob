@@ -138,6 +138,7 @@ impl DupIndex {
 ///
 /// Best-effort: an entry another worktree removes or holds is skipped, and an evicted entry is
 /// simply recomputed on its next use.
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
 fn prune(dir: &Path, cap: u64) {
     let Ok(read) = std::fs::read_dir(dir) else {
         return;
@@ -160,11 +161,20 @@ fn prune(dir: &Path, cap: u64) {
         if total <= cap {
             break;
         }
-        if std::fs::remove_file(&path).is_ok() {
+        if evict(&path) {
             total -= len;
-            tracing::debug!(path = %gob_path::Shown::of(&path), "DUP index entry evicted");
         }
     }
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Delete one index entry; false when it could not be removed.
+fn evict(path: &Path) -> bool {
+    let removed = std::fs::remove_file(path).is_ok();
+    if removed {
+        tracing::debug!(path = %gob_path::Shown::of(path), "DUP index entry evicted");
+    }
+    removed
 }
 
 /// The hex digest naming the entry for this text and parameters.

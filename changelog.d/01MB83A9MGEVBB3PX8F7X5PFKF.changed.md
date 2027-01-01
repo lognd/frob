@@ -1,0 +1,1 @@
+Internal: the crunk new write, ledger clean-scan and reindex memo records, machine key create, rule proof guard, release bump and check fix writes, DUP index prune, lease expiry prune and trust state discard are split into small decision and effect units (COH002); behaviour is unchanged.

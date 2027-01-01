@@ -450,22 +450,31 @@ struct ProofGuard {
 }
 
 impl Drop for ProofGuard {
+    // frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
     fn drop(&mut self) {
         if let Err(e) = std::fs::remove_dir_all(&self.dir) {
             tracing::warn!(error = %e, "temporary rule crate not removed");
         }
         match &self.lock_text {
-            Some(bytes) => {
-                if let Err(e) = std::fs::write(&self.lock, bytes) {
-                    tracing::warn!(error = %e, "Cargo.lock not restored");
-                }
-            }
-            None => {
-                if let Err(e) = std::fs::remove_file(&self.lock) {
-                    tracing::warn!(error = %e, "could not remove the proof lock file");
-                }
-            }
+            Some(bytes) => restore_lock(&self.lock, bytes),
+            None => remove_lock(&self.lock),
         }
+    }
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Put the original `Cargo.lock` text back; a failure is logged.
+fn restore_lock(lock: &Path, bytes: &[u8]) {
+    if let Err(e) = std::fs::write(lock, bytes) {
+        tracing::warn!(error = %e, "Cargo.lock not restored");
+    }
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Remove the lock file the proof created; a failure is logged.
+fn remove_lock(lock: &Path) {
+    if let Err(e) = std::fs::remove_file(lock) {
+        tracing::warn!(error = %e, "could not remove the proof lock file");
     }
 }
 

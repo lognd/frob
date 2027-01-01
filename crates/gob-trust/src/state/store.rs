@@ -165,11 +165,7 @@ impl StateStore {
             Ok(payload) => Ok(Lookup::Hit(payload.to_vec())),
             Err(why) => {
                 tracing::warn!(kind, ?why, "state entry failed verification; discarded");
-                if let Err(e) = fs::remove_file(&path)
-                    && e.kind() != std::io::ErrorKind::NotFound
-                {
-                    tracing::warn!(error = %e, "could not delete discarded state entry");
-                }
+                discard_entry(&path);
                 Ok(Lookup::Discarded(why))
             }
         }
@@ -238,4 +234,14 @@ fn make_dir(dir: &Path) -> Result<(), StateError> {
 // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
 fn read_with_retry(path: &std::path::Path) -> std::io::Result<Vec<u8>> {
     gob_fs::retry_transient(|| fs::read(path))
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Delete a state entry that failed verification; one already gone is fine, other failures are logged.
+fn discard_entry(path: &Path) {
+    if let Err(e) = fs::remove_file(path)
+        && e.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(error = %e, "could not delete discarded state entry");
+    }
 }

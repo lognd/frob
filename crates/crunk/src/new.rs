@@ -452,6 +452,7 @@ fn check_target(root: &Path, path: &Path) -> Result<(), NewError> {
 
 /// Create the missing parent directories and write `text` atomically; on failure remove the
 /// directories created here.
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
 fn write_new(path: &Path, text: &str, root: &Path) -> Result<(), NewError> {
     let parent = path.parent().unwrap_or(root);
     let mut missing: Vec<&Path> = parent
@@ -460,9 +461,7 @@ fn write_new(path: &Path, text: &str, root: &Path) -> Result<(), NewError> {
         .collect();
     let fail = |e: std::io::Error| NewError::Write(relative(root, path), e.to_string());
     std::fs::create_dir_all(parent).map_err(fail)?;
-    // `check_target` ran before; look again right before the rename so a file that appeared since
-    // is not replaced.
-    if std::fs::symlink_metadata(path).is_ok() {
+    if appeared_since_check(path) {
         remove_created(&mut missing);
         return Err(NewError::Exists(relative(root, path)));
     }
@@ -472,6 +471,13 @@ fn write_new(path: &Path, text: &str, root: &Path) -> Result<(), NewError> {
         return Err(fail(e));
     }
     Ok(())
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// `check_target` ran before; look again right before the rename so a file that appeared since
+/// is not replaced.
+fn appeared_since_check(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
 }
 
 /// Remove the directories in `dirs` (deepest first), ignoring any that are not empty.

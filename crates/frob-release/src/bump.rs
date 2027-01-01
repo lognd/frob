@@ -616,14 +616,7 @@ pub fn run(root: &Path, opts: &BumpOptions) -> Result<BumpReport, BumpError> {
         tracing::info!(files = edits.len(), "bump: dry run, nothing written");
         return Ok(report);
     }
-    for (written, e) in edits.iter().enumerate() {
-        let path = root.join(&e.path);
-        if let Err(err) = write_atomic(&path, &e.new) {
-            restore(root, &edits[..written]);
-            return Err(err);
-        }
-        tracing::info!(path = %e.path, "bump: wrote");
-    }
+    write_edits(root, &edits)?;
     report.lock = if has_lock {
         match refresh_lock(root) {
             Ok(state) => state,
@@ -639,6 +632,20 @@ pub fn run(root: &Path, opts: &BumpOptions) -> Result<BumpReport, BumpError> {
     report.rel002 = Some(rel002_messages(root));
     tracing::info!(version = %opts.version, files = edits.len(), lock = ?report.lock, "bump: done");
     Ok(report)
+}
+
+// frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+/// Write every edit; on a failure put back the ones already written.
+fn write_edits(root: &Path, edits: &[Edit]) -> Result<(), BumpError> {
+    for (written, e) in edits.iter().enumerate() {
+        let path = root.join(&e.path);
+        if let Err(err) = write_atomic(&path, &e.new) {
+            restore(root, &edits[..written]);
+            return Err(err);
+        }
+        tracing::info!(path = %e.path, "bump: wrote");
+    }
+    Ok(())
 }
 
 /// Put the original text back into `edits`' files after a failure.

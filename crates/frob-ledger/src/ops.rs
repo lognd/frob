@@ -1531,12 +1531,24 @@ impl ReindexMemo {
     }
 
     /// Best effort: a read-only git dir only loses the speed-up.
+    // frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
     fn record_current(&self) {
-        if let Some(dir) = self.path.parent()
-            && let Err(e) = std::fs::create_dir_all(dir)
-        {
+        self.ensure_dir();
+        self.write_key();
+    }
+
+    // frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+    fn ensure_dir(&self) {
+        let Some(dir) = self.path.parent() else {
+            return;
+        };
+        if let Err(e) = std::fs::create_dir_all(dir) {
             tracing::debug!(error = %e, "reindex memo directory not created");
         }
+    }
+
+    // frob:ticket 01MB83A9MGEVBB3PX8F7X5PFKF
+    fn write_key(&self) {
         if let Err(e) = std::fs::write(&self.path, &self.key) {
             tracing::debug!(error = %e, "reindex memo not written");
         }
