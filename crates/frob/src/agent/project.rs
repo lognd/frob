@@ -393,6 +393,8 @@ mod split_helper_tests {
     fn the_backup_sits_beside_the_file_with_the_suffix() {
         let bak = backup_path(Path::new("dir/settings.json"));
         assert_eq!(bak.parent(), Some(Path::new("dir")));
-        assert!(bak.to_string_lossy().ends_with(BACKUP_SUFFIX));
+        let mut expected = std::ffi::OsString::from("settings.json");
+        expected.push(BACKUP_SUFFIX);
+        assert_eq!(bak.file_name(), Some(expected.as_os_str()));
     }
 }
