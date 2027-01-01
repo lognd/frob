@@ -1,0 +1,19 @@
+kind = "create"
+title = "Tutorial topic: frob symbol (find an existing helper)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["no-story", "standalone"]
+scope = ["docs/tutorial/frob/symbol.md", "crates/frob/embedded/docs/tutorial/frob/symbol.md"]
+acceptance = ["Given an agent about to write a helper, When they run frob tutorial symbol, Then the page explains symbol list and its fence runs"]
+body = """
+## Start here
+Add docs/tutorial/frob/symbol.md following the teach and profile topics; register in tutorial_cmd.rs, menus, MANIFEST.
+
+Standalone: standalone tutorial page
+
+Standalone: standalone tutorial page"""
+at = "2027-01-01T12:33:57Z"
+actor = "lognd"
+rev = 1
