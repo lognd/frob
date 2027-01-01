@@ -85,6 +85,8 @@ mod tests {
             reason: None,
             nature: None,
             waivable_by: None,
+            parent: None,
+            root: None,
         }
     }
 

@@ -94,6 +94,19 @@ pub struct Fix {
     pub edits: Vec<TextEdit>,
 }
 
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+/// The claim a finding is a member of: a `where` claim lowers to one member per pair, and each member finding names
+/// the claim it came from and, for a refuted member, the edge that breaks it (claim-compaction.md 4.5). Not part of the
+/// fingerprint, so a member's key is its hand-written twin's.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MemberOf {
+    /// The anchor of the `where` claim (`claim/crate_fence`).
+    pub parent: String,
+    /// The anchor of the flow that is the first edge of the witness path not known to go strictly down; `None` when the
+    /// finding is not a refutation or the path has none.
+    pub root: Option<String>,
+}
+
 /// A rule violation (or unresolved evaluation) at an optional location.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Finding {
@@ -117,6 +130,9 @@ pub struct Finding {
     pub nature: super::nature::Nature,
     /// The evidence of a heuristic finding, so each audience gets its own message; `None` for an exact one.
     pub note: Option<super::nature::HeuristicNote>,
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+    /// The `where` claim this finding is one member of; `None` for every other finding.
+    pub member: Option<MemberOf>,
 }
 
 impl Finding {
@@ -141,6 +157,7 @@ impl Finding {
             reason: None,
             nature: super::nature::Nature::Exact,
             note: None,
+            member: None,
         }
     }
 
@@ -163,6 +180,17 @@ impl Finding {
     #[must_use]
     pub fn with_reason(mut self, reason: UnresolvedReason) -> Self {
         self.reason = Some(reason);
+        self
+    }
+
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+    /// Record the `where` claim this finding is a member of, and the root edge of a refuted member.
+    #[must_use]
+    pub fn with_member(mut self, parent: &str, root: Option<&str>) -> Self {
+        self.member = Some(MemberOf {
+            parent: parent.to_owned(),
+            root: root.map(str::to_owned),
+        });
         self
     }
 

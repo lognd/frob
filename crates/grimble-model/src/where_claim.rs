@@ -4,10 +4,39 @@
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
 
-use crate::ast::{ClauseKind, CmpOp, EntityKind, Value};
+use crate::ast::{ClaimWhat, ClauseKind, CmpOp, EntityKind, Header, Value};
+use crate::claim::Graph;
 use crate::model::Index;
 use crate::span::Span;
 use crate::text::value_text;
+
+impl<'a> Spec<'a> {
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+    /// The lowering's view of a `where` clause; `None` for any other claim sentence.
+    pub(crate) fn of(w: &'a ClaimWhat, span: Span) -> Option<Self> {
+        let ClaimWhat::Where {
+            subject,
+            object,
+            key,
+            cmp,
+            lhs,
+            rhs,
+            ..
+        } = w
+        else {
+            return None;
+        };
+        Some(Self {
+            subject: &subject.text,
+            object: &object.text,
+            key: &key.text,
+            cmp: *cmp,
+            lhs: &lhs.text,
+            rhs: &rhs.text,
+            span,
+        })
+    }
+}
 
 /// The parts of `never V1 REL V2 where attr K of L CMP attr K of R;` the lowering reads.
 pub(crate) struct Spec<'a> {
@@ -53,14 +82,16 @@ pub(crate) struct Lowered {
     pub members: Vec<Member>,
     /// The MDL009 findings.
     pub problems: Vec<Problem>,
+    /// The domain, sorted by full name.
+    pub domain: Vec<Carrier>,
 }
 
 /// One node of the domain: a node that carries the key.
-struct Carrier {
-    full: String,
+pub(crate) struct Carrier {
+    pub full: String,
     /// The printed value, and the number when it is one.
-    printed: String,
-    number: Option<f64>,
+    pub printed: String,
+    pub number: Option<f64>,
 }
 
 /// True for the one-capital-letter variables of 4.1.
@@ -93,6 +124,7 @@ fn shape_errors(spec: &Spec<'_>) -> Vec<String> {
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
 /// Lower a `where` claim against the loaded model.
+#[allow(clippy::too_many_lines)] // one pass over the nodes: collect the domain, then the members
 pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
     let problem = |file: usize, span: Span, m: String| Problem {
         file,
@@ -107,6 +139,7 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
                 .into_iter()
                 .map(|m| problem(file, spec.span, format!("where-shape: {m}")))
                 .collect(),
+            domain: Vec::new(),
         };
     }
     let numeric = matches!(spec.cmp, CmpOp::Lt | CmpOp::Le);
@@ -193,10 +226,37 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
             ),
         ));
     }
-    Lowered { members, problems }
+    Lowered {
+        members,
+        problems,
+        domain,
+    }
+}
+
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+/// Whether the comparison holds between the left and right values: `None` when an order compares a non-number.
+fn compare(cmp: CmpOp, l: &Carrier, r: &Carrier) -> Option<bool> {
+    match cmp {
+        CmpOp::Lt | CmpOp::Le => match (l.number, r.number) {
+            (Some(a), Some(b)) => Some(if cmp == CmpOp::Lt { a < b } else { a <= b }),
+            _ => None,
+        },
+        CmpOp::Eq => Some(l.printed == r.printed),
+        CmpOp::Ne => Some(l.printed != r.printed),
+    }
+}
+
+/// The carriers of the pair (subject, object) in the order the comparison reads them.
+fn read_order<'a>(spec: &Spec<'_>, x: &'a Carrier, y: &'a Carrier) -> (&'a Carrier, &'a Carrier) {
+    if spec.lhs == spec.subject {
+        (x, y)
+    } else {
+        (y, x)
+    }
 }
 
 /// The ordered pairs of distinct carriers for which the comparison holds, or cannot be decided.
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
 fn members(spec: &Spec<'_>, domain: &[Carrier]) -> Vec<Member> {
     let mut out = Vec::new();
     for x in domain {
@@ -204,51 +264,110 @@ fn members(spec: &Spec<'_>, domain: &[Carrier]) -> Vec<Member> {
             if x.full == y.full {
                 continue;
             }
-            let (l, r) = if spec.lhs == spec.subject {
-                (x, y)
-            } else {
-                (y, x)
-            };
-            let note = format!(
-                "attr {} {} {} {}",
-                spec.key,
-                l.printed,
-                spec.cmp.text(),
-                r.printed
-            );
-            let member = |undecided: Option<String>| Member {
-                ends: (x.full.clone(), y.full.clone()),
-                note: note.clone(),
-                undecided,
-            };
-            match (spec.cmp, l.number, r.number) {
-                (CmpOp::Lt | CmpOp::Le, Some(a), Some(b)) => {
-                    let hit = if spec.cmp == CmpOp::Lt { a < b } else { a <= b };
-                    if hit {
-                        out.push(member(None));
-                    }
-                }
-                (CmpOp::Lt | CmpOp::Le, _, _) => {
-                    let bad = if l.number.is_none() { l } else { r };
-                    out.push(member(Some(format!(
-                        "attr-undecided: `attr {}` of `{}` is not a number, so `{}` cannot be decided",
-                        spec.key,
-                        bad.full,
-                        spec.cmp.text()
-                    ))));
-                }
-                (CmpOp::Eq, _, _) => {
-                    if l.printed == r.printed {
-                        out.push(member(None));
-                    }
-                }
-                (CmpOp::Ne, _, _) => {
-                    if l.printed != r.printed {
-                        out.push(member(None));
-                    }
-                }
+            let (l, r) = read_order(spec, x, y);
+            let verdict = compare(spec.cmp, l, r);
+            if verdict == Some(false) {
+                continue;
             }
+            let undecided = verdict.is_none().then(|| {
+                let bad = if l.number.is_none() { l } else { r };
+                format!(
+                    "attr-undecided: `attr {}` of `{}` is not a number, so `{}` cannot be decided",
+                    spec.key,
+                    bad.full,
+                    spec.cmp.text()
+                )
+            });
+            out.push(Member {
+                ends: (x.full.clone(), y.full.clone()),
+                note: format!(
+                    "attr {} {} {} {}",
+                    spec.key,
+                    l.printed,
+                    spec.cmp.text(),
+                    r.printed
+                ),
+                undecided,
+            });
         }
     }
     out
+}
+
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+/// The `(subject, object)` full names of every member of a `where` claim, in sorted order; empty for any other sentence
+/// and for a claim with a shape mistake. The binding reads these to give each member its own entity.
+#[must_use]
+pub fn member_pairs(
+    idx: &Index<'_>,
+    file: usize,
+    w: &ClaimWhat,
+    span: Span,
+) -> Vec<(String, String)> {
+    let Some(spec) = Spec::of(w, span) else {
+        return Vec::new();
+    };
+    lower(idx, file, &spec)
+        .members
+        .into_iter()
+        .map(|m| m.ends)
+        .collect()
+}
+
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+/// The first edge of the witness path of a refuted member that is not known to go strictly down (claim-compaction.md 4.5):
+/// an edge whose pair itself satisfies the comparison or cannot be decided, or one with an end outside the domain. The
+/// answer is the anchor of that edge's flow, or `None` when the path has no such edge.
+pub(crate) fn root_of(
+    idx: &Index<'_>,
+    graph: Graph,
+    ends: (&str, &str),
+    spec: &Spec<'_>,
+    domain: &[Carrier],
+) -> Option<String> {
+    let node = |full: &str| {
+        idx.entities
+            .iter()
+            .position(|r| r.entity.kind == EntityKind::Node && r.full == full)
+    };
+    let carrier = |n: usize| domain.iter().find(|c| c.full == idx.entities[n].full);
+    let mut at = node(ends.0)?;
+    let to = node(ends.1)?;
+    for name in crate::claim::flow_path(idx, graph, at, to)? {
+        let rec = idx
+            .entities
+            .iter()
+            .find(|r| r.entity.kind == EntityKind::Flow && r.full == name)?;
+        let Header::Flow { from, to: end, .. } = &rec.entity.header else {
+            return None;
+        };
+        let (tail, head) = (
+            crate::claim::node_of(idx, &rec.ctx, from)?,
+            crate::claim::node_of(idx, &rec.ctx, end)?,
+        );
+        let next = if tail == at { head } else { tail };
+        let not_down = match (carrier(at), carrier(next)) {
+            (Some(from_c), Some(to_c)) => {
+                let (lhs, rhs) = read_order(spec, from_c, to_c);
+                compare(spec.cmp, lhs, rhs) != Some(false)
+            }
+            _ => true,
+        };
+        if not_down {
+            return Some(format!("flow/{name}"));
+        }
+        at = next;
+    }
+    None
+}
+
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+/// The anchor of the `where` claim a member's anchor belongs to: `claim/fence[a, b]`, `claim/fence[a, b]|e1` and a clause
+/// anchor of the member all give `claim/fence`. `None` for every anchor that is not a member's.
+#[must_use]
+pub fn member_parent(anchor: &str) -> Option<&str> {
+    let head = anchor.split('|').next()?;
+    let (parent, _) = head.split_once('[')?;
+    let name = parent.strip_prefix("claim/")?;
+    (!name.is_empty() && !name.contains('/')).then_some(parent)
 }

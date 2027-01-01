@@ -138,6 +138,7 @@ fn entity_anchor(anchor: &str) -> String {
 /// checks never reached has no entry, which the status view reads as `Unresolved` (unknown fails
 /// closed). A boundary reads the verdict of the flow it acts on.
 // frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
 #[must_use]
 pub fn derive_verdicts(facts: &grimble_model::PropFacts, binding: &Binding) -> Verdicts {
     let mut out = Verdicts::new();
@@ -149,6 +150,9 @@ pub fn derive_verdicts(facts: &grimble_model::PropFacts, binding: &Binding) -> V
             && !binding.not_applicable.contains_key(rule);
         if !evaluated {
             let why = format!("{rule} was not evaluated on this model, so nothing decided it");
+            if let Some(parent) = grimble_model::member_parent(anchor) {
+                record_verdict(&mut out, parent, PropVerdict::Unresolved(why.clone()));
+            }
             record_verdict(&mut out, anchor, PropVerdict::Unresolved(why));
         }
     }
@@ -161,7 +165,12 @@ pub fn derive_verdicts(facts: &grimble_model::PropFacts, binding: &Binding) -> V
         } else {
             PropVerdict::Refuted(format!("{}: {}", f.rule, f.message))
         };
-        record_verdict(&mut out, &entity_anchor(&f.anchor), verdict);
+        record_verdict(&mut out, &entity_anchor(&f.anchor), verdict.clone());
+        // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+        // a member of a `where` claim speaks for the claim too: the claim is the conjunction of its members (Q2)
+        if let Some(parent) = grimble_model::member_parent(&f.anchor) {
+            record_verdict(&mut out, parent, verdict);
+        }
     }
     for (boundary, flow) in &facts.boundary_flows {
         let v = out.get(flow).cloned().unwrap_or_else(|| {

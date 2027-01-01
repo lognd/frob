@@ -104,4 +104,5 @@ mod vmod018;
 mod vmod021;
 mod vmodel_ref;
 mod warm_cache;
+mod where_claim_bind;
 mod wire;

@@ -98,7 +98,12 @@ pub enum Graph {
 
 /// The shortest declared flow path from node `from` to node `to`, as flow names; `None` when none.
 // frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
-fn flow_path(idx: &Index<'_>, graph: Graph, from: usize, to: usize) -> Option<Vec<String>> {
+pub(crate) fn flow_path(
+    idx: &Index<'_>,
+    graph: Graph,
+    from: usize,
+    to: usize,
+) -> Option<Vec<String>> {
     flow_path_avoiding(idx, graph, (from, to), &[])
 }
 

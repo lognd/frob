@@ -10,7 +10,9 @@
 use std::collections::BTreeMap;
 
 use gob_walk::Selector;
-use grimble_model::ast::{ClauseKind, EntityKind, Evidence, FlowVerb, Header, Quantity, Value};
+use grimble_model::ast::{
+    ClaimWhat, ClauseKind, EntityKind, Evidence, FlowVerb, Header, Quantity, RefPath, Value,
+};
 use grimble_model::binding::{ExplicitBind, explicit_binds};
 use grimble_model::model::{Index, LoadedRoot, load_roots};
 use grimble_model::plan_index::{PlanEdge, PlanModel, PlanNode};
@@ -1337,17 +1339,77 @@ fn apply_declassify(idx: &Index<'_>, out: &mut Model) {
 
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA5VEXCR9BQPCNGZMXKKZE1B
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+/// One synthetic claim per member of every `where` claim, named `C[X, Y]` (claim-compaction.md 4.3): the claim with its
+/// `where` sentence replaced by `never X depends on Y` or `never X flows to Y` over the full names, and every other
+/// clause copied, so the checks that read a claim see the twin a person would have written. Returns the file index, the
+/// full name and the item.
+fn member_entities(idx: &Index<'_>) -> Vec<(usize, String, grimble_model::ast::Entity)> {
+    let mut out = Vec::new();
+    for rec in idx.entities.iter().chain(idx.extensions.iter()) {
+        for c in &rec.entity.clauses {
+            let ClauseKind::What(w @ ClaimWhat::Where { depends, .. }) = &c.kind else {
+                continue;
+            };
+            for (x, y) in grimble_model::member_pairs(idx, rec.file, w, c.span) {
+                let path = |full: &str| RefPath {
+                    rooted: false,
+                    segments: full.split('.').map(str::to_owned).collect(),
+                    span: c.span,
+                };
+                let what = if *depends {
+                    ClaimWhat::Depends(path(&x), path(&y))
+                } else {
+                    ClaimWhat::Noflow(path(&x), path(&y))
+                };
+                let mut member = rec.entity.clone();
+                for k in &mut member.clauses {
+                    if matches!(&k.kind, ClauseKind::What(ClaimWhat::Where { .. })) {
+                        k.kind = ClauseKind::What(what.clone());
+                    }
+                }
+                out.push((rec.file, format!("{}[{x}, {y}]", rec.full), member));
+            }
+        }
+    }
+    out
+}
+
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 #[allow(clippy::too_many_lines)] // one entity constructor with every field
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
 fn collect(root: &LoadedRoot, out: &mut Model) {
     let idx = Index::build(root);
     let node_anchor = |ctx: &[String], p: &grimble_model::ast::RefPath| -> Option<String> {
         let r = idx.resolve(ctx, p)?;
         (idx.kind(r.rec) == EntityKind::Node).then(|| format!("node/{}", idx.entities[r.rec].full))
     };
-    for rec in idx.entities.iter().chain(idx.extensions.iter()) {
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+    // A `where` claim is judged member by member: each member is an entity of its own, as its hand-written twin is.
+    let synth = member_entities(&idx);
+    let member_recs: Vec<grimble_model::model::EntityRec<'_>> = synth
+        .iter()
+        .map(|(file, full, entity)| grimble_model::model::EntityRec {
+            file: *file,
+            entity,
+            ctx: Vec::new(),
+            full: full.clone(),
+        })
+        .collect();
+    for rec in idx
+        .entities
+        .iter()
+        .chain(idx.extensions.iter())
+        .chain(member_recs.iter())
+    {
         let e = rec.entity;
+        // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+        // The parent of a `where` claim owes nothing itself: its clauses sit on its members.
+        let where_parent = e
+            .clauses
+            .iter()
+            .any(|c| matches!(&c.kind, ClauseKind::What(ClaimWhat::Where { .. })));
         let anchor = format!("{}/{}", e.kind.keyword(), rec.full);
         let file = idx.path(rec.file).to_owned();
         let ent = out
@@ -1411,7 +1473,7 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
             ent.verb = Some(*verb);
             ent.ends = Some((node_anchor(&rec.ctx, from), node_anchor(&rec.ctx, to)));
         }
-        for c in &e.clauses {
+        for c in e.clauses.iter().filter(|_| !where_parent) {
             add_clause(ent, &file, c);
             if let ClauseKind::What(grimble_model::ast::ClaimWhat::Never {
                 subject,

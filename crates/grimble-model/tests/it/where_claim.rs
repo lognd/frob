@@ -303,3 +303,31 @@ fn the_formatter_prints_the_claim_on_one_line_and_is_a_fixed_point() {
     let twice = format_file(&parse_file("design/m.grmb", once.as_bytes())).expect("formats");
     assert_eq!(once, twice);
 }
+
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+// frob:tests crates/grimble-model/src/where_claim.rs::root_of
+#[test]
+fn a_refuted_member_carries_its_parent_and_the_root_edge() {
+    let m = model(
+        NODES,
+        &[("b", "c")],
+        &format!("claim fence {{\n  {FENCE}\n}}\n"),
+    );
+    let files = ModelFiles::new().with_file("design/model.grmb", m.as_bytes());
+    let all = check_model(&files);
+    let f = all
+        .iter()
+        .find(|f| f.rule.to_string() == "CLAIM001")
+        .expect("a CLAIM001 finding");
+    let member = f.member.as_ref().expect("a member finding has a parent");
+    assert_eq!(member.parent, "claim/fence");
+    assert_eq!(member.root.as_deref(), Some("flow/f0"));
+    // a hand-written twin has neither
+    let twin = model(
+        NODES,
+        &[("b", "c")],
+        "claim t {\n  never b depends on c;\n}\n",
+    );
+    let files = ModelFiles::new().with_file("design/model.grmb", twin.as_bytes());
+    assert!(check_model(&files).iter().all(|f| f.member.is_none()));
+}

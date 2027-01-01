@@ -177,6 +177,15 @@ pub struct FindingRecord {
     /// Who may waive a heuristic finding (`human`); absent for an exact one.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub waivable_by: Option<String>,
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+    /// Anchor of the `where` claim this finding is one member of (claim-compaction.md 4.5); absent for every other finding.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub parent: Option<String>,
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+    /// Anchor of the flow that is the first edge of a refuted member's witness path not known to go strictly down, so an
+    /// agent can group the members one edit fixes; absent otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub root: Option<String>,
 }
 
 impl FindingRecord {
@@ -190,6 +199,7 @@ impl FindingRecord {
     }
 
     // frob:ticket 01M63B7F02SKSJCQG7TMXQ4HW5
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
     /// Project `finding`, rendering a heuristic message for `audience` and setting `nature`/`waivable_by`.
     pub fn from_finding_for(
         finding: &Finding,
@@ -235,6 +245,8 @@ impl FindingRecord {
             nature: (finding.nature == Nature::Heuristic)
                 .then(|| finding.nature.label().to_owned()),
             waivable_by: finding.nature.waivable_by().map(str::to_owned),
+            parent: finding.member.as_ref().map(|m| m.parent.clone()),
+            root: finding.member.as_ref().and_then(|m| m.root.clone()),
         }
     }
 }

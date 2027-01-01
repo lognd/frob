@@ -1013,6 +1013,7 @@ fn flow_label_t(key: &str, l: &FlowLabel, sp: Span) -> (T, Place) {
     (attr(key, sp, kids), Place::Sig)
 }
 
+#[allow(clippy::too_many_lines)] // one arm per claim sentence
 fn what_t(w: &ClaimWhat, sp: Span) -> T {
     match w {
         // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9

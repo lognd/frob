@@ -296,6 +296,7 @@ impl BindFinding {
     }
 
     // frob:ticket 01M9R5GR0QDFZ81K5WJ0X6FGN5
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
     /// Intern the span and build the [`Finding`].
     pub fn into_finding(self, files: &mut FileInterner) -> Option<Finding> {
         let id: RuleId = match self.rule.parse() {
@@ -316,6 +317,11 @@ impl BindFinding {
             _ => None,
         };
         let finding = Finding::new(id, self.severity, span, self.message, &self.anchor);
+        // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+        let finding = match grimble_model::member_parent(&self.anchor) {
+            Some(parent) => finding.with_member(parent, None),
+            None => finding,
+        };
         let finding = match self.reason {
             Some(r) => finding.with_reason(r.typed()),
             None => finding,

@@ -519,6 +519,9 @@ struct Checker<'a> {
     table: crate::units::UnitTable,
     /// Findings about the aliases, raised once by `file_level`.
     alias_issues: Vec<crate::unit_alias::Issue>,
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+    /// While a member of a `where` claim is judged: the claim's anchor and the root edge of a refuted member.
+    member: Option<(String, Option<String>)>,
 }
 
 impl<'a> Checker<'a> {
@@ -563,6 +566,7 @@ impl<'a> Checker<'a> {
             paths: None,
             table,
             alias_issues,
+            member: None,
         }
     }
 
@@ -583,6 +587,7 @@ impl<'a> Checker<'a> {
         starts.partition_point(|&st| st <= at)
     }
 
+    // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
     fn raise(
         &mut self,
         rule: &str,
@@ -612,13 +617,11 @@ impl<'a> Checker<'a> {
             clamp(span.end.max(span.start)).into(),
         );
         tracing::debug!(rule, path = %path, %span, %msg, "mdl finding");
-        self.out.push(Finding::new(
-            id,
-            severity,
-            Some(TextSpan::new(fid, range)),
-            msg,
-            anchor,
-        ));
+        let finding = Finding::new(id, severity, Some(TextSpan::new(fid, range)), msg, anchor);
+        self.out.push(match &self.member {
+            Some((parent, root)) => finding.with_member(parent, root.as_deref()),
+            None => finding,
+        });
     }
 
     fn run(&mut self) {
@@ -3006,26 +3009,10 @@ impl<'a> Checker<'a> {
     /// A `where` claim: lower it to one `never X rel Y` member per ordered pair (claim-compaction.md 4.3) and judge each
     /// member with the verdict of its hand-written twin. The parent's verdict is the conjunction (Q2).
     fn where_members(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, span: Span, anchor: &str) {
-        let ClaimWhat::Where {
-            depends,
-            subject,
-            object,
-            key,
-            cmp,
-            lhs,
-            rhs,
-        } = w
+        let (ClaimWhat::Where { depends, .. }, Some(spec)) =
+            (w, crate::where_claim::Spec::of(w, span))
         else {
             return;
-        };
-        let spec = crate::where_claim::Spec {
-            subject: &subject.text,
-            object: &object.text,
-            key: &key.text,
-            cmp: *cmp,
-            lhs: &lhs.text,
-            rhs: &rhs.text,
-            span,
         };
         let low = crate::where_claim::lower(&self.idx, rec.file, &spec);
         for p in low.problems {
@@ -3042,26 +3029,25 @@ impl<'a> Checker<'a> {
             span,
         };
         let mut parent = Verdict::Satisfied;
-        for m in low.members {
+        for m in &low.members {
             let name = format!("{anchor}[{}, {}]", m.ends.0, m.ends.1);
-            let v = match &m.undecided {
-                Some(why) => Verdict::Unresolved(format!(
+            let v = if let Some(why) = &m.undecided {
+                Verdict::Unresolved(format!(
                     "`never {} {} {}` ({}): {why}",
                     m.ends.0,
                     if *depends { "depends on" } else { "flows to" },
                     m.ends.1,
                     m.note
-                )),
-                None => {
-                    let v = crate::claim::flow_verdict(
-                        &self.idx,
-                        &[],
-                        (&path(&m.ends.0), &path(&m.ends.1)),
-                        (false, graph),
-                        self.idx.degraded,
-                    );
-                    crate::claim::with_note(v, &m.note)
-                }
+                ))
+            } else {
+                let v = crate::claim::flow_verdict(
+                    &self.idx,
+                    &[],
+                    (&path(&m.ends.0), &path(&m.ends.1)),
+                    (false, graph),
+                    self.idx.degraded,
+                );
+                crate::claim::with_note(v, &m.note)
             };
             if *depends {
                 self.facts.deferred.push((name.clone(), "CLAIM003"));
@@ -3071,7 +3057,20 @@ impl<'a> Checker<'a> {
                 (_, Verdict::Refuted(_)) | (Verdict::Satisfied, _) => v.clone(),
                 _ => parent,
             };
+            let root = matches!(v, Verdict::Refuted(_))
+                .then(|| {
+                    crate::where_claim::root_of(
+                        &self.idx,
+                        graph,
+                        (&m.ends.0, &m.ends.1),
+                        &spec,
+                        &low.domain,
+                    )
+                })
+                .flatten();
+            self.member = Some((anchor.to_owned(), root));
             self.claim_verdict(rec, span, &v, &name);
+            self.member = None;
         }
         self.facts.verdicts.push((anchor.to_owned(), parent));
     }
