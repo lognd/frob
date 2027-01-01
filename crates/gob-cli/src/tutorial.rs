@@ -140,21 +140,27 @@ fn load(files: &[TopicFile], id: &str) -> Result<Page, CliError> {
 }
 
 /// The ids of `files` closest to `wanted` (lower-case), best first, at most three.
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
 fn near_ids(files: &[TopicFile], wanted: &str) -> Vec<&'static str> {
     let mut scored: Vec<(usize, &'static str)> = files
         .iter()
         .filter(|(id, _)| *id != MENU_ID)
-        .map(|(id, _)| {
-            let mut d = gob_text::edit_distance(id, wanted);
-            if id.starts_with(wanted) || wanted.starts_with(id) {
-                d = d.min(1);
-            }
-            (d, *id)
-        })
+        .map(|(id, _)| (topic_distance(id, wanted), *id))
         .filter(|(d, _)| *d <= 3)
         .collect();
     scored.sort_unstable();
     scored.into_iter().take(3).map(|(_, id)| id).collect()
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// The edit distance from topic `id` to `wanted`, one at most when either is a prefix of the other.
+fn topic_distance(id: &str, wanted: &str) -> usize {
+    let d = gob_text::edit_distance(id, wanted);
+    if id.starts_with(wanted) || wanted.starts_with(id) {
+        d.min(1)
+    } else {
+        d
+    }
 }
 
 fn unknown_topic(product: &str, files: &[TopicFile], id: &str) -> CliError {

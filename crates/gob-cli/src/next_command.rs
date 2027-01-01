@@ -104,6 +104,28 @@ fn verb_prefix<'a>(root: &'a clap::Command, words: &[String]) -> (&'a clap::Comm
     (cmd, depth)
 }
 
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// Split `name=value` into the flag name and its inline value.
+fn split_inline(long: &str) -> (&str, Option<&str>) {
+    match long.split_once('=') {
+        Some((name, value)) => (name, Some(value)),
+        None => (long, None),
+    }
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// The argument `verb` (or the root, for a global flag) declares with the long name `name`.
+fn find_long_arg<'c>(
+    root: &'c clap::Command,
+    verb: &'c clap::Command,
+    name: &str,
+) -> Option<&'c clap::Arg> {
+    verb.get_arguments()
+        .chain(root.get_arguments())
+        .find(|a| a.get_long() == Some(name))
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
 /// Add the long flag `long` (`name` or `name=value`) to `command`, taking its value from `rest`
 /// when `verb` (or the root, for a global flag) declares that it takes one; `None` for an unknown flag.
 fn with_flag<'w>(
@@ -113,23 +135,29 @@ fn with_flag<'w>(
     long: &str,
     rest: &mut impl Iterator<Item = &'w String>,
 ) -> Option<RemedyCommand> {
-    let (name, inline) = match long.split_once('=') {
-        Some((name, value)) => (name, Some(value)),
-        None => (long, None),
-    };
-    let arg = verb
-        .get_arguments()
-        .chain(root.get_arguments())
-        .find(|a| a.get_long() == Some(name))?;
+    let (name, inline) = split_inline(long);
+    let arg = find_long_arg(root, verb, name)?;
+    Some(apply_flag(command, arg, (name, long), inline, rest))
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// `command` with the flag: its inline value, else the next word when `arg` takes one, else a switch.
+fn apply_flag<'w>(
+    command: RemedyCommand,
+    arg: &clap::Arg,
+    (name, long): (&str, &str),
+    inline: Option<&str>,
+    rest: &mut impl Iterator<Item = &'w String>,
+) -> RemedyCommand {
     if let Some(value) = inline {
-        return Some(command.flag(name, value));
+        return command.flag(name, value);
     }
     if arg.get_action().takes_values()
         && let Some(value) = rest.next()
     {
-        return Some(command.flag(long, value.clone()));
+        return command.flag(long, value.clone());
     }
-    Some(command.switch(long))
+    command.switch(long)
 }
 
 /// True when clap's did-you-mean `suggested` is close enough to the `typed` word to run instead:

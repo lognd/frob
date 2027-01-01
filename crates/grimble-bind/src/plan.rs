@@ -930,21 +930,38 @@ fn waypoint_shortfalls(cx: &Cx<'_>, n: &PlanNode, why: &str) -> Vec<Ob> {
 
 /// VMOD021 for the met `idempotent` obligation of an impl that is critical, written or derived.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
 fn idempotent_shortfall(cx: &Cx<'_>, n: &PlanNode) -> Option<Ob> {
     let targets = idempotent_targets(cx, n)?;
     if idempotent_gap(cx, n, &targets).is_some() {
         return None;
     }
-    let why = cx
-        .critical
+    let why = idempotent_why(cx, n, &targets)?;
+    idempotent_tier_shortfall(cx, n, &targets, &why)
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// Why the `idempotent` obligation of `n` is critical: recorded on the plan, else derived from its retry.
+fn idempotent_why(cx: &Cx<'_>, n: &PlanNode, targets: &BTreeSet<&str>) -> Option<String> {
+    cx.critical
         .get(&n.anchor)
         .cloned()
-        .or_else(|| idempotent_critical(cx, n, &targets))?;
-    let judge = |r: &ClauseResult, test: &str| repeat_judge(cx, r, test, &targets);
+        .or_else(|| idempotent_critical(cx, n, targets))
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// The tier shortfall of the `idempotent` clauses of `n`, judged by repeated calls to `targets`.
+fn idempotent_tier_shortfall(
+    cx: &Cx<'_>,
+    n: &PlanNode,
+    targets: &BTreeSet<&str>,
+    why: &str,
+) -> Option<Ob> {
+    let judge = |r: &ClauseResult, test: &str| repeat_judge(cx, r, test, targets);
     let s = tier::slots(&idempotent_clauses(cx, n), &judge);
     tier::shortfall(
         &format!("the idempotent obligation of impl {}", n.name),
-        &why,
+        why,
         &s,
     )
     .map(|d| short_ob(&n.anchor, d))

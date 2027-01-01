@@ -99,6 +99,7 @@ fn distance_to(id: &str, wanted: &str) -> usize {
 
 // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7
 // frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
 /// The ids of `known` closest to `wanted`, compared upper-case, best first, at most `SUGGESTIONS`.
 ///
 /// A near miss is within `NEAR` edits and one edit per three typed characters plus one, so a
@@ -106,11 +107,22 @@ fn distance_to(id: &str, wanted: &str) -> usize {
 pub fn near_ids(known: &[&'static str], wanted: &str) -> Vec<&'static str> {
     let wanted = wanted.trim().to_ascii_uppercase();
     let limit = NEAR.min(1 + wanted.chars().count() / 3);
-    let mut scored: Vec<(usize, &'static str)> = known
+    best_ids(scored_within(known, &wanted, limit))
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// Each of `known` with its distance to `wanted`, kept when within `limit` edits.
+fn scored_within(known: &[&'static str], wanted: &str, limit: usize) -> Vec<(usize, &'static str)> {
+    known
         .iter()
-        .map(|id| (distance_to(id, &wanted), *id))
+        .map(|id| (distance_to(id, wanted), *id))
         .filter(|(d, _)| *d <= limit)
-        .collect();
+        .collect()
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// The ids of `scored`, best first and without repeats, at most `SUGGESTIONS`.
+fn best_ids(mut scored: Vec<(usize, &'static str)>) -> Vec<&'static str> {
     scored.sort_unstable();
     scored.dedup_by_key(|(_, id)| *id);
     scored

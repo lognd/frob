@@ -114,40 +114,28 @@ fn privileges(privs: &str) -> Result<(bool, bool), String> {
     Ok((read, write))
 }
 
-/// Read one `GRANT` statement (without its `;`).
-// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
-// frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
-fn read_grant(stmt: &str, line: usize, out: &mut Parsed) {
-    let opaque = |why: String| Opaque { line, why };
-    let flat = stmt.split_whitespace().collect::<Vec<_>>().join(" ");
-    if TEMPLATE.iter().any(|t| flat.contains(t)) {
-        out.opaque
-            .push(opaque("the statement is templated".to_owned()));
-        return;
-    }
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// The privilege list and the grantee list of a whitespace-flattened `GRANT` statement, or why it has none.
+fn grant_parts(flat: &str) -> Result<(String, String), String> {
     let body = flat[5..].trim();
     let padded = format!(" {body}");
     let Some((privs, rest)) = split_word(&padded, "ON") else {
-        out.opaque
-            .push(opaque("no `ON` object (a role grant)".to_owned()));
-        return;
+        return Err("no `ON` object (a role grant)".to_owned());
     };
     let rest_padded = format!(" {rest}");
     let Some((_, to)) = split_word(&rest_padded, "TO") else {
-        out.opaque.push(opaque("no `TO` grantee".to_owned()));
-        return;
+        return Err("no `TO` grantee".to_owned());
     };
     let to = to
         .to_ascii_uppercase()
         .find(" WITH ")
         .map_or(to, |i| &to[..i]);
-    let (read, write) = match privileges(privs) {
-        Ok(rw) => rw,
-        Err(why) => {
-            out.opaque.push(opaque(why));
-            return;
-        }
-    };
+    Ok((privs.to_owned(), to.to_owned()))
+}
+
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+/// One row per grantee of `to` with the `read` and `write` flags; a grantee it cannot read is opaque.
+fn grant_rows(to: &str, line: usize, (read, write): (bool, bool), out: &mut Parsed) {
     for g in to.split(',') {
         match grantee(g) {
             Ok(principal) => out.rows.push(GrantRow {
@@ -156,8 +144,25 @@ fn read_grant(stmt: &str, line: usize, out: &mut Parsed) {
                 read,
                 write,
             }),
-            Err(why) => out.opaque.push(opaque(why)),
+            Err(why) => out.opaque.push(Opaque { line, why }),
         }
+    }
+}
+
+/// Read one `GRANT` statement (without its `;`).
+// frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+// frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+// frob:ticket 01MB7SVHRSH2TG3K76FTTC1Z7A
+fn read_grant(stmt: &str, line: usize, out: &mut Parsed) {
+    let flat = stmt.split_whitespace().collect::<Vec<_>>().join(" ");
+    let decided = if TEMPLATE.iter().any(|t| flat.contains(t)) {
+        Err("the statement is templated".to_owned())
+    } else {
+        grant_parts(&flat).and_then(|(privs, to)| Ok((privileges(&privs)?, to)))
+    };
+    match decided {
+        Ok((access, to)) => grant_rows(&to, line, access, out),
+        Err(why) => out.opaque.push(Opaque { line, why }),
     }
 }
 
