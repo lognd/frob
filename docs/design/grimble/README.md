@@ -96,7 +96,6 @@ Design status: **adopted** (the page describes the language as built, or every d
 | Evidence foundations: the decisions behind the evidence design | [evidence-foundations.md](evidence-foundations.md) | adopted (decision 11 is interim) | planned |
 | Reach rules: when a test reaches what it is cited for | [reach-rules.md](reach-rules.md) | open (its section 8 items 3, 5, 6); superseded in part by links.md and evidence-foundations.md | partial |
 | Links: edges the call graph cannot see | [links.md](links.md) | decided | planned |
-| Link staleness, second opinion | [link-staleness-opinion.md](link-staleness-opinion.md) | superseded by links.md | - |
 | Independent approval | [independent-approval.md](independent-approval.md) | open (its section 11 items 1, 4, 5, 6) | planned |
 | Work truth: plan, audits, tickets as items; built-ness derived | [work-truth.md](work-truth.md) | decided 2026-12-17 (14 of 14 adopted) | planned |
 | Authoring surface: where audits, surveys, reports and owner questions enter the corpus | [authoring-surface.md](authoring-surface.md) | open (sections 12 and 13.7, 15 items) | planned |

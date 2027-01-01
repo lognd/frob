@@ -273,7 +273,7 @@ Cheapest useful cut first: read-only reports, no new grammar. Points are 1 to 13
 | W7 | the `plan-item` landing gate and `E-LAND-NOT-APPROVED`; agent approval through `frob approve` with item digest | 5 | W4; DL4 (reviewer identity) |
 | W8 | `frob ticket new --from-item`, derived acceptance criteria, `frob ticket criteria --suggest`; WORK013 ratchet | 5 | W4, W7 |
 | W9 | `open` clause on items and pages (authoring-surface A2), generated page `Decisions:` header, WORK021 as Warn; `decisions.toml` frozen | 2 | W2 |
-| W10 | the section 5.4 merges and moves (docs only; one commit per page) | 3 | W2 |
+| W10 | the section 5.4 merges and moves (docs only; one commit per page) First piece built (W10a, ticket 01MB7EQG692MN2KB7231ESTW5Q): link-staleness-opinion.md deleted (its decisions are in links.md); its `pages.toml` row and both index rows removed; links from other pages now name it as removed text. Decision: the other 5.4 rows stay open, each needs its own skim and link rewrite | 3 | W2 |
 | W11 | `page`, `audit`, `finding` heads; `frob audit new`, `frob triage`; WORK030 to WORK033 read-only first; move `library-reuse-audit.md` as the pilot | 5 | W2, W4, W8 |
 
 ## 10. Owner decisions, with recommended defaults

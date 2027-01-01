@@ -6,7 +6,7 @@ One purpose: think the `link` proposal of [evidence-foundations.md](evidence-fou
 
 ## Decisions recorded 2026-12-15
 
-Owner answers to the open decisions of section 12. IA is [independent-approval.md](independent-approval.md); LS is [link-staleness-opinion.md](link-staleness-opinion.md). Where the body below differs, this section holds.
+Owner answers to the open decisions of section 12. IA is [independent-approval.md](independent-approval.md); LS is link-staleness-opinion.md (removed 2026-12; its decisions are in [links.md](links.md)). Where the body below differs, this section holds.
 
 | # | Decision | Answer |
 |---|---|---|

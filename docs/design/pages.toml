@@ -351,13 +351,6 @@ owner = "grimble"
 status = "draft"
 
 [[page]]
-id = "grimble/link-staleness-opinion"
-path = "grimble/link-staleness-opinion.md"
-kind = "design"
-owner = "grimble"
-status = "superseded-by links.md"
-
-[[page]]
 id = "grimble/links"
 path = "grimble/links.md"
 kind = "design"

@@ -162,7 +162,6 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/language-expansion.md](design/grimble/language-expansion.md) | Language expansion: ranked target set and per-language semantics | draft | grimble |
 | [design/grimble/language-v2.md](design/grimble/language-v2.md) | Language v2: one grammar and one build order for flows, cohesion and guarantees | draft | grimble |
 | [design/grimble/language-v3-exploration.md](design/grimble/language-v3-exploration.md) | Language v3 exploration: system, actor, goal, step, scenario, impl and where evidence lives | draft | grimble |
-| [design/grimble/link-staleness-opinion.md](design/grimble/link-staleness-opinion.md) | Link staleness: required `until=` or fingerprint pin (second opinion) | superseded-by links.md | grimble |
 | [design/grimble/links.md](design/grimble/links.md) | Links: edges the call graph cannot see, between tests and targets and between code regions | draft | grimble |
 | [design/grimble/lint-classification.md](design/grimble/lint-classification.md) | Design lint classification: portable vs language-specific | draft | grimble |
 | [design/grimble/model-caps-review.md](design/grimble/model-caps-review.md) | Review packet: required-unresolved model findings (CI run 50187176611) | draft | grimble |
