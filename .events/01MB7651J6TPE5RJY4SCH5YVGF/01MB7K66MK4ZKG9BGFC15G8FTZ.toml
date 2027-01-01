@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: slice 7c landed on staging in baca707eed0; measured by the grimble-bind runner tests"
+at = "2027-01-01T03:02:37Z"
+actor = "lognd"
+rev = 1

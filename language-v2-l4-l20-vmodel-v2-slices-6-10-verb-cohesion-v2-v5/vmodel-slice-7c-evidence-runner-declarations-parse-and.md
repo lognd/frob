@@ -2,13 +2,14 @@
 id = "01MB7651J6TPE5RJY4SCH5YVGF"
 title = "vmodel slice 7c: [[evidence.runner]] declarations parse and select cases, one item per runner"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-31T23:14:52Z"
-updated = "2027-01-01T03:02:32Z"
+updated = "2027-01-01T03:02:37Z"
 labels = ["creates:crates/grimble-bind/src/runner.rs", "no-story"]
 scope = ["crates/grimble-bind/src/runner.rs", "crates/grimble-bind/tests/it/**", "crates/grimble-bind/src/runner.rs"]
 
