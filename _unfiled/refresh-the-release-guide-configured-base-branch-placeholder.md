@@ -7,7 +7,7 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2027-01-01T06:29:25Z"
-updated = "2027-01-01T06:29:25Z"
+updated = "2027-01-01T09:33:44Z"
 labels = ["standalone"]
 scope = ["docs/contributing/release.md"]
 
