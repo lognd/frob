@@ -1,0 +1,1 @@
+Internal: land worktree detach and lock release, shared build directory linking and git excludes, ledger index open and eol pin backfill, agent file sync, adoption level declaring, the doctor baseline write and changelog fragment writing are split into small decision and effect units (COH002); behaviour is unchanged.

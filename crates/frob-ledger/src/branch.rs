@@ -118,6 +118,7 @@ fn adopt_from_origin(repo: &Repo, branch: &str, full: &str) -> Result<Option<Oid
 
 /// Backfill the LF pin into the `.gitattributes` of an existing ticket branch at `tip`, keeping every line already there; returns the new tip, or `tip` when nothing was missing or the branch could not be written (read-only repo, lost race), which is logged and never fatal.
 // frob:ticket 01M5J931Y2JCF9J0XFVRP71BER
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
 fn pin_eol(repo: &Repo, branch: &str, full: &str, tip: Oid, cas_retries: u32) -> Oid {
     let existing =
         match repo.read_blob_at_capped(full, ".gitattributes", crate::ledger::MAX_BLOB_BYTES) {
@@ -134,14 +135,35 @@ fn pin_eol(repo: &Repo, branch: &str, full: &str, tip: Oid, cas_retries: u32) ->
         tracing::debug!(%branch, "ticket branch eol pin already present");
         return tip;
     }
+    let text = with_pins(existing, &missing);
+    commit_pins(repo, (branch, full), tip, cas_retries, text, missing.len())
+}
+
+/// `existing` with each `missing` pin line appended on a line of its own.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn with_pins(existing: String, missing: &[String]) -> String {
     let mut text = existing;
     if !text.is_empty() && !text.ends_with('\n') {
         text.push('\n');
     }
-    for line in &missing {
+    for line in missing {
         text.push_str(line);
         text.push('\n');
     }
+    text
+}
+
+/// Commit `text` as the `.gitattributes` of the branch (`names` is its short and full name) at `tip`; returns the new tip, or `tip` (logged) on failure.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn commit_pins(
+    repo: &Repo,
+    names: (&str, &str),
+    tip: Oid,
+    cas_retries: u32,
+    text: String,
+    pins: usize,
+) -> Oid {
+    let (branch, full) = names;
     let Ok(path) = RelPath::new(".gitattributes") else {
         return tip;
     };
@@ -156,7 +178,7 @@ fn pin_eol(repo: &Repo, branch: &str, full: &str, tip: Oid, cas_retries: u32) ->
         &opts,
     ) {
         Ok(out) => {
-            tracing::info!(%branch, commit = %out.oid, pins = missing.len(), "eol pin backfilled");
+            tracing::info!(%branch, commit = %out.oid, pins, "eol pin backfilled");
             out.oid
         }
         Err(e) => {

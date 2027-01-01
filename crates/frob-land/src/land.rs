@@ -2413,6 +2413,7 @@ const REMOVING_MARKER: &str = frob_worktree::gc::removing::MARKER;
 /// land sweeps the `.removing` leftover synchronously (on Windows the deletion is synchronous, so none is left).
 /// Returns false when the rename failed (the caller then removes the worktree through git).
 // frob:ticket 01M9P4MTHTK4T17H72CDN33QGQ
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
 fn detach_worktree(wt_path: &Path) -> bool {
     let (Some(parent), Some(name)) = (wt_path.parent(), wt_path.file_name()) else {
         return false;
@@ -2422,15 +2423,31 @@ fn detach_worktree(wt_path: &Path) -> bool {
     let mut aside_name = name.to_os_string();
     aside_name.push(REMOVING_SUFFIX);
     let aside = parent.join(aside_name);
+    if !mark_and_rename(wt_path, &aside) {
+        return false;
+    }
+    tracing::info!(aside = %Shown::of(&aside), "worktree renamed aside; deleting in the background");
+    delete_aside(aside);
+    true
+}
+
+/// Mark `wt_path` for removal and rename it to `aside`; false (logged) when either step failed.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn mark_and_rename(wt_path: &Path, aside: &Path) -> bool {
     if let Err(e) = std::fs::write(wt_path.join(REMOVING_MARKER), b"frob land\n") {
         tracing::warn!(error = %e, "worktree not marked for removal; removing it through git");
         return false;
     }
-    if let Err(e) = std::fs::rename(wt_path, &aside) {
+    if let Err(e) = std::fs::rename(wt_path, aside) {
         tracing::warn!(error = %e, "worktree not renamed aside; removing it through git");
         return false;
     }
-    tracing::info!(aside = %Shown::of(&aside), "worktree renamed aside; deleting in the background");
+    true
+}
+
+/// Delete the renamed-aside worktree: here on Windows, on a background thread elsewhere.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn delete_aside(aside: PathBuf) {
     if cfg!(windows) {
         // A thread still deleting when the process exits leaves the `.removing` directory behind, and on
         // Windows the exit comes right after the land; the rename already freed the path, so delete here.
@@ -2438,7 +2455,6 @@ fn detach_worktree(wt_path: &Path) -> bool {
     } else {
         std::thread::spawn(move || remove_aside(&aside));
     }
-    true
 }
 
 /// Delete every `*.removing` directory directly under `parent` that carries this tool's marker; a failure is warned once, with the OS error.

@@ -1081,32 +1081,14 @@ fn drop_stale_link(link: &Path) -> bool {
 }
 
 /// Link `checkout/target` to `<common>/frob/<name>`; a link to anywhere else is replaced.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
 fn link_build_dir(common: &Path, checkout: &Path, name: &str) {
     let link = checkout.join("target");
-    if let Ok(meta) = std::fs::symlink_metadata(&link) {
-        if meta.file_type().is_symlink() && link_needs_repair(&link, name) {
-            tracing::warn!(link = %Shown::of(&link), "dangling build directory link; repairing");
-            if !drop_stale_link(&link) {
-                return;
-            }
-        } else {
-            tracing::debug!(link = %Shown::of(&link), "checkout already has a build directory");
-            return;
-        }
-    }
-    let shared = common.join("frob").join(name);
-    if let Err(e) = std::fs::create_dir_all(&shared) {
-        tracing::warn!(error = %e, dir = %Shown::of(&shared), "shared build directory not created; cargo stages run cold");
+    if !link_slot_is_free(&link, name) {
         return;
     }
-    // Canonical and absolute: `common` may be spelled through a worktree's git dir
-    // (`.git/worktrees/<T>/../..`), which dangles once that worktree is removed.
-    let shared = match gob_exec::canonical(&shared) {
-        Ok(p) => p,
-        Err(e) => {
-            tracing::warn!(error = %e, dir = %Shown::of(&shared), "shared build directory not canonicalized; cargo stages run cold");
-            return;
-        }
+    let Some(shared) = shared_build_dir(common, name) else {
+        return;
     };
     exclude_target(common);
     #[cfg(unix)]
@@ -1120,6 +1102,39 @@ fn link_build_dir(common: &Path, checkout: &Path, name: &str) {
     }
     #[cfg(not(unix))]
     tracing::debug!(shared = %Shown::of(&shared), checkout = %Shown::of(checkout), "build directory sharing is unix-only");
+}
+
+/// Whether nothing blocks a new link at `link`: it is absent, or a dangling link was just dropped.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn link_slot_is_free(link: &Path, name: &str) -> bool {
+    let Ok(meta) = std::fs::symlink_metadata(link) else {
+        return true;
+    };
+    if meta.file_type().is_symlink() && link_needs_repair(link, name) {
+        tracing::warn!(link = %Shown::of(link), "dangling build directory link; repairing");
+        return drop_stale_link(link);
+    }
+    tracing::debug!(link = %Shown::of(link), "checkout already has a build directory");
+    false
+}
+
+/// Create `<common>/frob/<name>` and return its canonical path; `None` (logged) when that fails.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn shared_build_dir(common: &Path, name: &str) -> Option<PathBuf> {
+    let shared = common.join("frob").join(name);
+    if let Err(e) = std::fs::create_dir_all(&shared) {
+        tracing::warn!(error = %e, dir = %Shown::of(&shared), "shared build directory not created; cargo stages run cold");
+        return None;
+    }
+    // Canonical and absolute: `common` may be spelled through a worktree's git dir
+    // (`.git/worktrees/<T>/../..`), which dangles once that worktree is removed.
+    match gob_exec::canonical(&shared) {
+        Ok(p) => Some(p),
+        Err(e) => {
+            tracing::warn!(error = %e, dir = %Shown::of(&shared), "shared build directory not canonicalized; cargo stages run cold");
+            None
+        }
+    }
 }
 
 /// Whether `path` is a directory holding at least one entry; false when it does not exist.
@@ -1156,13 +1171,23 @@ fn read_existing_text(path: &Path) -> Option<String> {
 /// Append `line` to `<common>/info/exclude` unless an identical line is already there; true when it was added.
 ///
 /// An exclude file that cannot be read (for instance one holding non-UTF-8 patterns) is left exactly as it is.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
 fn exclude_line(common: &Path, line: &str) -> bool {
     let path = common.join("info").join("exclude");
     let Some(text) = read_existing_text(&path) else {
         return false;
     };
-    if text.lines().any(|l| l.trim() == line) {
+    let Some(next) = with_exclude_line(text, line) else {
         return false;
+    };
+    write_exclude(common, &path, &next, line)
+}
+
+/// `text` with `line` appended, or `None` when an identical line is already there.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn with_exclude_line(text: String, line: &str) -> Option<String> {
+    if text.lines().any(|l| l.trim() == line) {
+        return None;
     }
     let mut next = text;
     if !next.is_empty() && !next.ends_with('\n') {
@@ -1170,15 +1195,21 @@ fn exclude_line(common: &Path, line: &str) -> bool {
     }
     next.push_str(line);
     next.push('\n');
+    Some(next)
+}
+
+/// Write `next` to the exclude file `path` under `common`; true when it was written (a failure is logged).
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn write_exclude(common: &Path, path: &Path, next: &str, line: &str) -> bool {
     let result = std::fs::create_dir_all(common.join("info"))
-        .and_then(|()| gob_fs::write_atomic(&path, next.as_bytes()));
+        .and_then(|()| gob_fs::write_atomic(path, next.as_bytes()));
     match result {
         Ok(()) => {
-            tracing::info!(path = %Shown::of(&path), line, "added a git exclude");
+            tracing::info!(path = %Shown::of(path), line, "added a git exclude");
             true
         }
         Err(e) => {
-            tracing::warn!(path = %Shown::of(&path), line, error = %e, "could not add a git exclude");
+            tracing::warn!(path = %Shown::of(path), line, error = %e, "could not add a git exclude");
             false
         }
     }

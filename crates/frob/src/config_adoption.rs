@@ -72,26 +72,40 @@ fn declared_level(text: &str) -> Result<Option<i64>, CliError> {
 /// Refuses a level above what this frob evaluates (the declared level must never claim more than is
 /// checked) and a level lower than the one already declared.
 // frob:ticket 01MADNF99KGBHJJ05CEFNQ5DC7
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
 pub(crate) fn declare(root: &Path, level: u8, dry_run: bool) -> Result<bool, CliError> {
     check_evaluable(level)?;
     let path = root.join("frob.toml");
     let text = std::fs::read_to_string(&path).unwrap_or_default();
-    if let Some(d) = declared_level(&text)? {
-        if d > i64::from(level) {
-            return Err(CliError::Usage(format!(
-                "frob.toml declares [adoption] level = {d}; --adoption-level {level} would lower it, which needs a reviewed approval (frob tutorial ratchet)"
-            )));
-        }
-        if d == i64::from(level) {
-            return Ok(false);
-        }
+    if !needs_declaring(&text, level)? {
+        return Ok(false);
     }
     if !dry_run {
-        std::fs::write(&path, with_level(&text, level))
-            .map_err(|e| CliError::Usage(format!("cannot write frob.toml: {e}")))?;
+        write_level(&path, &text, level)?;
     }
     tracing::info!(level, dry_run, "adoption level declared");
     Ok(true)
+}
+
+/// Whether `text` must change to declare `level`; a declared level above it is refused, an equal one needs nothing.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn needs_declaring(text: &str, level: u8) -> Result<bool, CliError> {
+    let Some(d) = declared_level(text)? else {
+        return Ok(true);
+    };
+    if d > i64::from(level) {
+        return Err(CliError::Usage(format!(
+            "frob.toml declares [adoption] level = {d}; --adoption-level {level} would lower it, which needs a reviewed approval (frob tutorial ratchet)"
+        )));
+    }
+    Ok(d != i64::from(level))
+}
+
+/// Write `text` with `[adoption] level = <level>` into `path`.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn write_level(path: &Path, text: &str, level: u8) -> Result<(), CliError> {
+    std::fs::write(path, with_level(text, level))
+        .map_err(|e| CliError::Usage(format!("cannot write frob.toml: {e}")))
 }
 
 /// Declare `level` only when `frob.toml` declares none: the `init` default, which never overrides or lowers

@@ -268,6 +268,7 @@ pub fn sync(
 }
 
 /// Writes every planned file that differs from disk and records its hash in `state`.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
 fn write_planned(
     em: &dyn Emitter,
     home: &Path,
@@ -278,19 +279,32 @@ fn write_planned(
 ) -> Result<(), AgentError> {
     for p in planned {
         let dest = home.join(&p.dest);
-        if read_opt(&dest)?.as_deref() == Some(p.expected.as_slice()) {
+        if is_current(&dest, p)? {
             report.unchanged.push(p.dest.clone());
         } else {
-            if !dry_run {
-                backup(&dest)?;
-                write_atomic(&dest, &p.expected, p.executable)?;
-            }
+            write_planned_file(&dest, p, dry_run)?;
             tracing::info!(agent = em.id(), dest = %p.dest, dry_run, "file synced");
             report.written.push(p.dest.clone());
         }
         state.files.insert(p.dest.clone(), hash(&p.expected));
     }
     Ok(())
+}
+
+/// Whether `dest` already holds the planned bytes.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn is_current(dest: &Path, p: &Planned) -> Result<bool, AgentError> {
+    Ok(read_opt(dest)?.as_deref() == Some(p.expected.as_slice()))
+}
+
+/// Back up `dest` and write the planned bytes into it, unless `dry_run`.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn write_planned_file(dest: &Path, p: &Planned, dry_run: bool) -> Result<(), AgentError> {
+    if dry_run {
+        return Ok(());
+    }
+    backup(dest)?;
+    write_atomic(dest, &p.expected, p.executable)
 }
 
 /// Removes recorded files no longer planned (unless edited since sync) and drops them from `state`.

@@ -637,25 +637,36 @@ impl LandLock {
 }
 
 impl Drop for LandLock {
+    // frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
     fn drop(&mut self) {
         drop(self.stop.take());
         if let Some(handle) = self.watchdog.take() {
             handle.join().ok();
         }
         drop(self.waiting.take());
-        let stalled = *self
-            .shared
-            .stalled
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        if stalled {
+        if released_by_watchdog(&self.shared) {
             tracing::warn!("land lock was already released by the watchdog");
             return;
         }
-        if let Err(e) = std::fs::remove_file(&self.shared.sidecar) {
-            tracing::debug!(error = %e, "land lock sidecar not removed");
-        }
+        remove_sidecar(&self.shared.sidecar);
         tracing::info!("land lock released");
+    }
+}
+
+/// Whether the watchdog already released the lock.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn released_by_watchdog(shared: &Shared) -> bool {
+    *shared
+        .stalled
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+}
+
+/// Remove the lock's sidecar file; a failure is only logged.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn remove_sidecar(sidecar: &Path) {
+    if let Err(e) = std::fs::remove_file(sidecar) {
+        tracing::debug!(error = %e, "land lock sidecar not removed");
     }
 }
 

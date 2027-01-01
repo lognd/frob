@@ -80,6 +80,7 @@ pub fn skeleton_text(title: &str, prefix: &str) -> String {
 /// [`SkeletonError::UnknownTicket`] when `resolver` does not know the ULID,
 /// [`SkeletonError::Invalid`] when the body fails fragment validation (nothing is written),
 /// [`SkeletonError::Io`] when the directory or file cannot be written.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
 pub fn write(req: &Request<'_>, resolver: &dyn TicketResolver) -> Result<Written, SkeletonError> {
     let dir = req.root.join("changelog.d");
     let file = format!("{}.{}.md", req.ulid, req.kind.as_str());
@@ -89,27 +90,14 @@ pub fn write(req: &Request<'_>, resolver: &dyn TicketResolver) -> Result<Written
         });
     }
     let found = files_of(&dir, req.ulid);
-    if let Some(first) = found.first()
-        && !req.force
-    {
-        tracing::info!(file = %first, "fragment exists; refusing without --force");
-        return Err(SkeletonError::Exists {
-            file: first.clone(),
-        });
-    }
+    refuse_existing(&found, req.force)?;
     let text = req.text.map_or_else(
         || skeleton_text(req.title, req.prefix),
         |t| t.trim().to_owned(),
     );
     let body = format!("{text}\n");
     parse_one(&file, &body, resolver, &Prefixes::load(req.root)).map_err(SkeletonError::Invalid)?;
-    fs::create_dir_all(&dir).map_err(|e| SkeletonError::Io(e.to_string()))?;
-    for name in &found {
-        tracing::info!(file = %name, "force: removing the existing fragment");
-        fs::remove_file(dir.join(name)).map_err(|e| SkeletonError::Io(e.to_string()))?;
-    }
-    let path = dir.join(&file);
-    fs::write(&path, &body).map_err(|e| SkeletonError::Io(e.to_string()))?;
+    let path = replace_fragments(&dir, &found, &file, &body)?;
     tracing::info!(file = %file, forced = !found.is_empty(), "fragment written");
     Ok(Written {
         file,
@@ -117,4 +105,37 @@ pub fn write(req: &Request<'_>, resolver: &dyn TicketResolver) -> Result<Written
         body,
         replaced: found,
     })
+}
+
+/// Refuse when a fragment of the ticket already exists and `force` is off.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn refuse_existing(found: &[String], force: bool) -> Result<(), SkeletonError> {
+    match found.first() {
+        Some(first) if !force => {
+            tracing::info!(file = %first, "fragment exists; refusing without --force");
+            Err(SkeletonError::Exists {
+                file: first.clone(),
+            })
+        }
+        _ => Ok(()),
+    }
+}
+
+/// Create `dir`, remove the `found` fragments from it and write `body` to `dir/file`; returns that path.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn replace_fragments(
+    dir: &Path,
+    found: &[String],
+    file: &str,
+    body: &str,
+) -> Result<PathBuf, SkeletonError> {
+    fs::create_dir_all(dir).map_err(|e| SkeletonError::Io(e.to_string()))?;
+    for name in found {
+        tracing::info!(file = %name, "force: removing the existing fragment");
+        fs::remove_file(dir.join(name)).map_err(|e| SkeletonError::Io(e.to_string()))?;
+    }
+    let path = dir.join(file);
+    fs::write(&path, body).map_err(|e| SkeletonError::Io(e.to_string()))?;
+    tracing::info!(file, forced = !found.is_empty(), "fragment written");
+    Ok(path)
 }

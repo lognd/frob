@@ -207,12 +207,31 @@ fn summary_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<Summary> {
     })
 }
 
+/// Whether the database was written by another index format.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn schema_is_stale(conn: &Connection) -> Result<bool> {
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
+    Ok(version != INDEX_FORMAT)
+}
+
+/// Drop the tables of another index format and stamp the current one; a current database is left alone.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn reset_stale_schema(conn: &Connection) -> Result<()> {
+    if schema_is_stale(conn)? {
+        tracing::info!(to = INDEX_FORMAT, "index schema reset");
+        conn.execute_batch(DROP)?;
+        conn.execute_batch(SET_USER_VERSION)?;
+    }
+    Ok(())
+}
+
 impl Index {
     /// Open (creating if needed) the index database at `path`.
     ///
     /// # Errors
     ///
     /// [`LedgerError::Io`] if the directory cannot be created, or a SQLite error.
+    // frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
     pub fn open(path: &Path) -> Result<Self> {
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;
@@ -221,12 +240,7 @@ impl Index {
         conn.busy_timeout(std::time::Duration::from_secs(5))?;
         let _mode: String = conn.query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
         conn.execute_batch("PRAGMA synchronous=NORMAL;")?;
-        let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
-        if version != INDEX_FORMAT {
-            tracing::info!(from = version, to = INDEX_FORMAT, "index schema reset");
-            conn.execute_batch(DROP)?;
-            conn.execute_batch(SET_USER_VERSION)?;
-        }
+        reset_stale_schema(&conn)?;
         conn.execute_batch(SCHEMA)?;
         tracing::debug!(path = %Shown::of(path), "index opened");
         Ok(Self { conn })

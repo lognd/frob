@@ -246,20 +246,36 @@ pub fn ratchet_refusal(grown: &[String]) -> CliError {
 ///
 /// # Errors
 /// [`CliError`] when a count is above the existing baseline, or the file cannot be written.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
 pub fn write_baseline(root: &Path, now: &BTreeMap<String, usize>) -> Result<(), CliError> {
-    if let Some(base) = read_baseline(root)? {
-        let up = grown(now, &base);
-        if !up.is_empty() {
-            return Err(ratchet_refusal(&up));
-        }
+    refuse_growth(root, now)?;
+    std::fs::write(root.join(BASELINE_FILE), baseline_text(now)).map_err(CliError::internal)
+}
+
+/// Refuse when a count in `now` is above the existing baseline of `root`.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn refuse_growth(root: &Path, now: &BTreeMap<String, usize>) -> Result<(), CliError> {
+    let Some(base) = read_baseline(root)? else {
+        return Ok(());
+    };
+    let up = grown(now, &base);
+    if up.is_empty() {
+        Ok(())
+    } else {
+        Err(ratchet_refusal(&up))
     }
+}
+
+/// The baseline file text for the counts `now`.
+// frob:ticket 01MB8AH2D68XEKWGDJ3KV9NR8N
+fn baseline_text(now: &BTreeMap<String, usize>) -> String {
     let mut text = format!(
         "# Ratchet for `frob ticket doctor --ratchet`: issues per code; counts may only fall.\n[{TABLE}]\n"
     );
     for (code, n) in now {
         writeln!(text, "{code} = {n}").ok();
     }
-    std::fs::write(root.join(BASELINE_FILE), text).map_err(CliError::internal)
+    text
 }
 
 // frob:ticket 01MAH5QFR9VXQYX4D7KJJ9WAQ3
