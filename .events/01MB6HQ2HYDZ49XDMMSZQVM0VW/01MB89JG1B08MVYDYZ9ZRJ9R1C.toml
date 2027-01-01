@@ -1,0 +1,8 @@
+kind = "land"
+base_ref = "refs/heads/staging"
+commit = "5f977a65b91b18578eead3666ad9f23ecf653145"
+branch = "ticket/ZQVM0VW"
+pushed = true
+at = "2027-01-01T09:33:44Z"
+actor = "lognd"
+rev = 1
