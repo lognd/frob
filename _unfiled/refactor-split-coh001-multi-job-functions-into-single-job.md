@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-31T21:48:24Z"
-updated = "2026-12-31T23:59:27Z"
+updated = "2027-01-01T03:27:56Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "COH001 findings in the touched functions are gone; behaviour unchanged; tests pass"
-bound = false
+bound = true
 +++
 
 Standalone: small refactor batch
