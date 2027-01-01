@@ -3,7 +3,7 @@
 //! `grimble docs plan NAME`. The rest of the page stays hand-written, so it carries no marker.
 // frob:ticket 01MB94STEKHW92XV9WKRNA6DT2
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use crate::files::GenFile;
 
@@ -89,48 +89,51 @@ pub fn splice(
 /// [`PlanBlocksError`] for an unreadable page, bad markers or an unknown plan.
 // frob:ticket 01MB94STEKHW92XV9WKRNA6DT2
 pub fn generate(root: &Path) -> Result<Vec<GenFile>, PlanBlocksError> {
-    let mut pages = Vec::new();
-    collect(&root.join(DIR), &mut pages);
-    pages.sort();
     let mut files = Vec::new();
-    for page in pages {
-        let rel = page
-            .strip_prefix(root)
-            .unwrap_or(&page)
-            .to_string_lossy()
-            .replace('\\', "/");
-        let Ok(doc) = std::fs::read_to_string(&page) else {
+    for rel in pages(root) {
+        let Ok(doc) = std::fs::read_to_string(root.join(&rel)) else {
             continue;
         };
-        if !has_block(&doc) {
-            continue;
+        if has_block(&doc) {
+            files.push(render_page(root, rel, &doc)?);
         }
-        let table = |name: &str| {
-            grimble::docs_plan::plan_table(root, name)
-                .map(|(_, t)| t)
-                .map_err(|e| e.to_string())
-        };
-        tracing::debug!(path = %rel, "splicing plan blocks");
-        files.push(GenFile {
-            content: splice(&rel, &doc, &table)?,
-            path: rel,
-        });
     }
     Ok(files)
 }
 
-fn collect(dir: &Path, out: &mut Vec<PathBuf>) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
-        return;
+/// `doc` with its plan blocks spliced, as the generated file at `rel`.
+// frob:ticket 01MB94STEKHW92XV9WKRNA6DT2
+fn render_page(root: &Path, rel: String, doc: &str) -> Result<GenFile, PlanBlocksError> {
+    let table = |name: &str| {
+        grimble::docs_plan::plan_table(root, name)
+            .map(|(_, t)| t)
+            .map_err(|e| e.to_string())
     };
-    for e in rd.flatten() {
-        let p = e.path();
-        if p.is_dir() {
-            collect(&p, out);
-        } else if p.extension().is_some_and(|x| x == "md") {
-            out.push(p);
-        }
-    }
+    tracing::debug!(path = %rel, "splicing plan blocks");
+    Ok(GenFile {
+        content: splice(&rel, doc, &table)?,
+        path: rel,
+    })
+}
+
+/// The markdown pages below `docs/design`, sorted, as forward-slash paths relative to `root`.
+// frob:ticket 01MB94STEKHW92XV9WKRNA6DT2
+fn pages(root: &Path) -> Vec<String> {
+    let config = gob_walk::WalkConfig {
+        size_cap: u64::MAX,
+        ignore_files: false,
+        ..gob_walk::WalkConfig::default()
+    };
+    let Ok(found) = gob_walk::walk_paths(&root.join(DIR), &config) else {
+        return Vec::new();
+    };
+    found
+        .files
+        .iter()
+        .map(|f| Path::new(DIR).join(&f.path))
+        .filter(|p| p.extension().is_some_and(|x| x == "md"))
+        .map(|p| gob_path::forward_slashes(&p))
+        .collect()
 }
 
 #[cfg(test)]
