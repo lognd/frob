@@ -1,0 +1,16 @@
+kind = "create"
+title = "grimble explain when/namespace: removed-word page shows a before/after example"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["no-story", "standalone"]
+acceptance = ["Given the removed words namespace and when, When a user runs grimble explain namespace or grimble explain when, Then the page says what to write instead and shows a before and after example"]
+body = """
+## Start here
+crates/grimble/src/vocab_page.rs (section) builds the explain page of a removed word; the MDL000 text of namespace and when points at it.
+
+Standalone: one-off fix of a dead discoverability pointer; no story covers MDL000 removed-word pages"""
+at = "2027-01-01T18:19:16Z"
+actor = "lognd"
+rev = 1
