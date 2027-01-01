@@ -1,0 +1,17 @@
+kind = "create"
+title = "Tutorial topic: frob mirror (show, list, alias, recreate)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["standalone"]
+scope = ["docs/tutorial/frob/**"]
+acceptance = ["Given a scratch repo with a ticket, When the mirror tutorial topic runs, Then mirror show, list and alias run, recreate fails closed with E-MIRROR-NEEDS-HUMAN, and the tutorial test passes"]
+body = """
+## Start here
+Add docs/tutorial/frob/mirror.md, register it in tutorial_cmd.rs and menu.md, add the MANIFEST row and the embedded copy, following the claim and cycle topic commits.
+
+Standalone: tutorial coverage of the mirror verb family"""
+at = "2027-01-01T06:18:38Z"
+actor = "lognd"
+rev = 1
