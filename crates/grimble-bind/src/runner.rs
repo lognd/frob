@@ -5,7 +5,7 @@
 //! `oracle` is a differential runner and must name what it `compares`; neither key is allowed
 //! alone. [`group`] gives every case to the first runner whose glob matches it: all cases of one
 //! runner are one [`RunnerItem`]; a stub case never counts; a case no runner selects is returned
-//! as uncounted. Reach checks of the oracle (VMOD018) and `frob:verifies` are not here.
+//! as uncounted. The oracle reach check is `evidence/oracle.rs`; `frob:verifies` is not built.
 
 // frob:ticket 01MB7651J6TPE5RJY4SCH5YVGF
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
@@ -128,6 +128,36 @@ fn decl(index: usize, t: &toml::Table) -> Result<RunnerDecl, RunnerError> {
     Ok(d)
 }
 
+/// The `[evidence] shared` globs of a `grimble.toml` text: units every implementation may use
+/// (a logger, a string helper), ignored when comparing what an oracle and its `compares` reach.
+/// A missing key, an unreadable file or a non-string entry yields none, so nothing is exempt
+/// (fail closed: an overlap is reported rather than hidden).
+// frob:ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV
+#[must_use]
+pub fn parse_shared(text: &str) -> Vec<String> {
+    let Ok(doc) = text.parse::<toml::Table>() else {
+        return Vec::new();
+    };
+    doc.get("evidence")
+        .and_then(|e| e.get("shared"))
+        .and_then(toml::Value::as_array)
+        .map(|a| {
+            a.iter()
+                .filter_map(|v| v.as_str().map(str::to_owned))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// The `[evidence] shared` globs of `<root>/grimble.toml`; none when the file is unreadable.
+// frob:ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV
+#[must_use]
+pub fn load_shared(root: &std::path::Path) -> Vec<String> {
+    std::fs::read_to_string(root.join("grimble.toml"))
+        .map(|t| parse_shared(&t))
+        .unwrap_or_default()
+}
+
 /// The `[[evidence.runner]]` declarations of a `grimble.toml` text, in file order; none when the
 /// table is absent.
 ///
@@ -163,6 +193,10 @@ pub struct RunnerItem {
     pub kind: RunnerKind,
     /// The non-stub cases the runner selected, in input order.
     pub cases: Vec<String>,
+    /// The runner's `oracle`, for the reach check (VMOD018).
+    pub oracle: Option<String>,
+    /// What the oracle is compared with; set with `oracle`.
+    pub compares: Option<String>,
 }
 
 /// The outcome of giving cases to runners.
@@ -201,6 +235,8 @@ pub fn group(runners: &[RunnerDecl], cases: &[(String, bool)]) -> Grouping {
                 unit: r.unit.clone(),
                 kind: r.kind(),
                 cases,
+                oracle: r.oracle.clone(),
+                compares: r.compares.clone(),
             });
         }
     }

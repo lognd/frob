@@ -571,7 +571,8 @@ pub fn bind_with_error_facts(
         };
     }
     let code = timed("code", || code::Code::build(input.root, input.entries))
-        .with_runners(runner::load(input.root));
+        .with_runners(runner::load(input.root))
+        .with_shared(runner::load_shared(input.root));
     let directives = timed("directives", || directives::scan(&code));
     let mut rel = timed("relation", || relation::build(&model, &code, &directives));
     let modeled = parse_modeled(input.modeled);

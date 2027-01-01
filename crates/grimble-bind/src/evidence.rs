@@ -22,6 +22,7 @@ use crate::eval::path_of;
 use crate::relation::ClauseResult;
 use crate::types::Role;
 
+mod oracle;
 mod reach;
 pub(crate) use reach::CallIndex;
 pub use reach::Component;

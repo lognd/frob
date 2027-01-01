@@ -67,6 +67,7 @@ mod lang_v3_rules;
 mod ledger_guard;
 mod link_approval;
 mod noflow_item;
+mod oracle;
 mod outage;
 mod outage_facts;
 mod outage_facts_c;

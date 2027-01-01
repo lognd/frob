@@ -223,6 +223,7 @@ pub struct Code {
     by_path: BTreeMap<String, usize>,
     folds: Arc<AtomicUsize>,
     runners: Option<Vec<crate::runner::RunnerDecl>>,
+    shared: Vec<String>,
 }
 
 impl Code {
@@ -272,6 +273,7 @@ impl Code {
             by_path,
             folds: handle.folds,
             runners: None,
+            shared: Vec::new(),
         }
     }
 
@@ -300,6 +302,19 @@ impl Code {
     pub fn with_runners(mut self, runners: Option<Vec<crate::runner::RunnerDecl>>) -> Self {
         self.runners = runners;
         self
+    }
+
+    /// Sets the `[evidence] shared` globs (see [`crate::runner::parse_shared`]).
+    #[must_use]
+    pub fn with_shared(mut self, shared: Vec<String>) -> Self {
+        self.shared = shared;
+        self
+    }
+
+    /// The `[evidence] shared` globs; empty when none are declared.
+    #[must_use]
+    pub fn shared(&self) -> &[String] {
+        &self.shared
     }
 
     /// The declared runners, `None` when the repository declares none.

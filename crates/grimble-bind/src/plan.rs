@@ -751,6 +751,7 @@ fn typed_obligations(cx: &Cx<'_>) -> Vec<Ob> {
         if n.kind == "impl" {
             out.extend(idempotent_obs(cx, n));
             out.extend(component_obs(cx, n));
+            out.extend(oracle_obs(cx, n));
             out.extend(waypoint_obs(cx, n));
         }
         out.extend(critical_obs(cx, n));
@@ -1156,6 +1157,63 @@ fn component_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
         }
     }
     out
+}
+
+/// VMOD018 for each differential runner of impl `n` whose oracle is not independent of what it compares.
+///
+/// The runner must reach its `oracle` and its `compares`, and the two must share no unit outside the
+/// `[evidence] shared` globs (evidence-strength.md 4.2). Decided no is an Error; a gap or a spent budget is
+/// Unresolved. Only with `[grimble] reach = "component"`, once per runner.
+// frob:ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV
+fn oracle_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
+    let Some(reach) = cx.reach.filter(|r| r.component) else {
+        return Vec::new();
+    };
+    let index = cx.calls.get_or_init(|| CallIndex::build(reach.graph));
+    let mut seen: BTreeSet<&str> = BTreeSet::new();
+    let mut out = Vec::new();
+    for run in n
+        .clauses
+        .iter()
+        .filter(|c| c.realization_kind.is_none())
+        .filter_map(|c| cx.results.get(c.anchor.as_str()))
+        .flat_map(|r| r.case_runners.iter())
+    {
+        let (Some(oracle), Some(compares)) = (&run.oracle, &run.compares) else {
+            continue;
+        };
+        if seen.insert(run.unit.as_str()) {
+            let verdict = reach.oracle(index, &run.unit, oracle, compares);
+            out.extend(oracle_ob(n, &run.unit, verdict));
+        }
+    }
+    out
+}
+
+/// The VMOD018 obligation for one differential runner and its oracle verdict; `None` when it is independent.
+// frob:ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV
+fn oracle_ob(n: &PlanNode, runner: &str, verdict: Component) -> Option<Ob> {
+    let (why, undecided) = match verdict {
+        Component::Yes => return None,
+        Component::No(w) => (w, false),
+        Component::Unknown(w) | Component::Opaque(w) => (w, true),
+    };
+    let mut ob = Ob::new(
+        "VMOD018",
+        "reach",
+        n,
+        format!(
+            "the differential runner {runner} cited for {} {} an independent oracle: {why}",
+            n.name,
+            if undecided {
+                "may not have"
+            } else {
+                "does not have"
+            },
+        ),
+    );
+    ob.undecided = undecided;
+    Some(ob)
 }
 
 /// The VMOD018 obligation for one cited test and its walk verdict; `None` when the test reaches the unit.
