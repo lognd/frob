@@ -2,7 +2,8 @@
 id = "01MAN76NVAGEGWPVNDPKB68QEB"
 title = "Repair the GRL design pages that contradict each other"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
