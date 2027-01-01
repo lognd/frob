@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "the work landed under commits that do not name this ticket and its changelog entry is compiled or absent; audit 2027-01-01 verified the acceptance against named passing tests at staging"
+at = "2027-01-01T15:40:22Z"
+actor = "lognd"
+rev = 1
