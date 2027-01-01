@@ -8,14 +8,10 @@ points = 5
 parent = "01M4H0WWHV461NXWVCCNKAH3YP"
 reporter = "lognd"
 created = "2026-12-25T14:39:20Z"
-updated = "2026-12-25T14:39:20Z"
+updated = "2027-01-01T09:35:40Z"
 idempotency_key = "open-2026-12-F35"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["docs/design/frob/**", "docs/design/grimble/authoring-surface.md", "docs/design/shared/release-reuse-dev-artifacts.md"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "These pages name no state, branch, event, rule or command that the decisions removed"
