@@ -118,7 +118,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "release"
-tokens = 216
+tokens = 330
 status = "built"
 
 [[topic]]

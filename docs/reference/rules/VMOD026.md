@@ -64,3 +64,23 @@ node d : trusted { owns "design/**"; }
 cases = "conformance/**/expect.toml"
 unit = "tests/conf.rs::run"
 ```
+
+## Examples
+
+### VMOD026 runner-declaration-refused / Examples / Fires case 1 #1 (line 22) (fire)
+
+```grmb
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node d : trusted { owns "design/**"; }
+```
+
+### VMOD026 runner-declaration-refused / Examples / Clean case 2 #2 (line 36) (clean)
+
+```grmb
+grimble = "2";
+module m;
+node a : trusted { kind component; owns "a/**"; }
+node d : trusted { owns "design/**"; }
+```
