@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T15:00:45Z"
+digest = "bb484ceecab21de89b79838fef5947f7c28a9dd758dd6dd6648d03676555bc71"
+exit_code = 0
+head = "0dc86cfd0647c050de76e903fbe1f5c74c9eb717"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.88s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 93593a6d-566c-47c9-86a4-3338dceb02da with nextest profile: default
+    Starting 2 tests across 4 binaries (1115 tests skipped)
+        PASS [   2.660s] frob-cli::it adoption_gaps::next_lists_the_gaps_as_steps_exits_zero_and_works_without_frob_toml
+        PASS [  15.069s] frob-cli::it adoption_fixtures::every_fixture_gives_its_expected_next_steps_and_check_exit
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [  15.074s] 2 tests run: 2 passed, 1115 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-cli adoption_gaps::next_lists_the_gaps adoption_fixtures::every_fixture"
+size = 696
+status = "measured"
+test_count = 2
+tests_digest = "1fbd9e6a69bd2731ef0633909c3d325bb2e763789aabdec519c9a0cc19c464e8"
+at = "2027-01-01T15:00:45Z"
+actor = "lognd"
+rev = 1
