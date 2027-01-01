@@ -7,9 +7,9 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T06:49:31Z"
-updated = "2027-01-01T06:49:31Z"
+updated = "2027-01-01T07:01:49Z"
 labels = ["standalone"]
-scope = ["crates/grimble-bind tier.rs plan.rs; docs/design/grimble/evidence-strength.md"]
+scope = ["crates/grimble-bind/src/tier.rs", "crates/grimble-bind/src/plan.rs", "crates/grimble-bind/tests/it/oracle.rs", "docs/design/grimble/evidence-strength.md"]
 
 [[acceptance]]
 text = "Given a critical impl cites a case runner with oracle and compares and a unit test, When the oracle reach check passes, Then the runner fills the differential slot and VMOD021 is silent; When the check fails, is off, or is Unresolved, Then the runner counts as test only (Unresolved when it could fill the slot)"
