@@ -149,10 +149,21 @@ fn summary(language: &str, status: CoverageStatus, reason: Option<String>) -> Co
 
 // frob:ticket 01M5XD3T31J311PC2KD9Q1N24Q
 /// Run the registered provider for `provider` with coverage; not run when none is registered.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
 pub fn run_coverage(ws: &Workspace, provider: Provider, reference: &str) -> CoverageSummary {
-    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-    // frob:accept COH002 because="the registered provider lookup chooses which external tool runs, and its result is consumed immediately"
-    if let Some(p) = registered(provider) {
+    let found = registered(provider);
+    run_found(ws, found, provider, reference)
+}
+
+/// Run the provider when one was found; otherwise the not-run summary.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
+fn run_found(
+    ws: &Workspace,
+    found: Option<&dyn CoverageProvider>,
+    provider: Provider,
+    reference: &str,
+) -> CoverageSummary {
+    if let Some(p) = found {
         return run_provider(ws, p, reference);
     }
     tracing::info!(

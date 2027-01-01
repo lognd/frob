@@ -545,6 +545,7 @@ fn put_back(path: &Path, original: Option<Vec<u8>>) -> std::io::Result<()> {
 }
 
 /// Put every path the cut touched back to its content at `tip`, removing files that did not exist there.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
 fn restore(repo: &Repo, root: &Path, tip: Oid) {
     let Ok(entries) = repo.status(&StatusOptions::default()) else {
         tracing::error!("cannot read status to restore the tree");
@@ -556,18 +557,21 @@ fn restore(repo: &Repo, root: &Path, tip: Oid) {
         .filter(|e| !e.path.starts_with(".frob/"))
     {
         let path = root.join(&e.path);
-        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-        // frob:accept COH002 because="restore branches on whether the blob exists at the revision before writing it back, a check-then-act on repository content"
-        let done = match repo.read_blob_at(&rev, &e.path) {
-            Ok(original) => put_back(&path, original),
-            Err(err) => {
-                tracing::error!(path = %e.path, %err, "cannot read the original to restore");
-                continue;
+        let original = repo.read_blob_at(&rev, &e.path);
+        restore_one(&path, &e.path, original);
+    }
+}
+
+/// Write one path back from the blob read at the revision, logging what cannot be read or written.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
+fn restore_one(path: &Path, shown: &str, original: Result<Option<Vec<u8>>, gob_git::GitError>) {
+    match original {
+        Ok(bytes) => {
+            if let Err(err) = put_back(path, bytes) {
+                tracing::error!(path = %shown, %err, "could not restore");
             }
-        };
-        if let Err(err) = done {
-            tracing::error!(path = %e.path, %err, "could not restore");
         }
+        Err(err) => tracing::error!(path = %shown, %err, "cannot read the original to restore"),
     }
 }
 

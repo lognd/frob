@@ -1037,13 +1037,40 @@ fn check_merge(to: &Path, rendered: &[Rendered]) -> Result<(), ImportError> {
 /// The import writes into a ledger directory other people may share: a symlinked
 /// component would redirect the writes outside the target, so it is refused
 /// rather than followed.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
 fn ensure_plain_dir(dir: &Path) -> Result<(), ImportError> {
-    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-    // frob:accept COH002 because="the create result decides whether the directory is new or must be verified as plain, a check-then-act on one path"
-    match std::fs::create_dir(dir) {
-        Ok(()) => Ok(()),
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => verify_plain_dir(dir),
-        Err(e) => Err(io_err(dir, &e)),
+    let made = std::fs::create_dir(dir);
+    let outcome = dir_outcome(made);
+    settle_dir(dir, outcome)
+}
+
+/// What `create_dir` found at the path.
+enum DirOutcome {
+    /// Created just now.
+    New,
+    /// Something was already there and must be verified.
+    Existing,
+    /// Could not be created.
+    Failed(std::io::Error),
+}
+
+/// Classify the result of `create_dir`; pure.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
+fn dir_outcome(made: std::io::Result<()>) -> DirOutcome {
+    match made {
+        Ok(()) => DirOutcome::New,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => DirOutcome::Existing,
+        Err(e) => DirOutcome::Failed(e),
+    }
+}
+
+/// Act on the outcome: verify an existing directory, report a failure.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
+fn settle_dir(dir: &Path, outcome: DirOutcome) -> Result<(), ImportError> {
+    match outcome {
+        DirOutcome::New => Ok(()),
+        DirOutcome::Existing => verify_plain_dir(dir),
+        DirOutcome::Failed(e) => Err(io_err(dir, &e)),
     }
 }
 

@@ -66,6 +66,7 @@ fn await_saved(path: &Path) -> Option<String> {
 /// The id file is created exclusively, so concurrent first calls agree on one id: the loser of the
 /// race reads the winner's. A blank file (a crash between create and write) is replaced atomically.
 /// When the id cannot be saved a fresh one is returned each call (logged), which only weakens the audit trail.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
 #[must_use]
 pub fn clone_id(repo: &Repo) -> String {
     let path = clone_id_path(repo);
@@ -73,18 +74,44 @@ pub fn clone_id(repo: &Repo) -> String {
         return id;
     }
     let id = EventId::mint().to_string();
-    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-    // frob:accept COH002 because="exclusive create decides who owns the id, and the loser must wait for the winner to finish saving"
-    match create_exclusive(&path, &id) {
-        Ok(()) => {
+    let created = create_exclusive(&path, &id);
+    let claim = id_claim(created);
+    settle_clone_id(&path, id, claim)
+}
+
+/// Who owns the id file after the exclusive create.
+enum IdClaim {
+    /// This call created the file.
+    Won,
+    /// The file already existed: a winner saved, or a blank file is left.
+    Lost,
+    /// The file could not be created.
+    Failed(std::io::Error),
+}
+
+/// Classify the result of the exclusive create; pure.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
+fn id_claim(created: std::io::Result<()>) -> IdClaim {
+    match created {
+        Ok(()) => IdClaim::Won,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => IdClaim::Lost,
+        Err(e) => IdClaim::Failed(e),
+    }
+}
+
+/// Act on the claim: keep the minted id, adopt the winner's, or replace a blank file.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
+fn settle_clone_id(path: &Path, id: String, claim: IdClaim) -> String {
+    match claim {
+        IdClaim::Won => {
             tracing::info!(clone_id = %id, "minted clone id");
             id
         }
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-            if let Some(winner) = await_saved(&path) {
+        IdClaim::Lost => {
+            if let Some(winner) = await_saved(path) {
                 return winner;
             }
-            match gob_fs::write_atomic(&path, format!("{id}\n").as_bytes()) {
+            match gob_fs::write_atomic(path, format!("{id}\n").as_bytes()) {
                 Ok(()) => tracing::info!(clone_id = %id, "replaced a blank clone id file"),
                 Err(e) => {
                     tracing::warn!(error = %e, "could not save the clone id; using a one-off");
@@ -92,7 +119,7 @@ pub fn clone_id(repo: &Repo) -> String {
             }
             id
         }
-        Err(e) => {
+        IdClaim::Failed(e) => {
             tracing::warn!(error = %e, "could not save the clone id; using a one-off");
             id
         }

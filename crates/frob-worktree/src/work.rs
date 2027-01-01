@@ -1022,17 +1022,44 @@ pub const SHARED_TARGET_DIR: &str = "land-target";
 // frob:ticket 01M4S28S5N358QCYR9A4XM1NC0
 // frob:ticket 01M4H8NECMX7XBS1J6FDWRJEZV
 // frob:ticket 01M6812E1C7E0EFX0G26DH06AQ
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
 pub fn isolate_build_dir(checkout: &Path) {
     let link = checkout.join("target");
-    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-    // frob:accept COH002 because="link metadata decides whether the shared target link is removed, a check-then-act on one path"
-    match std::fs::symlink_metadata(&link) {
-        Ok(meta) if meta.file_type().is_symlink() => unlink_shared_target(&link),
-        Ok(_) => {
-            tracing::debug!(link = %Shown::of(&link), "checkout already has its own build directory");
+    let state = target_state(&link);
+    act_on_target(state, &link);
+}
+
+/// What the checkout's `target` path is.
+#[derive(Clone, Copy)]
+enum TargetState {
+    /// A symlink, shared with other checkouts.
+    Shared,
+    /// A real directory or file of its own.
+    Own,
+    /// Nothing there yet.
+    Fresh,
+}
+
+/// Classify the `target` path by its link metadata; read-only.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
+fn target_state(link: &Path) -> TargetState {
+    match std::fs::symlink_metadata(link) {
+        Ok(meta) if meta.file_type().is_symlink() => TargetState::Shared,
+        Ok(_) => TargetState::Own,
+        Err(_) => TargetState::Fresh,
+    }
+}
+
+/// Unlink a shared target; leave an own or missing one alone.
+// frob:ticket 01MB99PBY3RCXY6YXMTWCB48ZT
+fn act_on_target(state: TargetState, link: &Path) {
+    match state {
+        TargetState::Shared => unlink_shared_target(link),
+        TargetState::Own => {
+            tracing::debug!(link = %Shown::of(link), "checkout already has its own build directory");
         }
-        Err(_) => {
-            tracing::debug!(link = %Shown::of(&link), "checkout builds in a fresh target");
+        TargetState::Fresh => {
+            tracing::debug!(link = %Shown::of(link), "checkout builds in a fresh target");
         }
     }
 }
