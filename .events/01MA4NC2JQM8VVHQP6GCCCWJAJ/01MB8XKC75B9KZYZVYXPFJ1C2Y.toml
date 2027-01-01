@@ -1,0 +1,5 @@
+kind = "changelog-exempt"
+reason = "no changelog.d fragment remains (compiled at an earlier release or the work had no separate entry); audit 2027-01-01 verified the acceptance against named passing tests at staging"
+at = "2027-01-01T15:23:51Z"
+actor = "lognd"
+rev = 1
