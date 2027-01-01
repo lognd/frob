@@ -8,13 +8,13 @@ points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T09:50:35Z"
-updated = "2027-01-01T09:50:35Z"
+updated = "2027-01-01T13:27:35Z"
 labels = ["no-story"]
 scope = ["crates/frob-land/src/land.rs", "crates/frob-land/src/lock.rs", "crates/frob-worktree/src/work.rs", "crates/frob-ledger/src/index.rs", "crates/frob-ledger/src/branch.rs", "crates/frob/src/agent/engine.rs", "crates/frob/src/config_adoption.rs", "crates/frob/src/ticket/doctor_gate.rs", "crates/frob-release/src/skeleton.rs"]
 
 [[acceptance]]
 text = "Given the listed functions, When each is split into a decision helper and an effect helper, Then behaviour is unchanged and the existing tests pass"
-bound = false
+bound = true
 +++
 
 ## Start here
