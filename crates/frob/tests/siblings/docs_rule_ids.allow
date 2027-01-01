@@ -63,6 +63,7 @@ GRL106|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 14; t
 GRL107|planned|docs/design/grimble/review-2026-12/01-decisions.md decision 14; ticket 01MAN7755C6D80HTDCJR2YW0RN
 GRL035|planned|docs/design/shared/open-points-2026-12/03-language.md D49; ticket 01MAPT98SBTT3KWSEWXBG2FRTQ
 GRL108|planned|docs/design/shared/open-points-2026-12/03-language.md D56; ticket 01MAPTA5HNWHP5M4QYD5B25CD6
+HIST004|planned|proposed in docs/design/shared/smell-litmus-research.md:13; ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 GUAR001|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR002|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
 GUAR003|planned|design-only id (docs/design/grimble/distributed-stacks.md, design-guarantees.md); ticket 01MAD9DZYXVFHH923FSK884CV3
