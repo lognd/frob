@@ -5,7 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use gob_rules::Severity;
+use gob_rules::UnresolvedReason;
 use gob_symbols::CrateDeps;
 
 use crate::{STAB, Verdict};
@@ -91,19 +91,25 @@ pub(crate) fn check(edges: &CrateEdges) -> (Vec<Verdict>, usize) {
     (findings, examined)
 }
 
+/// The Unresolved reason code of a fired STAB001 finding.
+pub const UNSTABLE_REASON: &str = "unstable-dependency";
+
 /// The finding for the edge `from -> to`, anchored at the manifest of `from`.
+///
+/// A non-required Unresolved, never gating: the thresholds are not yet calibrated against real repositories.
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
 fn report(from: &str, to: &str, (a, b): (Coupling, Coupling), gap: f64) -> Verdict {
     let file = if from.is_empty() {
         "Cargo.toml".to_owned()
     } else {
         format!("{from}/Cargo.toml")
     };
-    Verdict::fire(
+    Verdict::unresolved(
         STAB,
-        Severity::Error,
+        UnresolvedReason::Opaque(UNSTABLE_REASON.to_owned()),
         (&file, (0, 0)),
         format!(
-            "{from} (instability {:.2}, Ca {}, Ce {}) depends on the less stable {to} (instability {:.2}, Ca {}, Ce {}): gap {gap:.2} exceeds the allowed {:.2}",
+            "{from} (instability {:.2}, Ca {}, Ce {}) depends on the less stable {to} (instability {:.2}, Ca {}, Ce {}): gap {gap:.2} exceeds the allowed {:.2}. Reported, never gating: move the needed part into a stabler crate, invert the dependency or accept the edge with a reason",
             a.instability(),
             a.ca,
             a.ce,
@@ -140,6 +146,8 @@ pub fn manifest_edges(root: &Path, deps: &mut CrateDeps, dirs: &BTreeSet<String>
 
 #[cfg(test)]
 mod tests {
+    use gob_rules::Severity;
+
     use super::*;
 
     fn edges(list: &[(&str, &[&str])]) -> CrateEdges {
@@ -191,6 +199,11 @@ mod tests {
         assert_eq!(hit.len(), 1, "{found:?}");
         assert_eq!(hit[0].file, "a/Cargo.toml");
         assert!(hit[0].message.contains("gap 0.50"), "{}", hit[0].message);
+        assert_eq!(hit[0].severity, Severity::Unresolved, "{:?}", hit[0]);
+        assert_eq!(
+            hit[0].reason,
+            Some(UnresolvedReason::Opaque(UNSTABLE_REASON.to_owned()))
+        );
     }
 
     // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
