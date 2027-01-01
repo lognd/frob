@@ -179,17 +179,37 @@ pub fn refold_at_commits(
 mod tests {
     use super::*;
 
-    // frob:ticket 01MB88TM8CFQR2MGHK2ZGZ375X
+    // frob:ticket 01MB8BXAPAME6BSFNSGRFVRAMW
     // frob:tests crates/frob-pm/src/merge.rs::object_of_path
     #[test]
-    fn object_paths_name_their_kind_and_id_or_are_refused() {
+    fn a_milestone_path_names_its_kind_and_id() {
         let id = ObjectId::mint();
         let (kind, got) = object_of_path(&format!("_milestones/{id}/milestone.md")).unwrap();
         assert_eq!(kind, ObjectKind::Milestone);
         assert_eq!(got, id);
+    }
+
+    // frob:ticket 01MB8BXAPAME6BSFNSGRFVRAMW
+    // frob:tests crates/frob-pm/src/merge.rs::object_of_path
+    #[test]
+    fn a_cycle_path_names_its_kind() {
+        let id = ObjectId::mint();
         let (kind, _) = object_of_path(&format!("_cycles/{id}/cycle.md")).unwrap();
         assert_eq!(kind, ObjectKind::Cycle);
+    }
+
+    // frob:ticket 01MB8BXAPAME6BSFNSGRFVRAMW
+    // frob:tests crates/frob-pm/src/merge.rs::object_of_path
+    #[test]
+    fn a_path_with_a_bad_id_is_refused() {
         assert!(object_of_path("_cycles/not-a-ulid/cycle.md").is_err());
+    }
+
+    // frob:ticket 01MB8BXAPAME6BSFNSGRFVRAMW
+    // frob:tests crates/frob-pm/src/merge.rs::object_of_path
+    #[test]
+    fn a_path_with_a_wrong_file_name_is_refused() {
+        let id = ObjectId::mint();
         assert!(object_of_path(&format!("_cycles/{id}/notes.md")).is_err());
     }
 }
