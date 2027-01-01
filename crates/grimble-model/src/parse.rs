@@ -1036,6 +1036,7 @@ impl Parser<'_> {
         })
     }
 
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     fn exception(&mut self) -> PResult<Exception> {
         let kw = self.bump();
         let Tok::Ident(word) = &kw.tok else {
@@ -1057,7 +1058,7 @@ impl Parser<'_> {
             ));
         }
         let on = if self.eat_kw("on") {
-            Some(self.ref_path("an entity name")?)
+            Some(self.ref_path("an item name")?)
         } else {
             None
         };
@@ -1135,13 +1136,14 @@ impl Parser<'_> {
 
     // ----- entities -----
 
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     // frob:ticket 01MA0FR9DTDBQ4PN7T8NW3GA4X
     // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
     fn entity(&mut self, kind: EntityKind) -> PResult<Entity> {
         let head = self.bump();
         let start = head.span;
         let is_artifact = matches!(&head.tok, Tok::Ident(w) if w == "artifact");
-        let name = self.name("an entity name")?;
+        let name = self.name("an item name")?;
         let header = if kind == EntityKind::Vmodel {
             if is_artifact {
                 self.expect_p(Punct::Colon)?;
@@ -1279,20 +1281,21 @@ impl Parser<'_> {
         }
     }
 
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     fn extend(&mut self) -> PResult<Entity> {
         let start = self.bump().span;
-        let kw = self.any_ident("an entity kind keyword")?;
+        let kw = self.any_ident("an item kind keyword")?;
         let Some(kind) = EntityKind::from_keyword(&kw.text) else {
             let why = match kw.text.as_str() {
                 "artifact" | "decision" => {
                     format!("an `{}` is not extended; edit its own item", kw.text)
                 }
                 w => crate::keywords::renamed_message(w)
-                    .unwrap_or_else(|| format!("`{w}` is not an entity kind")),
+                    .unwrap_or_else(|| format!("`{w}` is not an item kind")),
             };
             return fail(kw.span, why);
         };
-        let target = self.ref_path("an entity name")?;
+        let target = self.ref_path("an item name")?;
         let open = self.expect_p(Punct::LBrace)?;
         let mut clauses = Vec::new();
         self.clauses(&mut clauses);

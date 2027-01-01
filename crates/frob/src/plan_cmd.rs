@@ -87,7 +87,7 @@ struct PlanArgs {
 }
 
 // frob:ticket 01MADZCXGPZT31WX5RKMDVE2B2
-/// Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task.
+/// Propose or create tickets for design items no live ticket implements; goal to epic, scenario to story, impl to task.
 #[derive(Debug, Clone, Default, gob_cli::Command)]
 #[command(
     verb = "ticket plan",
@@ -280,6 +280,7 @@ impl Command for Plan {
         })
     }
 
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     fn run(&self, ctx: &Context) -> Outcome<PlanData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
         let graph = DesignGraph::load(&root)
@@ -340,7 +341,7 @@ impl Command for Plan {
             tracing::warn!(anchor = %a, "design anchor cannot be mapped to a ticket");
         }
         let mut text = if rows.is_empty() {
-            vec!["every design entity is planned".to_owned()]
+            vec!["every design item is planned".to_owned()]
         } else {
             rows.iter()
                 .map(|r| {

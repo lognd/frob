@@ -134,6 +134,7 @@ pub fn pm037_sorry_stories(
     out
 }
 
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 /// Flag every ticket closed `done` that implements an entity whose `status_hi` is still `declared`.
 ///
 /// The close guard `design_bound` refuses such a close up front; this rule is the audit of the
@@ -156,13 +157,13 @@ pub fn pm038(
             if entity.status_hi != Some(DesignStatus::Declared) {
                 continue;
             }
-            tracing::debug!(ticket = %facts.id, anchor = %entity.anchor, "PM038: done ticket implements a declared entity");
+            tracing::debug!(ticket = %facts.id, anchor = %entity.anchor, "PM038: done ticket implements a declared item");
             out.push(Finding::new(
                 id_of::<Pm038>(),
                 Severity::Error,
                 None,
                 format!(
-                    "ticket {} closed done but implements `{link}` whose status_hi is still declared; bind the entity (realize it with a frob:ticket directive and evidence), or reopen the ticket",
+                    "ticket {} closed done but implements `{link}` whose status_hi is still declared; bind the item (realize it with a frob:ticket directive and evidence), or reopen the ticket",
                     facts.id
                 ),
                 &facts.id.to_string(),

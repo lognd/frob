@@ -1,2 +1,3 @@
 The sibling document names a declared thing `item`, not `entity`: the finding field `entity` is now `item`, the `bindings` row field `entity` is now `item`, and the evidence record `design` digest field `entity` is now `item` (schemas regenerated).
 The design page grmb-entities.md is now grmb-items.md (`frob refactor move`-equivalent git mv with links rewritten; page id grimble/grmb-items).
+Messages and help text say `item` for a declared grimble item too: MDL006 "resolves to no item", the parser's "an item name", ack's "bound by no item", SYS003 "names no item of the model", PM038 "bind the item" and the `ITEM|SYMREF|FLOW` placeholder of `grimble ack`. The graph JSON key `entities` and the rule slugs are unchanged.

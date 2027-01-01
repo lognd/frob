@@ -79,7 +79,7 @@ pub const ADMISSION: &[Admission] = &[
     ),
     row(
         "grimble:binds",
-        "which model entity a unit implements is design intent",
+        "which model item a unit implements is design intent",
         "binds a unit to the model; silences nothing",
         "SYS and binding rules",
     ),

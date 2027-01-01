@@ -524,6 +524,7 @@ fn evaluate_drift(
     clippy::too_many_lines,
     reason = "one linear pipeline: model, relation, owners, rules, drift, grants"
 )]
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
@@ -557,7 +558,7 @@ pub fn bind_with_error_facts(
     });
     model.merge_flow_grants();
     if model.entities.is_empty() && model.plan.is_empty() {
-        tracing::info!("no model entities; binding skipped");
+        tracing::info!("no model items; binding skipped");
         let not_applicable = inapplicable_verdicts(
             input.root,
             &model,

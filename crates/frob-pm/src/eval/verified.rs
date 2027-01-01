@@ -37,6 +37,7 @@ fn owed(graph: &DesignGraph, anchor: &str) -> Vec<String> {
     why
 }
 
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 // frob:ticket 01MAGTVDHNBF76ZZZDVXCTTEHR
 /// Flag every ticket closed `done` that implements an entity still owing evidence; one finding per ticket and anchor.
 ///
@@ -59,7 +60,7 @@ pub fn pm047(
             if why.is_empty() || !seen.insert((facts.id, entity.anchor.clone())) {
                 continue;
             }
-            tracing::debug!(ticket = %facts.id, anchor = %entity.anchor, ?why, "PM047: done ticket implements an unverified entity");
+            tracing::debug!(ticket = %facts.id, anchor = %entity.anchor, ?why, "PM047: done ticket implements an unverified item");
             out.push(Finding::new(
                 id_of::<Pm047>(),
                 Severity::Error,

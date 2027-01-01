@@ -338,10 +338,11 @@ fn flow_edges_of(idx: &Index<'_>) -> Vec<FlowEdge> {
 }
 
 impl ModelView {
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     /// Read entities, exceptions and file status out of `files`.
     #[allow(
         clippy::too_many_lines,
-        reason = "one pass over entities, exceptions and template excuses per root"
+        reason = "one pass over items, exceptions and template excuses per root"
     )]
     pub fn build(files: &ModelFiles) -> Self {
         let mut entities: BTreeMap<(String, String, usize), EntityRow> = BTreeMap::new();

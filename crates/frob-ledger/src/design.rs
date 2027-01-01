@@ -627,6 +627,7 @@ fn row_reached(
         })
 }
 
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 // frob:ticket 01M6BYM5XMG4WD49JAQXZR3S4S
 /// The verdict of the `manual` row `row`: `Pass` when a passed attestation carrying `row` sits on a live ticket implementing the entity or a design ancestor.
 ///
@@ -642,7 +643,7 @@ pub fn manual_row_verdict(
         return RowVerdict::NotRun;
     };
     let Some(found) = graph.entity(entity) else {
-        tracing::debug!(row, "manual row names an entity the graph lacks");
+        tracing::debug!(row, "manual row names an item the graph lacks");
         return RowVerdict::NotRun;
     };
     if !found.manual_rows.contains(&index) {
@@ -728,6 +729,7 @@ impl crate::guards::CloseGuard for DesignBoundGuard {
     }
 }
 
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 /// Apply PM038 to one closing ticket against an already loaded graph.
 ///
 /// # Errors
@@ -757,7 +759,7 @@ pub fn judge(
                     "PM038: {} implements `{link}` whose status_hi is still declared; closing as done would leave the design unbound",
                     cx.handle
                 ),
-                "bind the entity (realize it with a frob:ticket directive and evidence), or close with --outcome wont-fix",
+                "bind the item (realize it with a frob:ticket directive and evidence), or close with --outcome wont-fix",
             ));
         }
     }

@@ -40,7 +40,7 @@ pub const GROUPS: &[GroupDoc] = &[
     ),
     GroupDoc::new(
         "graph",
-        "Use when tools or diagrams need the model graph: `graph show` exports entities, bindings and obligations, or mermaid diagrams with `--mermaid`.",
+        "Use when tools or diagrams need the model graph: `graph show` exports items, bindings and obligations, or mermaid diagrams with `--mermaid`.",
         "graph show",
         "flows",
         "graph show --mermaid",

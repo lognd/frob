@@ -113,7 +113,7 @@
 | `ticket list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List tickets from the index, filtered by category, type, parent, label or blocked; `--category triage` is the inbox; `--doable` lists what can start (todo, no open blocker, scope not leased), in dispatch order, with `--newcomer`, `--crate` and `--product` narrowing it. |
 | `ticket migrate` | yes | yes | 0 ok, 3 refused, 2 usage, 4 internal | Copy the legacy ledger onto the orphan ticket branch and verify it; `--dry-run` prints the mapping and writes nothing. |
 | `ticket new` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Create a ticket; with `--idempotency-key` a repeat returns the first ticket. |
-| `ticket plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design entities no live ticket implements; goal to epic, scenario to story, impl to task. |
+| `ticket plan` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Propose or create tickets for design items no live ticket implements; goal to epic, scenario to story, impl to task. |
 | `ticket proposals accept` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Accept a pending proposal at a terminal: shows the escaped diff, then changes the field and closes the proposal. |
 | `ticket proposals decline` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Decline a pending proposal with a reason: appends `proposal-declined`; the ticket is untouched. |
 | `ticket proposals list` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | List the pending tracker proposals, escaped and capped. |

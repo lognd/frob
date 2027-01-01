@@ -653,12 +653,13 @@ fn ref_clause(
     rel.clauses.push(result);
 }
 
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 fn operand_entity(model: &Model, operand: &str) -> Option<Result<String, String>> {
     let rest = operand.strip_prefix("design:")?;
     Some(if model.entities.contains_key(rest) {
         Ok(rest.to_owned())
     } else {
-        Err(format!("`{operand}` names no entity of the model"))
+        Err(format!("`{operand}` names no item of the model"))
     })
 }
 

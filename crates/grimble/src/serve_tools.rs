@@ -132,6 +132,7 @@ fn explore_id<'a>(
 }
 
 impl Tools for GrimbleTools {
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     fn list(&self) -> Vec<ToolSpec> {
         vec![
             ToolSpec {
@@ -142,7 +143,7 @@ impl Tools for GrimbleTools {
             },
             ToolSpec {
                 name: "graph".to_owned(),
-                description: "The design graph: model entities as nodes, bindings as edges."
+                description: "The design graph: model items as nodes, bindings as edges."
                     .to_owned(),
                 input_schema: no_arguments(),
             },

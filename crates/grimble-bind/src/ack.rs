@@ -133,6 +133,7 @@ fn is_bound(r: &Row) -> bool {
     r.status == Status::Must && r.source != Source::Residual
 }
 
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 /// `Ok` when `symref` is bound at Must by some row and its facets are Exact.
 fn acceptable<'a>(cx: &AckCx<'a>, symref: &str, target: &str) -> Result<&'a LiveSymbol, AckError> {
     let refuse = |lines: Vec<String>| AckError::Refused {
@@ -148,7 +149,7 @@ fn acceptable<'a>(cx: &AckCx<'a>, symref: &str, target: &str) -> Result<&'a Live
     if !rows.iter().any(|r| is_bound(r)) {
         let mut lines: Vec<String> = rows.iter().map(|r| row_line(r)).collect();
         if lines.is_empty() {
-            lines.push(format!("{symref}: bound by no entity"));
+            lines.push(format!("{symref}: bound by no item"));
         }
         return Err(refuse(lines));
     }
@@ -243,6 +244,7 @@ pub fn unbound_entity_hint(target: &str) -> Option<String> {
     }
 }
 
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 /// Resolves a file path target into `cur`: every Must and Exact symbol of the file.
 fn resolve_path(cx: &AckCx<'_>, t: &str, cur: &mut Current) -> Result<Vec<String>, AckError> {
     let in_file: Vec<&String> =
@@ -255,7 +257,7 @@ fn resolve_path(cx: &AckCx<'_>, t: &str, cur: &mut Current) -> Result<Vec<String
     if in_file.is_empty() {
         return Err(AckError::Resolve {
             input: t.to_owned(),
-            why: "not a bound entity anchor, a symref or a path with symbols".to_owned(),
+            why: "not a bound item anchor, a symref or a path with symbols".to_owned(),
         });
     }
     let keys = ack_acceptable(cx, t, &in_file, cur);

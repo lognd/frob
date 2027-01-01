@@ -977,6 +977,7 @@ impl<'a> Checker<'a> {
         self.idx.degraded.then_some(Severity::Unresolved)
     }
 
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     fn resolve_kind(
         &mut self,
         (file, ctx): (usize, &[String]),
@@ -992,7 +993,7 @@ impl<'a> Checker<'a> {
                 sev,
                 file,
                 path.span,
-                format!("`{}` resolves to no entity", path.written()),
+                format!("`{}` resolves to no item", path.written()),
                 anchor,
             );
             return None;
@@ -3169,6 +3170,7 @@ impl<'a> Checker<'a> {
         clippy::too_many_lines,
         reason = "one pass over an accept/waive/effects clause: required keys, then each value's shape"
     )]
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     // frob:ticket 01MAF60DWFK002AVR9411QE91E
     // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
     fn exception(&mut self, ctx: ExcCtx, x: &Exception, span: Span, anchor: &str) {
@@ -3189,7 +3191,7 @@ impl<'a> Checker<'a> {
                 None,
                 file,
                 on.span,
-                "`on` is omitted inside an entity body; the target is that entity".to_owned(),
+                "`on` is omitted inside an item body; the target is that item".to_owned(),
                 anchor,
             ),
             (None, true) => self.raise(
@@ -3547,6 +3549,7 @@ impl<'a> Checker<'a> {
         })
     }
 
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     fn vmodel_link(
         &mut self,
         rec: &EntityRec<'_>,
@@ -3563,11 +3566,11 @@ impl<'a> Checker<'a> {
         let Some(r) = self.idx.resolve(&rec.ctx, &l.target) else {
             // frob:ticket 01M9P4MZDB3YVBN0AA9TF34XYZ
             if self.names_planning_entity(&rec.ctx, &l.target) {
-                tracing::debug!(target = %l.target.written(), "V-model link to a planning entity");
+                tracing::debug!(target = %l.target.written(), "V-model link to a planning item");
                 return;
             }
             let sev = self.unresolved_sev();
-            let msg = format!("`{}` resolves to no entity", l.target.written());
+            let msg = format!("`{}` resolves to no item", l.target.written());
             self.raise("MDL006", sev, file, l.target.span, msg, anchor);
             return;
         };

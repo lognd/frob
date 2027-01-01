@@ -61,6 +61,7 @@ impl Command for Graph {
 }
 
 impl Graph {
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     /// The export of the model at `root`: the mermaid text or the graph document.
     // frob:ticket 01MA5Z1A1D08S6PNV6CN8R19K2
     fn export(self, root: &std::path::Path) -> Outcome<Value> {
@@ -79,7 +80,7 @@ impl Graph {
         let doc = graph_document(&run);
         let count = |k: &str| doc[k].as_array().map_or(0, Vec::len);
         let text = format!(
-            "{} entities, {} edges, {} obligations",
+            "{} items, {} edges, {} obligations",
             count("entities"),
             count("edges"),
             count("obligations")
