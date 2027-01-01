@@ -2,7 +2,8 @@
 id = "01MADYT7SWNW836KT6EVTF6C0Q"
 title = "Audit GRL expressivity and file follow-ups"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
