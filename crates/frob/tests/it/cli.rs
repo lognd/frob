@@ -35,6 +35,19 @@ fn code(out: &Output) -> i32 {
     out.status.code().expect("exit code")
 }
 
+/// Replaces the workspace version in an adapter id (`grimble-model@0.533.13:major2`) so a release bump never breaks the snapshot.
+fn redact_adapter_version(value: insta::internals::Content, _path: insta::internals::ContentPath) -> insta::internals::Content {
+    let text = value.as_str().unwrap_or_default().to_owned();
+    match text.split_once("grimble-model@") {
+        Some((head, tail)) => {
+            let rest = tail.split_once(':').map_or("", |(_, r)| r);
+            insta::internals::Content::from(format!("{head}grimble-model@[version]:{rest}"))
+        }
+        None => value,
+    }
+}
+
+// frob:ticket 01MB81KPFPA8547RW54AH6S87B
 #[test]
 fn doctor_piped_is_json_envelope_even_with_cfg001() {
     let dir = repo();
@@ -68,6 +81,7 @@ fn doctor_piped_is_json_envelope_even_with_cfg001() {
             ".data.siblings" => "[environment]",
             ".data.gc.usage[].bytes" => "[bytes]",
             ".data.cache.db_bytes" => "[bytes]",
+            ".data.languages.adapters[].adapter" => insta::dynamic_redaction(redact_adapter_version),
         });
     });
 }
