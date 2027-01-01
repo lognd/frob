@@ -211,6 +211,7 @@ fn check_target_exists(root: &std::path::Path, target: &str) -> Result<(), CliEr
 
 // frob:ticket 01M9PV5ZVRKCVKYK3B9J6C84MV
 /// The `owns` rows of the binding that cover `target`: the whole file, or the named symbol.
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 fn owners_of(bindings: &[Value], target: &str) -> Vec<String> {
     let file = target_file(target);
     let symbol = target.contains("::");
@@ -224,7 +225,7 @@ fn owners_of(bindings: &[Value], target: &str) -> Vec<String> {
             } else {
                 id.split("::").next() == Some(file)
             };
-            covers.then(|| format!("{} owns {id}", r["entity"].as_str().unwrap_or("?")))
+            covers.then(|| format!("{} owns {id}", r["item"].as_str().unwrap_or("?")))
         })
         .collect();
     out.sort();
@@ -286,7 +287,7 @@ mod tests {
     // frob:tests crates/grimble/src/why_cmd.rs::owners_of
     #[test]
     fn allowed_names_the_owner() {
-        let rows = vec![json!({"role": "owns", "entity": "node/api", "identity": "src/a.py"})];
+        let rows = vec![json!({"role": "owns", "item": "node/api", "identity": "src/a.py"})];
         assert_eq!(
             owners_of(&rows, "src/a.py:3"),
             vec!["node/api owns src/a.py"]

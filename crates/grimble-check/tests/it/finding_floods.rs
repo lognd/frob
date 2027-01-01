@@ -79,7 +79,7 @@ fn check_json_keeps_every_per_unit_binding_row() {
         let id = format!("pkg/f{i}.rs");
         assert!(
             rows.iter()
-                .any(|b| b["identity"] == id.as_str() && b["entity"] == "node/a"),
+                .any(|b| b["identity"] == id.as_str() && b["item"] == "node/a"),
             "missing binding row for {id}"
         );
     }

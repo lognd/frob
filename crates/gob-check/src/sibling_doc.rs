@@ -104,7 +104,7 @@ pub struct RuleRecord {
 #[derive(Debug, Serialize, JsonSchema)]
 #[schemars(extend(
     "unevaluatedProperties" = false,
-    "required" = ["rule", "slug", "severity", "file", "line", "column", "message", "fingerprint", "fix", "required", "polarity", "subjects_examined", "reason", "maybe", "anchor", "entity", "remedy", "range"],
+    "required" = ["rule", "slug", "severity", "file", "line", "column", "message", "fingerprint", "fix", "required", "polarity", "subjects_examined", "reason", "maybe", "anchor", "item", "remedy", "range"],
     "if" = {"properties": {"severity": {"const": "unresolved"}}, "required": ["severity"]},
     "then" = {"properties": {"reason": {"type": "string"}}},
     "else" = {"properties": {
@@ -127,9 +127,9 @@ pub struct FindingRow {
     /// Logical location such as `node/cli/owns[0]`, or null for a code location.
     #[schemars(regex(pattern = "^[a-z]+/[A-Za-z0-9_.:/\\[\\]-]+$"))]
     pub anchor: Option<String>,
-    /// The `kind/name` of the entity the finding concerns, or null.
+    /// The `kind/name` of the item the finding concerns, or null.
     #[schemars(regex(pattern = "^[a-z]+/[A-Za-z0-9_.:/\\[\\]-]+$"))]
-    pub entity: Option<String>,
+    pub item: Option<String>,
     /// The exact corrected command or edit, when one exists.
     pub remedy: Option<String>,
     /// Byte range of the span in `file`, or null.
@@ -569,11 +569,11 @@ pub enum BindingStatus {
 /// A row of the relation B, projected for display.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
-#[schemars(extend("required" = ["entity", "role", "identity", "rank", "status", "anchor", "reason"]))]
+#[schemars(extend("required" = ["item", "role", "identity", "rank", "status", "anchor", "reason"]))]
 pub struct Binding {
-    /// Anchor of the entity.
+    /// Anchor of the item.
     #[schemars(regex(pattern = "^[a-z]+/[A-Za-z0-9_.:/\\[\\]-]+$"))]
-    pub entity: String,
+    pub item: String,
     /// Role (binding.md 1.2).
     pub role: Role,
     /// Symref of the bound identity, or null for the hidden remainder of rank 4.

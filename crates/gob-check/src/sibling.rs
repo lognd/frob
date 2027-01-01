@@ -128,6 +128,7 @@ fn sources_of(root: &Path, report: &CheckReport) -> MemorySources {
 }
 
 /// One finding as a sibling row: the landed record plus the sibling's extras.
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 fn finding_row(input: &SiblingInput<'_>, sources: &MemorySources, f: &Finding) -> FindingRow {
     let rule = f.rule.as_str();
     // The row's own `reason` (the product's code, `sibling.json`) replaces the record's typed one;
@@ -145,7 +146,7 @@ fn finding_row(input: &SiblingInput<'_>, sources: &MemorySources, f: &Finding) -
         reason: (input.reason)(f),
         maybe: Vec::new(),
         anchor: None,
-        entity: None,
+        item: None,
         remedy: None,
         range: f.span.map(|s| RowRange {
             start: u32::from(s.range.start()),

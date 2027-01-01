@@ -28,12 +28,12 @@ fn one_json_item_per_row_names_the_entity_and_its_status() {
     assert_eq!(items.len(), binding.rows.len());
     assert!(!items.is_empty(), "the owns clause binds src/a.py");
     for (item, row) in items.iter().zip(&binding.rows) {
-        assert_eq!(item["entity"], row.entity.as_str());
+        assert_eq!(item["item"], row.entity.as_str());
         assert_eq!(item["status"], row.status.as_str());
     }
     assert!(
         items
             .iter()
-            .any(|i| i["entity"].as_str().is_some_and(|e| e.ends_with('a')))
+            .any(|i| i["item"].as_str().is_some_and(|e| e.ends_with('a')))
     );
 }

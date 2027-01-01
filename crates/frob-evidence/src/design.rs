@@ -1,4 +1,4 @@
-//! Design-entity digests on evidence records (grmb-spec 12.8 and 17.3, D206, D207).
+//! Design-item digests on evidence records (grmb-spec 12.8 and 17.3, D206, D207).
 //!
 //! A record made for a ticket that a design entity names with `frob:ticket` stores that entity's
 //! `body_digest` from `grimble graph show --json`. A record without it is outside every WINDOW, so a
@@ -25,7 +25,8 @@ pub fn locate_grimble() -> Option<PathBuf> {
     beside.or_else(|| which::which("grimble").ok())
 }
 
-/// The digests of every entity in a `grimble graph show --json` envelope whose `frob:ticket` directive names `ticket`.
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
+/// The digests of every item in a `grimble graph show --json` envelope whose `frob:ticket` directive names `ticket`.
 pub fn bound_digests(graph: &Value, ticket: &str) -> Vec<DesignDigest> {
     let entities = graph["data"]["entities"]
         .as_array()
@@ -43,13 +44,13 @@ pub fn bound_digests(graph: &Value, ticket: &str) -> Vec<DesignDigest> {
         });
         let (Some(anchor), Some(digest)) = (e["anchor"].as_str(), e["body_digest"].as_str()) else {
             if names_ticket {
-                tracing::debug!(ticket, entity = %e["anchor"], "bound entity has no body_digest; skipped");
+                tracing::debug!(ticket, item = %e["anchor"], "bound item has no body_digest; skipped");
             }
             continue;
         };
         if names_ticket {
             out.push(DesignDigest {
-                entity: anchor.to_owned(),
+                item: anchor.to_owned(),
                 body_digest: digest.to_owned(),
             });
         }
@@ -165,7 +166,7 @@ mod tests {
             .as_array()
             .into_iter()
             .flatten()
-            .filter_map(|d| Some((d["entity"].as_str()?, d["body_digest"].as_str()?)))
+            .filter_map(|d| Some((d["item"].as_str()?, d["body_digest"].as_str()?)))
             .collect();
         let want = [
             ("a.md#one", "blake3:aa"),

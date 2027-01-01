@@ -133,7 +133,7 @@ fn grimble_check_binds_the_tsx_components_and_reports_the_web_languages_it_read(
             .as_array()
             .expect("bindings")
             .iter()
-            .any(|b| b["identity"] == identity && b["entity"] == entity && b["status"] == "must")
+            .any(|b| b["identity"] == identity && b["item"] == entity && b["status"] == "must")
     };
     assert!(bound("src/components/App.tsx::App", "node/ui"));
     assert!(bound("src/components/Button.tsx::Button", "node/ui"));

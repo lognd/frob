@@ -58,6 +58,7 @@ fn no_arguments() -> Value {
 ///
 /// Neighbours are the entities joined to `id` by a planning edge in either direction.
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
     let entities = entities_json(run);
     let by_anchor = anchor_index(&entities);
@@ -72,7 +73,7 @@ fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
         .filter(|e| e["from"] == id || e["to"] == id)
         .collect();
     let neighbours = neighbours_of(id, &edges, &by_anchor);
-    let bindings: Vec<&Value> = run.bindings.iter().filter(|b| b["entity"] == id).collect();
+    let bindings: Vec<&Value> = run.bindings.iter().filter(|b| b["item"] == id).collect();
     tracing::debug!(id, neighbours = neighbours.len(), "explore");
     Ok(json!({
         "node": node,

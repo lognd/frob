@@ -1,0 +1,1 @@
+The sibling document names a declared thing `item`, not `entity`: the finding field `entity` is now `item`, the `bindings` row field `entity` is now `item`, and the evidence record `design` digest field `entity` is now `item` (schemas regenerated).

@@ -121,10 +121,11 @@ pub struct Row {
 }
 
 impl Row {
+    // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
     /// The row as an item of the sibling document's `bindings` array.
     pub fn to_json(&self) -> Value {
         let mut row = json!({
-            "entity": self.entity,
+            "item": self.entity,
             "role": self.role.as_str(),
             "identity": self.identity,
             "status": self.status.as_str(),
@@ -478,7 +479,7 @@ mod tests {
             realization_kind: None,
         };
         let plain = Row::to_json(&row);
-        assert_eq!(plain["entity"], "node/cli");
+        assert_eq!(plain["item"], "node/cli");
         assert_eq!(plain["rank"], 2);
         assert_eq!(plain["status"], "must");
         assert!(plain.get("realization_kind").is_none());

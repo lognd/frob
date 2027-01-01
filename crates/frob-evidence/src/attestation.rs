@@ -305,7 +305,7 @@ fn stamp_fact_designs(ws: &Workspace, record: &mut EvidenceRecord) {
         crate::design::stamp(ws, id, &mut scratch);
         for d in scratch.design {
             if !record.design.contains(&d) {
-                tracing::debug!(ticket = %id, entity = %d.entity, "design digest stamped from attestation fact");
+                tracing::debug!(ticket = %id, item = %d.item, "design digest stamped from attestation fact");
                 record.design.push(d);
             }
         }

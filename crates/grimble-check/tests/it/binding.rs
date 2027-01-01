@@ -38,7 +38,7 @@ fn the_document_carries_bindings_and_sys_findings() {
         .collect();
     assert!(findings.contains(&"SYS001".to_owned()), "{findings:?}");
     let bindings = doc["bindings"].as_array().unwrap();
-    assert!(bindings.iter().any(|b| b["entity"] == "node/a"
+    assert!(bindings.iter().any(|b| b["item"] == "node/a"
         && b["identity"] == "src/lib.rs::run"
         && b["status"] == "must"
         && b["rank"] == 2));
@@ -112,7 +112,7 @@ fn a_summary_survives_its_encoding() {
     use grimble_bind::BindFinding;
     use grimble_check::bind_cache::BindSummary;
     let mut s = BindSummary::default();
-    s.bindings.push(serde_json::json!({"entity": "node/a"}));
+    s.bindings.push(serde_json::json!({"item": "node/a"}));
     s.findings.push(BindFinding {
         rule: "SYS001",
         severity: gob_rules::Severity::Error,

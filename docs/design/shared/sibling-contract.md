@@ -207,7 +207,7 @@ shared part has one definition. Every field is always present.
 | `file`, `line`, `column` | string or null, integer or null | the landed location: repository-relative path with `/` separators, 1-based line and column; null for a finding with only a logical location |
 | `range` | `{start, end}` or null | byte range of the span in `file` (half-open); frob re-renders spans from it and the file |
 | `anchor` | string or null | logical location, `kind/full-name` or `kind/full-name/clause[i]` (grmb-spec 9.1), for example `node/cli/owns[0]` |
-| `entity` | string or null | the `kind/full-name` of the entity concerned (H3's `entity` on the finding record; the SARIF mapping uses it) |
+| `item` | string or null | the `kind/full-name` of the item concerned (H3's `item` on the finding record; the SARIF mapping uses it) |
 | `message` | string | human text; never embeds a matched secret value (section 8) |
 | `remedy` | string or null | the exact corrected command or edit |
 | `fix` | string or null | title of the attached fix, as landed |
@@ -274,7 +274,7 @@ the directive is reported Unresolved (grimble/grmb-spec.md 20.2); with it,
 nothing silently unbound is possible.
 
 `bindings` lists the rows of B (grimble/binding.md 1.2) for display and for
-frob's traversal: `entity` (anchor), `role` (`owns`, `producer`,
+frob's traversal: `item` (anchor), `role` (`owns`, `producer`,
 `consumer`, `shape`, `runnable`, `ref`, `evidence`), `identity` (a
 symref, or null for the hidden remainder), `status` (`must`, `may`,
 `unknown`), `rank` (1 to 4, docs/design/grimble/binding.md section 2), `anchor` (clause or
@@ -589,14 +589,14 @@ default `[compute]` knobs (keys sorted bytewise, no whitespace), as
   "findings":[
     {"rule":"MDL005","slug":"selector-no-file","severity":"warning","polarity":"P-","subjects_examined":6,
      "file":"design/frob.grmb","line":41,"column":14,"range":{"start":1180,"end":1222},
-     "anchor":"flow/f_sibling/consumer[0]","entity":"flow/f_sibling",
+     "anchor":"flow/f_sibling/consumer[0]","item":"flow/f_sibling",
      "message":"selector \"crates/frob-check/src/sibling.rs::read\" matches no file in the walk",
      "remedy":"create crates/frob-check/src/sibling.rs or correct the selector",
      "fix":null,"required":null,"reason":null,"maybe":[],
      "fingerprint":"6c1f6c62218ff149b1443599ca7cf2bcab52444bd810c6147ff72737d17a07c5"},
     {"rule":"SYS006","slug":"contract-skew","severity":"unresolved","polarity":"P0","subjects_examined":0,
      "file":"design/frob.grmb","line":38,"column":1,"range":{"start":1050,"end":1160},
-     "anchor":"flow/f_sibling","entity":"flow/f_sibling",
+     "anchor":"flow/f_sibling","item":"flow/f_sibling",
      "message":"no flow with a contract and acked ends was examined; drift is unmeasured, not absent",
      "remedy":"grimble ack flow/f_sibling",
      "fix":null,"required":{"kind":"zero_subjects","rule":"SYS006"},"reason":"vacuous","maybe":[],
@@ -604,7 +604,7 @@ default `[compute]` knobs (keys sorted bytewise, no whitespace), as
   "suppressed":[
     {"finding":{"rule":"SYS001","slug":"unowned","severity":"warning","polarity":"P-","subjects_examined":212,
        "file":"scripts/legacy-bench.sh","line":null,"column":null,"range":null,
-       "anchor":null,"entity":null,
+       "anchor":null,"item":null,
        "message":"scripts/legacy-bench.sh is owned by no node",
        "remedy":"add an owns selector to a node or exclude the path",
        "fix":null,"required":null,"reason":null,"maybe":[],
@@ -627,11 +627,11 @@ default `[compute]` knobs (keys sorted bytewise, no whitespace), as
      "renamed_from":[],
      "directives":[{"namespace":"frob","verb":"ticket","args":"01M3Z714BATXCX8X2XN0XW0SPK","line":37,"range":{"start":1010,"end":1049}}]}],
   "bindings":[
-    {"entity":"node/frob","role":"owns","identity":"crates/frob-check/src/lib.rs","status":"must","rank":2,
+    {"item":"node/frob","role":"owns","identity":"crates/frob-check/src/lib.rs","status":"must","rank":2,
      "anchor":"node/frob/owns[0]","reason":null},
-    {"entity":"flow/f_sibling","role":"producer","identity":"crates/grimble-check/src/sibling.rs::emit","status":"must","rank":2,
+    {"item":"flow/f_sibling","role":"producer","identity":"crates/grimble-check/src/sibling.rs::emit","status":"must","rank":2,
      "anchor":"flow/f_sibling/producer[0]","reason":null},
-    {"entity":"flow/f_sibling","role":"consumer","identity":null,"status":"unknown","rank":4,
+    {"item":"flow/f_sibling","role":"consumer","identity":null,"status":"unknown","rank":4,
      "anchor":"flow/f_sibling/consumer[0]","reason":"unseen-remainder"}],
   "packs":[{"name":"grimble/core-effects","version":"1.0.0","digest":"blake3:5d1e0c7a5d1e0c7a5d1e0c7a5d1e0c7a5d1e0c7a5d1e0c7a5d1e0c7a5d1e0c7a"}],
   "packs_digest":"blake3:dfd2f233ac5320191985f522cd0547c3ceedd005137dd51c90629c7fc555e7cd",
@@ -666,7 +666,7 @@ its own rules; it is validated by the same schema:
   "findings":[
     {"rule":"TOK001","slug":"off-palette-color","severity":"error","polarity":"P+","subjects_examined":318,
      "file":"web/src/button.css","line":9,"column":10,"range":{"start":212,"end":219},
-     "anchor":null,"entity":null,
+     "anchor":null,"item":null,
      "message":"color #3a7bd6 is not in the declared palette",
      "remedy":"use token color.primary.500",
      "fix":"replace with var(--color-primary-500)","required":null,"reason":null,"maybe":[],
@@ -713,7 +713,7 @@ evidence.
 | `fidelity`, `capabilities` | `gob-ir` registry and adapters (levels, `detectors`) summarized by `grimble-capabilities` | `frob-check` (doctor, census), `gob-diagnostics` text |
 | `rules`, polarity, `subjects_examined` | `gob-rules` (rule metadata and outcome accounting) | `frob-check` (summary, self-check) |
 | `findings` base fields | `gob-diagnostics` (`FindingRecord`, which gains `Deserialize`) | `frob-check`, renderers in `gob-diagnostics` |
-| `findings` extension (`polarity`, `reason`, `maybe`, `anchor`, `entity`, `range`, `remedy`) | `gob-diagnostics` (`FindingRecord` extension, shared by the products) | `frob-check` |
+| `findings` extension (`polarity`, `reason`, `maybe`, `anchor`, `item`, `range`, `remedy`) | `gob-diagnostics` (`FindingRecord` extension, shared by the products) | `frob-check` |
 | `required` | `gob-diagnostics` (`RequiredReason`, `RequiredMarks`); marks set by `gob-check` and the rule frameworks (`must_measure` in `gob-rules`) | `frob-check` applies `fail_on_unresolved` through `gob-diagnostics` exit policy |
 | `exceptions`, `suppressed`, `ticket` | `gob-rules` (exception matching, G06) | `frob-obligations` (EXC003, EXC007, EXC014, EXC015, close guard), `frob-ledger` events |
 | `entities`, directives | `grimble-model` (spans, anchors, digests, the position rule) | `frob-check`, `gob-directives` (parses the raw directive), the frob GUI |

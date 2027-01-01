@@ -37,17 +37,17 @@
             "null"
           ]
         },
-        "entity": {
-          "description": "Anchor of the entity.",
-          "pattern": "^[a-z]+/[A-Za-z0-9_.:/\\[\\]-]+$",
-          "type": "string"
-        },
         "identity": {
           "description": "Symref of the bound identity, or null for the hidden remainder of rank 4.",
           "type": [
             "string",
             "null"
           ]
+        },
+        "item": {
+          "description": "Anchor of the item.",
+          "pattern": "^[a-z]+/[A-Za-z0-9_.:/\\[\\]-]+$",
+          "type": "string"
         },
         "rank": {
           "description": "Source rank (docs/design/grimble/binding.md section 2).",
@@ -81,7 +81,7 @@
         }
       },
       "required": [
-        "entity",
+        "item",
         "role",
         "identity",
         "rank",
@@ -887,14 +887,6 @@
             "null"
           ]
         },
-        "entity": {
-          "description": "The `kind/name` of the entity the finding concerns, or null.",
-          "pattern": "^[a-z]+/[A-Za-z0-9_.:/\\[\\]-]+$",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
         "file": {
           "description": "Repo-relative file path when the finding has a resolvable location.",
           "type": [
@@ -919,6 +911,14 @@
             "$ref": "#/$defs/FixRecord"
           },
           "type": "array"
+        },
+        "item": {
+          "description": "The `kind/name` of the item the finding concerns, or null.",
+          "pattern": "^[a-z]+/[A-Za-z0-9_.:/\\[\\]-]+$",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "line": {
           "description": "1-based line of the span start.",
@@ -1037,7 +1037,7 @@
         "reason",
         "maybe",
         "anchor",
-        "entity",
+        "item",
         "remedy",
         "range"
       ],

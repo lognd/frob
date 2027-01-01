@@ -16,6 +16,7 @@
 
 use serde_json::{Value, json};
 
+// frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 fn finding(
     rule: &str,
     severity: &str,
@@ -28,7 +29,7 @@ fn finding(
         "rule": rule, "slug": null, "severity": severity, "polarity": "P+",
         "subjects_examined": 3, "reason": null, "maybe": [], "required": required,
         "file": file, "line": 1, "column": 1, "range": {"start": 0, "end": 3},
-        "anchor": null, "entity": null, "message": message, "remedy": null,
+        "anchor": null, "item": null, "message": message, "remedy": null,
         "fix": null, "fingerprint": fp.to_string().repeat(64),
     })
 }
