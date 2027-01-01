@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: COH001 split landed on working in c1cfae90be3; measured by the evaluate_on and bind_with_error_facts behaviour tests"
+at = "2027-01-01T04:03:29Z"
+actor = "lognd"
+rev = 1
