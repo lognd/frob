@@ -3,6 +3,8 @@
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
 
+use std::fmt::Write as _;
+
 use grimble_model::fmt::format_file;
 use grimble_model::parse::parse_file;
 use grimble_model::{ModelFiles, check_model};
@@ -13,16 +15,14 @@ const FENCE: &str = "never A depends on B where attr layer of A <= attr layer of
 fn model(nodes: &[(&str, &str)], flows: &[(&str, &str)], claims: &str) -> String {
     let mut s = String::from("grimble = \"2\";\nmodule m;\n");
     for (n, layer) in nodes {
-        s.push_str(&format!("node {n} : trusted {{\n  clearance Secret;\n"));
+        writeln!(s, "node {n} : trusted {{\n  clearance Secret;").unwrap();
         if !layer.is_empty() {
-            s.push_str(&format!("  attr layer = {layer};\n"));
+            writeln!(s, "  attr layer = {layer};").unwrap();
         }
         s.push_str("}\n");
     }
     for (i, (a, b)) in flows.iter().enumerate() {
-        s.push_str(&format!(
-            "flow f{i} : {a} writes {b} {{\n  sends Public;\n}}\n"
-        ));
+        write!(s, "flow f{i} : {a} writes {b} {{\n  sends Public;\n}}\n").unwrap();
     }
     s.push_str(claims);
     s
@@ -55,9 +55,7 @@ fn twins(nodes: &[(&str, &str)]) -> String {
         for (y, ly) in nodes.iter().filter(|n| !n.1.is_empty()) {
             let (a, b): (f64, f64) = (lx.parse().unwrap(), ly.parse().unwrap());
             if x != y && a <= b {
-                s.push_str(&format!(
-                    "claim t_{x}_{y} {{\n  never {x} depends on {y};\n}}\n"
-                ));
+                write!(s, "claim t_{x}_{y} {{\n  never {x} depends on {y};\n}}\n").unwrap();
             }
         }
     }
@@ -295,9 +293,7 @@ fn near_misses_are_refused_with_the_canonical_form() {
 // frob:tests crates/grimble-model/src/text.rs::clause_text
 #[test]
 fn the_formatter_prints_the_claim_on_one_line_and_is_a_fixed_point() {
-    let src = format!(
-        "grimble = \"2\";\nmodule m;\nclaim fence {{\n  never   A depends on B\n    where attr layer of A<=attr layer of B;\n}}\n"
-    );
+    let src = "grimble = \"2\";\nmodule m;\nclaim fence {\n  never   A depends on B\n    where attr layer of A<=attr layer of B;\n}\n".to_owned();
     let once = format_file(&parse_file("design/m.grmb", src.as_bytes())).expect("formats");
     assert!(once.contains(&format!("  {FENCE}\n")), "{once}");
     let twice = format_file(&parse_file("design/m.grmb", once.as_bytes())).expect("formats");

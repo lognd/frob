@@ -17,7 +17,8 @@ use gob_walk::selector::{Cmp, Expr, Node, Value as SelValue};
 
 use crate::ast::{
     ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind, Evidence, Exception, FileStatus,
-    FlowLabel, Header, Item, KeyVal, ParsedFile, Quantity, Sel, StandsFor, Value,
+    FlowLabel, Header, Ident, Item, KeyVal, ParsedFile, Quantity, RefPath, Sel, Spanned, StandsFor,
+    Value,
 };
 use crate::directive::{DirectiveHit, scan};
 use crate::lex::CommentKind;
@@ -1013,10 +1014,9 @@ fn flow_label_t(key: &str, l: &FlowLabel, sp: Span) -> (T, Place) {
     (attr(key, sp, kids), Place::Sig)
 }
 
-#[allow(clippy::too_many_lines)] // one arm per claim sentence
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
 fn what_t(w: &ClaimWhat, sp: Span) -> T {
     match w {
-        // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
         ClaimWhat::Where {
             depends,
             subject,
@@ -1025,19 +1025,7 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             cmp,
             lhs,
             rhs,
-        } => apply(
-            "where",
-            sp,
-            vec![
-                lit("text", if *depends { "depends" } else { "flows" }, sp),
-                reference(&subject.text, subject.span),
-                reference(&object.text, object.span),
-                lit("text", &key.text, key.span),
-                lit("text", cmp.text(), sp),
-                reference(&lhs.text, lhs.span),
-                reference(&rhs.text, rhs.span),
-            ],
-        ),
+        } => where_t(*depends, [subject, object, key, lhs, rhs], cmp.text(), sp),
         ClaimWhat::Depends(a, b) => apply(
             "depends",
             sp,
@@ -1108,19 +1096,7 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             statement,
             on,
             attrs,
-        } => {
-            let mut operands: Vec<T> = name.iter().map(|n| lit("ident", &n.text, n.span)).collect();
-            operands.push(lit("string", &statement.value, statement.span));
-            operands.extend(on.iter().map(|n| reference(&n.written(), n.span)));
-            operands.push(unordered(
-                sp,
-                attrs
-                    .iter()
-                    .map(|kv| kv_attr_named(kv, assumed_key(&kv.key.text)))
-                    .collect(),
-            ));
-            apply("assumed", sp, operands)
-        }
+        } => assumed_t(name.as_ref(), statement, on.as_ref(), attrs, sp),
         ClaimWhat::Bound {
             metric,
             target,
@@ -1135,4 +1111,45 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             ],
         ),
     }
+}
+
+/// The `where` claim sentence: `[subject, object, key, lhs, rhs]` in written order.
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+fn where_t(depends: bool, at: [&Ident; 5], cmp: &str, sp: Span) -> T {
+    let [subject, object, key, lhs, rhs] = at;
+    apply(
+        "where",
+        sp,
+        vec![
+            lit("text", if depends { "depends" } else { "flows" }, sp),
+            reference(&subject.text, subject.span),
+            reference(&object.text, object.span),
+            lit("text", &key.text, key.span),
+            lit("text", cmp, sp),
+            reference(&lhs.text, lhs.span),
+            reference(&rhs.text, rhs.span),
+        ],
+    )
+}
+
+/// The `assumed` claim sentence.
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+fn assumed_t(
+    name: Option<&Ident>,
+    statement: &Spanned<String>,
+    on: Option<&RefPath>,
+    attrs: &[KeyVal],
+    sp: Span,
+) -> T {
+    let mut operands: Vec<T> = name.iter().map(|n| lit("ident", &n.text, n.span)).collect();
+    operands.push(lit("string", &statement.value, statement.span));
+    operands.extend(on.iter().map(|n| reference(&n.written(), n.span)));
+    operands.push(unordered(
+        sp,
+        attrs
+            .iter()
+            .map(|kv| kv_attr_named(kv, assumed_key(&kv.key.text)))
+            .collect(),
+    ));
+    apply("assumed", sp, operands)
 }

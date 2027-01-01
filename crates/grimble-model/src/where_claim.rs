@@ -6,7 +6,7 @@
 
 use crate::ast::{ClaimWhat, ClauseKind, CmpOp, EntityKind, Header, Value};
 use crate::claim::Graph;
-use crate::model::Index;
+use crate::model::{EntityRec, Index};
 use crate::span::Span;
 use crate::text::value_text;
 
@@ -122,27 +122,92 @@ fn shape_errors(spec: &Spec<'_>) -> Vec<String> {
     out
 }
 
-// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
-/// Lower a `where` claim against the loaded model.
-#[allow(clippy::too_many_lines)] // one pass over the nodes: collect the domain, then the members
-pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
-    let problem = |file: usize, span: Span, m: String| Problem {
+/// A problem of a `where` claim, with the pointer to its explanation.
+fn problem(file: usize, span: Span, m: &str) -> Problem {
+    Problem {
         file,
         span,
         message: format!("{m}; see `grimble explain where`"),
+    }
+}
+
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+/// The carrier a node gives a `where` claim, or `None` when it has no such attribute; its problems go to `problems`.
+fn carrier(rec: &EntityRec<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) -> Option<Carrier> {
+    let numeric = matches!(spec.cmp, CmpOp::Lt | CmpOp::Le);
+    let (span, value) = rec.entity.clauses.iter().find_map(|c| match &c.kind {
+        ClauseKind::Attr { key, value } if key.text == spec.key => Some((c.span, value)),
+        _ => None,
+    })?;
+    if rec
+        .entity
+        .clauses
+        .iter()
+        .any(|c| matches!(&c.kind, ClauseKind::Kind(k) if k.text == "test"))
+    {
+        problems.push(problem(
+            rec.file,
+            span,
+            &format!(
+                "where-test-node: `{}` is a `kind test` node carrying `attr {}`; its outgoing edges need no flow, so no declared path could refute a member with it as subject",
+                rec.full, spec.key
+            ),
+        ));
+    }
+    let (printed, number) = match value.as_ref().map(|v| &v.value) {
+        None => (String::new(), None),
+        Some(Value::List(_)) => {
+            problems.push(problem(
+                rec.file,
+                span,
+                &format!(
+                    "where-list-value: `attr {}` of `{}` is a list; a `where` claim compares a string, ident or number",
+                    spec.key, rec.full
+                ),
+            ));
+            (String::new(), None)
+        }
+        Some(v) => (
+            value_text(v),
+            match v {
+                Value::Number(n) => n.parse::<f64>().ok(),
+                _ => None,
+            },
+        ),
     };
+    if numeric && number.is_none() {
+        problems.push(problem(
+            rec.file,
+            span,
+            &format!(
+                "where-not-number: `attr {}` of `{}` is not a number, and `{}` compares numbers",
+                spec.key,
+                rec.full,
+                spec.cmp.text()
+            ),
+        ));
+    }
+    Some(Carrier {
+        full: rec.full.clone(),
+        printed,
+        number,
+    })
+}
+
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// Lower a `where` claim against the loaded model.
+pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
     let shape = shape_errors(spec);
     if !shape.is_empty() {
         return Lowered {
             members: Vec::new(),
             problems: shape
                 .into_iter()
-                .map(|m| problem(file, spec.span, format!("where-shape: {m}")))
+                .map(|m| problem(file, spec.span, &format!("where-shape: {m}")))
                 .collect(),
             domain: Vec::new(),
         };
     }
-    let numeric = matches!(spec.cmp, CmpOp::Lt | CmpOp::Le);
     let mut problems = Vec::new();
     let mut domain = Vec::new();
     for rec in idx
@@ -150,65 +215,7 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
         .iter()
         .filter(|r| r.entity.kind == EntityKind::Node)
     {
-        let Some((span, value)) = rec.entity.clauses.iter().find_map(|c| match &c.kind {
-            ClauseKind::Attr { key, value } if key.text == spec.key => Some((c.span, value)),
-            _ => None,
-        }) else {
-            continue;
-        };
-        if rec
-            .entity
-            .clauses
-            .iter()
-            .any(|c| matches!(&c.kind, ClauseKind::Kind(k) if k.text == "test"))
-        {
-            problems.push(problem(
-                rec.file,
-                span,
-                format!(
-                    "where-test-node: `{}` is a `kind test` node carrying `attr {}`; its outgoing edges need no flow, so no declared path could refute a member with it as subject",
-                    rec.full, spec.key
-                ),
-            ));
-        }
-        let (printed, number) = match value.as_ref().map(|v| &v.value) {
-            None => (String::new(), None),
-            Some(Value::List(_)) => {
-                problems.push(problem(
-                    rec.file,
-                    span,
-                    format!(
-                        "where-list-value: `attr {}` of `{}` is a list; a `where` claim compares a string, ident or number",
-                        spec.key, rec.full
-                    ),
-                ));
-                (String::new(), None)
-            }
-            Some(v) => (
-                value_text(v),
-                match v {
-                    Value::Number(n) => n.parse::<f64>().ok(),
-                    _ => None,
-                },
-            ),
-        };
-        if numeric && number.is_none() {
-            problems.push(problem(
-                rec.file,
-                span,
-                format!(
-                    "where-not-number: `attr {}` of `{}` is not a number, and `{}` compares numbers",
-                    spec.key,
-                    rec.full,
-                    spec.cmp.text()
-                ),
-            ));
-        }
-        domain.push(Carrier {
-            full: rec.full.clone(),
-            printed,
-            number,
-        });
+        domain.extend(carrier(rec, spec, &mut problems));
     }
     domain.sort_by(|a, b| a.full.cmp(&b.full));
     let members = members(spec, &domain);
@@ -216,7 +223,7 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
         problems.push(problem(
             file,
             spec.span,
-            format!(
+            &format!(
                 "where-vacuous: no two nodes satisfy `attr {} of {} {} attr {} of {}`; the claim says nothing",
                 spec.key,
                 spec.lhs,
