@@ -350,8 +350,8 @@
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
-| [HIST001](HIST001.md) | arch-hidden-cochange | error | manual | Pn | false | Two model nodes change together in git history and the model declares no relation between them. |
-| [HIST002](HIST002.md) | arch-cochange-against-claim | error | manual | Pn | false | Two model nodes a `never` claim keeps apart change together in git history. |
+| [HIST001](HIST001.md) | arch-hidden-cochange | error | manual | Pn | false | Two model nodes change together in git history, and the model declares no flow, `depends on` or code path between them. |
+| [HIST002](HIST002.md) | arch-cochange-against-claim | error | manual | Pn | false | Two model nodes that a `never A depends on B` or `never A flows to B` claim keeps apart change together in git history. |
 
 ## HUMAN
 
