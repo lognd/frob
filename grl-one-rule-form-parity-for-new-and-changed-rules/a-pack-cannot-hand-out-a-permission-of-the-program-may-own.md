@@ -8,14 +8,10 @@ points = 3
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:22Z"
-updated = "2026-12-25T14:40:44Z"
+updated = "2027-01-01T09:35:42Z"
 idempotency_key = "open-2026-12-L01"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/grimble-check/src/packs.rs", "crates/gob-packs/**", "crates/grimble-model/**", "crates/grimble-bind/src/caps.rs"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "A pack that declares a name of the core does not load; the Error stands at the line in the pack"
