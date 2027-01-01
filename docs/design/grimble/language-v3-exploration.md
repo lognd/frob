@@ -4,7 +4,7 @@
 
 One purpose: play with what the planning layer can declare, answer five owner questions, and recommend one syntax. A proposal: it edits no other page and no code. Pre-v1, so every old spelling may be removed with an MDL000 that names the new one (KR 1). Abbreviations: GR [grmb-planning-grammar.md](grmb-planning-grammar.md) 11, CO [cohesion.md](cohesion.md), KR [keyword-renames.md](keyword-renames.md), SP [step-properties.md](step-properties.md), CP [code-proofs.md](code-proofs.md), ES [evidence-strength.md](evidence-strength.md), DG [design-guarantees.md](design-guarantees.md), IA [independent-approval.md](independent-approval.md), DF [debt-forms.md](debt-forms.md).
 
-Examples: [examples/crunk-v3.grmb](examples/crunk-v3.grmb) (the live `design/usecases/crunk.grmb` rewritten) and [examples/irrigator-v3.grmb](examples/irrigator-v3.grmb) (an IoT controller with a timer, a device and an external feed). Rule ids below are provisional names `V3-xxx`; numbers are assigned at slice time.
+Examples: [examples/crunk-v3.grmb.draft](examples/crunk-v3.grmb.draft) (the live `design/usecases/crunk.grmb` rewritten) and [examples/irrigator-v3.grmb.draft](examples/irrigator-v3.grmb.draft) (an IoT controller with a timer, a device and an external feed). Rule ids below are provisional names `V3-xxx`; numbers are assigned at slice time.
 
 ## 1. Verdict
 
@@ -221,8 +221,8 @@ Candidates for attaching system evidence:
 
 ## 10. Examples and what they prove
 
-- [examples/crunk-v3.grmb](examples/crunk-v3.grmb): the whole live model (system, 3 actors, 6 goals, 12 steps, 6 scenarios, 12 impls; 236 lines today) in the recommended syntax. The three declaration blocks collapse: 12 impl blocks vanish into 12 step bodies, and the bottom evidence blocks vanish into arm lines. Every citation in the live file appears once as an arm line or on a leaf, or it is reported in the file's header comment.
-- [examples/irrigator-v3.grmb](examples/irrigator-v3.grmb): a garden irrigation controller. A `timer` actor (`clock`), a `device` actor (`soil_probe`), an `external` actor (`weather_api`) with `never uses`, a fallible step (`reads_moisture` with `sensor_fault`), an external call with `timeout` under `within`, a restart policy, a named system `assumed`, a goal with `bound`, `survives`, `critical` and `approval`, and a scenario ending in several leaves with composition and critical rules visible.
+- [examples/crunk-v3.grmb.draft](examples/crunk-v3.grmb.draft): the whole live model (system, 3 actors, 6 goals, 12 steps, 6 scenarios, 12 impls; 236 lines today) in the recommended syntax. The three declaration blocks collapse: 12 impl blocks vanish into 12 step bodies, and the bottom evidence blocks vanish into arm lines. Every citation in the live file appears once as an arm line or on a leaf, or it is reported in the file's header comment.
+- [examples/irrigator-v3.grmb.draft](examples/irrigator-v3.grmb.draft): a garden irrigation controller. A `timer` actor (`clock`), a `device` actor (`soil_probe`), an `external` actor (`weather_api`) with `never uses`, a fallible step (`reads_moisture` with `sensor_fault`), an external call with `timeout` under `within`, a restart policy, a named system `assumed`, a goal with `bound`, `survives`, `critical` and `approval`, and a scenario ending in several leaves with composition and critical rules visible.
 
 ## 11. Decision table
 

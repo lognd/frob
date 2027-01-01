@@ -212,8 +212,9 @@ fn example(f: &str) -> String {
 
 // frob:tests crates/grimble-model/src/fmt.rs::format_file
 #[test]
+// frob:ticket 01MB95NAMP35YSKWEDN63324RF
 fn v3_examples_format_to_a_fixed_point_with_the_same_model() {
-    for f in ["crunk-v3.grmb", "irrigator-v3.grmb"] {
+    for f in ["crunk-v3.grmb.draft", "irrigator-v3.grmb.draft"] {
         let src = example(f);
         let p = parse_file(f, src.as_bytes());
         assert!(p.diags.is_empty(), "{f}: {:?}", p.diags.first());

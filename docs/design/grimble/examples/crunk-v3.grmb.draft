@@ -1,5 +1,5 @@
-// crunk-v3.grmb: design/usecases/crunk.grmb rewritten in the language-v3-exploration.md syntax.
-// DRAFT, DESIGN ONLY: not parsed by any tool. Kept out of design/usecases so no check loads it.
+// crunk-v3.grmb.draft: design/usecases/crunk.grmb rewritten in the language-v3-exploration.md syntax.
+// DRAFT, DESIGN ONLY: the `.draft` suffix keeps it out of the tool checks (`3-draft` is not a readable language major). Kept out of design/usecases so no check loads it.
 //
 // What changed against the live file (236 lines):
 //   - the 12 `impl X for *` blocks are the bodies of the 12 steps (steps grouped by owner)

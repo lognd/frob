@@ -1,5 +1,5 @@
-// irrigator-v3.grmb: a second domain for the language-v3-exploration.md syntax.
-// DRAFT, DESIGN ONLY: not parsed by any tool. Nodes (controller, probe_driver, weather_api, phone_app)
+// irrigator-v3.grmb.draft: a second domain for the language-v3-exploration.md syntax.
+// DRAFT, DESIGN ONLY: the `.draft` suffix keeps it out of the tool checks (`3-draft` is not a readable language major). Nodes (controller, probe_driver, weather_api, phone_app)
 // are declared in the architecture file and not repeated here.
 //
 // Shows: a timer actor, a device actor, an external actor with `never uses`, `channel`,

@@ -115,8 +115,9 @@ fn preprocess(src: &str) -> String {
 
 // frob:tests crates/grimble-model/src/parse/plan.rs::Parser.step_group
 #[test]
+// frob:ticket 01MB95NAMP35YSKWEDN63324RF
 fn v3_examples_parse_cleanly() {
-    for f in ["crunk-v3.grmb", "irrigator-v3.grmb"] {
+    for f in ["crunk-v3.grmb.draft", "irrigator-v3.grmb.draft"] {
         let path = format!(
             "{}/../../docs/design/grimble/examples/{f}",
             env!("CARGO_MANIFEST_DIR")
