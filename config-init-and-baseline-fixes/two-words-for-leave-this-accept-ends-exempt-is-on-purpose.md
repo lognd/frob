@@ -8,14 +8,10 @@ points = 5
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-25T14:39:29Z"
-updated = "2026-12-31T15:44:11Z"
+updated = "2027-01-01T09:35:42Z"
 idempotency_key = "open-2026-12-F19"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-directives/**", "crates/gob-rules/src/exception.rs", "crates/gob-ticket-standing/**", "crates/frob-check/**", "crates/grimble-check/**", "crates/crunk-check/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "`accept` needs `owner=`, `because=` and one end, `until=` at most 90 days ahead or `ticket=`; `exempt` needs `owner=` and `because=`; `owner=` takes any name. `count=N` says for how many places at that spot it holds: one more is a new finding, one less is EXC013 with the number to write"
