@@ -7,8 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T06:49:31Z"
-updated = "2027-01-01T07:01:49Z"
-labels = ["standalone"]
+updated = "2027-01-01T08:38:24Z"
+labels = ["standalone", "no-story"]
 scope = ["crates/grimble-bind/src/tier.rs", "crates/grimble-bind/src/plan.rs", "crates/grimble-bind/tests/it/oracle.rs", "docs/design/grimble/evidence-strength.md"]
 
 [[acceptance]]

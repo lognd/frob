@@ -1,0 +1,8 @@
+kind = "field"
+field = "labels"
+old = ["standalone"]
+new = ["standalone", "no-story"]
+reason = "PM007: internal code-shape or CI fix with no user story; no-story label instead of a parent"
+at = "2027-01-01T08:38:24Z"
+actor = "lognd"
+rev = 1
