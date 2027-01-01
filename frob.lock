@@ -6557,6 +6557,21 @@ reviewed = "c692c2a41be1215230a3b933d3661ee03bb5fa845fa838493c559ab92cc936a7"
 verdict = "a61d6546b7cf42634f1e6ee8300dcc57f2ca6bb526def796e67945b3312e47f7"
 
 [[symbol]]
+identity = "docs/tutorial/frob/claim.md"
+symref = "docs/tutorial/frob/claim.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "576f41b43a92c8569cea3615686d79dba94a533fa5e02be542177a880fe2a9b1"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T06:11:56.3138722Z"
+reason = "Ran the claim page commands in a scratch repo with a built frob: work --here, claim touch, notices and resume run; hold --until 2099-01-01 exits 2 E-USAGE (max_hold_days 30); evict and restore without a remote exit 3 E-CLAIM-OFFLINE / E-RESTORE-OFFLINE; hold/evict/restore prose matches help; embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "ea276a21256aeb264124dcee4bd6cf848dd19e2f14823c3c51afaa13bb3e7a68"
+verdict = "a36304d22c1c4412d8a29b81d1ee855c090162403523d0a06971e929b14c2e63"
+
+[[symbol]]
 identity = "docs/tutorial/frob/config.md"
 symref = "docs/tutorial/frob/config.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
