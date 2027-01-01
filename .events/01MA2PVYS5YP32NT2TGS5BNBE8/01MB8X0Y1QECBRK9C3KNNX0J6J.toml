@@ -1,0 +1,29 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T15:13:44Z"
+digest = "c45776c1c5a6f68841376db545e1c8c89c9b1bfdcb43fee9d1de496a3ebce0b8"
+exit_code = 0
+head = "0dc86cfd0647c050de76e903fbe1f5c74c9eb717"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.83s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID a22ef66b-4bef-4b8d-bc60-e3002d11bd4f with nextest profile: default
+    Starting 5 tests across 5 binaries (419 tests skipped)
+        PASS [   0.044s] crunk::it tutorial::the_topic_directory_matches_the_embedded_table
+        PASS [   0.047s] crunk::it tutorial::the_menu_the_topic_and_the_json_envelope_work_and_help_lists_the_verb
+        PASS [   0.047s] crunk::it tutorial::a_drifted_example_command_fails_when_run
+        PASS [   0.186s] crunk::it tutorial::every_page_passes_the_checker_and_nothing_is_skipped
+        PASS [   1.026s] crunk::it tutorial::every_example_fence_runs_under_the_real_tool
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   1.029s] 5 tests run: 5 passed, 419 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p crunk tutorial::"
+size = 938
+status = "measured"
+test_count = 5
+tests_digest = "c1210ef9e648b751ceb1b8780929d63a092b239cca8af88788d21fdafa032fa7"
+at = "2027-01-01T15:13:44Z"
+actor = "lognd"
+rev = 1
