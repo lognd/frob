@@ -233,3 +233,55 @@ fn closure_counts_a_case_only_when_a_declared_runner_selects_it() {
     let other = "[[evidence.runner]]\ncases = \"other/**\"\nunit = \"tests/run.rs::run_cases\"\n";
     assert_eq!(plan005_with(Some(other), false), 1);
 }
+
+// frob:ticket 01MB7AE8EMH8QYGFBM347AVS0A
+fn vmod026(toml: Option<&str>) -> Vec<String> {
+    let dir = tempfile::tempdir().unwrap();
+    let model_text = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; }\nnode d : trusted { owns \"design/**\"; }\n";
+    let p = dir.path().join("design/m.grmb");
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(&p, model_text).unwrap();
+    if let Some(t) = toml {
+        std::fs::write(dir.path().join("grimble.toml"), t).unwrap();
+    }
+    let model =
+        grimble_model::ModelFiles::new().with_file("design/m.grmb", model_text.as_bytes().to_vec());
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
+    grimble_bind::bind(&grimble_bind::BindInput {
+        root: dir.path(),
+        entries: &walked.files,
+        model: &model,
+        modeled: &[],
+        strict: false,
+        rename_min_tokens: 12,
+        ledger_dir: "tickets",
+    })
+    .findings
+    .into_iter()
+    .filter(|f| f.rule == "VMOD026")
+    .map(|f| f.message)
+    .collect()
+}
+
+// frob:tests crates/grimble-bind/src/runner.rs::evaluate
+#[test]
+fn a_malformed_runner_table_fires_vmod026_with_the_remedy() {
+    let got = vmod026(Some("[[evidence.runner]]\ncases = \"a/**\"\n"));
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].contains("`unit` must be a non-empty string"),
+        "{got:?}"
+    );
+    assert!(
+        got[0].contains("fix the [[evidence.runner]] table in grimble.toml"),
+        "{got:?}"
+    );
+}
+
+// frob:tests crates/grimble-bind/src/runner.rs::evaluate
+#[test]
+fn a_valid_or_absent_runner_table_is_clean_under_vmod026() {
+    assert!(vmod026(Some(TWO)).is_empty());
+    assert!(vmod026(Some("[vmodel]\n")).is_empty());
+    assert!(vmod026(None).is_empty());
+}

@@ -9,6 +9,7 @@
 
 // frob:ticket 01MB7651J6TPE5RJY4SCH5YVGF
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:ticket 01MB7AE8EMH8QYGFBM347AVS0A
 
 use gob_walk::{Dialect, Pattern};
 
@@ -206,20 +207,50 @@ pub fn group(runners: &[RunnerDecl], cases: &[(String, bool)]) -> Grouping {
     out
 }
 
+/// The parse of `<root>/grimble.toml`'s `[[evidence.runner]]` table: `None` when the file is
+/// unreadable, `Some(Ok(empty))` when the table is absent.
+fn read(root: &std::path::Path) -> Option<Result<Vec<RunnerDecl>, RunnerError>> {
+    let text = std::fs::read_to_string(root.join("grimble.toml")).ok()?;
+    Some(parse_runners(&text))
+}
+
 /// The runners of `<root>/grimble.toml`: `None` when the file or the `[[evidence.runner]]` table is
 /// absent (case paths count as before), `Some` when declared. An unreadable table is `Some` with no
-/// runner, so no case counts: a refused declaration never widens what counts.
+/// runner, so no case counts: a refused declaration never widens what counts. VMOD026 reports the
+/// refusal ([`evaluate`]).
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 #[must_use]
 pub fn load(root: &std::path::Path) -> Option<Vec<RunnerDecl>> {
-    let text = std::fs::read_to_string(root.join("grimble.toml")).ok()?;
-    match parse_runners(&text) {
+    match read(root)? {
         Ok(v) if v.is_empty() => None,
         Ok(v) => Some(v),
         Err(err) => {
             tracing::warn!(%err, "[[evidence.runner]] refused; no case counts");
             Some(Vec::new())
         }
+    }
+}
+
+/// VMOD026 `runner-declaration-refused`: a refused `[[evidence.runner]]` table is an error finding,
+/// while [`load`] keeps failing closed (no case counts). A present table is the one subject.
+// frob:ticket 01MB7AE8EMH8QYGFBM347AVS0A
+pub(crate) fn evaluate(root: &std::path::Path, out: &mut crate::eval::Output) {
+    out.subjects.entry("VMOD026").or_default();
+    let Some(parsed) = read(root) else { return };
+    if matches!(&parsed, Ok(v) if v.is_empty()) {
+        return;
+    }
+    out.count("VMOD026", 1);
+    if let Err(err) = parsed {
+        out.fire(
+            "VMOD026",
+            gob_rules::Severity::Error,
+            format!(
+                "{err}; fix the [[evidence.runner]] table in grimble.toml (each table needs non-empty string `cases` (a valid glob) and `unit`, and `oracle` and `compares` together or not at all); until then no case counts as evidence"
+            ),
+            "grimble.toml",
+            Some(("grimble.toml", (0, 0))),
+        );
     }
 }
 

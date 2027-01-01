@@ -1,0 +1,1 @@
+VMOD026 `runner-declaration-refused`: a malformed or refused `[[evidence.runner]]` table in `grimble.toml` is now an error finding that says what to fix, not only a log line; no case counts as evidence until it is fixed, as before.

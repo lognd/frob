@@ -575,6 +575,8 @@ pub fn bind_with_error_facts(
         &graph,
         &mut out,
     );
+    // frob:ticket 01MB7AE8EMH8QYGFBM347AVS0A
+    runner::evaluate(input.root, &mut out);
     match lock {
         Ok(lock) => drift::evaluate(
             &drift::DriftCx {

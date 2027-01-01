@@ -207,6 +207,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "VMOD018",
     "VMOD021",
     "VMOD023",
+    "VMOD026",
     "WORK001",
     "WORK002",
     "WORK004",

@@ -115,6 +115,8 @@ pub mod vmod018;
 pub mod vmod021;
 /// Rule `VMOD023`.
 pub mod vmod023;
+/// Rule `VMOD026`.
+pub mod vmod026;
 
 gob_rules::rule_set! {
     cap001 Cap001 Repo,
@@ -174,6 +176,7 @@ gob_rules::rule_set! {
     vmod018 Vmod018 Repo,
     vmod021 Vmod021 Repo,
     vmod023 Vmod023 Repo,
+    vmod026 Vmod026 Repo,
 }
 
 gob_rules::rule_crate!(&[], &[]);
