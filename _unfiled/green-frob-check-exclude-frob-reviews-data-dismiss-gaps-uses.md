@@ -2,7 +2,8 @@
 id = "01MAHG901705520QX5MK0JM4X3"
 title = "Green frob check: exclude frob.reviews data, dismiss_gaps uses ctx audience, fmt"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
