@@ -2,12 +2,13 @@
 id = "01MB894EJTZ6NGEVKQ9MJF8ABV"
 title = "Repair staging CI: regenerate stale docs/README.md and tutorial MANIFEST, split two COH001 ledger tests"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T09:26:13Z"
-updated = "2027-01-01T12:12:30Z"
+updated = "2027-01-01T12:12:26Z"
 labels = ["no-story", "standalone"]
 scope = ["crates/frob-ledger/src/id.rs", "crates/frob-ledger/src/privacy.rs", "docs/README.md", "docs/tutorial/MANIFEST.toml"]
 
