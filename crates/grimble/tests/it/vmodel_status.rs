@@ -402,7 +402,12 @@ fn a_case_counts_for_status_only_when_a_declared_runner_selects_it() {
         serde_json::json!(["tests/t.rs::run"]),
         "{v}"
     );
-    // A runner that selects the stub keeps it a stub, and the real case is unselected.
+}
+
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:tests crates/grimble-bind/src/vmodel_status.rs::case_path_state
+#[test]
+fn a_runner_that_selects_the_stub_keeps_it_a_stub_and_leaves_the_real_case_unselected() {
     let v = report_with_toml(
         "\n[[evidence.runner]]\ncases = \"cases/stub*/expect.toml\"\nunit = \"tests/t.rs::run\"\n",
     );

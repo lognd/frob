@@ -33,15 +33,19 @@ fn declarations_parse_with_kinds() {
 }
 
 #[test]
-fn an_oracle_without_compares_or_the_reverse_is_refused() {
+fn an_oracle_without_compares_is_refused() {
     let a = "[[evidence.runner]]\ncases=\"a/**\"\nunit=\"t.rs::f\"\noracle=\"o.rs::g\"\n";
-    let b = "[[evidence.runner]]\ncases=\"a/**\"\nunit=\"t.rs::f\"\ncompares=\"o.rs::g\"\n";
     assert_eq!(parse_runners(a), Err(RunnerError::Pair { index: 0 }));
+}
+
+#[test]
+fn compares_without_an_oracle_is_refused() {
+    let b = "[[evidence.runner]]\ncases=\"a/**\"\nunit=\"t.rs::f\"\ncompares=\"o.rs::g\"\n";
     assert_eq!(parse_runners(b), Err(RunnerError::Pair { index: 0 }));
 }
 
 #[test]
-fn missing_empty_unknown_keys_and_bad_globs_are_refused() {
+fn a_missing_unit_key_is_refused() {
     let no_unit = "[[evidence.runner]]\ncases=\"a/**\"\n";
     assert_eq!(
         parse_runners(no_unit),
@@ -50,6 +54,10 @@ fn missing_empty_unknown_keys_and_bad_globs_are_refused() {
             key: "unit"
         })
     );
+}
+
+#[test]
+fn an_empty_cases_key_is_refused() {
     let empty = "[[evidence.runner]]\ncases=\" \"\nunit=\"t.rs::f\"\n";
     assert_eq!(
         parse_runners(empty),
@@ -58,16 +66,28 @@ fn missing_empty_unknown_keys_and_bad_globs_are_refused() {
             key: "cases"
         })
     );
+}
+
+#[test]
+fn an_unknown_key_is_refused() {
     let extra = "[[evidence.runner]]\ncases=\"a\"\nunit=\"t.rs::f\"\nlevel=\"unit\"\n";
     assert!(matches!(
         parse_runners(extra),
         Err(RunnerError::Unknown { index: 0, .. })
     ));
+}
+
+#[test]
+fn a_bad_glob_is_refused() {
     let glob = "[[evidence.runner]]\ncases=\"a/[\"\nunit=\"t.rs::f\"\n";
     assert!(matches!(
         parse_runners(glob),
         Err(RunnerError::Glob { index: 0, .. })
     ));
+}
+
+#[test]
+fn a_runner_table_of_the_wrong_shape_is_refused() {
     assert!(matches!(
         parse_runners("evidence = { runner = 3 }"),
         Err(RunnerError::Shape(_))
@@ -117,20 +137,26 @@ const RUNNER_REAL: &str =
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 // frob:tests crates/grimble-bind/src/runner.rs::judge
 #[test]
-fn judge_without_runners_counts_any_real_case_and_never_a_stub() {
+fn judge_without_runners_counts_any_real_case() {
     let real = [
         case("c/a/expect.toml", false),
         case("c/b/expect.toml", false),
     ];
     let j = judge(None, &real);
     assert!(j.counts() && j.items.is_empty());
+    assert!(judge(None, &[]).none);
+}
+
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:tests crates/grimble-bind/src/runner.rs::judge
+#[test]
+fn judge_without_runners_never_counts_a_stub() {
     let mixed = [
         case("c/a/expect.toml", false),
         case("c/s/expect.toml", true),
     ];
     let j = judge(None, &mixed);
     assert!(j.stubbed && !j.counts());
-    assert!(judge(None, &[]).none);
 }
 
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
