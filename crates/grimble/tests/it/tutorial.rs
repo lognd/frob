@@ -205,7 +205,11 @@ node db : trusted { clearance Internal; kind store; }\n\
 node d : trusted { clearance Internal; owns \"design/**\"; owns \"grimble.toml\"; owns \".gitignore\"; }\n\
 flow f : a writes db { sends Internal; }\n";
     let dir = project(model);
-    let _ = run_for_test(&grimble::cli(), &["check", "--text"], dir.path());
+    let (_, first, first_err) = run_for_test(&grimble::cli(), &["check", "--text"], dir.path());
+    assert!(
+        !first.is_empty() || !first_err.is_empty(),
+        "the check before the first commit printed nothing"
+    );
     commit_all(dir.path());
     let (_, out, err) = run_for_test(&grimble::cli(), &["check", "--text"], dir.path());
     assert!(out.contains("FLOW014"), "{out}{err}");

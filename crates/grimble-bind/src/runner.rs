@@ -217,7 +217,7 @@ fn read(root: &std::path::Path) -> Option<Result<Vec<RunnerDecl>, RunnerError>> 
 /// The runners of `<root>/grimble.toml`: `None` when the file or the `[[evidence.runner]]` table is
 /// absent (case paths count as before), `Some` when declared. An unreadable table is `Some` with no
 /// runner, so no case counts: a refused declaration never widens what counts. VMOD026 reports the
-/// refusal ([`evaluate`]).
+/// refusal (VMOD026, `evaluate`).
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 #[must_use]
 pub fn load(root: &std::path::Path) -> Option<Vec<RunnerDecl>> {
@@ -231,6 +231,18 @@ pub fn load(root: &std::path::Path) -> Option<Vec<RunnerDecl>> {
     }
 }
 
+/// Why VMOD026 has no subject, or `None` when `grimble.toml` declares an `[[evidence.runner]]` table
+/// (refused or not: a refused table is the subject the rule reports).
+// frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
+pub(crate) fn vmod026_inapplicable(root: &std::path::Path) -> Option<&'static str> {
+    match read(root) {
+        Some(Ok(v)) if v.is_empty() => {}
+        Some(_) => return None,
+        None => {}
+    }
+    Some("grimble.toml declares no [[evidence.runner]] table to examine")
+}
+
 /// VMOD026 `runner-declaration-refused`: a refused `[[evidence.runner]]` table is an error finding,
 /// while [`load`] keeps failing closed (no case counts). A present table is the one subject.
 // frob:ticket 01MB7AE8EMH8QYGFBM347AVS0A
@@ -240,7 +252,7 @@ pub(crate) fn evaluate(root: &std::path::Path, out: &mut crate::eval::Output) {
     if matches!(&parsed, Ok(v) if v.is_empty()) {
         return;
     }
-    out.count("VMOD026", 1);
+    out.count("VMOD026", parsed.as_ref().map_or(1, Vec::len));
     if let Err(err) = parsed {
         out.fire(
             "VMOD026",

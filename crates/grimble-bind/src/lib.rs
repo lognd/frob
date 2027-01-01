@@ -210,7 +210,9 @@ impl Binding {
 // frob:ticket 01MA5J9YD69T2CDTKJSSJJWGXQ
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
+// frob:ticket 01MB75HPDAJYRGMSYN0V5Q24X3
 fn inapplicable_verdicts(
+    root: &std::path::Path,
     model: &model::Model,
     rel: &relation::Relation,
     graph: &gob_symbols::SymbolGraph,
@@ -268,6 +270,7 @@ fn inapplicable_verdicts(
         ("CLAIM006", caps::claim006_inapplicable(model)),
         ("CAP007", caps::cap007_inapplicable(model)),
         ("CAP009", caps::cap009_inapplicable(model)),
+        ("VMOD026", runner::vmod026_inapplicable(root)),
     ];
     let mut out = BTreeMap::new();
     for (rule, why) in verdicts {
@@ -556,6 +559,7 @@ pub fn bind_with_error_facts(
     if model.entities.is_empty() && model.plan.is_empty() {
         tracing::info!("no model entities; binding skipped");
         let not_applicable = inapplicable_verdicts(
+            input.root,
             &model,
             &relation::Relation::default(),
             &gob_symbols::SymbolGraph::default(),
@@ -606,7 +610,7 @@ pub fn bind_with_error_facts(
         unknowns: input.model.unknowns,
         crossing: std::sync::OnceLock::new(),
     };
-    let not_applicable = inapplicable_verdicts(&model, &rel, &graph, &lock);
+    let not_applicable = inapplicable_verdicts(input.root, &model, &rel, &graph, &lock);
     let mut out = timed("evaluate", || eval::evaluate(&cx));
     // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
     let outage_rows = if outage::has_claims(&model) {
