@@ -8,14 +8,10 @@ points = 5
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
 reporter = "lognd"
 created = "2026-12-25T14:39:19Z"
-updated = "2026-12-25T14:39:19Z"
+updated = "2027-01-01T09:35:40Z"
 idempotency_key = "open-2026-12-F12"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ledger/**", "crates/frob/src/ticket/**", "ticket-doctor-baseline.toml", ".github/workflows/ci.yml"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "`E-LEDGER-FORMAT` names `frob self update` or `frob ticket repair`; as long as only a dev release reads the new form it names `frob self update --nightly`"
