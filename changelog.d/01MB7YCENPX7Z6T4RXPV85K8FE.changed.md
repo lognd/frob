@@ -1,0 +1,1 @@
+Internal: land checkout reuse and cache writes, waiting-land registration, claim reclaim and restore, and the prove checkout cleanup are split into small decision and effect units (COH002); behaviour is unchanged.

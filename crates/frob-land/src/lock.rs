@@ -301,6 +301,7 @@ impl WaitingGuard {
 
     /// [`WaitingGuard::register`] judging another registration's process by `alive`.
     // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
+    // frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
     fn register_with(
         common_dir: &Path,
         ticket: &str,
@@ -323,27 +324,10 @@ impl WaitingGuard {
         let text = serde_json::to_string(&record)
             .map_err(|e| LandError::Config(format!("encoding the waiting record: {e}")))?;
         for _ in 0..3 {
-            match OpenOptions::new().write(true).create_new(true).open(&path) {
-                Ok(mut f) => {
-                    use std::io::Write as _;
-                    f.write_all(text.as_bytes())
-                        .map_err(|e| LandError::io(format!("writing {}", Shown::of(&path)), e))?;
-                    return Ok(Self { path, pid: me });
-                }
-                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => {
-                    let other = gob_fs::read_regular_capped(&path, MAX_SIDECAR_BYTES)
-                        .ok()
-                        .flatten()
-                        .and_then(|t| serde_json::from_str::<WaitingRecord>(t.trim()).ok());
-                    if let Some(o) = other.filter(|o| o.pid != me && alive(o.pid)) {
-                        return Err(already_waiting(ticket, &o));
-                    }
-                    // Dead, unreadable or ours: a stale registration, replaced.
-                    gob_fs::remove_file_if_present(&path).ok();
-                }
-                Err(e) => {
-                    return Err(LandError::io(format!("opening {}", Shown::of(&path)), e));
-                }
+            match create_record(&path, &text) {
+                Ok(()) => return Ok(Self { path, pid: me }),
+                Err(Creation::Exists) => replace_stale(&path, ticket, me, alive)?,
+                Err(Creation::Failed(e)) => return Err(*e),
             }
         }
         Err(LandError::Config(format!(
@@ -364,6 +348,56 @@ impl Drop for WaitingGuard {
             gob_fs::remove_file_if_present(&self.path).ok();
         }
     }
+}
+
+/// Why a waiting record could not be created.
+enum Creation {
+    /// Another registration already holds the file.
+    Exists,
+    /// Creating or writing it failed.
+    Failed(Box<LandError>),
+}
+
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+/// Create the waiting record at `path` exclusively and write `text` into it.
+fn create_record(path: &Path, text: &str) -> Result<(), Creation> {
+    use std::io::Write as _;
+    let mut f = match OpenOptions::new().write(true).create_new(true).open(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Err(Creation::Exists),
+        Err(e) => {
+            return Err(Creation::Failed(Box::new(LandError::io(
+                format!("opening {}", Shown::of(path)),
+                e,
+            ))));
+        }
+    };
+    f.write_all(text.as_bytes()).map_err(|e| {
+        Creation::Failed(Box::new(LandError::io(
+            format!("writing {}", Shown::of(path)),
+            e,
+        )))
+    })
+}
+
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+/// Refuse when a live other process holds the registration at `path`; otherwise remove the stale file.
+fn replace_stale(
+    path: &Path,
+    ticket: &str,
+    me: u32,
+    alive: &dyn Fn(u32) -> bool,
+) -> Result<(), LandError> {
+    let other = gob_fs::read_regular_capped(path, MAX_SIDECAR_BYTES)
+        .ok()
+        .flatten()
+        .and_then(|t| serde_json::from_str::<WaitingRecord>(t.trim()).ok());
+    if let Some(o) = other.filter(|o| o.pid != me && alive(o.pid)) {
+        return Err(already_waiting(ticket, &o));
+    }
+    // Dead, unreadable or ours: a stale registration, replaced.
+    gob_fs::remove_file_if_present(path).ok();
+    Ok(())
 }
 
 /// The refusal for a second land of a ticket whose land is already waiting or running.

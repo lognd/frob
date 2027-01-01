@@ -399,8 +399,33 @@ fn read_full_cache(path: &Path, oid: &str, key: &str, now: i64) -> Option<Vec<Fi
         .then_some(set.findings)
 }
 
+/// Delete every file of `dir` other than `keep`: only the latest base is useful.
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+fn prune_siblings(dir: &Path, keep: &Path) {
+    gob_fs::dir_entries(dir)
+        .into_iter()
+        .flatten()
+        .filter(|e| e.path() != keep)
+        .for_each(|e| {
+            gob_fs::remove_file_if_present(&e.path()).ok();
+        });
+}
+
+/// Write `json` atomically at `path`, creating `dir` first.
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+fn store_json(
+    dir: &Path,
+    path: &Path,
+    json: Result<String, serde_json::Error>,
+) -> std::io::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    let json = json.map_err(std::io::Error::other)?;
+    gob_fs::write_atomic(path, json.as_bytes())
+}
+
 /// Replace the whole-set directory's contents with this entry (only the latest base is useful); failures are logged.
 // frob:ticket 01MA4TXTQB0WATVR8FBNFACGZQ
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
 fn write_full_cache(path: &Path, oid: &str, key: &str, findings: &[FindingNote], now: i64) {
     let Some(dir) = path.parent() else { return };
     let set = FullSet {
@@ -409,17 +434,17 @@ fn write_full_cache(path: &Path, oid: &str, key: &str, findings: &[FindingNote],
         created: now,
         findings: findings.to_vec(),
     };
-    let result = std::fs::create_dir_all(dir).and_then(|()| {
-        let json = serde_json::to_string(&set).map_err(std::io::Error::other)?;
-        gob_fs::write_atomic(path, json.as_bytes())
-    });
-    if let Err(e) = result {
-        tracing::warn!(path = %Shown::of(path), error = %e, "land base findings not cached");
-        return;
-    }
-    for e in gob_fs::dir_entries(dir).into_iter().flatten() {
-        if e.path() != path {
-            gob_fs::remove_file_if_present(&e.path()).ok();
+    let stored = store_json(dir, path, serde_json::to_string(&set));
+    finish_full_cache(stored, dir, path);
+}
+
+/// Log how the whole-set write went and, when it landed, drop the other bases' files.
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+fn finish_full_cache(stored: std::io::Result<()>, dir: &Path, path: &Path) {
+    match stored {
+        Ok(()) => prune_siblings(dir, path),
+        Err(e) => {
+            tracing::warn!(path = %Shown::of(path), error = %e, "land base findings not cached");
         }
     }
 }
@@ -440,20 +465,13 @@ fn read_cache(path: &Path, oid: &str, key: &str) -> Option<BaseSet> {
 }
 
 /// Replace the cache directory's contents with `set` (only the latest base is useful); failures are logged.
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
 fn write_cache(path: &Path, set: &BaseSet) {
     let Some(dir) = path.parent() else { return };
     // Other bases' files go; the target stays until the atomic replace below, so a peer reading
     // the same base never sees it missing or torn.
-    for e in gob_fs::dir_entries(dir).into_iter().flatten() {
-        if e.path() != path {
-            gob_fs::remove_file_if_present(&e.path()).ok();
-        }
-    }
-    let result = std::fs::create_dir_all(dir).and_then(|()| {
-        let json = serde_json::to_string(set).map_err(std::io::Error::other)?;
-        gob_fs::write_atomic(path, json.as_bytes())
-    });
-    match result {
+    prune_siblings(dir, path);
+    match store_json(dir, path, serde_json::to_string(set)) {
         Ok(()) => tracing::info!(path = %Shown::of(path), "land base set cached"),
         Err(e) => tracing::warn!(path = %Shown::of(path), error = %e, "land base set not cached"),
     }
@@ -478,26 +496,54 @@ fn base_checkout_paths(common: &Path) -> (PathBuf, PathBuf) {
     )
 }
 
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+/// Detach the checkout at `dir` to `oid`; false when git could not move it.
+fn move_checkout(wt: &Repo, dir: &Path, oid: &str) -> bool {
+    git(
+        wt,
+        dir,
+        &["checkout", "--detach", "--force", "--quiet", oid],
+    )
+    .as_ref()
+    .is_ok_and(crate::git::GitRun::ok)
+}
+
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+/// The cleanup after a reuse attempt: a reused checkout loses untracked leftovers of an earlier check
+/// (ignored files such as `target/` stay); an unusable one is unregistered so it can be recreated.
+fn tidy_checkout(
+    wt: &Repo,
+    wt_path: &Path,
+    dir: &Path,
+    dir_text: &str,
+    oid: &str,
+    (present, reused): (bool, bool),
+) {
+    match (present, reused) {
+        (true, true) => {
+            git(wt, dir, &["clean", "-fdq"]).ok();
+            tracing::info!(oid, dir = %Shown::of(dir), "land base checkout reused");
+        }
+        (true, false) => {
+            tracing::warn!(dir = %Shown::of(dir), "land base checkout unusable; recreating");
+            git(wt, wt_path, &["worktree", "remove", "--force", dir_text]).ok();
+        }
+        (false, _) => {}
+    }
+}
+
 /// Move the persistent base checkout to `oid`, creating it on first use or when it is unusable.
 ///
 /// A stable path keeps cargo's path-dependent fingerprints of the workspace crates valid from
 /// one land to the next, which a fresh per-process directory never did.
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
 fn checkout_base(wt: &Repo, wt_path: &Path, dir: &Path, oid: &str) -> Result<(), LandError> {
     let dir_text = Shown::with_home(dir, None).to_string();
-    if dir.join(".git").exists() {
-        let moved = git(
-            wt,
-            dir,
-            &["checkout", "--detach", "--force", "--quiet", oid],
-        );
-        if moved.as_ref().is_ok_and(crate::git::GitRun::ok) {
-            // Untracked leftovers of an earlier check; ignored files (target/) stay.
-            git(wt, dir, &["clean", "-fdq"]).ok();
-            tracing::info!(oid, dir = %Shown::of(dir), "land base checkout reused");
-            return Ok(());
-        }
-        tracing::warn!(dir = %Shown::of(dir), "land base checkout unusable; recreating");
-        git(wt, wt_path, &["worktree", "remove", "--force", &dir_text]).ok();
+    let present = dir.join(".git").exists();
+    let reused = present && move_checkout(wt, dir, oid);
+    tidy_checkout(wt, wt_path, dir, &dir_text, oid, (present, reused));
+    if reused {
+        return Ok(());
     }
     gob_fs::remove_dir_all_if_present(dir).ok();
     git(wt, wt_path, &["worktree", "prune"]).ok();

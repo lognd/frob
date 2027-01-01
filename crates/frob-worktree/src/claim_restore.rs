@@ -109,6 +109,7 @@ impl Workspace<'_> {
     /// # Errors
     /// A usage error without a reason; [`E_RESTORE_TAKEN`], [`E_RESTORE_NOTHING`]
     /// and [`E_RESTORE_OFFLINE`] refusals; ledger, lease and git failures.
+    // frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
     pub fn restore_claim(&self, ticket: &str, reason: &str) -> Result<Restored, WorktreeError> {
         let id = self.ledger.resolve(ticket)?;
         let handle = self.ledger.show(id)?.summary.handle;
@@ -123,7 +124,20 @@ impl Workspace<'_> {
             parked_refs(repo, &remote, bare, timeout)?.map_err(|why| offline(&handle, &why))?;
         let name = restore_plan(reason, other.as_deref(), present, &parked, bare)
             .map_err(|why| plan_refusal(why, &handle))?;
-        match restore(repo, bare, &name)? {
+        let outcome = restore(repo, bare, &name)?;
+        self.note_restored(outcome, id, handle, (name, reason))
+    }
+
+    // frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+    /// Record a finished restore on the ticket, or refuse when another clone won or the remote is offline.
+    fn note_restored(
+        &self,
+        outcome: RestoreOutcome,
+        id: TicketId,
+        handle: String,
+        (name, reason): (String, &str),
+    ) -> Result<Restored, WorktreeError> {
+        match outcome {
             RestoreOutcome::Restored { tip } => {
                 self.ledger.append(id, restore_event(&name, &tip, reason))?;
                 tracing::info!(ticket = %id, parked = %name, "claim restored and recorded");

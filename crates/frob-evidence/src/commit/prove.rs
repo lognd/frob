@@ -234,6 +234,7 @@ impl<'a> Checkout<'a> {
         }
     }
 
+    // frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
     fn clear(ctx: &Ctx<'_>, path: &Path) {
         let opts = gob_git::GitOpts::with_timeout(std::time::Duration::from_secs(60));
         let shown = crate::pathtext::text(path);
@@ -245,7 +246,7 @@ impl<'a> Checkout<'a> {
             tracing::debug!(path = %shown, error = %e, "no prove worktree to remove");
         }
         for attempt in 0..5 {
-            if !path.exists() || std::fs::remove_dir_all(path).is_ok() {
+            if dir_gone(path) {
                 break;
             }
             tracing::debug!(attempt, path = %shown, "prove checkout not removable yet");
@@ -373,6 +374,12 @@ fn before_tree_plan<'a>(
         }
     }
     (writes, removes)
+}
+
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+/// Whether `path` is absent or was just removed with everything under it.
+fn dir_gone(path: &Path) -> bool {
+    !path.exists() || std::fs::remove_dir_all(path).is_ok()
 }
 
 /// The refusal for a failed write or removal of `path`.

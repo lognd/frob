@@ -219,23 +219,51 @@ fn checkout_paths(common: &Path) -> (PathBuf, PathBuf) {
     )
 }
 
-/// Move the persistent train checkout to `oid`, creating it on first use or when unusable.
-fn prepare_checkout(repo: &Repo, primary: &Path, dir: &Path, oid: &str) -> Result<(), LandError> {
-    let text = Shown::with_home(dir, None).to_string();
-    if dir.join(".git").exists() {
-        git(repo, dir, &["merge", "--abort"]).ok();
-        let moved = git(
-            repo,
-            dir,
-            &["checkout", "--detach", "--force", "--quiet", oid],
-        );
-        if moved.as_ref().is_ok_and(crate::git::GitRun::ok) {
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+/// Detach the train checkout at `dir` to `oid`, aborting any merge left in it; false when git could not move it.
+fn move_train_checkout(repo: &Repo, dir: &Path, oid: &str) -> bool {
+    git(repo, dir, &["merge", "--abort"]).ok();
+    git(
+        repo,
+        dir,
+        &["checkout", "--detach", "--force", "--quiet", oid],
+    )
+    .as_ref()
+    .is_ok_and(crate::git::GitRun::ok)
+}
+
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+/// The cleanup after a reuse attempt: a reused checkout loses untracked files; an unusable one is unregistered.
+fn tidy_train_checkout(
+    repo: &Repo,
+    primary: &Path,
+    dir: &Path,
+    text: &str,
+    oid: &str,
+    (present, reused): (bool, bool),
+) {
+    match (present, reused) {
+        (true, true) => {
             git(repo, dir, &["clean", "-fdq"]).ok();
             tracing::info!(oid, dir = %Shown::of(dir), "train checkout reused");
-            return Ok(());
         }
-        tracing::warn!(dir = %Shown::of(dir), "train checkout unusable; recreating");
-        git(repo, primary, &["worktree", "remove", "--force", &text]).ok();
+        (true, false) => {
+            tracing::warn!(dir = %Shown::of(dir), "train checkout unusable; recreating");
+            git(repo, primary, &["worktree", "remove", "--force", text]).ok();
+        }
+        (false, _) => {}
+    }
+}
+
+/// Move the persistent train checkout to `oid`, creating it on first use or when unusable.
+// frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+fn prepare_checkout(repo: &Repo, primary: &Path, dir: &Path, oid: &str) -> Result<(), LandError> {
+    let text = Shown::with_home(dir, None).to_string();
+    let present = dir.join(".git").exists();
+    let reused = present && move_train_checkout(repo, dir, oid);
+    tidy_train_checkout(repo, primary, dir, &text, oid, (present, reused));
+    if reused {
+        return Ok(());
     }
     gob_fs::remove_dir_all_if_present(dir).ok();
     git(repo, primary, &["worktree", "prune"]).ok();

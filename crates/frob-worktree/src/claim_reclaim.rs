@@ -201,6 +201,7 @@ impl Workspace<'_> {
     /// [`E_RECLAIM_TAKEN`], [`E_RECLAIM_NOTHING`] and [`E_RECLAIM_OFFLINE`] refusals, plus the
     /// refusals, ledger, lease and git failures of [`Workspace::work`].
     // frob:ticket 01M5DFKY6K8AH7K75XGTQMVAVA
+    // frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
     pub fn work_reclaiming(
         &self,
         ticket: &str,
@@ -224,24 +225,51 @@ impl Workspace<'_> {
         let present = remote_claim(repo, &remote, &format!("ticket/{bare}"), timeout)?
             .map_err(|why| offline(&handle, &why))?
             .is_some();
+        self.reclaim_restore(present, id, &handle, &name)?;
+        self.work(ticket, opts)
+    }
+
+    // frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+    /// Restore the parked work `name` unless the claim branch is already `present` on the remote.
+    fn reclaim_restore(
+        &self,
+        present: bool,
+        id: TicketId,
+        handle: &str,
+        name: &str,
+    ) -> Result<(), WorktreeError> {
         if present {
             tracing::info!(ticket = %id, "reclaim: claim branch already on the remote; skipping restore");
-        } else {
-            match restore(repo, bare, &name)? {
-                RestoreOutcome::Restored { tip } => {
-                    self.ledger.append(
-                        id,
-                        crate::claim_restore::restore_event(&name, &tip, RECLAIM_REASON),
-                    )?;
-                    tracing::info!(ticket = %id, parked = %name, "reclaim: parked work restored");
-                }
-                RestoreOutcome::Taken => {
-                    tracing::warn!(ticket = %id, "reclaim: another clone created the claim first");
-                }
-                RestoreOutcome::Offline(why) => return Err(offline(&handle, &why)),
-            }
+            return Ok(());
         }
-        self.work(ticket, opts)
+        let outcome = restore(self.ledger.repo(), handle.trim_start_matches('~'), name)?;
+        self.note_reclaimed(outcome, id, handle, name)
+    }
+
+    // frob:ticket 01MB7YCENPX7Z6T4RXPV85K8FE
+    /// Record what the restore did on the ticket; a lost race is logged, an offline remote refuses.
+    fn note_reclaimed(
+        &self,
+        outcome: RestoreOutcome,
+        id: TicketId,
+        handle: &str,
+        name: &str,
+    ) -> Result<(), WorktreeError> {
+        match outcome {
+            RestoreOutcome::Restored { tip } => {
+                self.ledger.append(
+                    id,
+                    crate::claim_restore::restore_event(name, &tip, RECLAIM_REASON),
+                )?;
+                tracing::info!(ticket = %id, parked = %name, "reclaim: parked work restored");
+                Ok(())
+            }
+            RestoreOutcome::Taken => {
+                tracing::warn!(ticket = %id, "reclaim: another clone created the claim first");
+                Ok(())
+            }
+            RestoreOutcome::Offline(why) => Err(offline(handle, &why)),
+        }
     }
 }
 
