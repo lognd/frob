@@ -1,0 +1,1 @@
+A case runner whose oracle passes the independence check now fills the `differential` evidence slot instead of `test`, so a critical impl that cites it and a unit test has two kinds. A failed, disabled or undecided check leaves it as `test`.

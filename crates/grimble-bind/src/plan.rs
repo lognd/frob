@@ -72,6 +72,8 @@ pub(crate) struct Cx<'a> {
     /// The call edges of `reach`'s graph by caller, built on the first component-reach question.
     // frob:ticket 01MA229YD4XYRCH68AG3B2K7NV
     calls: std::cell::OnceCell<CallIndex>,
+    /// Whether each differential runner's oracle is independent, by runner unit (`None`: undecided).
+    oracle_memo: RefCell<BTreeMap<String, Option<bool>>>,
     /// Every critical planning owner with why: written or inherited (evidence-strength.md 5).
     critical: BTreeMap<String, String>,
 }
@@ -133,6 +135,7 @@ impl<'a> Cx<'a> {
             base_memo: RefCell::new(BTreeMap::new()),
             reach: None,
             calls: std::cell::OnceCell::new(),
+            oracle_memo: RefCell::new(BTreeMap::new()),
             critical,
         }
     }
@@ -820,13 +823,42 @@ fn boundary_obligations(model: &Model, cx: &Cx<'_>) -> Vec<Ob> {
 /// VMOD021 for a boundary whose counting evidence has fewer than two kinds: every boundary is critical.
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 fn boundary_shortfall(cx: &Cx<'_>, anchor: &str, ev: &[&str]) -> Option<Ob> {
-    let s = tier::slots(&results_of(cx, ev), &tier::by_verdict);
+    let s = slots_of(cx, &results_of(cx, ev), &tier::by_verdict);
     tier::shortfall(
         anchor,
         "every boundary is critical: the only legal trust or label change",
         &s,
     )
     .map(|d| short_ob(anchor, d))
+}
+
+/// The kind slots of `clauses`, a differential runner filling `differential` when its oracle is independent.
+// frob:ticket 01MB805GEJA5Q9KJHRAQXVKSHA
+fn slots_of(cx: &Cx<'_>, clauses: &[&ClauseResult], judge: tier::Judge<'_>) -> tier::Slots {
+    tier::slots(clauses, judge, &|run| oracle_independent(cx, run))
+}
+
+/// Whether the oracle of `run` is independent (the VMOD018 reach check passed): `Some(false)` when the check is off
+/// (`reach` is not `component`) or failed, `None` when it is undecided. Memoized per runner.
+// frob:ticket 01MB805GEJA5Q9KJHRAQXVKSHA
+fn oracle_independent(cx: &Cx<'_>, run: &crate::runner::RunnerItem) -> Option<bool> {
+    let (Some(oracle), Some(compares)) = (&run.oracle, &run.compares) else {
+        return Some(false);
+    };
+    let Some(reach) = cx.reach.filter(|r| r.component) else {
+        return Some(false);
+    };
+    if let Some(v) = cx.oracle_memo.borrow().get(&run.unit) {
+        return *v;
+    }
+    let index = cx.calls.get_or_init(|| CallIndex::build(reach.graph));
+    let v = match reach.oracle(index, &run.unit, oracle, compares) {
+        Component::Yes => Some(true),
+        Component::No(_) => Some(false),
+        Component::Unknown(_) | Component::Opaque(_) => None,
+    };
+    cx.oracle_memo.borrow_mut().insert(run.unit.clone(), v);
+    v
 }
 
 /// The clause results of `anchors`, in order; an anchor with no result is skipped.
@@ -883,7 +915,7 @@ fn own_shortfall(cx: &Cx<'_>, n: &PlanNode, why: &str) -> Option<Ob> {
     if !owes_works(n) || n.whole_sorry || !cx.own_verified(n, false) {
         return None;
     }
-    let s = tier::slots(&results_of(cx, &Cx::evidence(n)), &tier::by_verdict);
+    let s = slots_of(cx, &results_of(cx, &Cx::evidence(n)), &tier::by_verdict);
     tier::shortfall(&format!("{} {}", n.kind, n.name), why, &s).map(|d| short_ob(&n.anchor, d))
 }
 
@@ -898,7 +930,7 @@ fn arm_shortfalls(cx: &Cx<'_>, n: &PlanNode, why: &str) -> Vec<Ob> {
         }
         let step = c.step.split_once('/').map_or(c.step.as_str(), |(_, f)| f);
         let subject = format!("arm {step}.{} of scenario {}", c.variant, n.name);
-        let s = tier::slots(&results_of(cx, &ev), &tier::by_verdict);
+        let s = slots_of(cx, &results_of(cx, &ev), &tier::by_verdict);
         out.extend(tier::shortfall(&subject, why, &s).map(|d| short_ob(&n.anchor, d)));
     }
     out
@@ -918,7 +950,7 @@ fn waypoint_shortfalls(cx: &Cx<'_>, n: &PlanNode, why: &str) -> Vec<Ob> {
                 continue;
             }
             let subject = format!("outcome-map entry => {variant} of {}", w.anchor);
-            let s = tier::slots(&results_of(cx, &ev), &tier::by_verdict);
+            let s = slots_of(cx, &results_of(cx, &ev), &tier::by_verdict);
             out.extend(
                 tier::shortfall(&subject, &format!("its impl is {why}"), &s)
                     .map(|d| short_ob(&w.anchor, d)),
@@ -958,7 +990,7 @@ fn idempotent_tier_shortfall(
     why: &str,
 ) -> Option<Ob> {
     let judge = |r: &ClauseResult, test: &str| repeat_judge(cx, r, test, targets);
-    let s = tier::slots(&idempotent_clauses(cx, n), &judge);
+    let s = slots_of(cx, &idempotent_clauses(cx, n), &judge);
     tier::shortfall(
         &format!("the idempotent obligation of impl {}", n.name),
         why,
@@ -2226,8 +2258,8 @@ fn edge_json(e: &PlanEdge) -> Value {
 /// Per anchor, one object per cited test unit of each `verified_by` clause: `{clause, for, unit, kind,
 /// asserts, assertion_sites, via_helper, counts, why}`; a clause that cites only non-stub cases gives one
 /// `{clause, for, case: true, kind: "test"}` object, or with `[[evidence.runner]]` declared one object per
-/// runner that runs its cases, which adds `{runner, cases}`. `kind` is `test`, `property` or `static`; `differential`
-/// needs a case runner with an `oracle` (slice 7). `counts` is `yes`, `no` or `unknown` from the assertion
+/// runner that runs its cases, which adds `{runner, cases}`. `kind` is `test`, `property` or `static`; a case runner whose
+/// `oracle` check passes is `differential`. `counts` is `yes`, `no` or `unknown` from the assertion
 /// and generated-input rules (slice 3); the level follows with slices 5 and 6.
 // frob:ticket 01M9X0DNS8YE3DKM6SFW2G4ECA
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
@@ -2241,7 +2273,8 @@ pub fn evidence_items(
     if model.plan.is_empty() {
         return out;
     }
-    let cx = Cx::build(model, rel);
+    let mut cx = Cx::build(model, rel);
+    cx.reach = Some(reach);
     for n in cx.nodes.values() {
         for c in n.clauses.iter().filter(|c| c.realization_kind.is_none()) {
             let Some(r) = cx.results.get(c.anchor.as_str()) else {
@@ -2277,8 +2310,13 @@ pub fn evidence_items(
                 }));
             }
             for run in &r.case_runners {
+                let kind = if oracle_independent(&cx, run) == Some(true) {
+                    "differential"
+                } else {
+                    "test"
+                };
                 list.push(json!({
-                    "clause": c.anchor, "for": target, "case": true, "kind": "test",
+                    "clause": c.anchor, "for": target, "case": true, "kind": kind,
                     "runner": run.unit, "cases": run.cases.len(),
                 }));
             }

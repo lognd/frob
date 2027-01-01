@@ -21,6 +21,7 @@ use crate::assertions::Kind;
 use crate::evidence::Counts;
 use crate::plan::is_actor_goal;
 use crate::relation::ClauseResult;
+use crate::runner::{RunnerItem, RunnerKind};
 
 /// The rule id.
 pub(crate) const RULE: &str = "VMOD021";
@@ -85,6 +86,10 @@ fn scenario_inherited(nodes: &BTreeMap<&str, &PlanNode>, n: &PlanNode) -> Option
 /// Whether one cited test counts for the obligation at hand: `Some(true)`, `Some(false)`, or `None` when undecided.
 pub(crate) type Judge<'j> = &'j dyn Fn(&ClauseResult, &str) -> Option<bool>;
 
+/// Whether a differential runner's oracle is independent of what it compares: `Some(true)` fills the `differential`
+/// slot, `Some(false)` reads the runner as `test`, `None` is undecided (it may fill the slot).
+pub(crate) type RunnerJudge<'j> = &'j dyn Fn(&RunnerItem) -> Option<bool>;
+
 /// The counting verdict a test carries (evidence-strength.md 4): the default [`Judge`].
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 pub(crate) fn by_verdict(r: &ClauseResult, test: &str) -> Option<bool> {
@@ -107,23 +112,26 @@ pub(crate) struct Slots {
 }
 
 /// The slots `clauses` fill, each cited test judged by `judge`; a non-stub case path is one `test`
-/// item, or with runners declared one `test` item per runner that runs its cases (a differential
-/// runner is read as `test` until its oracle's reach is checked).
+/// item, or with runners declared one item per runner that runs its cases: `differential` when `runner` says its
+/// oracle is independent, else `test` (undecided: `test` now, and the `differential` slot is still open).
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
-pub(crate) fn slots(clauses: &[&ClauseResult], judge: Judge<'_>) -> Slots {
+// frob:ticket 01MB805GEJA5Q9KJHRAQXVKSHA
+pub(crate) fn slots(clauses: &[&ClauseResult], judge: Judge<'_>, runner: RunnerJudge<'_>) -> Slots {
     let mut s = Slots::default();
     let mut maybe: BTreeSet<Kind> = BTreeSet::new();
     for r in clauses {
         if r.case_ok {
-            s.kinds.insert(Kind::Test);
             if r.case_runners.is_empty() {
+                s.kinds.insert(Kind::Test);
                 s.items.push(format!("{} (test, case)", r.clause.anchor));
             }
             for run in &r.case_runners {
+                let kind = runner_kind(run, runner, &mut s, &mut maybe);
                 s.items.push(format!(
-                    "{} (test, runner of {} cases)",
+                    "{} ({}, runner of {} cases)",
                     run.unit,
+                    kind.word(),
                     run.cases.len()
                 ));
             }
@@ -148,6 +156,36 @@ pub(crate) fn slots(clauses: &[&ClauseResult], judge: Judge<'_>) -> Slots {
     s.items.sort();
     s.items.dedup();
     s
+}
+
+/// The kind one runner fills, recorded in `s`: `differential` only for a checked oracle that is independent.
+// frob:ticket 01MB805GEJA5Q9KJHRAQXVKSHA
+fn runner_kind(
+    run: &RunnerItem,
+    runner: RunnerJudge<'_>,
+    s: &mut Slots,
+    maybe: &mut BTreeSet<Kind>,
+) -> Kind {
+    let verdict = if run.kind == RunnerKind::Differential {
+        runner(run)
+    } else {
+        Some(false)
+    };
+    match verdict {
+        Some(true) => {
+            s.kinds.insert(Kind::Differential);
+            Kind::Differential
+        }
+        Some(false) => {
+            s.kinds.insert(Kind::Test);
+            Kind::Test
+        }
+        None => {
+            s.kinds.insert(Kind::Test);
+            maybe.insert(Kind::Differential);
+            Kind::Test
+        }
+    }
 }
 
 /// One item as the VMOD021 message lists it.

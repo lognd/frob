@@ -23,6 +23,16 @@ fn findings(
     toml: &str,
     on: bool,
 ) -> Vec<(bool, String)> {
+    rule_findings((oracle, subject, runner), toml, on, (MODEL, "VMOD018", "differential"))
+}
+
+/// The `rule` findings whose message contains `word`, over the same repository bound from `model`.
+fn rule_findings(
+    (oracle, subject, runner): (&str, &str, &str),
+    toml: &str,
+    on: bool,
+    (model, rule, word): (&str, &str, &str),
+) -> Vec<(bool, String)> {
     let dir = tempfile::tempdir().expect("tempdir");
     let files = [
         ("work.py", "def run():\n    return 1\n"),
@@ -42,7 +52,7 @@ fn findings(
     let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).expect("walk");
     let model = ModelFiles::new()
         .with_component_reach(on)
-        .with_file("model.grmb", MODEL.as_bytes().to_vec());
+        .with_file("model.grmb", model.as_bytes().to_vec());
     let b: Binding = grimble_bind::bind(&BindInput {
         root: dir.path(),
         entries: &walked.files,
@@ -54,7 +64,7 @@ fn findings(
     });
     b.findings
         .iter()
-        .filter(|f| f.rule == "VMOD018" && f.message.contains("differential"))
+        .filter(|f| f.rule == rule && f.message.contains(word))
         .map(|f| (f.reason.is_none(), f.message.clone()))
         .collect()
 }
@@ -119,4 +129,37 @@ fn compares_naming_the_bound_file_fits() {
     let toml = RUNNER.replace("subject.py::parse", "subject.py");
     let h = findings((STANDS_ALONE, STANDS_ALONE, CALLS_BOTH), &toml, true);
     assert!(h.iter().all(|f| !f.1.contains("does not fit")), "{h:?}");
+}
+
+/// A critical impl that cites a case runner and a plain unit test (two kinds when the runner is `differential`).
+fn critical_model() -> String {
+    MODEL.replace(
+        "impl customer.lands for sc { handler \"subject.py::parse\"; verified_by \"cases/a\";",
+        "impl customer.lands for sc { critical; handler \"subject.py::parse\"; verified_by \"cases/a\"; verified_by \"tests/test_w.py::test_run\";",
+    )
+}
+
+/// The VMOD021 findings of the critical model.
+fn kinds(repo: (&str, &str, &str), toml: &str, on: bool) -> Vec<(bool, String)> {
+    rule_findings(repo, toml, on, (&critical_model(), "VMOD021", "impl"))
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::oracle_independent
+#[test]
+fn an_independent_oracle_fills_the_differential_slot() {
+    let h = kinds((USES_COMMON, STANDS_ALONE, CALLS_BOTH), RUNNER, true);
+    assert!(h.is_empty(), "test plus differential is two kinds: {h:?}");
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::oracle_independent
+#[test]
+fn a_failed_or_unchecked_oracle_is_only_a_test() {
+    let shared = kinds((USES_COMMON, USES_COMMON, CALLS_BOTH), RUNNER, true);
+    assert!(
+        shared.len() == 1 && shared[0].0 && shared[0].1.contains("runner of 1 cases"),
+        "{shared:?}"
+    );
+    assert!(shared[0].1.contains("(test, runner"), "{shared:?}");
+    let off = kinds((USES_COMMON, STANDS_ALONE, CALLS_BOTH), RUNNER, false);
+    assert_eq!(off.len(), 1, "the check is off, so one kind: {off:?}");
 }
