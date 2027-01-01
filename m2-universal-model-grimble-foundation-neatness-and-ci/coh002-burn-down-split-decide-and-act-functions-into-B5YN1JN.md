@@ -8,7 +8,8 @@ points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T08:15:59Z"
-updated = "2027-01-01T08:15:59Z"
+updated = "2027-01-01T12:03:39Z"
+labels = ["no-story"]
 scope = ["crates/frob-land/src/land.rs", "crates/frob-land/src/train_close.rs", "crates/frob-land/src/lock.rs", "crates/frob-lease/src/store.rs", "crates/frob-worktree/src/gc/jail.rs", "crates/gob-git/src/ledger.rs"]
 
 [[acceptance]]

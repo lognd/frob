@@ -7,8 +7,8 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T09:02:29Z"
-updated = "2027-01-01T09:02:29Z"
-labels = ["standalone"]
+updated = "2027-01-01T12:03:39Z"
+labels = ["standalone", "no-story"]
 scope = ["crates/frob/tests/it/tutorial.rs", ".config/nextest.toml"]
 
 [[acceptance]]
