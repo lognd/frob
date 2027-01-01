@@ -2,12 +2,13 @@
 id = "01MB7Z0PR9ZRSF1T7TN8YCNGN9"
 title = "Refresh the release guide: configured base branch, placeholder version, isolated-clone cut lessons"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2027-01-01T06:29:25Z"
-updated = "2027-01-01T09:34:07Z"
+updated = "2027-01-01T09:33:44Z"
 labels = ["standalone"]
 scope = ["docs/contributing/release.md"]
 

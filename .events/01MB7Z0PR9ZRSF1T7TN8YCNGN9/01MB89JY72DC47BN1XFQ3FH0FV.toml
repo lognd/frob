@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "landed on the base (named by a commit, trailer or fragment) at 1a6f0cfda03e8e595d9dd99c3da7979f134c0e53"
+at = "2027-01-01T09:33:44Z"
+actor = "lognd"
+rev = 1
