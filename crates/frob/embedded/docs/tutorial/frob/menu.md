@@ -26,6 +26,7 @@ topic: pack
 topic: profile
 topic: teach
 topic: symbol
+topic: explain
 topic: cheat
 ---
 

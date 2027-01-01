@@ -93,6 +93,12 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "explain"
+tokens = 377
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "first"
 tokens = 127
 status = "built"

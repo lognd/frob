@@ -14,6 +14,7 @@
 // frob:ticket 01MB8B163TF44ZNDVCC5RVGFPK
 // frob:ticket 01MB8H943F9HW7SQ6AAP61Q10E
 // frob:ticket 01MB8KW6VQ9ED6FXRT0KZFMGVX
+// frob:ticket 01MB8Q9MRYMNM2PYNKHWPVPACA
 
 /// Every `frob` tutorial topic (`docs/tutorial/frob/<id>.md`), embedded at build time.
 pub static TOPICS: &[gob_cli::TopicFile] = gob_cli::tutorial_topics!(
@@ -44,6 +45,7 @@ pub static TOPICS: &[gob_cli::TopicFile] = gob_cli::tutorial_topics!(
     "profile",
     "teach",
     "symbol",
+    "explain",
     "cheat"
 );
 
