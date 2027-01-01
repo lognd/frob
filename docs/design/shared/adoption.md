@@ -1,6 +1,6 @@
 # Adoption: the tools find the user
 
-> **Status:** draft | **Owner:** gob | **Decisions:** owner adopted every section 11 default on 2026-12-17 ("adopt it"); slices AD1 to AD3 are next in the queue | **Audience:** contributor
+> **Status:** draft | **Owner:** gob | **Decisions:** owner adopted every section 11 default on 2026-12-17 ("adopt it"); slices AD1 and AD2 are built, AD3 is partial (section 10 marks each slice) | **Audience:** contributor
 
 One purpose: a downstream user must get the whole power of frob, grimble and crunk without knowing it exists: they will not know they need a grimble model, a vet request, a ticket branch or evidence. The [tutorial](tutorial.md) serves people who look; this page designs how the tools look for the user. Written 2026-12-17 against `origin/dev-next`, docs only; nothing was built or run. It reuses findings, rule ids, `frob.toml`, the ack engine ([drift-lock-v2.md](drift-lock-v2.md), [independent-approval.md](../grimble/independent-approval.md) = IA), `RemedyCommand` and the tutorial command strings. The verb names it uses (`next`, `status`, `ack`, `approve`) follow [verb-cohesion.md](verb-cohesion.md).
 
@@ -156,14 +156,14 @@ Property tests: (a) **heuristic never fails**: for every fixture without `[adopt
 
 | Slice | Content | Points | Needs |
 |---|---|---|---|
-| AD1 | `class: gap`, `next[]` in the check document, the `ADOPT` family with four detectors (001, 003, 004, 007), rule pages, `check_remedy` test | 5 | none |
-| AD2 | `frob next` (text, `--json`, `gob.next/1`, agent mode), `grimble next`, `crunk next` over the shared macro | 5 | AD1 |
-| AD3 | fixture bank and property tests (a) and (b), eleven fixtures | 3 | AD2 |
-| AD4 | footer, `topic` on refusals and `--help` epilogs, CI step summary | 3 | AD2 |
-| AD5 | `[adoption]` ladder, predicates, `ADOPT-REGRESS`, base-ref ratchet, `init --level` | 5 | AD2 (partial: `[adoption] level`, rule `LADDER001`, predicates of levels 0 and 1 and the base-ref ratchet landed under ticket 01MA567V9PQ0KZY3ARC2VS2NWF, level 2 under 01MA5HPV1SY00HT06BKTEWB76D; `init --level` and levels 3 to 5 remain; waivers landed with AD6) |
-| AD6 | dismissal and waiver rows (`ack adopt:`, `approve adopt:skip:`), `.frob/seen.json` noise state | 3 | AD5, drift-lock DL3, IA reviewer path (done, ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8; decisions in section 11) |
+| AD1 | `class: gap`, `next[]` in the check document, the `ADOPT` family with four detectors (001, 003, 004, 007), rule pages, `check_remedy` test | 5 | none (built: rule pages ADOPT001, 003, 004 and 007, tests crates/frob/tests/it/adoption_gaps.rs) |
+| AD2 | `frob next` (text, `--json`, `gob.next/1`, agent mode), `grimble next`, `crunk next` over the shared macro | 5 | AD1 (built: crates/frob/src/next_cmd.rs, crates/grimble/src/next_cmd.rs, crates/crunk/src/next_cmd.rs over crates/gob-product/src/next_cmd.rs) |
+| AD3 | fixture bank and property tests (a) and (b), eleven fixtures | 3 | AD2 (partial: eight fixtures in crates/frob/tests/fixtures/adoption with properties (a) and (b) in crates/frob/tests/it/adoption_fixtures.rs; the other three wait on AD5 level 5 and AD6 waiver rows) |
+| AD4 | footer, `topic` on refusals and `--help` epilogs, CI step summary | 3 | AD2 (mostly built: the Next, Learn and Example crumbs in crates/gob-cli/src/crumbs.rs) |
+| AD5 | `[adoption]` ladder, predicates, `ADOPT-REGRESS`, base-ref ratchet, `init --level` | 5 | AD2 (partial: `[adoption] level`, rule `LADDER001`, predicates of levels 0 and 1 and the base-ref ratchet landed under ticket 01MA567V9PQ0KZY3ARC2VS2NWF, level 2 under 01MA5HPV1SY00HT06BKTEWB76D; levels 0 to 4 are built in crates/frob-check/src/ladder.rs (`MAX_LEVEL` 4) and `frob init --adoption-level N` exists; level 5 remains; waivers landed with AD6) |
+| AD6 | dismissal and waiver rows (`ack adopt:`, `approve adopt:skip:`), `.frob/seen.json` noise state (built: crates/frob/tests/it/dismiss.rs) | 3 | AD5, drift-lock DL3, IA reviewer path (done, ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8; decisions in section 11) |
 | AD7 | `init --with` scaffolds, draft model from layout, agent block with digest | 5 | AD2 |
-| AD8 | remaining detectors (002, 005, 006, 008, 009, 010) and `ADOPT-CLAIM` | 5 | AD1, AD5 (partial: 006 and 009 landed under ticket 01MA51K4DADE0MDE59KV7BYHH7; decisions in section 11) |
+| AD8 | remaining detectors (002, 005, 006, 008, 009, 010) and `ADOPT-CLAIM` | 5 | AD1, AD5 (partial: 006, 009 and 010 are built, 006 and 009 under ticket 01MA51K4DADE0MDE59KV7BYHH7, and 002, 005, 008 and `ADOPT-CLAIM` are not built; decisions in section 11) |
 
 Total 34. **Cheapest cut: AD1 + AD2 + AD3 (13 points)**: four detectors, `frob next`, the fixtures; read-only, nothing can fail a build, and it already answers "the user did not know". AD4 (3) is the next cut because it puts the hint where users look. Everything that can fail a build (AD5, ADOPT-CLAIM) waits until the gaps have been seen in real use.
 
