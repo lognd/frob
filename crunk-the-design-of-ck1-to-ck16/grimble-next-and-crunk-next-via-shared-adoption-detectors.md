@@ -8,12 +8,12 @@ points = 3
 parent = "01M963JGH7Y2B8R40XTJFW5WA9"
 reporter = "lognd"
 created = "2026-12-18T16:47:56Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2027-01-01T15:07:45Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "grimble next and crunk next list their own product's adoption gaps; frob next unchanged"
-bound = false
+bound = true
 +++
 
 Standalone: AD2 follow-up: grimble next and crunk next via shared adoption code
