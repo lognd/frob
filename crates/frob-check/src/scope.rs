@@ -422,12 +422,40 @@ pub(crate) fn branch_changes(
     Ok(paths)
 }
 
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
+/// A fragment's blob on the default base and its file in the work tree, each as read.
+type FragmentSides = (
+    Result<Option<Vec<u8>>, gob_git::GitError>,
+    std::io::Result<Option<String>>,
+);
+
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
+/// Both readings of fragment `p`: its blob on `fallback` and the file in the work tree.
+fn fragment_sides(
+    repo: &Repo,
+    root: &std::path::Path,
+    fallback: &str,
+    p: &RelPath,
+) -> FragmentSides {
+    (
+        repo.read_blob_at_capped(fallback, p.as_str(), gob_fs::MAX_CONFIG_BYTES),
+        gob_fs::read_regular_capped(&root.join(p.as_str()), gob_fs::MAX_CONFIG_BYTES),
+    )
+}
+
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
+/// Whether the two readings are present and byte-identical; an unreadable side is not merged.
+fn fragment_is_merged(sides: &FragmentSides) -> bool {
+    matches!(sides, (Ok(Some(a)), Ok(Some(b))) if a == b.as_bytes())
+}
+
 /// `paths` minus other tickets' changelog fragments already on the default base, byte for byte.
 ///
 /// A branch that took in `fallback` while its lease base stayed older sees every merged ticket's
 /// fragment in its diff; those are not this branch's changes. A fragment the branch added or
 /// edited differs from `fallback` (or is absent there) and is kept. An unreadable side keeps it.
 // frob:ticket 01M9PY6V1PVBJGRXYT77NVX50C
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
 fn without_merged_fragments(
     repo: &Repo,
     root: &std::path::Path,
@@ -440,9 +468,7 @@ fn without_merged_fragments(
             if !p.as_str().starts_with("changelog.d/") {
                 return true;
             }
-            let there = repo.read_blob_at_capped(fallback, p.as_str(), gob_fs::MAX_CONFIG_BYTES);
-            let here = gob_fs::read_regular_capped(&root.join(p.as_str()), gob_fs::MAX_CONFIG_BYTES);
-            let merged = matches!((there, here), (Ok(Some(a)), Ok(Some(b))) if a == b.as_bytes());
+            let merged = fragment_is_merged(&fragment_sides(repo, root, fallback, p));
             if merged {
                 tracing::debug!(path = %p, fallback, "fragment already on the default base; not a branch change");
             }

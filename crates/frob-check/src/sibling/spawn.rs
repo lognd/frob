@@ -121,6 +121,14 @@ pub(super) struct Spawned {
     pub result: Result<Doc, Failure>,
 }
 
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
+/// Store the sibling's raw document under its key when the run is cacheable.
+fn cache_document(cache: Option<&(gob_cache::Cache, gob_cache::ArtifactKey)>, raw: &[u8]) {
+    if let Some((cache, key)) = cache {
+        cache.put_artifact(key, raw);
+    }
+}
+
 /// The cache key of `run`'s document: the host's tree digest, the argv, the compute digest and the sibling binary's content.
 ///
 /// `None` when any part is unknown (no tree key, an unlocated binary), so an unprovable run is never reused
@@ -290,9 +298,7 @@ fn exec(run: &Run) -> Result<Doc, Failure> {
                 run.compute_digest.as_deref(),
                 &output.stdout_raw,
             )?;
-            if let Some((cache, key)) = &cache {
-                cache.put_artifact(key, output.stdout_raw.as_bytes());
-            }
+            cache_document(cache.as_ref(), output.stdout_raw.as_bytes());
             Ok(doc)
         }
         Outcome::Exited(code) => {

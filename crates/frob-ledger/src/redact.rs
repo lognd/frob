@@ -391,7 +391,15 @@ const MAX_RULE_FILE_BYTES: u64 = 1024 * 1024;
 const MAX_FRAGMENT_BYTES: u64 = 4 * 1024 * 1024;
 
 /// The bytes of the fragment at `path`, empty when unreadable; `None` when it is over [`MAX_FRAGMENT_BYTES`] (never read whole).
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
 fn read_fragment(path: &Path) -> Option<Vec<u8>> {
+    let bytes = read_fragment_prefix(path)?;
+    (bytes.len() as u64 <= MAX_FRAGMENT_BYTES).then_some(bytes)
+}
+
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
+/// At most [`MAX_FRAGMENT_BYTES`] plus one byte of the file at `path`, empty when it cannot be opened; `None` on a read error.
+fn read_fragment_prefix(path: &Path) -> Option<Vec<u8>> {
     use std::io::Read as _;
     let mut bytes = Vec::new();
     if let Ok(file) = std::fs::File::open(path) {
@@ -399,5 +407,5 @@ fn read_fragment(path: &Path) -> Option<Vec<u8>> {
             .read_to_end(&mut bytes)
             .ok()?;
     }
-    (bytes.len() as u64 <= MAX_FRAGMENT_BYTES).then_some(bytes)
+    Some(bytes)
 }

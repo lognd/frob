@@ -1720,6 +1720,13 @@ pub fn builtin_tool(tool: &str, builtins: &[PathBuf]) -> Option<PathBuf> {
     builtins.contains(&canon).then_some(canon)
 }
 
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
+/// Write the joined test names as an artifact file; whether the store kept them there (`false` keeps them inline).
+fn put_test_list(store: &BlobStore, joined: &str) -> Result<bool> {
+    Ok(store.put_artifact(joined)?.is_some())
+}
+
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
 /// Turn a capture into a record: redact, scrub local paths, hash, store inline or by URI.
 ///
 /// The digest is over the scrubbed, escaped text, exactly what is stored and written to the event.
@@ -1750,13 +1757,14 @@ pub fn build_record(
     } else {
         let joined = escape_non_ascii(&scrub.apply(&capture.tests.join("\n")));
         let count = capture.tests.len() as u64;
-        match store.put_artifact(&joined)? {
-            Some(_) => (Vec::new(), Some(count), Some(digest_hex(joined.as_bytes()))),
-            None => (
+        if put_test_list(store, &joined)? {
+            (Vec::new(), Some(count), Some(digest_hex(joined.as_bytes())))
+        } else {
+            (
                 joined.lines().map(str::to_owned).collect(),
                 Some(count),
                 None,
-            ),
+            )
         }
     };
     Ok(EvidenceRecord {

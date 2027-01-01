@@ -30,7 +30,7 @@ use frob_ledger::index::ListFilter;
 use frob_ledger::model::{Category, TicketType};
 use frob_ledger::ops::NewTicket;
 use frob_release::ci::{CiState, check_tip, list_runs};
-use frob_release::culprit::{BLOCKS_LANDS_LABEL, Commit, RunRecord, find_culprit};
+use frob_release::culprit::{BLOCKS_LANDS_LABEL, Commit, Culprit, RunRecord, find_culprit};
 use gob_config::ConfigTable;
 use gob_exec::Program;
 use gob_git::Repo;
@@ -520,6 +520,7 @@ fn open_blockers(ledger: &Ledger, landing: &str) -> Vec<String> {
 
 // frob:ticket 01M4GWS3GBJTFXFEGSNFB7J4FQ
 // frob:ticket 01M7AV6DA56YMV88HFEMM9Z56N
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
 /// File the blocking fix ticket for a red base (idempotent on the first-red sha) and name its culprit range.
 ///
 /// Returns the ticket handle and the land commits since the last green run; any failure to read runs,
@@ -537,28 +538,40 @@ fn file_fix_ticket(
             return None;
         }
     };
+    let lands = lands_summary(&culprit);
+    let handle = file_culprit_ticket(ledger, &culprit)?;
+    Some((handle, lands))
+}
+
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
+/// The culprit's land commits as `sha subject` entries joined by `; `.
+fn lands_summary(culprit: &Culprit) -> String {
+    culprit
+        .lands
+        .iter()
+        .map(|c| format!("{} {}", &c.sha[..c.sha.len().min(9)], c.subject))
+        .collect::<Vec<_>>()
+        .join("; ")
+}
+
+// frob:ticket 01MB79KA3WANBYJYTD2G6TADQ0
+/// File the fix ticket for `culprit` and return its handle; `None` when it could not be filed.
+fn file_culprit_ticket(ledger: &Ledger, culprit: &Culprit) -> Option<String> {
     let mut req = NewTicket::new(culprit.fix.title.clone(), TicketType::Bug);
     req.body.clone_from(&culprit.fix.body);
     req.labels.clone_from(&culprit.fix.labels);
     req.idempotency_key = Some(culprit.fix.idempotency_key.clone());
     req.priority = frob_ledger::model::Priority::High;
-    let handle = match ledger.new_ticket(req) {
+    match ledger.new_ticket(req) {
         Ok(applied) => {
             tracing::info!(handle = %applied.handle, already = applied.already, "fix ticket for the red base");
-            applied.handle.clone()
+            Some(applied.handle.clone())
         }
         Err(e) => {
             tracing::warn!(error = %e, "fix ticket not filed");
-            return None;
+            None
         }
-    };
-    let lands = culprit
-        .lands
-        .iter()
-        .map(|c| format!("{} {}", &c.sha[..c.sha.len().min(9)], c.subject))
-        .collect::<Vec<_>>()
-        .join("; ");
-    Some((handle, lands))
+    }
 }
 
 // frob:ticket 01M4GWS3GBJTFXFEGSNFB7J4FQ
