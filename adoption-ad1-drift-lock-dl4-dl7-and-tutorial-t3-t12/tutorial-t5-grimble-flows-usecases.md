@@ -2,7 +2,8 @@
 id = "01MA2PVV14QQVY03XMGBAM9YEH"
 title = "tutorial T5: grimble: `flows` + `usecases`"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
