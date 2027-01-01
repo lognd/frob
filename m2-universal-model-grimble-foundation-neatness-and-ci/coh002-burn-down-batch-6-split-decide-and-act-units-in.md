@@ -2,13 +2,14 @@
 id = "01MB8GXFAT4CR1MKKWTZ2ABJC5"
 title = "COH002 burn-down batch 6: split decide-and-act units in release changelog, doc remap, fmt, init tool stages, agent block/settings/backup and symbol-move baseline restore"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T11:42:13Z"
-updated = "2027-01-01T14:03:34Z"
+updated = "2027-01-01T14:06:39Z"
 labels = ["no-story"]
 scope = ["crates/frob-release/src/lib.rs", "crates/frob/src/doc_cmd.rs", "crates/frob/src/fmt_cmd.rs", "crates/frob/src/init.rs", "crates/frob/src/refactor_move_symbol.rs", "crates/frob/src/agent/block.rs", "crates/frob/src/agent/claude.rs", "crates/frob/src/agent/project.rs"]
 
