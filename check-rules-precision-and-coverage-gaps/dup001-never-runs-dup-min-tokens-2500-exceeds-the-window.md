@@ -8,9 +8,9 @@ points = 2
 parent = "01MAGAR7A1NF1GRHTX78MNW08H"
 reporter = "lognd"
 created = "2026-12-07T07:20:22Z"
-updated = "2027-01-01T15:24:34Z"
+updated = "2027-01-01T15:24:35Z"
 
 [[acceptance]]
 text = "dup_min_tokens is set so DUP001 stays under its window work guard (test the_shipped_dup_min_tokens_leaves_dup001_under_its_work_budget)"
-bound = false
+bound = true
 +++
