@@ -8,14 +8,10 @@ points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:38Z"
-updated = "2026-12-25T14:39:38Z"
+updated = "2027-01-01T09:35:46Z"
 idempotency_key = "open-2026-12-L05"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-dev/src/new_rule.rs", "CONTRIBUTING.md"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "Two branches that take the same number do not merge, because both write the same file name"
