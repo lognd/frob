@@ -1,0 +1,1 @@
+New `grimble docs plan NAME` prints the slice table of `design/plan/NAME.grmb` as markdown (item, derived state, lane, size, needs, ticket, obligations); an unknown name is a usage error listing the plan files that have items.

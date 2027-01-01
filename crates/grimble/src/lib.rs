@@ -14,6 +14,7 @@ pub mod approve_flows;
 pub mod baseline_cmd;
 pub mod config_diff;
 pub mod config_for;
+pub mod docs_plan;
 pub mod doctor;
 pub mod exceptions;
 pub mod explain_cmd;
@@ -169,6 +170,8 @@ impl Product for GrimbleProduct {
             // frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
             config_for::ConfigDiffVerb,
             exceptions::ExceptionsList,
+            // frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+            docs_plan::DocsPlan,
             // frob:ticket 01M406M2HX6Z6SEGM6HRPQKHAV
             vet_cmd::Vet,
             // frob:ticket 01M6R956D5SKEVNBREQM8X95K5

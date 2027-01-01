@@ -5,7 +5,10 @@
 // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
+use gob_cli::CliError;
+use grimble_check::config::GrimbleTable;
 use grimble_model::work_plan::WorkItem;
 use schemars::JsonSchema;
 use serde::Serialize;
@@ -52,6 +55,20 @@ fn probe(kind: &str, name: &str, exists: &dyn Fn(&str, &str) -> Option<bool>) ->
         Some(false) => "absent",
         None => "unprobed",
     }
+}
+
+/// The deliverables of every plan file under `design/plan/` at `root`, in file then source order.
+///
+/// # Errors
+/// The tree could not be walked or `grimble.toml` is invalid.
+// frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+pub fn load_items(root: &Path) -> Result<Vec<WorkItem>, CliError> {
+    let entries = grimble_check::walk_repo(root).map_err(crate::workspace::check_error)?;
+    let table = GrimbleTable::load(root).map_err(|e| crate::workspace::config_refusal(&e))?;
+    let content = gob_walk::ContentSource::locate(root);
+    let files = content
+        .with_reader(|r| grimble_check::read_models(root, &entries, &table, &mut |p| r.read(p)));
+    Ok(grimble_model::work_plan::work_items(&files, PLAN_DIR))
 }
 
 /// The report over `items`; `exists(kind, name)` is `None` for a probe the binary cannot answer.
@@ -155,6 +172,43 @@ pub fn render(d: &PlanData) -> Vec<String> {
             totals.join(", ")
         }
     ));
+    out
+}
+
+/// One markdown cell: `|` escaped, empty as a dash, so the row keeps its column count.
+// frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+fn cell(text: &str) -> String {
+    if text.is_empty() {
+        "-".to_owned()
+    } else {
+        text.replace('|', "\\|")
+    }
+}
+
+/// One item as a markdown table row (work-truth.md 2.3 columns).
+// frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+fn table_row(r: &PlanRow) -> String {
+    let cells = [
+        cell(&r.item),
+        cell(&r.state),
+        cell(&r.lane.join(", ")),
+        cell(r.size.as_deref().unwrap_or("")),
+        cell(&r.waiting_on.join(", ")),
+        cell(r.ticket.as_deref().unwrap_or("")),
+        r.obligations.to_string(),
+    ];
+    format!("| {} |", cells.join(" | "))
+}
+
+/// The slice table as markdown: a header, one row per item, in source order. The state column is
+/// derived from the probes, so no author writes "built" by hand (work-truth.md 2.3).
+// frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+pub fn markdown(d: &PlanData) -> Vec<String> {
+    let mut out = vec![
+        "| Item | State | Lane | Size | Needs | Ticket | Obligations |".to_owned(),
+        "|---|---|---|---|---|---|---|".to_owned(),
+    ];
+    out.extend(d.items.iter().map(table_row));
     out
 }
 
@@ -277,5 +331,25 @@ mod tests {
         assert_eq!(d.advisories.len(), 1, "{:?}", d.advisories);
         assert!(d.advisories[0].starts_with("WORK003") && d.advisories[0].contains("bare"));
         assert!(render(&d).iter().any(|l| l.starts_with("WORK003")));
+    }
+
+    // frob:tests crates/grimble/src/plan_view.rs::markdown
+    // frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+    #[test]
+    fn the_markdown_table_has_a_header_and_one_row_per_item() {
+        let d = data(&[item("a", &[], &[("rule", "HAVE")])], &|_, _| Some(true));
+        let md = markdown(&d);
+        assert_eq!(md.len(), 3, "{md:?}");
+        assert_eq!(md[2], "| a | built | - | - | - | - | 0 |");
+    }
+
+    // frob:tests crates/grimble/src/plan_view.rs::cell
+    // frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+    #[test]
+    fn a_cell_escapes_the_pipe_and_dashes_an_empty_value() {
+        assert_eq!(
+            (cell("a|b"), cell("")),
+            ("a\\|b".to_owned(), "-".to_owned())
+        );
     }
 }

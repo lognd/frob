@@ -249,13 +249,7 @@ impl Status {
             return Ok(Payload::new(data).with_rendered(lines));
         }
         if self.view == View::Plan {
-            let entries = grimble_check::walk_repo(root).map_err(check_error)?;
-            let table = GrimbleTable::load(root).map_err(|e| config_refusal(&e))?;
-            let content = gob_walk::ContentSource::locate(root);
-            let files = content.with_reader(|r| {
-                grimble_check::read_models(root, &entries, &table, &mut |p| r.read(p))
-            });
-            let items = grimble_model::work_plan::work_items(&files, crate::plan_view::PLAN_DIR);
+            let items = crate::plan_view::load_items(root)?;
             let view = crate::plan_view::data(&items, &crate::plan_view::binary_has);
             let mut data = to_data(&grants::ratchet(&[], None), None, &[], None);
             let lines = crate::plan_view::render(&view);

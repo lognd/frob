@@ -13,6 +13,7 @@
 | `check` | no | no | 0 ok, 1 negative, 2 usage, 3 refused, 4 internal | Run the rules over the repository and print the `gob.sibling/1` document; exit 1 when the gate fails. |
 | `config diff` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Compare the policy in `grimble.toml` at one ref with another ref or the working copy, naming each weakening. |
 | `config show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the packs and rules in effect for a file and the `grimble.toml` line that activated each pack. |
+| `docs plan` | yes | no | 0 ok, 2 usage, 4 internal | Print the slice table of one plan file (`design/plan/NAME.grmb`) as markdown. |
 | `doctor` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Report adapter fidelity per language, how each model file parses and the state of grimble.toml. |
 | `exceptions list` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | List the `accept`, `defer` and `hotfix` exceptions of the model with their suppress counts. |
 | `explain` | yes | no | 0 ok, 2 usage, 4 internal | When a finding, error code, verb or word is unclear: print its page offline (a rule page, an error code's or verb's when, next step, topic and example, or a language or GRL word's group, status, doc anchor and neighbours); an unknown id exits 2 with the closest ids. |

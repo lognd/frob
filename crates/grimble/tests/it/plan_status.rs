@@ -54,3 +54,35 @@ fn the_plan_view_reports_probes_and_build_order() {
     assert_eq!(advice.len(), 1, "{advice:?}");
     assert!(advice[0].as_str().unwrap().contains("s_c"));
 }
+
+/// A repository with the two-plan fixture of the view test.
+fn plan_repo() -> tempfile::TempDir {
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(dir.path().join("design/plan")).unwrap();
+    std::fs::write(dir.path().join("design/model.grmb"), MODEL).unwrap();
+    std::fs::write(dir.path().join("design/plan/p.grmb"), PLAN).unwrap();
+    dir
+}
+
+// frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+// frob:tests crates/grimble/tests/it/plan_status.rs::docs_plan_prints_the_slice_table_as_markdown
+#[test]
+fn docs_plan_prints_the_slice_table_as_markdown() {
+    let dir = plan_repo();
+    let (code, out, err) = run_for_test(&grimble::cli(), &["docs", "plan", "p"], dir.path());
+    assert_eq!(code, 0, "{out} {err}");
+    assert!(out.contains("| s_a | built | E | S | - | - | 0 |"), "{out}");
+}
+
+// frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+// frob:tests crates/grimble/tests/it/plan_status.rs::docs_plan_refuses_an_unknown_plan_and_names_the_known_ones
+#[test]
+fn docs_plan_refuses_an_unknown_plan_and_names_the_known_ones() {
+    let dir = plan_repo();
+    let (code, out, err) = run_for_test(&grimble::cli(), &["docs", "plan", "nope"], dir.path());
+    assert_ne!(code, 0, "{out}");
+    assert!(
+        format!("{out}{err}").contains("plan files with items: p"),
+        "{out} {err}"
+    );
+}

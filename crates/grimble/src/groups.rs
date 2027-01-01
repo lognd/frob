@@ -23,6 +23,14 @@ pub const GROUPS: &[GroupDoc] = &[
         "first",
         "config show --for src/main.rs",
     ),
+    // frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
+    GroupDoc::new(
+        "docs",
+        "Use when a design page needs its slice table: `docs plan NAME` prints design/plan/NAME.grmb as a markdown table of each deliverable and its derived state.",
+        "status --view plan",
+        "vmodel",
+        "docs plan language-v2",
+    ),
     GroupDoc::new(
         "exceptions",
         "Use when you need to see what the model accepts or defers: `exceptions list` counts what each exception suppresses.",
