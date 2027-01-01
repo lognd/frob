@@ -137,15 +137,32 @@ fn no_detector_line(product: &str, pairs: &BTreeSet<(String, String)>) -> String
 // frob:ticket 01M9BV36GMBWQJSC2TJS3YT0AZ
 // frob:ticket 01M9G9VFXVV3TG7ENTS9KFS1EG
 // frob:ticket 01M9P8GN16P2G6Q3TXZ1BDAD9S
+// frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
 /// One line per finding: `file:line:col: severity RULE message`. Unresolved findings that give
 /// the same reason at the same place (every rule that needed a scene that does not solve) share
 /// one line naming each rule, and every "has no LANG detector" row folds into one summary line at
-/// the end; the JSON document and the counts still carry one finding apiece.
+/// the end, and the members of one `where` claim fold into one block per root edge or reason
+/// (`claim_fold`); the JSON document and the counts still carry one finding apiece.
 fn lines_of(product: &str, doc: &Value) -> Vec<String> {
     let mut rows: Vec<Row> = Vec::new();
     let mut undetected: BTreeSet<(String, String)> = BTreeSet::new();
     let mut folded: HashMap<(String, String), usize> = HashMap::new();
-    for f in doc["findings"].as_array().into_iter().flatten() {
+    let findings = doc["findings"].as_array().map_or(&[][..], Vec::as_slice);
+    let (groups, absorbed) = crate::claim_fold::fold(findings);
+    let mut blocks = crate::claim_fold::by_first(groups);
+    for (i, f) in findings.iter().enumerate() {
+        if absorbed.contains(&i) {
+            // A member of a folded claim block: the block prints at its first member.
+            if let Some(g) = blocks.remove(&i) {
+                rows.push(Row {
+                    place: g.place,
+                    severity: g.severity,
+                    rules: vec![g.rule],
+                    message: g.text,
+                });
+            }
+            continue;
+        }
         if let Some(pair) = no_detector_of(f) {
             undetected.insert(pair);
             continue;
@@ -528,5 +545,109 @@ mod no_detector_tests {
             verdict("grimble", c, 1, &["VET008".to_owned()]),
             "2 error(s), 3 unresolved (1 required)"
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
+    fn member(rule: &str, severity: &str, n: usize, root: Option<&str>, message: &str) -> Value {
+        json!({
+            "rule": rule, "severity": severity, "file": "m.grmb", "line": 3, "column": 1,
+            "message": message, "parent": "claim/crate_fence", "root": root,
+            "anchor": format!("claim/crate_fence[a{n}, b]"), "required": null,
+        })
+    }
+
+    // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
+    #[test]
+    fn a_claim_with_34_refuted_members_prints_one_block_and_a_lone_member_prints_a_line() {
+        let mut findings: Vec<Value> = (0..34)
+            .map(|n| {
+                member(
+                    "CLAIM001",
+                    "error",
+                    n,
+                    Some("flow/time_on_stats"),
+                    "refuted",
+                )
+            })
+            .collect();
+        findings.push(member(
+            "CLAIM001",
+            "error",
+            99,
+            Some("flow/other"),
+            "refuted alone",
+        ));
+        let doc = json!({ "findings": findings });
+        let lines = lines_of("grimble", &doc);
+        assert_eq!(lines.len(), 2, "{lines:#?}");
+        assert_eq!(
+            lines[0],
+            "m.grmb:3:1: error CLAIM001 claim crate_fence: 34 members refuted by 1 edge\n  root    flow/time_on_stats\n  breaks  crate_fence[a0, b], crate_fence[a1, b], crate_fence[a2, b], crate_fence[a3, b], crate_fence[a4, b], ... (34; --json lists all)\n  see     `--json` lists every member with its `parent` and `root`"
+        );
+        assert_eq!(lines[1], "m.grmb:3:1: error CLAIM001 refuted alone");
+        assert_eq!(
+            doc["findings"].as_array().map(Vec::len),
+            Some(35),
+            "the document keeps every member"
+        );
+    }
+
+    // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
+    #[test]
+    fn undecided_members_fold_by_reason_not_by_pair() {
+        let mut findings: Vec<Value> = (0..3)
+            .map(|n| {
+                member(
+                    "CLAIM003",
+                    "unresolved",
+                    n,
+                    None,
+                    &format!(
+                        "`never a{n} depends on b` (attr layer 1 <= 2): a has a May edge (x.rs:8)"
+                    ),
+                )
+            })
+            .collect();
+        findings.push(member(
+            "CLAIM003",
+            "unresolved",
+            7,
+            None,
+            "`never a7 depends on b` (attr layer 1 <= 2): c has a May edge (y.rs:9)",
+        ));
+        let lines = lines_of("grimble", &json!({ "findings": findings }));
+        assert_eq!(lines.len(), 2, "{lines:#?}");
+        assert!(
+            lines[0].contains("claim crate_fence: 3 members undecided: a has a May edge (x.rs:8)"),
+            "{}",
+            lines[0]
+        );
+        assert!(
+            lines[1].starts_with("m.grmb:3:1: unresolved CLAIM003 `never a7"),
+            "{}",
+            lines[1]
+        );
+    }
+
+    // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
+    #[test]
+    fn the_reason_drops_the_members_own_nodes() {
+        use crate::claim_fold::reason_of;
+        assert_eq!(
+            reason_of(
+                "(attr layer 1 <= 2) no declared flow path from `a` to `b`, but the model has holes"
+            ),
+            "no declared flow path is known, but the model has holes"
+        );
+        assert_eq!(
+            reason_of("(n) `a depends on b`: an operand resolves to no node"),
+            "an operand resolves to no node"
+        );
+        assert_eq!(reason_of("plain"), "plain");
     }
 }

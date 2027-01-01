@@ -10,6 +10,7 @@
 
 pub mod baseline_cmd;
 mod check;
+pub mod claim_fold;
 mod doctor;
 pub mod next_cmd;
 mod product;

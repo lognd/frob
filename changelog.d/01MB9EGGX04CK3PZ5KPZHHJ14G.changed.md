@@ -1,0 +1,1 @@
+`grimble check` text output folds the members of one `where` claim: refuted members that share a root edge print as one block naming the claim, the root and the first members, and undecided members that share a reason print as one block; `--json` still lists every member with `parent` and `root` (claim-compaction.md S4). Singleton members print as before.
