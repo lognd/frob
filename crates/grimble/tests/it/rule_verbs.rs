@@ -1,4 +1,4 @@
-//! `rule test`, `rule check`, `rule words` and `rule fmt` through the grimble command line.
+//! `rule test`, `rule check`, `rule word list` and `rule fmt` through the grimble command line.
 
 // frob:ticket 01M3ZX7FCFBJSWMTZGCQMW7215
 
@@ -86,18 +86,59 @@ fn rule_check_json_lists_cost_or_compile_errors_with_codes() {
     assert_eq!(env["data"]["files"][0]["diagnostics"][0]["code"], "GRL001");
 }
 
+// frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
 // frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
 #[test]
-fn rule_catalog_json_returns_the_entry_or_a_did_you_mean() {
+fn rule_word_show_returns_the_one_entry() {
     let dir = tempfile::tempdir().unwrap();
-    let (code, env, err) = grimble(dir.path(), &["rule", "words", "test", "--json"]);
-    assert_eq!(code, 0, "{env} {err}");
-    assert_eq!(env["data"]["entries"][0]["word"], "test");
-    let (code, env, _) = grimble(dir.path(), &["rule", "words", "tset", "--json"]);
-    assert_eq!(code, 2);
-    assert_eq!(env["ok"], false);
+    let (code, env, err) = grimble(dir.path(), &["rule", "word", "show", "test", "--json"]);
+    assert_eq!(
+        (code, env["data"]["entries"][0]["word"].as_str()),
+        (0, Some("test")),
+        "{env} {err}"
+    );
+}
+
+// frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn rule_word_show_suggests_the_near_word() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, env, _) = grimble(dir.path(), &["rule", "word", "show", "tset", "--json"]);
     let message = env["error"]["message"].as_str().unwrap_or_default();
-    assert!(message.contains("did you mean `test`"), "{env}");
+    assert!(
+        (code, message.contains("did you mean `test`")) == (2, true),
+        "{env}"
+    );
+}
+
+// frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn rule_word_list_lists_every_word() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, env, err) = grimble(dir.path(), &["rule", "word", "list", "--json"]);
+    let count = env["data"]["entries"].as_array().map_or(0, Vec::len);
+    assert!((code, count > 10) == (0, true), "{env} {err}");
+}
+
+// frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn the_old_rule_words_spelling_is_refused() {
+    let dir = tempfile::tempdir().unwrap();
+    let (code, _, _) = grimble(dir.path(), &["rule", "words", "test", "--json"]);
+    assert_eq!(code, 2);
+}
+
+// frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn the_old_rule_words_remedy_names_the_new_verb() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, env, _) = grimble(dir.path(), &["rule", "words", "test", "--json"]);
+    let remedy = env["error"]["remedy"].as_str().unwrap_or_default();
+    assert!(remedy.contains("rule word"), "{env}");
 }
 
 // frob:ticket 01M97F90YH211STP5Z6X0N1WMW
@@ -105,7 +146,7 @@ fn rule_catalog_json_returns_the_entry_or_a_did_you_mean() {
 #[test]
 fn an_unknown_catalog_word_is_a_usage_error_that_says_so() {
     let dir = tempfile::tempdir().unwrap();
-    let (code, env, _) = grimble(dir.path(), &["rule", "words", "fs", "--json"]);
+    let (code, env, _) = grimble(dir.path(), &["rule", "word", "show", "fs", "--json"]);
     assert_eq!(code, 2, "{env}");
     assert_eq!(env["ok"], false, "{env}");
     let message = env["error"]["message"].as_str().unwrap_or_default();

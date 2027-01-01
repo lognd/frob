@@ -1,0 +1,1 @@
+The verb `rule words` is now `rule word list` (every catalog word) and `rule word show WORD` (one word) in frob and grimble (verb-cohesion 8.1); the old spelling is refused with a remedy naming the new verbs.

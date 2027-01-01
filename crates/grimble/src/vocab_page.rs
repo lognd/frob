@@ -93,7 +93,7 @@ pub fn page(word: &str) -> Option<(&'static str, String)> {
         out.push_str(&section(w, &all));
     }
     out.push_str(
-        "\nAll words: docs/reference/vocabulary.md; `grimble rule words` lists the GRL words.\n",
+        "\nAll words: docs/reference/vocabulary.md; `grimble rule word list` lists the GRL words.\n",
     );
     Some((first.word, out))
 }

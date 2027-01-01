@@ -135,7 +135,8 @@ impl Product for FrobProduct {
             .register::<crate::refactor_rename::RefactorRename>()
             .register::<crate::rule_cmd::RuleTest>()
             .register::<crate::rule_cmd::RuleCheck>()
-            .register::<crate::rule_cmd::RuleWords>()
+            .register::<crate::rule_cmd::RuleWordList>()
+            .register::<crate::rule_cmd::RuleWordShow>()
             .register::<crate::rule_cmd::RuleFmt>()
             // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
             .register::<crate::rule_cmd::RuleNew>()

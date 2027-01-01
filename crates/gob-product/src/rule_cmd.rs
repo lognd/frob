@@ -1,4 +1,4 @@
-//! `rule test|check|words|fmt|new|why`: the rule verbs frob and grimble both register, as one macro.
+//! `rule test|check|word list|word show|fmt|new|why`: the rule verbs frob and grimble both register, as one macro.
 //!
 //! The verb derive needs a literal `product = "..."`, so the shared source is a macro each product
 //! invokes once: [`rule_verbs!`](crate::rule_verbs).
@@ -252,30 +252,60 @@ macro_rules! rule_verbs {
         }
     }
 
-    /// Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion.
+    /// List every catalog word (kind, verb and flag) a rule may name.
     #[derive(Debug, Clone, Default, gob_cli::Command)]
     #[command(
-        verb = "rule words",
-        next = "rule new <id> --from <file:line>",
+        verb = "rule word list",
+        next = "rule word show <word>",
         topic = "menu",
-        example = "rule words",
+        example = "rule word list",
         product = $product,
         idempotent = true,
         exits(ok, negative, usage, internal)
     )]
-    pub struct RuleWords {
-        word: Option<String>,
+    pub struct RuleWordList {}
+
+    impl Command for RuleWordList {
+        type Data = CatalogResult;
+
+        fn configure(cmd: ClapCommand) -> ClapCommand {
+            cmd
+        }
+
+        fn from_matches(_m: &ArgMatches) -> Result<Self, CliError> {
+            Ok(Self {})
+        }
+
+        // frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+        fn run(&self, _ctx: &Context) -> Outcome<CatalogResult> {
+            catalog_outcome(None)
+        }
     }
 
-    /// `RuleWords` flags.
+    /// Print one catalog word (kind, verb or flag); an unknown word gets a suggestion.
+    #[derive(Debug, Clone, Default, gob_cli::Command)]
+    #[command(
+        verb = "rule word show",
+        next = "rule new <id> --from <file:line>",
+        topic = "menu",
+        example = "rule word show test",
+        product = $product,
+        idempotent = true,
+        exits(ok, negative, usage, internal)
+    )]
+    pub struct RuleWordShow {
+        word: String,
+    }
+
+    /// `RuleWordShow` flags.
     #[derive(Debug, Clone, clap::Args)]
     #[command(about = None, long_about = None)]
     struct CatalogArgs {
-        #[arg(value_name = "WORD", help = "The word to look up; default list all")]
-        word: Option<String>,
+        #[arg(value_name = "WORD", help = "The word to look up")]
+        word: String,
     }
 
-    impl Command for RuleWords {
+    impl Command for RuleWordShow {
         type Data = CatalogResult;
 
         fn configure(cmd: ClapCommand) -> ClapCommand {
@@ -287,35 +317,38 @@ macro_rules! rule_verbs {
             Ok(Self { word: a.word })
         }
 
-        // frob:ticket 01M97F90YH211STP5Z6X0N1WMW
+        // frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
         fn run(&self, _ctx: &Context) -> Outcome<CatalogResult> {
-            let result = lookup(self.word.as_deref());
-            if result.entries.is_empty() {
-                let word = self.word.as_deref().unwrap_or_default();
-                let message = match &result.did_you_mean {
-                    Some(near) => format!("unknown catalog word `{word}`; did you mean `{near}`?"),
-                    None => format!("unknown catalog word `{word}`; run `rule words` to list the words"),
-                };
-                return Err(CliError::Usage(message));
-            }
-            let rows = result
-                .entries
-                .iter()
-                .map(|e| {
-                    let mut row = format!("{:<5} {:<14} {}", e.class, e.word, e.summary);
-                    for f in &e.fields {
-                        let _ = write!(
-                            row,
-                            "
-            .{} ({}) e.g. {}",
-                            f.name, f.ty, f.example
-                        );
-                    }
-                    row
-                })
-                .collect();
-            Ok($render(Payload::new(result), rows))
+            catalog_outcome(Some(&self.word))
         }
+    }
+
+    /// The usage error for a word the catalog does not hold.
+    fn unknown_word(word: &str, near: Option<&String>) -> CliError {
+        let message = match near {
+            Some(near) => format!("unknown catalog word `{word}`; did you mean `{near}`?"),
+            None => format!("unknown catalog word `{word}`; run `rule word list` to list the words"),
+        };
+        CliError::Usage(message)
+    }
+
+    /// One text row of a catalog entry: class, word, summary, then its fields.
+    fn catalog_row(e: &$crate::gob_plan::verbs::catalog::Entry) -> String {
+        let mut row = format!("{:<5} {:<14} {}", e.class, e.word, e.summary);
+        for f in &e.fields {
+            let _ = write!(row, "\n            .{} ({}) e.g. {}", f.name, f.ty, f.example);
+        }
+        row
+    }
+
+    /// Look the word up (all words for `None`) and render the entries.
+    fn catalog_outcome(word: Option<&str>) -> Outcome<CatalogResult> {
+        let result = lookup(word);
+        if result.entries.is_empty() {
+            return Err(unknown_word(word.unwrap_or_default(), result.did_you_mean.as_ref()));
+        }
+        let rows = result.entries.iter().map(catalog_row).collect();
+        Ok($render(Payload::new(result), rows))
     }
 
     /// Rewrite rule files to the canonical layout; `--check` only reports and exits 1 on a difference.

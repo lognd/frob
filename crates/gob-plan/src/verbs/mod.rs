@@ -1,4 +1,4 @@
-//! The library behind the `rule test`, `rule check`, `rule words` and `rule fmt` verbs
+//! The library behind the `rule test`, `rule check`, `rule word list` and `rule fmt` verbs
 //! (docs/design/shared/grl-spec.md section 11): every product registers thin commands over these functions.
 //!
 //! Each function takes rule text and returns plain serializable data plus the lines the text view

@@ -158,7 +158,7 @@ fn family_of(rule: &str) -> &str {
     }
 }
 
-/// The pack's `grimble rule words` rows, one per rule.
+/// The pack's `grimble rule word list` rows, one per rule.
 ///
 /// # Errors
 /// [`PackBuildError`] if the pack does not compile.

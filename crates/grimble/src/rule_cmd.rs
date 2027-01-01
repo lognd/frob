@@ -1,4 +1,4 @@
-//! `rule test`, `rule check`, `rule words`, `rule fmt` and `rule new`: thin verbs over `gob_plan::verbs`.
+//! `rule test`, `rule check`, `rule word list`, `rule word show`, `rule fmt` and `rule new`: thin verbs over `gob_plan::verbs`.
 //!
 //! `rule check` types the `config.*` relations from the config schema the binary ships (the job
 //! the retired `compile` verb did).

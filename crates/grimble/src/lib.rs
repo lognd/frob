@@ -187,7 +187,8 @@ impl Product for GrimbleProduct {
             show_cmd::Trace,
             rule_cmd::RuleTest,
             rule_cmd::RuleCheck,
-            rule_cmd::RuleWords,
+            rule_cmd::RuleWordList,
+            rule_cmd::RuleWordShow,
             rule_cmd::RuleFmt,
             // frob:ticket 01M3ZX7HCQYMTNB9S8ANCZA04W
             rule_cmd::RuleNew,

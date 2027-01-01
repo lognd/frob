@@ -85,7 +85,8 @@
 | `rule new` | no | yes | 0 ok, 3 refused, 2 usage, 4 internal | Scaffold `rules/ID.grl` from the code at `FILE:LINE`; `--dry-run` shows it without writing. |
 | `rule test` | yes | no | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Run the examples of rule files; exits 1 when any example fails. |
 | `rule why` | yes | no | 0 ok, 2 usage, 4 internal | Trace rule `ID` at `FILE:LINE`: the candidates there and the first clause that fails. |
-| `rule words` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Print a catalog word (kind, verb or flag), or list them all; an unknown word gets a suggestion. |
+| `rule word list` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | List every catalog word (kind, verb and flag) a rule may name. |
+| `rule word show` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | Print one catalog word (kind, verb or flag); an unknown word gets a suggestion. |
 | `self update` | no | yes | 0 ok, 1 negative, 3 refused, 2 usage, 4 internal | Replace frob, and on consent grimble and crunk, with a newer release. |
 | `stale` | yes | no | 0 ok, 1 negative, 2 usage, 4 internal | List every stale link and unacked tutorial topic, with the `frob ack` command to copy. |
 | `status` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository's standing: branch, freshness, land lock and live checks; `--view stats` shows velocity, capacity, points remaining, throughput, cycle and lead times and cost per point instead (a figure with too little history is Unresolved with its sample count). |
