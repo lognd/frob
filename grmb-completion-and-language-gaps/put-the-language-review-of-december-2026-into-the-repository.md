@@ -9,14 +9,10 @@ points = 1
 parent = "01MAFWTH0FNE3NX3XFQWAMZ1SC"
 reporter = "lognd"
 created = "2026-12-24T23:46:53Z"
-updated = "2027-01-01T12:46:07Z"
+updated = "2027-01-01T12:55:22Z"
 idempotency_key = "review-2026-12-N01"
 labels = ["no-story", "creates:docs/design/grimble/review-2026-12/**"]
 scope = ["docs/design/grimble/README.md", "docs/design/pages.toml", "docs/design/grimble/review-2026-12/**"]
-
-[[links]]
-kind = "blocks"
-target = "01MAN76N6JSYMW380WY29SBPRD"
 
 [[links]]
 kind = "blocks"
