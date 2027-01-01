@@ -3,7 +3,7 @@ id: rules
 title: See which rules run
 status: built
 next: tokens | Keep the token files honest
-defs: f6d502695287a1d4
+defs: 72fb56368c397f0e
 ---
 
 `crunk check` always enforces the core rules. The std pack rules are opt-in, switched on in the `[packs]` table of crunk.toml, and `crunk rule list` names the ones that table turns on. A fresh project has none switched on, and the list says so:

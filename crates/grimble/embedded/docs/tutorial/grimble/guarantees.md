@@ -3,7 +3,7 @@ id: guarantees
 title: Give a wire a contract
 status: built
 next: vmodel | Trace a need down to a design
-defs: 6e934dfd4385379e
+defs: 02960297776590b8
 ---
 
 A wire flow is one whose far end can be absent, older or newer than the caller: its object is a store, a queue, a cache or an external node (set by `kind`). Each direction of it names a versioned contract, or the check reports FLOW014. A contract is a block beside the flow with a `shape` that names a type (a function is FLOW018) and a versioning line: write `sends Internal contract c;` on the flow, then `contract c { shape "src/lib.rs::Row"; versioning(scheme=semver, current="1.0.0", compat=backward); }` beside it.
