@@ -9,6 +9,12 @@
 //! against the model at the base ref. An unapproved edit is judged with the **base** claim: a
 //! widened list keeps its base list and a deleted claim stays in force. The claim's text names the
 //! reason, so every finding of it says what to run.
+//!
+//! A `where` claim (claim-compaction.md Q6) has the same subject and one more facet: its member set.
+//! A member **removed** by an edit (an attribute changed or deleted, the operator or key changed, the
+//! claim deleted) is a weakening and needs the same approval; the fingerprint is `members=` and the sorted
+//! members now. Adding members needs nothing. An unapproved removal puts the removed members back into
+//! the model.
 
 // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
 
@@ -99,7 +105,7 @@ pub fn pending(
         return Vec::new();
     };
     let (now, then) = (claims(model), claims(base));
-    let mut out = Vec::new();
+    let mut out = member_pending(model, base, rows, j);
     for (subject, was) in &then {
         let (Some(old), now_claim) = (facets_of(was), now.get(subject)) else {
             continue;
@@ -129,6 +135,7 @@ pub fn pending(
 // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
 pub fn apply(model: &mut Model, base: Option<&Model>, pending: &[Pending]) {
     let Some(base) = base else { return };
+    restore_members(model, base, pending);
     for p in pending.iter().filter(|p| is_claim(&p.subject)) {
         let Some(was) = claims(base).remove(&p.subject).cloned() else {
             continue;
@@ -148,5 +155,92 @@ pub fn apply(model: &mut Model, base: Option<&Model>, pending: &[Pending]) {
         });
         tracing::info!(subject = %p.subject, "claim edit is unapproved; judged with the base claim");
         model.entities.insert(e.anchor.clone(), e);
+    }
+}
+
+/// The members of every `where` claim of `model`: subject to member anchor to entity.
+fn member_sets(model: &Model) -> BTreeMap<String, BTreeMap<String, &Entity>> {
+    let mut out: BTreeMap<String, BTreeMap<String, &Entity>> = BTreeMap::new();
+    for (anchor, e) in &model.entities {
+        if let Some(parent) = grimble_model::member_parent(anchor)
+            && !anchor.contains('|')
+        {
+            let name = parent.strip_prefix("claim/").unwrap_or(parent);
+            out.entry(format!("{PREFIX}{name}"))
+                .or_default()
+                .insert(anchor.clone(), e);
+        }
+    }
+    out
+}
+
+/// `members=` and the sorted member anchors: what a `where` claim promises.
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+fn members_fingerprint<'a>(anchors: impl Iterator<Item = &'a String>) -> String {
+    let list = anchors.cloned().collect::<Vec<_>>().join("|");
+    format!("members={list}")
+}
+
+/// The members of `then` that `now` lacks, in order: the weakening of an edit (claim-compaction.md Q6).
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+fn removed<'a>(
+    then: &'a BTreeMap<String, &'a Entity>,
+    now: Option<&BTreeMap<String, &Entity>>,
+) -> Vec<&'a String> {
+    then.keys()
+        .filter(|a| now.is_none_or(|n| !n.contains_key(*a)))
+        .collect()
+}
+
+/// The `where` claims of `model` that lost members against `base` and have no live approval row.
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+fn member_pending(
+    model: &Model,
+    base: &Model,
+    rows: &[gob_lock::ApprovalEntry],
+    j: &Judge,
+) -> Vec<Pending> {
+    let (now, then) = (member_sets(model), member_sets(base));
+    let mut out = Vec::new();
+    for (subject, was) in &then {
+        let here = now.get(subject);
+        let gone = removed(was, here);
+        if gone.is_empty() {
+            continue;
+        }
+        let fingerprint = members_fingerprint(here.into_iter().flat_map(BTreeMap::keys));
+        if rows.iter().any(|r| row_live(r, subject, &fingerprint, j)) {
+            continue;
+        }
+        let site = here.unwrap_or(was).values().next().map_or_else(
+            || (String::new(), (0, 0)),
+            |e| (e.file.clone(), (e.span.start, e.span.end)),
+        );
+        out.push(Pending {
+            subject: subject.clone(),
+            fingerprint,
+            base: Some(members_fingerprint(was.keys())),
+            kind: Kind::Widened,
+            flows: gone.into_iter().cloned().collect(),
+            site,
+        });
+    }
+    out
+}
+
+/// Put the members an unapproved edit removed back into `model`, so they stay in force.
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+fn restore_members(model: &mut Model, base: &Model, pending: &[Pending]) {
+    let then = member_sets(base);
+    for p in pending.iter().filter(|p| is_claim(&p.subject)) {
+        let Some(was) = then.get(&p.subject) else {
+            continue;
+        };
+        for anchor in &p.flows {
+            if let Some(e) = was.get(anchor) {
+                tracing::info!(%anchor, "member removal is unapproved; the base member stays");
+                model.entities.insert(anchor.clone(), (*e).clone());
+            }
+        }
     }
 }

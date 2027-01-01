@@ -327,3 +327,66 @@ fn a_refuted_member_carries_its_parent_and_the_root_edge() {
     let files = ModelFiles::new().with_file("design/model.grmb", twin.as_bytes());
     assert!(check_model(&files).iter().all(|f| f.member.is_none()));
 }
+
+const ACC: &str = "owner=\"me\" until=2099-01-01 because=\"legacy\"";
+
+/// The MDL006 and MDL009 findings of a model that writes `accept` lines after the fence.
+fn accept_findings(accepts: &str) -> Vec<(String, String, String)> {
+    let m = model(
+        NODES,
+        &[],
+        &format!("claim fence {{\n  {FENCE}\n}}\n{accepts}\n"),
+    );
+    let mut all = findings(&m, "MDL006");
+    all.extend(findings(&m, "MDL009"));
+    all
+}
+
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:tests crates/grimble-model/src/where_claim.rs::accept_target
+#[test]
+fn accept_names_one_member_of_a_where_claim() {
+    assert!(accept_findings(&format!("accept CLAIM001 on fence[b, c] {ACC};")).is_empty());
+    let parent = accept_findings(&format!("accept CLAIM001 on fence {ACC};"));
+    assert_eq!(parent.len(), 1, "{parent:?}");
+    assert_eq!(parent[0].0, "MDL009");
+    assert!(
+        parent[0].2.contains("accept-names-member") && parent[0].2.contains("fence[X, Y]"),
+        "{parent:?}"
+    );
+    // a pair the comparison does not admit (a is above b) is no member
+    let none = accept_findings(&format!("accept CLAIM001 on fence[a, b] {ACC};"));
+    assert_eq!(none.len(), 1, "{none:?}");
+    assert_eq!(none[0].0, "MDL006");
+    // a node that does not exist
+    let unknown = accept_findings(&format!("accept CLAIM001 on fence[b, nope] {ACC};"));
+    assert_eq!(unknown[0].0, "MDL006", "{unknown:?}");
+}
+
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:tests crates/grimble-model/src/where_claim.rs::accept_target
+#[test]
+fn a_member_reference_on_an_ordinary_claim_is_mdl009() {
+    let m = model(
+        NODES,
+        &[],
+        &format!("claim t {{\n  never b depends on c;\n}}\naccept CLAIM001 on t[b, c] {ACC};\n"),
+    );
+    let got = findings(&m, "MDL009");
+    assert_eq!(got.len(), 1, "{got:?}");
+}
+
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:tests crates/grimble-model/src/ast.rs::on_written
+#[test]
+fn a_member_accept_formats_and_reparses() {
+    let m = model(
+        NODES,
+        &[],
+        &format!("claim fence {{\n  {FENCE}\n}}\naccept CLAIM001 on fence[b, c] {ACC};\n"),
+    );
+    let once = format_file(&parse_file("design/m.grmb", m.as_bytes())).expect("formats");
+    assert!(once.contains("on fence[b, c]"), "{once}");
+    let again = format_file(&parse_file("design/m.grmb", once.as_bytes())).expect("formats");
+    assert_eq!(once, again);
+}

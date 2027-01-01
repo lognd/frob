@@ -1062,6 +1062,11 @@ impl Parser<'_> {
         } else {
             None
         };
+        let member = if on.is_some() && self.at_p(Punct::LBracket) {
+            Some(self.member_ref()?)
+        } else {
+            None
+        };
         let mut attrs = self.exception_scope()?;
         let keys = self.key_vals()?;
         if let Some(k) = keys
@@ -1081,8 +1086,20 @@ impl Parser<'_> {
             kind,
             rule,
             on,
+            member,
             attrs,
         })
+    }
+
+    /// `[X, Y]` after an `accept ... on C`: the two nodes of one member of a `where` claim.
+    // frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+    fn member_ref(&mut self) -> PResult<(RefPath, RefPath)> {
+        self.expect_p(Punct::LBracket)?;
+        let x = self.ref_path("a node name")?;
+        self.expect_p(Punct::Comma)?;
+        let y = self.ref_path("a node name")?;
+        self.expect_p(Punct::RBracket)?;
+        Ok((x, y))
     }
 
     /// `[for ATOM | for PART] [at "SEL"]` of an exception, folded into the `atom`, `part` and `at`

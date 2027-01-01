@@ -378,3 +378,75 @@ pub fn member_parent(anchor: &str) -> Option<&str> {
     let name = parent.strip_prefix("claim/")?;
     (!name.is_empty() && !name.contains('/')).then_some(parent)
 }
+
+/// What an `accept ... on ITEM` or `accept ... on ITEM[X, Y]` names, judged against the item's `where` sentence.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AcceptTarget {
+    /// The item has no `where` sentence and no member was written: an ordinary accept.
+    Plain,
+    /// A member was written but the item has no `where` sentence.
+    NotWhere,
+    /// The item is a `where` claim and no member was written (MDL009 `accept-names-member`); the members it has.
+    Parent(Vec<String>),
+    /// A member was written that the claim does not have; the members it has.
+    NoMember(Vec<String>),
+    /// The member's anchor, `claim/C[X, Y]`.
+    Member(String),
+}
+
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+/// Judge what an accept on the item `rec` names (claim-compaction.md 4.4). `ends` holds the full names of the two nodes of
+/// `on C[X, Y]`, `None` when no member was written. Pure: it reads the lowering only.
+#[must_use]
+pub fn accept_target(
+    rec: &EntityRec<'_>,
+    idx: &Index<'_>,
+    ends: Option<(&str, &str)>,
+) -> AcceptTarget {
+    let found = rec.entity.clauses.iter().find_map(|c| match &c.kind {
+        ClauseKind::What(w @ ClaimWhat::Where { .. }) => Some((w, c.span)),
+        _ => None,
+    });
+    let Some((w, span)) = found else {
+        return if ends.is_some() {
+            AcceptTarget::NotWhere
+        } else {
+            AcceptTarget::Plain
+        };
+    };
+    let pairs = member_pairs(idx, rec.file, w, span);
+    let names = || {
+        pairs
+            .iter()
+            .map(|(x, y)| format!("{}[{x}, {y}]", rec.full))
+            .collect::<Vec<_>>()
+    };
+    match ends {
+        None => AcceptTarget::Parent(names()),
+        Some((x, y)) if pairs.iter().any(|(a, b)| a == x && b == y) => {
+            AcceptTarget::Member(format!("claim/{}[{x}, {y}]", rec.full))
+        }
+        Some(_) => AcceptTarget::NoMember(names()),
+    }
+}
+
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+/// The anchor of the member an `accept ... on C[X, Y]` names, resolved from the scope `ctx`; `None` when the exception
+/// writes no member or any part does not resolve to one.
+#[must_use]
+pub fn accept_member_anchor(
+    idx: &Index<'_>,
+    ctx: &[String],
+    x: &crate::ast::Exception,
+) -> Option<String> {
+    let (on, (a, b)) = (x.on.as_ref()?, x.member.as_ref()?);
+    let node = |p: &crate::ast::RefPath| {
+        let r = idx.resolve(ctx, p)?;
+        (idx.kind(r.rec) == EntityKind::Node).then(|| idx.entities[r.rec].full.clone())
+    };
+    let rec = &idx.entities[idx.resolve(ctx, on)?.rec];
+    match accept_target(rec, idx, Some((&node(a)?, &node(b)?))) {
+        AcceptTarget::Member(anchor) => Some(anchor),
+        _ => None,
+    }
+}

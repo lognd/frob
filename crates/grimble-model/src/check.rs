@@ -3539,14 +3539,66 @@ impl<'a> Checker<'a> {
         };
         self.exception(ctx, x, top.exc.span, &anchor);
         if let Some(on) = &x.on {
-            self.resolve_kind(
+            let rec = self.resolve_kind(
                 (top.file, &top.ctx),
                 on,
                 &EntityKind::ALL,
                 "MDL006",
                 &anchor,
             );
+            if let Some(rec) = rec {
+                self.accept_member(top, rec, &anchor);
+            }
         }
+    }
+
+    // frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+    /// An accept on a `where` claim names one member `C[X, Y]` (claim-compaction.md 4.4): on the parent it is MDL009
+    /// `accept-names-member`, and a member the claim does not have is MDL006.
+    fn accept_member(&mut self, top: &crate::model::TopExcRec<'_>, rec: usize, anchor: &str) {
+        use crate::where_claim::{AcceptTarget, accept_target};
+        let x = &top.exc.exception;
+        let ctx = (top.file, top.ctx.as_slice());
+        let ends = x.member.as_ref().map(|(a, b)| {
+            let mut full = |p: &RefPath| {
+                let at = self.resolve_kind(ctx, p, &[EntityKind::Node], "MDL006", anchor)?;
+                Some(self.idx.entities[at].full.clone())
+            };
+            (full(a), full(b))
+        });
+        let names = match &ends {
+            Some((Some(a), Some(b))) => Some((a.as_str(), b.as_str())),
+            Some(_) => return,
+            None => None,
+        };
+        let span = x.on.as_ref().map_or(top.exc.span, |o| o.span);
+        let target = accept_target(&self.idx.entities[rec], &self.idx, names);
+        let (rule, msg) = match target {
+            AcceptTarget::Plain | AcceptTarget::Member(_) => return,
+            AcceptTarget::NotWhere => (
+                "MDL009",
+                "`[X, Y]` names a member of a `where` claim, and this item is not one".to_owned(),
+            ),
+            AcceptTarget::Parent(all) => (
+                "MDL009",
+                format!(
+                    "accept-names-member: an accept on a `where` claim would silence pairs that break later; name one member, `accept {} on {}[X, Y] ...` (members: {}; `grimble explain claim {}` lists the refuted ones)",
+                    x.rule.text,
+                    x.on.as_ref().map(RefPath::written).unwrap_or_default(),
+                    list_head(&all),
+                    x.on.as_ref().map(RefPath::written).unwrap_or_default()
+                ),
+            ),
+            AcceptTarget::NoMember(all) => (
+                "MDL006",
+                format!(
+                    "`{}` is not a member of the claim (members: {})",
+                    x.on_written().unwrap_or_default(),
+                    list_head(&all)
+                ),
+            ),
+        };
+        self.raise(rule, None, top.file, span, msg, anchor);
     }
 
     // ----- extensions -----
@@ -3836,5 +3888,21 @@ fn link_error(link: LinkKind, kind: Option<&str>, tkind: Option<&str>) -> Option
             Some("`supersedes` joins two decisions".to_owned())
         }
         _ => None,
+    }
+}
+
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+/// The first few names of `all`, with how many more there are.
+fn list_head(all: &[String]) -> String {
+    const SHOWN: usize = 4;
+    let shown = all
+        .iter()
+        .take(SHOWN)
+        .cloned()
+        .collect::<Vec<_>>()
+        .join(", ");
+    match all.len().saturating_sub(SHOWN) {
+        0 => shown,
+        more => format!("{shown}, and {more} more"),
     }
 }

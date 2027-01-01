@@ -453,6 +453,10 @@ pub fn rows(lock: Option<&gob_lock::LockFile>) -> Vec<gob_lock::ApprovalEntry> {
 // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
 fn gate_applies(model: &Model) -> bool {
     model.entities.values().any(|e| e.survives.is_some())
+        || model
+            .entities
+            .keys()
+            .any(|a| grimble_model::member_parent(a).is_some())
         || !model.plan.is_empty()
         || model.entities.values().any(|e| e.kind == EntityKind::Flow)
 }

@@ -4,6 +4,8 @@
 
 // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
 
+use std::fmt::Write as _;
+
 use grimble_bind::claim_approval;
 use grimble_bind::flow_approval::{self, Judge, Kind};
 use grimble_bind::model::Model;
@@ -281,4 +283,59 @@ fn an_erased_rust_error_with_ok_arms_is_claim003_never_holds() {
         "{}",
         rows(&b)
     );
+}
+
+const FENCE_NODES: &str = "grimble = \"2\";\nmodule m;\n";
+
+fn fence(layers: &[(&str, u32)]) -> String {
+    let mut s = String::from(FENCE_NODES);
+    for (n, l) in layers {
+        write!(
+            s,
+            "node {n} : trusted {{\n  kind component;\n  owns \"{n}/**\";\n  attr layer = {l};\n}}\n"
+        )
+        .unwrap();
+    }
+    s.push_str(
+        "claim fence {\n  never A depends on B where attr layer of A <= attr layer of B;\n}\n",
+    );
+    s
+}
+
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:tests crates/grimble-bind/src/claim_approval.rs::pending
+#[test]
+fn a_where_claim_losing_members_needs_approval_and_gaining_members_does_not() {
+    let base = fence(&[("a", 1), ("b", 2), ("c", 3)]);
+    // b moves above c: members (b, c) and (c, b)... the set changes; a drop of the layer removes members
+    let dropped = fence(&[("a", 1), ("b", 2)]);
+    let got = pending(&base, &dropped);
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert_eq!(got[0].subject, "claim:fence");
+    assert_eq!(got[0].kind, Kind::Widened);
+    assert!(got[0].fingerprint.starts_with("members="), "{got:?}");
+    assert!(
+        got[0].flows.iter().any(|a| a == "claim/fence[a, c]"),
+        "{:?}",
+        got[0].flows
+    );
+    assert!(pending(&dropped, &base).is_empty(), "adding members");
+    assert!(pending(&base, &base).is_empty(), "unchanged");
+    assert_eq!(pending(&base, &claim_model("")).len(), 1, "claim deleted");
+}
+
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+// frob:tests crates/grimble-bind/src/claim_approval.rs::apply
+#[test]
+fn an_unapproved_member_removal_puts_the_base_members_back() {
+    let (base, dropped) = (
+        fence(&[("a", 1), ("b", 2), ("c", 3)]),
+        fence(&[("a", 1), ("b", 2)]),
+    );
+    let (b, mut now) = (load(&base), load(&dropped));
+    assert!(!now.entities.contains_key("claim/fence[a, c]"));
+    let got = claim_approval::pending(&now, Some(&b), &[], &Judge::default());
+    claim_approval::apply(&mut now, Some(&b), &got);
+    assert!(now.entities.contains_key("claim/fence[a, c]"));
+    assert!(now.entities.contains_key("claim/fence[b, c]"));
 }

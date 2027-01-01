@@ -141,8 +141,8 @@ pub fn canonical_level(level: &str) -> &str {
 /// The canonical text of an exception without the trailing `;`.
 pub fn exception_text(e: &Exception) -> String {
     let mut out = format!("{} {}", e.kind.keyword(), e.rule.text);
-    if let Some(on) = &e.on {
-        write!(out, " on {}", on.written()).ok();
+    if let Some(on) = e.on_written() {
+        write!(out, " on {on}").ok();
     }
     let scope = |k: &str| e.attrs.iter().find(|kv| kv.key.text == k);
     if let Some(kv) = scope("part") {

@@ -60,7 +60,9 @@ pub mod unit_alias;
 pub mod unit_expr;
 pub mod units;
 mod where_claim;
-pub use where_claim::{member_pairs, member_parent};
+pub use where_claim::{
+    AcceptTarget, accept_member_anchor, accept_target, member_pairs, member_parent,
+};
 pub mod work_plan;
 
 mod atoms;

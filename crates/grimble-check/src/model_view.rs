@@ -180,6 +180,7 @@ struct Site<'a> {
 }
 
 // frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
+// frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
 fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> ExceptionRow {
     let attr = |k: &str| {
         x.attrs
@@ -202,6 +203,11 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
         .parse::<RuleId>()
         .ok()
         .filter(|_| !grimble_model::check::is_cap_exception_rule(&x.rule.text))
+        // An accept on `C[X, Y]` binds nothing yet: every member finding of C shares C's span, so the
+        // span cover would silence all members (a widening). Matching one member needs the finding's
+        // anchor in the exception cover (a gob-rules change a reviewer must approve), so until then
+        // the member accept is inert and every member stays in force.
+        .filter(|_| x.member.is_none())
         .map(|rule| BoundException {
             exception: Exception {
                 kind: bound_kind(x.kind),
@@ -433,11 +439,7 @@ impl ModelView {
                     file: &parsed.path,
                     text: &parsed.text,
                     start: top.exc.span.start,
-                    on: x
-                        .on
-                        .as_ref()
-                        .map(grimble_model::ast::RefPath::written)
-                        .unwrap_or_default(),
+                    on: x.on_written().unwrap_or_default(),
                     cover_file,
                     cover,
                 };

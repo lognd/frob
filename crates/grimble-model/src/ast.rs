@@ -350,8 +350,23 @@ pub struct Exception {
     pub rule: Ident,
     /// `on REF`, if written.
     pub on: Option<RefPath>,
+    /// The two node references of `on C[X, Y]`, naming one member of a `where` claim (claim-compaction.md 4.4).
+    pub member: Option<(RefPath, RefPath)>,
     /// The `key=value` attributes.
     pub attrs: Vec<KeyVal>,
+}
+
+impl Exception {
+    /// The `on` target as written: `C` or `C[X, Y]`.
+    // frob:ticket 01MB9EGHJ5QRTKTMDTMV0WG9WKN
+    #[must_use]
+    pub fn on_written(&self) -> Option<String> {
+        let on = self.on.as_ref()?;
+        Some(match &self.member {
+            Some((x, y)) => format!("{}[{}, {}]", on.written(), x.written(), y.written()),
+            None => on.written(),
+        })
+    }
 }
 
 /// `versioning k=v ...`.
