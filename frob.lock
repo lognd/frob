@@ -6602,6 +6602,21 @@ reviewed = "3726522065cd86ff312c286b7c537c5a3e94232b4caa4aeccbe9fe47e5bfa6da"
 verdict = "f59e00988fcad25f75db55279d27c8281b66c13ec1d5019bf447a21eb061e0e0"
 
 [[symbol]]
+identity = "docs/tutorial/frob/doctor.md"
+symref = "docs/tutorial/frob/doctor.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "1b09bed723426e8f8fd2a51e6b34ef0860577da7503072c05ff7ce1cf5ee515c"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T14:35:33.9825294Z"
+reason = "Ran frob doctor with the real binary directly: exit 0 with all sections outside a git repo (Git discovered false, Config present false), merge driver unset before init and ok after init+commit with Config present true and 0 missing knobs, TICK011 finding printed exit 0, --gc-plan usage lines for build worktrees caches artifacts land-base, --sorries without grimble prints an error line exit 0, --bogus E-USAGE exit 2, --json has one key per section (12 keys); embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "5c589a4f7c187eea12a7b6d44139fe3d09601cd47fc514c47cbcf34a62c5ada6"
+verdict = "8665d06590b42f4616af23a9478fd1c225d4c202d03316ccdd30a4f530050eb5"
+
+[[symbol]]
 identity = "docs/tutorial/frob/drift.md"
 symref = "docs/tutorial/frob/drift.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
