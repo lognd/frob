@@ -129,6 +129,12 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "profile"
+tokens = 210
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "ratchet"
 tokens = 483
 status = "built"
