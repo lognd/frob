@@ -24,6 +24,7 @@ topic: mirror
 topic: remote
 topic: pack
 topic: profile
+topic: teach
 topic: cheat
 ---
 
