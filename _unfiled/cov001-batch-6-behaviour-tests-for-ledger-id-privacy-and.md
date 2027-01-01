@@ -2,12 +2,13 @@
 id = "01MB84DPK76WE6SG9PZVXFQQHM"
 title = "COV001 batch 6: behaviour tests for ledger id, privacy and sync-policy helpers"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T08:03:53Z"
-updated = "2027-01-01T13:50:57Z"
+updated = "2027-01-01T13:54:22Z"
 labels = ["standalone", "no-story"]
 scope = ["crates/frob-ledger/src/id.rs", "crates/frob-ledger/src/privacy.rs", "crates/frob-ledger/src/sync_policy.rs", "crates/frob-ledger/src/slug.rs"]
 
