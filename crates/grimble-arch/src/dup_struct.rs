@@ -19,7 +19,7 @@ use crate::dup_lex::{Kind, Tok, tokens};
 use crate::{DUP_OWNER, DUP_SCAN, DUP_STRUCT, Verdict};
 
 /// Statements a function needs before its shape means anything; fewer is idiom, not a design.
-const MIN_STATEMENTS: usize = 4;
+pub(crate) const MIN_STATEMENTS: usize = 4;
 /// Sites listed in a message before it says "and N more".
 const LISTED_SITES: usize = 12;
 /// Adapter language tags whose functions are fingerprinted (every gob-symbols language with functions).
@@ -109,7 +109,7 @@ pub(crate) fn fingerprint(toks: &[Tok<'_>], hash_style: bool) -> Option<(u128, u
 
 /// [`fingerprint`] with a caller-chosen statement floor (the owner-clone rule judges short functions).
 // frob:ticket 01MB6X5Q17BG9F6M2R8FCZ9KZD
-fn fingerprint_min(
+pub(crate) fn fingerprint_min(
     toks: &[Tok<'_>],
     hash_style: bool,
     min_statements: usize,
@@ -135,7 +135,7 @@ fn is_callable(rec: &SymbolRecord) -> bool {
 }
 
 /// The fingerprinted functions of the walk (those with at least `min_tokens` tokens), and the files lexed.
-fn units(
+pub(crate) fn units(
     graph: &SymbolGraph,
     read: &dyn Fn(&str) -> Option<String>,
     min_tokens: usize,

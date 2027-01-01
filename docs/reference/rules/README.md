@@ -251,6 +251,7 @@
 | [DUP004](DUP004.md) | arch-structural-duplicate-code | error | manual | Pn | true | A function in a changed file has the same statement shapes as another function, whatever the names and statement order. |
 | [DUP005](DUP005.md) | arch-structural-duplicate-scan | error | manual | Pn | true | A function anywhere in the repository has the same statement shapes as another function, whatever the names and statement order. |
 | [DUP006](DUP006.md) | arch-owner-clone | error | manual | Pn | true | A function outside an owner crate has the same statement shapes as a public function of that owner, whatever the names. |
+| [DUP007](DUP007.md) | arch-clone-changed-alone | error | manual | Pn | false | A function was edited against the base while its structural clone was left as it was. |
 
 ## ERR
 

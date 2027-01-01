@@ -1,0 +1,1 @@
+grimble: DUP007 arch-clone-changed-alone reports a Rust function whose body changed against the base while every structural clone of it at the base (the DUP004 statement-shape classes) stayed as it was, naming the siblings; clones changed in the same diff are clean, and a finding is a non-required Unresolved (clone-changed-alone) that never gates.

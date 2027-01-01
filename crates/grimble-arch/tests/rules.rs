@@ -199,6 +199,10 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     if case.rule.as_str().starts_with("HIST") {
         return hist_runner(case);
     }
+    // frob:tests crates/grimble-arch/src/rules/dup007.rs::Dup007
+    if case.rule.as_str() == "DUP007" {
+        return alone_runner(case);
+    }
     // frob:tests crates/grimble-arch/src/rules/coh005.rs::Coh005
     if case.rule.as_str() == "COH005" {
         return envy_runner(case);
@@ -405,6 +409,35 @@ fn envy_runner(case: &gob_mdtest::Case) -> Vec<Finding> {
         .collect()
 }
 
+// frob:ticket 01MB9EG9Y85T2W0C58F1GXEHBK
+/// Run one DUP007 example: the page's words say which of two clones changed (`alone` the first only, `both` both).
+fn alone_runner(case: &gob_mdtest::Case) -> Vec<Finding> {
+    let words = case.config.as_deref().unwrap_or("");
+    let has = |w: &str| words.split_whitespace().any(|x| x == w);
+    let unit = |name: &str, changed: bool| grimble_arch::CloneUnit {
+        name: format!("{}::{name}", case.file_name),
+        file: case.file_name.clone(),
+        range: (0, 0),
+        base_shape: 7,
+        changed,
+    };
+    let facts = grimble_arch::CloneAloneFacts {
+        units: vec![
+            unit("first", has("alone") || has("both")),
+            unit("second", has("both")),
+        ],
+    };
+    let mut report = grimble_arch::ArchReport::default();
+    grimble_arch::analyze_clone_alone(&facts, &mut report);
+    let mut files = FileInterner::new();
+    report
+        .findings
+        .into_iter()
+        .filter(|f| f.rule == case.rule.as_str())
+        .filter_map(|f| f.into_finding(&mut files))
+        .collect()
+}
+
 gob_mdtest::mdtest!(dir = "src/rules", runner = runner);
 
 #[test]
@@ -541,7 +574,7 @@ fn host_binds_and_converts() {
     // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
     // frob:tests crates/grimble-arch/src/host.rs::ArchHost.arch_subjects_of
     // frob:tests crates/grimble-verdict/src/lib.rs::Verdict.into_finding
-    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 15);
+    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 16);
     assert_eq!(
         grimble_arch::host::ArchHost::arch_subjects_of(&Fixed, "DEAD001"),
         7

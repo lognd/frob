@@ -760,12 +760,14 @@ fn unity_vocab(root: &std::path::Path) -> Option<gob_ir::engine::EngineVocab> {
 /// Run the architecture rules over the walk (graph built from the bound code, uncached).
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
 // frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+// frob:ticket 01MB9EG9Y85T2W0C58F1GXEHBK
 fn arch_report(
     root: &std::path::Path,
     entries: &[gob_walk::FileEntry],
     table: &GrimbleTable,
     read: &dyn Fn(&str) -> Option<String>,
     changed: &BTreeSet<String>,
+    base_rev: Option<&str>,
     vocab: Option<&gob_ir::engine::EngineVocab>,
 ) -> ArchReport {
     let is_entry = |name: &str| vocab.is_some_and(|v| v.is_message(name));
@@ -794,6 +796,17 @@ fn arch_report(
         is_engine_entry: &is_entry,
     });
     grimble_arch::analyze_envy(&crate::envy_facts::envy_facts(&graph, read), &mut report);
+    if let Some(rev) = base_rev {
+        let read_base = crate::clone_alone_base::base_reader(root, rev);
+        let facts = grimble_arch::clone_alone_facts(
+            &graph,
+            read,
+            &read_base,
+            usize::try_from(table.dup_min_tokens).unwrap_or(usize::MAX),
+            changed,
+        );
+        grimble_arch::analyze_clone_alone(&facts, &mut report);
+    }
     report
 }
 
@@ -922,6 +935,7 @@ fn remap(findings: Vec<Finding>, from: &FileInterner, to: &mut FileInterner) -> 
 }
 
 /// The architecture and PATH reports of the walk, from the cache when `digest` has them.
+// frob:ticket 01MB9EG9Y85T2W0C58F1GXEHBK
 #[allow(
     clippy::too_many_lines,
     reason = "one cache lookup, compute and store block per report family"
@@ -933,6 +947,7 @@ fn reports(
     coh_opts: &CohPassOptions,
     path_opts: &grimble_lints::path::Options,
     changed: &BTreeSet<String>,
+    base_rev: Option<&str>,
 ) -> (
     ArchReport,
     PathReport,
@@ -959,13 +974,15 @@ fn reports(
     );
     // The unity pack roots engine messages for DEAD001, so enabling it changes the report.
     let vocab = unity_vocab(&cx.core.root);
+    // DUP007 compares against the text at the base commit, so that commit is part of the key too.
     let arch_kind = format!(
-        "arch-{}-{}-{changed_digest}-{}-{}-{}",
+        "arch-{}-{}-{changed_digest}-{}-{}-{}-{}",
         table.dup_min_tokens,
         table.dup_min_occurrences,
         table.dup_min_fn_tokens,
         u8::from(table.scan_enabled()),
-        u8::from(vocab.is_some())
+        u8::from(vocab.is_some()),
+        base_rev.unwrap_or("-")
     );
     let arch_key = report_cache::key(&arch_kind, digest, &engine, table.large_lines);
     // The allowed literals change the PATH report, so they are part of its key.
@@ -1063,6 +1080,7 @@ fn reports(
                         table,
                         &read,
                         changed,
+                        base_rev,
                         vocab.as_ref(),
                     )
                 });
@@ -1172,6 +1190,7 @@ impl Product for Grimble {
         PRODUCT
     }
 
+    // frob:ticket 01MB9EG9Y85T2W0C58F1GXEHBK
     #[allow(
         clippy::too_many_lines,
         reason = "one collect step assembling every report"
@@ -1285,9 +1304,17 @@ impl Product for Grimble {
             model: ModelLayers::from_model(&model),
         };
         let changed = changed_files(&cx.core.root, self.base.as_deref());
+        let base_rev = crate::clone_alone_base::base_rev(&cx.core.root, self.base.as_deref());
         let path_opts = PathTable::load(&cx.core.root)?.options();
-        let (mut arch, path, time, pair, err, res, typing, unity, coh) =
-            reports(cx, &digest, &table, &coh_opts, &path_opts, &changed);
+        let (mut arch, path, time, pair, err, res, typing, unity, coh) = reports(
+            cx,
+            &digest,
+            &table,
+            &coh_opts,
+            &path_opts,
+            &changed,
+            base_rev.as_deref(),
+        );
         attach_history(cx, &model, self.base.as_deref(), &mut arch);
         let log_table = LogTable::load(&cx.core.root)?;
         let log_opts = crate::log::pass::LogOptions {

@@ -13,6 +13,7 @@
 //! | `HIST002` | Pn | never (history never gates): two nodes under a `never A depends on B` or `never A flows to B` claim that changed together anyway (lift 1.5) are a non-required Unresolved | as `HIST001` |
 //! | `COH005` | Pn | never (reported, never gating): a unit with more than 5 distinct foreign members accessed, under one third of its accesses on its own type and at most 5 foreign modules is a non-required Unresolved (`feature-envy`) | accesses with an unresolved or external owner are excluded from the count and named in the message |
 //! | `HIST003` | Pn | never (history never gates): a node whose changes co-change with 4 or more partners that each pass the `HIST001` measure test, declared or not, is a non-required Unresolved | as `HIST001` |
+//! | `DUP007` | Pn | never (reported, never gating): a function whose body changed against the base while every structural clone of it at the base stayed as it was is a non-required Unresolved (`clone-changed-alone`); siblings changed in the same diff clear it | a function with no counterpart at the base, or a file unreadable at the base, is not judged |
 //! | `LARGE001` | Pn | a function, method or type longer than `large_lines` | never (a size is exact) |
 //! | `DEAD001` | P- | a private function or method no edge reaches | only May edges reach it, or an Unknown edge spells its name |
 //! | `VIS001` | P- | a `pub` Rust free function outside the public API that no other package reaches | only a May edge reaches it from outside, or an Unknown edge from another package spells its name |
@@ -45,6 +46,8 @@
 
 // frob:ticket 01M3Z7141TW2H3HXJRK1QBHP7T
 
+mod clone_alone;
+mod clone_alone_facts;
 mod cochange;
 mod cycle;
 mod dead;
@@ -63,6 +66,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use gob_symbols::SymbolGraph;
 
+pub use clone_alone::{CloneAloneFacts, CloneUnit, analyze_clone_alone};
+pub use clone_alone_facts::clone_alone_facts;
 pub use cochange::{
     ClaimPair, CochangeFacts, HistTx, History, analyze_history, history_unavailable,
 };
@@ -117,6 +122,10 @@ pub const DUP_SCAN: &str = "DUP005";
 
 /// Rule id of the owner-clone rule: a function outside an owner crate that copies an owner's public function.
 pub const DUP_OWNER: &str = "DUP006";
+
+// frob:ticket 01MB9EG9Y85T2W0C58F1GXEHBK
+/// Rule id of the clone changed alone rule (a function edited while its structural clone was not).
+pub const DUP_ALONE: &str = "DUP007";
 
 /// Default token floor of a `DUP006` function (the `dup_min_fn_tokens` knob); far below the window size because owner functions are short.
 pub const DUP_OWNER_MIN_TOKENS: u64 = 30;

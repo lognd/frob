@@ -39,6 +39,7 @@ use gob_diagnostics as _; // unused today; removal tracked in ~MKG678C
 
 pub mod bind_cache;
 pub mod callee_effects;
+mod clone_alone_base;
 pub mod coh001;
 pub mod coh002;
 pub mod coh003;
