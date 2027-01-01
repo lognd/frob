@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T01:59:49Z"
+digest = "2cafbac2032b848f83b8c53ac93f0b3bf4b9f3fcd487bd8a56b595a8659b4588"
+head = "bda9b1f675b3ce9968ebc17f00e129f4e1ee149b"
+passed = true
+provider = "commit"
+ref = "956b5da95f7f8c949c6c03c39d459b0641043382"
+size = 0
+status = "measured"
+at = "2027-01-01T01:59:49Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MA4Z976JVZTWG66JETDH9PBC.added.md", "crates/frob/tests/siblings/docs_rule_ids.allow", "crates/grimble-model/src/check.rs", "crates/grimble-model/src/rules/mod.rs", "crates/grimble-model/src/rules/work004.md", "crates/grimble-model/src/rules/work004.rs", "crates/grimble-model/src/work_plan.rs", "crates/grimble-model/tests/corpus/plan/work004-clean/design/model.grmb", "crates/grimble-model/tests/corpus/plan/work004-clean/design/plan/p.grmb", "crates/grimble-model/tests/corpus/plan/work004-clean/expect", "crates/grimble-model/tests/corpus/plan/work004-fire/design/model.grmb", "crates/grimble-model/tests/corpus/plan/work004-fire/design/plan/p.grmb", "crates/grimble-model/tests/corpus/plan/work004-fire/expect", "crates/grimble/embedded/docs/reference/rules/WORK004.md", "crates/grimble/src/explain_cmd.rs", "crates/grimble/src/plan_view.rs", "crates/grimble/tests/it/plan_status.rs", "docs/README.md", "docs/design/grimble/work-truth.md", "docs/reference/rules/README.md", "docs/reference/rules/WORK004.md"]
+scope_lines = 471
+surviving = 459
+unscoped = true
