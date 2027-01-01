@@ -5983,6 +5983,60 @@ fn matrix_counts(
     }
 }
 
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// CAP001 over the observed uses and the notes about what bounds them.
+fn judge_grants(
+    cx: &Cx<'_>,
+    uses: &Uses,
+    excuses: &[Excuse],
+    today: gob_time::Day,
+    out: &mut Output,
+) {
+    crate::timed("cap001", || cap001(cx, uses, excuses, today, out));
+    crate::timed("cap001-unowned", || cap001_unowned(cx, uses, out));
+    silent::emit_bound_notes(cx, uses, out);
+}
+
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// The rules for files and scripts whose uses could not be observed.
+fn judge_undetected(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
+    crate::timed("cap-no-detector", || cap_no_detector(cx, today, out));
+    crate::timed("cap-inline-script", || cap_inline_script(cx, today, out));
+    crate::timed("cap-unparsed", || cap_unparsed(cx, today, out));
+}
+
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// CAP002, CAP004, SYS012 and the matrix counts over the observed uses.
+fn judge_observed(
+    cx: &Cx<'_>,
+    uses: &Uses,
+    excuses: &[Excuse],
+    today: gob_time::Day,
+    out: &mut Output,
+) {
+    crate::timed("cap002", || cap002(cx, uses, today, out));
+    crate::timed("cap004", || cap004(cx, uses, excuses, out));
+    sys012(cx, excuses, out);
+    crate::timed("matrix", || matrix_counts(cx, uses, excuses, today, out));
+}
+
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// The capability rules that read the model alone: CAP006, CAP007 and CAP009.
+fn judge_model_caps(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
+    cap006(cx, out);
+    crate::timed("cap007", || cap007(cx, today, out));
+    crate::timed("cap009", || cap009(cx, today, out));
+}
+
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// CLAIM004 over the observed uses and CLAIM005 when the taint pass applies.
+fn judge_claims(cx: &Cx<'_>, uses: &Uses, out: &mut Output) {
+    crate::timed("claim004", || claim004(cx, uses, out));
+    if taint::claim005_inapplicable(cx.model).is_none() {
+        crate::timed("claim005", || taint::claim005(cx, out));
+    }
+}
+
 /// Evaluate CAP001 and CAP002 over the observed uses and the node grants.
 pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
     evaluate_on(
@@ -5996,28 +6050,17 @@ pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
 // frob:ticket 01M8NH6R7M5EYWC9TX27K3K7WV
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MA2E24R5Y2B8N67XWZQT8J62
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
 pub fn evaluate_on(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
     let uses = crate::timed("observe", || observe(cx));
     out.writes = write_units(&uses);
     out.deletes = delete_units(&uses);
     let excuses = template_excuses(cx);
-    crate::timed("cap001", || cap001(cx, &uses, &excuses, today, out));
-    crate::timed("cap001-unowned", || cap001_unowned(cx, &uses, out));
-    silent::emit_bound_notes(cx, &uses, out);
-    crate::timed("cap-no-detector", || cap_no_detector(cx, today, out));
-    crate::timed("cap-inline-script", || cap_inline_script(cx, today, out));
-    crate::timed("cap-unparsed", || cap_unparsed(cx, today, out));
-    crate::timed("cap002", || cap002(cx, &uses, today, out));
-    crate::timed("cap004", || cap004(cx, &uses, &excuses, out));
-    sys012(cx, &excuses, out);
-    crate::timed("matrix", || matrix_counts(cx, &uses, &excuses, today, out));
-    cap006(cx, out);
-    crate::timed("cap007", || cap007(cx, today, out));
-    crate::timed("cap009", || cap009(cx, today, out));
-    crate::timed("claim004", || claim004(cx, &uses, out));
-    if taint::claim005_inapplicable(cx.model).is_none() {
-        crate::timed("claim005", || taint::claim005(cx, out));
-    }
+    judge_grants(cx, &uses, &excuses, today, out);
+    judge_undetected(cx, today, out);
+    judge_observed(cx, &uses, &excuses, today, out);
+    judge_model_caps(cx, today, out);
+    judge_claims(cx, &uses, out);
     tracing::info!(
         cap001 = out.subjects.get("CAP001").copied().unwrap_or(0),
         cap004 = out.subjects.get("CAP004").copied().unwrap_or(0),

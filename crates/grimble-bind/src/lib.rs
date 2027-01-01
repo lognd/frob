@@ -427,6 +427,92 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
     bind_with_error_facts(input, &BTreeMap::new())
 }
 
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// The `modeled` selector tokens that parse; one that does not is warned about and ignored.
+fn parse_modeled(tokens: &[String]) -> Vec<Selector> {
+    tokens
+        .iter()
+        .filter_map(|t| match Selector::parse(t) {
+            Ok(s) => Some(s),
+            Err(err) => {
+                tracing::warn!(selector = %t, ?err, "modeled selector does not parse; ignored");
+                None
+            }
+        })
+        .collect()
+}
+
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// Flag each `owns` row whose unit the owner pass gave to a different entity.
+fn mark_overridden(rel: &mut relation::Relation, owners: &owner::Owners) {
+    for r in &mut rel.rows {
+        if r.role == Role::Owns
+            && let Some(uo) = r.identity.as_ref().and_then(|i| owners.units.get(i))
+            && let gob_walk::Owner::Must(n) = &uo.merged.owner
+        {
+            r.overridden = n.as_str() != r.entity;
+        }
+    }
+}
+
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// Put each planning entity's evidence items into the `plan` payload of its plan fields.
+fn attach_plan_evidence(
+    plan: &mut plan::PlanReport,
+    model: &model::Model,
+    rel: &relation::Relation,
+    reach: evidence::Reach<'_>,
+) {
+    for (anchor, items) in timed("plan-evidence", || plan::evidence_items(model, rel, reach)) {
+        if let Some(fields) = plan.fields.get_mut(&anchor) {
+            // The entity's open `plan` payload carries it; the entity itself is closed.
+            let slot = fields
+                .entry("plan".to_owned())
+                .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
+            if slot.is_null() {
+                *slot = serde_json::Value::Object(serde_json::Map::new());
+            }
+            if let Some(plan_obj) = slot.as_object_mut() {
+                plan_obj.insert("evidence".into(), serde_json::Value::Array(items));
+            }
+        }
+    }
+}
+
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// SYS007 and SYS008 over the lock; an unreadable lock leaves SYS007 Unresolved instead.
+fn evaluate_drift(
+    lock: Result<gob_lock::LockFile, gob_lock::LockError>,
+    code: &code::Code,
+    live: &live::Live,
+    rows: &[Row],
+    rename_min_tokens: usize,
+    out: &mut eval::Output,
+) {
+    match lock {
+        Ok(lock) => drift::evaluate(
+            &drift::DriftCx {
+                code,
+                live,
+                rows,
+                lock: &lock,
+                rename_min_tokens,
+            },
+            out,
+        ),
+        Err(err) => {
+            tracing::error!(%err, "grimble.lock is unreadable; SYS007 and SYS008 cannot run");
+            out.unresolved(
+                "SYS007",
+                Reason::LockUnreadable,
+                &format!("grimble.lock cannot be read: {err}"),
+                drift::LOCK_ANCHOR,
+                Some((drift::LOCK_ANCHOR, (0, 0))),
+            );
+        }
+    }
+}
+
 /// [`bind`] with the error facts of the waypoints, keyed by waypoint anchor (`impl/.../wp[NAME]`).
 ///
 /// `bind` reads the facts of Rust waypoints from the code itself (`error_facts`); a caller that has
@@ -439,6 +525,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
 pub fn bind_with_error_facts(
     input: &BindInput<'_>,
     error_facts: &BTreeMap<String, gob_ir::error_flow::ErrorFacts>,
@@ -483,29 +570,12 @@ pub fn bind_with_error_facts(
         .with_runners(runner::load(input.root));
     let directives = timed("directives", || directives::scan(&code));
     let mut rel = timed("relation", || relation::build(&model, &code, &directives));
-    let modeled: Vec<Selector> = input
-        .modeled
-        .iter()
-        .filter_map(|t| match Selector::parse(t) {
-            Ok(s) => Some(s),
-            Err(err) => {
-                tracing::warn!(selector = %t, ?err, "modeled selector does not parse; ignored");
-                None
-            }
-        })
-        .collect();
+    let modeled = parse_modeled(input.modeled);
     let expand = expand_files(&rel, &modeled, &code);
     let owners = timed("owners", || {
         owner::build(&model.owner_inputs(), &code, &rel, &expand)
     });
-    for r in &mut rel.rows {
-        if r.role == Role::Owns
-            && let Some(uo) = r.identity.as_ref().and_then(|i| owners.units.get(i))
-            && let gob_walk::Owner::Must(n) = &uo.merged.owner
-        {
-            r.overridden = n.as_str() != r.entity;
-        }
-    }
+    mark_overridden(&mut rel, &owners);
     let graph_built = edges::needs_graph(&model)
         || noflow::has_claims(&model)
         || budget::has_claims(&model)
@@ -577,28 +647,14 @@ pub fn bind_with_error_facts(
     );
     // frob:ticket 01MB7AE8EMH8QYGFBM347AVS0A
     runner::evaluate(input.root, &mut out);
-    match lock {
-        Ok(lock) => drift::evaluate(
-            &drift::DriftCx {
-                code: &code,
-                live: &live,
-                rows: &rel.rows,
-                lock: &lock,
-                rename_min_tokens: input.rename_min_tokens,
-            },
-            &mut out,
-        ),
-        Err(err) => {
-            tracing::error!(%err, "grimble.lock is unreadable; SYS007 and SYS008 cannot run");
-            out.unresolved(
-                "SYS007",
-                Reason::LockUnreadable,
-                &format!("grimble.lock cannot be read: {err}"),
-                drift::LOCK_ANCHOR,
-                Some((drift::LOCK_ANCHOR, (0, 0))),
-            );
-        }
-    }
+    evaluate_drift(
+        lock,
+        &code,
+        &live,
+        &rel.rows,
+        input.rename_min_tokens,
+        &mut out,
+    );
     for rule in not_applicable.keys() {
         out.subjects.remove(rule);
     }
@@ -611,22 +667,7 @@ pub fn bind_with_error_facts(
         component: input.model.component_reach,
         composition: !input.model.composition_off,
     };
-    for (anchor, items) in timed("plan-evidence", || {
-        plan::evidence_items(&model, &rel, reach)
-    }) {
-        if let Some(fields) = plan.fields.get_mut(&anchor) {
-            // The entity's open `plan` payload carries it; the entity itself is closed.
-            let slot = fields
-                .entry("plan".to_owned())
-                .or_insert_with(|| serde_json::Value::Object(serde_json::Map::new()));
-            if slot.is_null() {
-                *slot = serde_json::Value::Object(serde_json::Map::new());
-            }
-            if let Some(plan_obj) = slot.as_object_mut() {
-                plan_obj.insert("evidence".into(), serde_json::Value::Array(items));
-            }
-        }
-    }
+    attach_plan_evidence(&mut plan, &model, &rel, reach);
     let lifted = timed("plan-lift", || {
         plan::findings_with_evidence(&model, &rel, &owners, error_facts, Some(reach))
     });

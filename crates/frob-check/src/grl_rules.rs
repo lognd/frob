@@ -101,18 +101,24 @@ fn not_run(path: &str, why: &str) -> String {
     )
 }
 
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
+/// The message of the first error diagnostic of the rule file, if it has one.
+fn first_compile_error(path: &str, text: &str) -> Option<String> {
+    compile_diagnostics(path, text)
+        .into_iter()
+        .find(|d| d.severity == DiagSeverity::Error)
+        .map(|d| d.message)
+}
+
 /// One rule file's selected plans, or the warning naming why it did not run.
 // frob:ticket 01MADYTKXNB3PQKJ5SWC9FK5ZW
 // frob:ticket 01MB716PMHJH28XXGH4MS1X3NA
+// frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
 pub(crate) fn compile(path: &str, text: &str, cfg: &GrlTable) -> Result<Vec<Plan>, String> {
-    let fail = |why: &str| not_run(path, why);
-    if let Some(d) = compile_diagnostics(path, text)
-        .into_iter()
-        .find(|d| d.severity == DiagSeverity::Error)
-    {
-        return Err(fail(&d.message));
+    if let Some(why) = first_compile_error(path, text) {
+        return Err(not_run(path, &why));
     }
-    let plans = lower_source(path, text).map_err(|e| fail(&e.to_string()))?;
+    let plans = lower_source(path, text).map_err(|e| not_run(path, &e.to_string()))?;
     Ok(plans
         .into_iter()
         .filter(|p| selected(p.rule(), cfg))
