@@ -354,6 +354,7 @@ Flags a verb declares itself:
 | `ticket close` | `--no-regression <KIND>` | Close a bug or incident without a regression test (E-DONE-REGRESSION-MISSING) because none is feasible; KIND says why (ci, infra, docs, flaky, environment, external, not-reproducible); needs --reason and is audited as an evidence-bypass event with scope regression |
 | `ticket close` | `--outcome <VALUE>` | Why the ticket is done (required) |
 | `ticket close` | `--reason <TEXT>` | Free-text reason recorded on the event; required with --no-evidence and --no-changelog |
+| `ticket closeout` | `--no-changelog` | Close without a changelog fragment because the changelog already holds the entry; the --reason doubles as the audited exemption |
 | `ticket closeout` | `--reason <TEXT>` | Why the ticket is closed after the fact; recorded on the close event |
 | `ticket comment` | `--body <TEXT>` | Comment text (markdown) |
 | `ticket comment` | `--subtype <VALUE>` | note (default), decision, question or answer |
