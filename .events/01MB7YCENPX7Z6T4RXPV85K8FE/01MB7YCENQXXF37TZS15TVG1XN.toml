@@ -1,0 +1,11 @@
+kind = "create"
+title = "COH002 burn-down: split decide-and-act functions into decision and effect units (batch coh2b)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
+acceptance = ["Given the touched functions in frob-land, frob-worktree and frob-evidence, when they run, then behaviour is unchanged and each decision is separate from its effect"]
+at = "2027-01-01T06:18:21Z"
+actor = "lognd"
+rev = 1
