@@ -25,6 +25,8 @@ extend-exclude = [
 [default]
 # `SELECTs` and `UPDATEs` (SQL keywords with a plural s) are split as SELEC+Ts and UPDAT+Es.
 extend-ignore-identifiers-re = ["[0-9A-HJKMNP-TV-Z]{26}", "SELECTs", "UPDATEs"]
+# Tutorial `defs:` digests are random hex and can spell a word (abd).
+extend-ignore-re = ["defs: [0-9a-f]{16}"]
 
 # Deliberate tokens; each group says why it is not a typo.
 [default.extend-words]

@@ -109,7 +109,11 @@ impl Workspace<'_> {
                 status,
             });
         }
-        observed.save_if(cleared, &path, "stale claim acknowledgements could not be cleared");
+        observed.save_if(
+            cleared,
+            &path,
+            "stale claim acknowledgements could not be cleared",
+        );
         tracing::info!(claims = out.len(), "claim idle notices built");
         Ok(out)
     }

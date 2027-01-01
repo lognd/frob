@@ -23,7 +23,12 @@ fn findings(
     toml: &str,
     on: bool,
 ) -> Vec<(bool, String)> {
-    rule_findings((oracle, subject, runner), toml, on, (MODEL, "VMOD018", "differential"))
+    rule_findings(
+        (oracle, subject, runner),
+        toml,
+        on,
+        (MODEL, "VMOD018", "differential"),
+    )
 }
 
 /// The `rule` findings whose message contains `word`, over the same repository bound from `model`.

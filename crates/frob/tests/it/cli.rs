@@ -36,7 +36,10 @@ fn code(out: &Output) -> i32 {
 }
 
 /// Replaces the workspace version in an adapter id (`grimble-model@0.533.13:major2`) so a release bump never breaks the snapshot.
-fn redact_adapter_version(value: insta::internals::Content, _path: insta::internals::ContentPath) -> insta::internals::Content {
+fn redact_adapter_version(
+    value: insta::internals::Content,
+    _path: insta::internals::ContentPath,
+) -> insta::internals::Content {
     let text = value.as_str().unwrap_or_default().to_owned();
     match text.split_once("grimble-model@") {
         Some((head, tail)) => {

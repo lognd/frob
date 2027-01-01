@@ -455,16 +455,14 @@ fn unevicted_refusal(outcome: EvictOutcome, holder: &str, handle: &str) -> Workt
             .with_remedy("rerun later: the idle clock restarts from the new push"),
         ),
         EvictOutcome::Offline(why) => offline_refusal(handle, &why),
-        EvictOutcome::AlreadyEvicted | EvictOutcome::Evicted { .. } => {
-            WorktreeError::Refused(
-                Refusal::new(
-                    E_EVICT_GONE,
-                    RefusalClass::GuardNeedsAction,
-                    format!("another clone already evicted {handle}"),
-                )
-                .with_command(RemedyCommand::new("frob", "work").arg(handle)),
+        EvictOutcome::AlreadyEvicted | EvictOutcome::Evicted { .. } => WorktreeError::Refused(
+            Refusal::new(
+                E_EVICT_GONE,
+                RefusalClass::GuardNeedsAction,
+                format!("another clone already evicted {handle}"),
             )
-        }
+            .with_command(RemedyCommand::new("frob", "work").arg(handle)),
+        ),
     }
 }
 
