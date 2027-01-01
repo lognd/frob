@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+old = ["Landing twice adds one override note (test)"]
+new = ["Landing twice adds one override note (test)", "Given a ticket that already carries a decision comment equal to the override note, When land records the base-CI override again, Then no second comment is appended (test)"]
+moved = [1]
+at = "2027-01-01T01:09:55Z"
+actor = "lognd"
+rev = 1
