@@ -1,0 +1,6 @@
+kind = "field"
+field = "scope"
+new = ["crates/grimble-bind/src/plan.rs", "crates/grimble-bind/src/rules/vmod018.md", "crates/grimble-bind/tests/it/oracle.rs", "docs/design/grimble/evidence-strength.md", "docs/reference/rules/VMOD018.md", "crates/grimble/embedded/docs/reference/rules/VMOD018.md"]
+at = "2027-01-01T07:01:51Z"
+actor = "lognd"
+rev = 1
