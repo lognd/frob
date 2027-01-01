@@ -6767,6 +6767,21 @@ reviewed = "dd441621f744cf7378997f346a9b3fc1ded456d1696735a52471f9734ff5036f"
 verdict = "a721535d014df8bc802493a0defd1cd1489de4dd26c4cd74c0ba96cbb5f0e292"
 
 [[symbol]]
+identity = "docs/tutorial/frob/remote.md"
+symref = "docs/tutorial/frob/remote.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "6b586b924feafd5185c21e5e203141798eb732052e0a204df4c9a12815bae2aa"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T07:41:00.3465636Z"
+reason = "Ran the remote page fences in a remote-less scratch repo: init, remote status and remote refresh print frob:local-only and exit 0; refresh help shows --background and --force; exit codes 0/3/1 and the cached status line match distributed-tickets.md section 5.3; embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "089cada016da238b62722a9198986a297f9565239236651817e5630888efdc2d"
+verdict = "94f2ee4f710a293572e36f4ea8645a505babd9b726807d426ae50172ab2fb4fc"
+
+[[symbol]]
 identity = "docs/tutorial/frob/summaries.md"
 symref = "docs/tutorial/frob/summaries.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
