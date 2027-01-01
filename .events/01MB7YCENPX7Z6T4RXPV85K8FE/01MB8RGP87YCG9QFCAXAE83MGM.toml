@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: work landed on origin/staging (commits naming the ticket); nextest over the touched crates passes at staging tip 0dc86cfd064"
+at = "2027-01-01T13:54:56Z"
+actor = "lognd"
+rev = 1
