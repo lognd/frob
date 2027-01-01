@@ -477,3 +477,22 @@ fn hotspots_refuse_a_target_and_cochange_together() {
         assert_eq!(code, 2, "{args:?}: {text}");
     }
 }
+
+// frob:ticket 01MB9EGC623J4C0Z7DHGMWD1BZ
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
+#[test]
+fn cochange_floors_typed_with_hotspots_are_refused_with_a_next_step() {
+    let dir = cochange_repo();
+    for flag in [
+        &["--threshold", "50"][..],
+        &["--support", "3"][..],
+        &["--min-lift", "2"][..],
+    ] {
+        let mut args = vec!["refactor", "list", "--hotspots"];
+        args.extend_from_slice(flag);
+        let (code, text) = frob(dir.path(), &args);
+        assert_eq!(code, 2, "{args:?}: {text}");
+        assert!(text.contains("E-USAGE"), "{args:?}: {text}");
+        assert!(text.contains("--cochange"), "{args:?}: {text}");
+    }
+}

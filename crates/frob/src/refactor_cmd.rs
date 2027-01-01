@@ -292,6 +292,32 @@ fn history_refusal(why: &str) -> CliError {
     .into()
 }
 
+// frob:ticket 01MB9EGC623J4C0Z7DHGMWD1BZ
+/// Refuse `--threshold`, `--support` or `--min-lift` typed without `--cochange`: clap's `requires` does not
+/// fire for arguments that carry a default, so the check reads where each value came from.
+fn refuse_cochange_floors(m: &ArgMatches, a: &Args) -> Result<(), CliError> {
+    use gob_cli::clap::parser::ValueSource;
+    if a.cochange {
+        return Ok(());
+    }
+    let typed: Vec<&str> = ["threshold", "support", "min-lift"]
+        .into_iter()
+        .filter(|flag| m.value_source(&flag.replace('-', "_")) == Some(ValueSource::CommandLine))
+        .collect();
+    if typed.is_empty() {
+        return Ok(());
+    }
+    let flags: Vec<String> = typed.iter().map(|f| format!("--{f}")).collect();
+    Err(Refusal::new(
+        "E-USAGE",
+        RefusalClass::UsageError,
+        format!("{} only apply with --cochange", flags.join(", ")),
+    )
+    .with_remedy("add --cochange to list crate pairs, or drop the flag; --hotspots has no floors")
+    .with_command(RemedyCommand::new("frob", "refactor list").arg("--cochange"))
+    .into())
+}
+
 /// The pretty rows of a hotspot report.
 fn hotspot_rows(report: &HotspotReport) -> Vec<String> {
     let mut rows = vec![format!(
@@ -400,8 +426,10 @@ impl Command for RefactorList {
         gob_cli::augment::<Args>(cmd)
     }
 
+    // frob:ticket 01MB9EGC623J4C0Z7DHGMWD1BZ
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
         let a = gob_cli::parse::<Args>(m)?;
+        refuse_cochange_floors(m, &a)?;
         Ok(Self {
             target: a.target,
             cochange: a.cochange,

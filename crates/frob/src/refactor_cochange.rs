@@ -249,6 +249,7 @@ pub fn load_graph(root: &Path) -> Graph {
 mod tests {
     use super::*;
     use gob_git::TxKey;
+    use std::fmt::Write as _;
 
     fn tx(n: usize, units: &[&str]) -> Transaction {
         Transaction {
@@ -268,7 +269,10 @@ mod tests {
     };
 
     fn manifest(name: &str, deps: &[&str]) -> (String, String) {
-        let rows: String = deps.iter().map(|d| format!("{d} = \"1\"\n")).collect();
+        let rows = deps.iter().fold(String::new(), |mut acc, d| {
+            let _ = writeln!(acc, "{d} = \"1\"");
+            acc
+        });
         (
             name.to_owned(),
             format!("[package]\nname = \"{name}\"\n[dependencies]\n{rows}"),
