@@ -216,6 +216,47 @@ mod tests {
         assert!("01J9ZK3M4N5P6Q7R8S9T0V1W2U".parse::<TicketId>().is_err());
     }
 
+    // frob:ticket 01MB84DPK76WE6SG9PZVXFQQHM
+    // frob:tests crates/frob-ledger/src/id.rs::display_handle
+    // frob:tests TicketId.random_part
+    #[test]
+    fn handles_are_the_random_part_shown_with_a_tilde() {
+        let a = id("01J9ZK3M4N5P6Q7R8S9T0V1W2X");
+        assert_eq!(a.random_part(), "5P6Q7R8S9T0V1W2X");
+        assert_eq!(a.random_part().len(), RANDOM_LEN);
+        assert_eq!(display_handle("V1W2X"), "~V1W2X");
+    }
+
+    // frob:ticket 01MB84DPK76WE6SG9PZVXFQQHM
+    // frob:tests crates/frob-ledger/src/id.rs::compute_handles
+    #[test]
+    fn handles_extend_only_as_far_as_needed_to_be_unique() {
+        let ids = [
+            id("01J9ZK3M4N5P6Q7R8S9T0V1W2X"),
+            id("01J9ZK3M4N5P6Q7R8S9T0V1W3X"),
+            id("01J9ZK3M4N5P6Q7R8S9T0V1W2Y"),
+        ];
+        assert_eq!(compute_handles(&ids, 1), ["2X", "3X", "Y"]);
+        assert_eq!(compute_handles(&ids, 3), ["W2X", "W3X", "W2Y"]);
+        assert_eq!(compute_handles(&ids, 99)[0], ids[0].random_part());
+        assert!(compute_handles(&[], 4).is_empty());
+    }
+
+    // frob:ticket 01MB84DPK76WE6SG9PZVXFQQHM
+    // frob:tests TicketId.mint
+    // frob:tests EventId.mint
+    #[test]
+    fn minted_ids_are_distinct_canonical_and_increasing() {
+        let a = TicketId::mint();
+        let b = TicketId::mint();
+        assert_ne!(a, b);
+        assert!(a < b, "ids minted in sequence sort in sequence");
+        assert_eq!(parse_ulid(&a.to_string()).map(TicketId::from_ulid), Some(a));
+        let e = EventId::mint();
+        assert_ne!(e.to_string(), EventId::mint().to_string());
+        assert_eq!(e.to_string().len(), ULID_LEN);
+    }
+
     // frob:ticket 01M9637BCQ9YAV5F0KBHE0BVJK
     // frob:tests crates/frob-ledger/src/id.rs::parse_ulid
     #[test]

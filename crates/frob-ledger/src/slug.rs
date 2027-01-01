@@ -149,6 +149,17 @@ mod tests {
         assert_eq!(slugify("index page", "abc1234"), "index-page");
     }
 
+    // frob:ticket 01MB84DPK76WE6SG9PZVXFQQHM
+    // frob:tests crates/frob-ledger/src/slug.rs::slugify
+    #[test]
+    fn a_long_title_is_cut_at_a_word_boundary_within_the_limit() {
+        let title = "alpha ".repeat(20);
+        let slug = slugify(&title, "~ABC1234");
+        assert!(slug.len() <= SLUG_MAX_LEN);
+        assert!(slug.ends_with("alpha"), "{slug}");
+        assert_eq!(slugify("Caf\u{e9} au lait", "~ABC1234"), "cafe-au-lait");
+    }
+
     // frob:ticket 01M3ZX82FBZHFCX6P69NRTFCH7
     #[test]
     fn symbol_only_title_yields_handle_without_tilde() {

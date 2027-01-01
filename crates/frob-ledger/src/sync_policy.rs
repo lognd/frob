@@ -283,6 +283,15 @@ mod tests {
         }
     }
 
+    // frob:ticket 01MB84DPK76WE6SG9PZVXFQQHM
+    // frob:tests crates/frob-ledger/src/sync_policy.rs::view_age
+    #[test]
+    fn view_age_counts_from_the_last_ok_probe_and_never_goes_negative() {
+        assert_eq!(view_age(&state(ProbeClass::Ok, 900, 0), 1000), None);
+        assert_eq!(view_age(&state(ProbeClass::Ok, 900, 400), 1000), Some(600));
+        assert_eq!(view_age(&state(ProbeClass::Ok, 900, 1200), 1000), Some(0));
+    }
+
     // frob:tests crates/frob-ledger/src/sync_policy.rs::sync_disabled
     #[test]
     fn ci_and_inner_disable_sync() {

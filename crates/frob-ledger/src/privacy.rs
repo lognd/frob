@@ -412,6 +412,29 @@ mod tests {
         format!("/{}/{name}", "home")
     }
 
+    // frob:ticket 01MB84DPK76WE6SG9PZVXFQQHM
+    // frob:tests crates/frob-ledger/src/privacy.rs::find_home_path
+    // frob:tests crates/frob-ledger/src/privacy.rs::find_home_root
+    #[test]
+    fn a_home_path_is_found_with_its_offset_and_root_range() {
+        let text = format!("see {}/work/x", home("ann"));
+        assert_eq!(find_home_path(text.as_bytes()), Some((4, HOME_KIND)));
+        let range = find_home_root(text.as_bytes()).expect("a root");
+        assert_eq!(&text[range], home("ann"));
+    }
+
+    // frob:ticket 01MB84DPK76WE6SG9PZVXFQQHM
+    // frob:tests crates/frob-ledger/src/privacy.rs::find_home_path
+    // frob:tests crates/frob-ledger/src/privacy.rs::find_home_root
+    #[test]
+    fn placeholders_and_embedded_look_alikes_are_not_home_paths() {
+        let placeholder = format!("{}/<n>/x", home("").trim_end_matches('/'));
+        assert_eq!(find_home_path(placeholder.as_bytes()), None);
+        let embedded = format!("crates{}/x", home("ann"));
+        assert_eq!(find_home_path(embedded.as_bytes()), None);
+        assert_eq!(find_home_root(b"nothing to see"), None);
+    }
+
     // frob:tests crates/frob-ledger/src/privacy.rs::replace_home_roots
     #[test]
     fn every_home_root_is_replaced_and_the_rest_of_each_path_kept() {

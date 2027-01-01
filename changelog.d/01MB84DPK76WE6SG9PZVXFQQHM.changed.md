@@ -1,0 +1,1 @@
+Added behaviour tests for nine public ledger helpers that lacked a reaching test (view_age, display_handle, compute_handles, TicketId.mint, TicketId.random_part, EventId.mint, find_home_path, find_home_root, slugify).
