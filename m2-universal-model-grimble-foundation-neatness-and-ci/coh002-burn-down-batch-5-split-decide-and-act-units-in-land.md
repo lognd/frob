@@ -2,13 +2,14 @@
 id = "01MB8AH2D68XEKWGDJ3KV9NR8N"
 title = "COH002 burn-down batch 5: split decide-and-act units in land, worktree, ledger, agent, release and config code"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01M4CXSN7VTEYX5AVSZVDX2WPZ"
 reporter = "lognd"
 created = "2027-01-01T09:50:35Z"
-updated = "2027-01-01T13:27:35Z"
+updated = "2027-01-01T13:53:54Z"
 labels = ["no-story"]
 scope = ["crates/frob-land/src/land.rs", "crates/frob-land/src/lock.rs", "crates/frob-worktree/src/work.rs", "crates/frob-ledger/src/index.rs", "crates/frob-ledger/src/branch.rs", "crates/frob/src/agent/engine.rs", "crates/frob/src/config_adoption.rs", "crates/frob/src/ticket/doctor_gate.rs", "crates/frob-release/src/skeleton.rs"]
 
