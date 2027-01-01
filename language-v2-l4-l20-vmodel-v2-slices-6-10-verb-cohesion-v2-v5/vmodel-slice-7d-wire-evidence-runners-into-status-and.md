@@ -8,11 +8,11 @@ points = 3
 parent = "01M9X0DR2MYFTZ6NM2JFKPF7ZV"
 reporter = "lognd"
 created = "2026-12-31T23:49:13Z"
-updated = "2027-01-01T01:03:13Z"
+updated = "2027-01-01T03:02:42Z"
 
 [[acceptance]]
 text = "Given [[evidence.runner]] declarations when vmodel status and closure count case evidence then each runner is one counted item, and stub and unselected cases are uncounted"
-bound = false
+bound = true
 +++
 
 Wires grimble-bind runner.rs (7c) into vmodel_status case states and the plan closure slots.
