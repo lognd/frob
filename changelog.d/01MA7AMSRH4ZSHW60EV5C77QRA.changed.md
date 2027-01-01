@@ -1,1 +1,0 @@
-Accept the `unvouched-dependency` CAP001 on the frob node for `judge` in frob-evidence review.rs and waiver.rs, which reach `gob_review::review_packets` (only `tar` use below is export_head unpacking into a fresh temp dir).

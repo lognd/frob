@@ -1,1 +1,0 @@
-`cargo structure` runs the structural tests (the tests that compare this repository with a list) as a nextest profile of their own and builds only the crates that hold them; see the development loop page.

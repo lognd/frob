@@ -1,1 +1,0 @@
-frob: macOS archives and wheels are now built and attached on a separate best-effort path after the release exists, so a stalled Apple runner can no longer hold back a release or CI; on a Mac, `cargo install --locked frob-cli grimble crunk` always works (ticket ~WMRCGKK, 01MAJY11YCNKFEK3CQ5WMRCGKK).

@@ -1,1 +1,0 @@
-`frob refactor list`, `move` and `rename` now scan markdown and text pages, doc comments and `.grmb` text for the old path or symbol name and list each hit (file, line, excerpt) as a `manual` step that is part of the plan digest; prose is never rewritten.
