@@ -2,7 +2,8 @@
 id = "01MB6WGSX1CNJ4WAM4EVN3G6XF"
 title = "Cover frob-evidence public fns (COV001 slice 2)"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
