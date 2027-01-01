@@ -3,7 +3,7 @@ id: first
 title: Your first check
 status: built
 next: tickets | Make and link tickets
-defs: e2f3b9b517e6d8de
+defs: 54e32a12f6a6cbb5
 ---
 
 frob keeps tickets and rule findings in your repository. In a git repository with a commit and a git identity, `frob init` writes `frob.toml` and is safe to repeat. `frob check` prints nothing wrong and exits 0 when the repository holds:

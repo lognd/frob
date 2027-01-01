@@ -3,7 +3,7 @@ id: ci
 title: Run frob check in CI
 status: built
 next: ratchet | Hold the line on findings
-defs: 76c7a03ee8ec975c
+defs: be59246d4efcfdd4
 ---
 
 A check nobody runs holds nothing. Put `frob check` in your CI so a red repository blocks the merge. `frob next --ci` prints the exact workflow step to paste under `steps:` in a file under .github/workflows:
