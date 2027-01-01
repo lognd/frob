@@ -8,8 +8,8 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-31T23:14:52Z"
-updated = "2026-12-31T23:14:52Z"
-labels = ["creates:crates/grimble-bind/src/runner.rs"]
+updated = "2027-01-01T01:03:27Z"
+labels = ["creates:crates/grimble-bind/src/runner.rs", "no-story"]
 scope = ["crates/grimble-bind/src/runner.rs", "crates/grimble-bind/tests/it/**", "crates/grimble-bind/src/runner.rs"]
 
 [[acceptance]]
