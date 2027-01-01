@@ -8,6 +8,7 @@
 //! | Rule | Polarity | Fires | Unresolved |
 //! |---|---|---|---|
 //! | `CYCLE001` | Pc | a cycle of Must dependency edges (import, call, reference) between crates (files outside any crate) | a cycle that needs a May edge |
+//! | `STAB001` | Pn | a crate that depends on a crate less stable than itself by more than `max(0.10, 1 / (Ca + Ce))` (Martin's instability `Ce / (Ca + Ce)` over the Cargo manifests) | never (a manifest edge is exact) |
 //! | `LARGE001` | Pn | a function, method or type longer than `large_lines` | never (a size is exact) |
 //! | `DEAD001` | P- | a private function or method no edge reaches | only May edges reach it, or an Unknown edge spells its name |
 //! | `VIS001` | P- | a `pub` Rust free function outside the public API that no other package reaches | only a May edge reaches it from outside, or an Unknown edge from another package spells its name |
@@ -49,11 +50,14 @@ mod dup_struct;
 pub mod host;
 mod large;
 pub mod rules;
+mod stab;
 mod vis;
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use gob_symbols::SymbolGraph;
+
+pub use stab::{CrateEdges, manifest_edges};
 
 pub use grimble_verdict::Verdict;
 
@@ -63,6 +67,9 @@ pub const CYCLE: &str = "CYCLE001";
 pub const LARGE: &str = "LARGE001";
 /// Rule id of the dead unit rule.
 pub const DEAD: &str = "DEAD001";
+
+/// Rule id of the unstable dependency rule (a crate depends on a less stable crate).
+pub const STAB: &str = "STAB001";
 
 /// Rule id of the visibility wider than its uses rule.
 pub const VIS: &str = "VIS001";
@@ -100,6 +107,9 @@ pub struct ArchInput<'a> {
     pub graph: &'a SymbolGraph,
     /// Repo-relative file path to the crate (package) that owns it; a file absent here is its own node.
     pub crates: &'a BTreeMap<String, String>,
+    /// Crate directory to the crate directories it depends on in its Cargo manifest ([`manifest_edges`]); `STAB001` reads it.
+    // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+    pub crate_edges: &'a CrateEdges,
     /// A unit longer than this many lines fires `LARGE001`; 0 turns the rule off.
     pub large_lines: usize,
     /// Tokens a window needs to count as a `DUP001` clone; 0 turns the rule off ([`DUP_MIN_TOKENS`] by default).
@@ -156,6 +166,21 @@ fn check_vis(input: &ArchInput<'_>, report: &mut ArchReport) -> Vec<Verdict> {
         );
     }
     findings
+}
+
+/// Run `STAB001` over the manifest edges, recording its subjects or why it does not apply.
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+fn check_stab(input: &ArchInput<'_>, report: &mut ArchReport) {
+    let (findings, edges) = stab::check(input.crate_edges);
+    report.subjects.insert(STAB, edges);
+    if edges == 0 {
+        tracing::debug!("no Cargo dependency joins two crates; STAB001 does not apply");
+        report.not_applicable.insert(
+            STAB,
+            "no Cargo dependency joins two crates in the walk".to_owned(),
+        );
+    }
+    report.findings.extend(findings);
 }
 
 /// Run `DUP004` over the changed files and `DUP005` over the whole repo, each when its scope is on.
@@ -265,6 +290,7 @@ pub fn analyze(input: &ArchInput<'_>) -> ArchReport {
     } else {
         tracing::debug!("LARGE001 is off (large_lines = 0)");
     }
+    check_stab(input, &mut report);
     let (findings, candidates) = dead::check(input.graph, input.is_engine_entry);
     report.subjects.insert(DEAD, candidates);
     if candidates == 0 {

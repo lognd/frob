@@ -95,6 +95,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "DUP004",
     "DUP005",
     "DUP006",
+    "STAB001",
     "ERR001",
     "ERR002",
     "ERR003",

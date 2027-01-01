@@ -3,6 +3,7 @@
 // frob:ticket 01M3Z7141TW2H3HXJRK1QBHP7T
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
 use std::path::Path;
 
 use gob_rules::{Finding, Severity, UnresolvedReason};
@@ -35,6 +36,35 @@ fn krate(root: &Path, name: &str, dep: Option<&str>) {
         None => "pub fn f() {}\n".to_owned(),
     };
     write(root, &format!("{name}/src/lib.rs"), &body);
+}
+
+/// A crate `name` with a library file and a path dependency on each of `deps`.
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+fn crate_with(root: &Path, name: &str, deps: &[&str]) {
+    let mut table = String::new();
+    for d in deps {
+        let _ = writeln!(table, "{d} = {{ path = \"../{d}\" }}");
+    }
+    write(
+        root,
+        &format!("{name}/Cargo.toml"),
+        &format!(
+            "[package]\nname = \"{name}\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n{table}"
+        ),
+    );
+    write(root, &format!("{name}/src/lib.rs"), "pub fn f() {}\n");
+}
+
+/// `app` is leaned on by three crates (I 0.25) and depends on `core`, which depends on three leaves (I 0.75).
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+fn unstable_core(root: &Path) {
+    for user in ["p", "q", "r"] {
+        crate_with(root, user, &["app"]);
+    }
+    crate_with(root, "core", &["x", "y", "z"]);
+    for leaf in ["x", "y", "z"] {
+        crate_with(root, leaf, &[]);
+    }
 }
 
 /// The body shared by the owner crate's `clamp_sum` and the examples' copies (about 40 tokens).
@@ -126,9 +156,11 @@ fn run_floor(
         .collect();
     let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
     let index = root.join(".git/frob/dup-index");
+    let edges = grimble_arch::manifest_edges(root, &mut deps, &crates.values().cloned().collect());
     analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
+        crate_edges: &edges,
         large_lines,
         dup_min_tokens,
         dup_min_occurrences,
@@ -160,6 +192,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-arch/src/rules/dup004.rs::Dup004
     // frob:tests crates/grimble-arch/src/rules/dup006.rs::Dup006
     // frob:tests crates/grimble-arch/src/rules/dup005.rs::Dup005
+    // frob:tests crates/grimble-arch/src/rules/stab001.rs::Stab001
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
     let words = case.config.as_deref().unwrap_or("");
@@ -169,6 +202,11 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     } else if has("chain") {
         krate(root, "a", Some("b"));
         krate(root, "b", None);
+    }
+    if has("unstable") {
+        unstable_core(root);
+    } else if has("stable") {
+        crate_with(root, "core", &[]);
     }
     let owners = if has("owner") {
         owner_crate(root);
@@ -324,7 +362,7 @@ fn host_binds_and_converts() {
     // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
     // frob:tests crates/grimble-arch/src/host.rs::ArchHost.arch_subjects_of
     // frob:tests crates/grimble-verdict/src/lib.rs::Verdict.into_finding
-    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 10);
+    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 11);
     assert_eq!(
         grimble_arch::host::ArchHost::arch_subjects_of(&Fixed, "DEAD001"),
         7
@@ -348,9 +386,11 @@ fn empty_repository_makes_the_rules_not_applicable() {
     let graph = grimble_bind::edges::build_graph(dir.path(), &code);
     let crates = BTreeMap::new();
     let read = |_: &str| None;
+    let edges = grimble_arch::CrateEdges::new();
     let report = analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
+        crate_edges: &edges,
         large_lines: 100,
         dup_min_tokens: 50,
         dup_min_occurrences: 3,
@@ -367,7 +407,7 @@ fn empty_repository_makes_the_rules_not_applicable() {
         ids,
         [
             "CYCLE001", "DEAD001", "DUP001", "DUP002", "DUP003", "DUP004", "DUP005", "DUP006",
-            "LARGE001", "VIS001"
+            "LARGE001", "STAB001", "VIS001"
         ]
     );
 }
@@ -393,9 +433,11 @@ fn a_repository_without_rust_makes_vis001_not_applicable_beside_the_rules_with_n
     let crates = BTreeMap::new();
     let root = dir.path().to_path_buf();
     let read = move |p: &str| std::fs::read_to_string(root.join(p)).ok();
+    let edges = grimble_arch::CrateEdges::new();
     let report = analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
+        crate_edges: &edges,
         large_lines: 100,
         dup_min_tokens: 50,
         dup_min_occurrences: 3,
@@ -408,7 +450,10 @@ fn a_repository_without_rust_makes_vis001_not_applicable_beside_the_rules_with_n
         is_engine_entry: &|_| false,
     });
     let ids: Vec<_> = report.not_applicable.keys().copied().collect();
-    assert_eq!(ids, ["DEAD001", "DUP004", "DUP005", "DUP006", "VIS001"]);
+    assert_eq!(
+        ids,
+        ["DEAD001", "DUP004", "DUP005", "DUP006", "STAB001", "VIS001"]
+    );
 }
 
 /// A Rust repository with no `pub` free function left to judge makes `VIS001` not applicable.
@@ -436,9 +481,12 @@ fn a_rust_repository_without_pub_free_functions_makes_vis001_not_applicable() {
         .filter_map(|f| deps.crate_of(&f.path).map(|c| (f.path.clone(), c)))
         .collect();
     let read = |_: &str| None;
+    let edges =
+        grimble_arch::manifest_edges(dir.path(), &mut deps, &crates.values().cloned().collect());
     let report = analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
+        crate_edges: &edges,
         large_lines: 0,
         dup_min_tokens: 50,
         dup_min_occurrences: 3,
@@ -733,9 +781,11 @@ fn dead_messages(root: &Path, is_entry: &dyn Fn(&str) -> bool) -> Vec<String> {
     let graph = grimble_bind::edges::build_graph(root, &code);
     let crates = BTreeMap::new();
     let read = |_: &str| None;
+    let edges = grimble_arch::CrateEdges::new();
     let report = analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
+        crate_edges: &edges,
         large_lines: 0,
         dup_min_tokens: 0,
         dup_min_occurrences: 0,
@@ -796,9 +846,11 @@ fn large_on_an_unreadable_file_is_unresolved() {
     let graph = grimble_bind::edges::build_graph(root, &code);
     let crates: BTreeMap<String, String> = BTreeMap::new();
     let read = |_: &str| None;
+    let edges = grimble_arch::CrateEdges::new();
     let found = analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
+        crate_edges: &edges,
         large_lines: 3,
         dup_min_tokens: 50,
         dup_min_occurrences: 3,
@@ -992,9 +1044,11 @@ fn a_single_file_with_no_edges_still_runs_the_other_rules() {
     let graph = grimble_bind::edges::build_graph(root, &code);
     let crates: BTreeMap<String, String> = BTreeMap::new();
     let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
+    let edges = grimble_arch::CrateEdges::new();
     let report = analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
+        crate_edges: &edges,
         large_lines: 400,
         dup_min_tokens: 50,
         dup_min_occurrences: 3,
@@ -1103,4 +1157,43 @@ fn dup006_skips_a_function_under_dup_min_fn_tokens() {
     assert_eq!(dup006_count(dir.path(), &owners, 30), 1);
     assert_eq!(dup006_count(dir.path(), &owners, 10_000), 0);
     assert_eq!(dup006_count(dir.path(), &owners, 0), 0);
+}
+
+/// `STAB001` reports the unstable edge of a manifest graph, naming both crates and the delta.
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+// frob:tests crates/grimble-arch/src/lib.rs::check_stab
+// frob:tests crates/grimble-arch/src/stab.rs::manifest_edges
+#[test]
+fn stab001_reports_the_unstable_edge_from_manifests() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    unstable_core(dir.path());
+    crate_with(dir.path(), "app", &["core"]);
+    let found: Vec<_> = run(dir.path(), 0)
+        .into_iter()
+        .filter(|f| f.rule == "STAB001")
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0].file, "app/Cargo.toml");
+    assert!(found[0].message.contains("delta") || found[0].message.contains("allowed"));
+    assert!(found[0].message.contains("core"), "{}", found[0].message);
+}
+
+/// A dev-dependency edge never counts toward stability.
+// frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+// frob:tests crates/grimble-arch/src/stab.rs::manifest_edges
+#[test]
+fn stab001_ignores_dev_dependencies() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    unstable_core(dir.path());
+    write(
+        dir.path(),
+        "app/Cargo.toml",
+        "[package]\nname = \"app\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dev-dependencies]\ncore = { path = \"../core\" }\n",
+    );
+    write(dir.path(), "app/src/lib.rs", "pub fn f() {}\n");
+    let found: Vec<_> = run(dir.path(), 0)
+        .into_iter()
+        .filter(|f| f.rule == "STAB001")
+        .collect();
+    assert!(found.is_empty(), "{found:?}");
 }

@@ -276,6 +276,17 @@ impl CrateDeps {
         deps
     }
 
+    /// The crate directories `krate` depends on directly, without `[dev-dependencies]`, sorted and distinct.
+    // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+    pub fn normal_deps(&mut self, krate: &str) -> Vec<String> {
+        let dirs: BTreeSet<String> = self
+            .deps_of(krate, false)
+            .into_iter()
+            .map(|(_, dir)| dir)
+            .collect();
+        dirs.into_iter().collect()
+    }
+
     /// The package name of crate directory `krate`, dashes mapped to underscores (its extern name).
     pub fn package_name(&mut self, krate: &str) -> Option<String> {
         if let Some(n) = self.names.get(krate) {

@@ -666,6 +666,12 @@
 |---|---|---|---|---|---|---|
 | [SPEC001](SPEC001.md) | design-file-invalid | error | manual | P+ | true | A component, screen, flow or content file loads. Each block is one file in a project whose `crunk.toml` is the default preset. |
 
+## STAB
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [STAB001](STAB001.md) | arch-unstable-dependency | error | manual | Pn | true | A crate depends on a crate that is less stable than itself, by more than the instability delta. |
+
 ## STATE
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
