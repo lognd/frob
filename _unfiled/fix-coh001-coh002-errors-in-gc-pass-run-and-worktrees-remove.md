@@ -7,8 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T08:33:39Z"
-updated = "2027-01-01T08:33:39Z"
-labels = ["standalone"]
+updated = "2027-01-01T08:38:26Z"
+labels = ["standalone", "no-story"]
 scope = ["crates/frob-worktree/src/gc/**"]
 
 [[acceptance]]
