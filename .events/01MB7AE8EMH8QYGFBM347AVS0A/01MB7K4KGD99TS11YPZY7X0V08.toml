@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: VMOD026 landed on staging in 440b5975b59; measured by the grimble-bind vmod026 tests"
+at = "2027-01-01T03:01:47Z"
+actor = "lognd"
+rev = 1
