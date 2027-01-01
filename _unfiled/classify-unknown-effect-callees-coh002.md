@@ -2,7 +2,8 @@
 id = "01MB6YW0BEF6DQFA3Z04YFTR1F"
 title = "Classify unknown-effect callees (COH002)"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
