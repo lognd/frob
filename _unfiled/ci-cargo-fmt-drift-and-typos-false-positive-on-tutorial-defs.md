@@ -7,7 +7,7 @@ priority = "medium"
 points = 1
 reporter = "lognd"
 created = "2027-01-01T08:18:28Z"
-updated = "2027-01-01T08:18:28Z"
+updated = "2027-01-01T12:12:26Z"
 labels = ["standalone"]
 scope = ["typos.toml", "crates/**/*.rs"]
 
