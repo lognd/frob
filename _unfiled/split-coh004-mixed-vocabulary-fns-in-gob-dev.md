@@ -2,7 +2,8 @@
 id = "01MB6TBVENMDR5QZHAQ44T0X0C"
 title = "Split COH004 mixed-vocabulary fns in gob-dev"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
