@@ -18,10 +18,13 @@
 |---|---|---|---|---|---|---|
 | [ADOPT000](ADOPT000.md) | not-set-up | none (gap) | manual | P+ | false | The repository is not ready for frob yet: no git repository, no commit identity, no commit or no `frob.toml`. |
 | [ADOPT001](ADOPT001.md) | no-model | none (gap) | manual | P+ | false | No `.grmb` model and no `grimble.toml`, though the repository holds code. |
+| [ADOPT002](ADOPT002.md) | tests-unbound | none (gap) | manual | P+ | false | Tests and a model exist, but nothing binds evidence to a test. |
 | [ADOPT003](ADOPT003.md) | no-dependency-vetting | none (gap) | manual | P+ | false | A lockfile exists but no dependency vetting was requested or recorded. |
 | [ADOPT004](ADOPT004.md) | ci-without-check | none (gap) | manual | P+ | false | A CI workflow exists but no step runs `frob check`. |
+| [ADOPT005](ADOPT005.md) | history-without-tickets | none (gap) | manual | P+ | false | The history shows a team or an agent at work, and there is no tickets branch. |
 | [ADOPT006](ADOPT006.md) | agent-without-frob | none (gap) | manual | P+ | false | An AI coding harness works in the repository but frob's agent wiring is absent. |
 | [ADOPT007](ADOPT007.md) | no-design-checks | none (gap) | manual | P+ | false | UI design files exist but there is no `crunk.toml`. |
+| [ADOPT008](ADOPT008.md) | errors-without-baseline | none (gap) | manual | P+ | false | The last `frob check` left Error findings standing and there is no baseline file. |
 | [ADOPT009](ADOPT009.md) | docs-without-links | none (gap) | manual | P+ | false | Markdown names many code symbols, code exists, and no `frob:doc` link ties a doc to code. |
 | [ADOPT010](ADOPT010.md) | releases-without-scope | none (gap) | manual | P+ | false | Version tags exist but `frob.toml` declares no `[release]` table. |
 

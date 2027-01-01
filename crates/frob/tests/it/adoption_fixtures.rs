@@ -15,8 +15,9 @@ use std::path::{Path, PathBuf};
 use serde_json::Value;
 
 /// Ids of every detector that exists; the property test switches them all off.
-const DETECTORS: [&str; 7] = [
-    "ADOPT001", "ADOPT003", "ADOPT004", "ADOPT006", "ADOPT007", "ADOPT009", "ADOPT010",
+const DETECTORS: [&str; 10] = [
+    "ADOPT001", "ADOPT002", "ADOPT003", "ADOPT004", "ADOPT005", "ADOPT006", "ADOPT007", "ADOPT008",
+    "ADOPT009", "ADOPT010",
 ];
 
 /// The fixtures this slice can express.
@@ -141,4 +142,204 @@ fn two_runs_of_next_are_byte_equal() {
         let second = run(dir.path(), &["next", "--json", "--all"]);
         assert_eq!(first.stdout, second.stdout, "{name}");
     }
+}
+
+/// A temp git repository holding `files` (path, text) and one commit.
+fn repo_of(files: &[(&str, &str)]) -> tempfile::TempDir {
+    let dir = common::git_repo();
+    for (rel, text) in files {
+        let path = dir.path().join(rel);
+        std::fs::create_dir_all(path.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&path, text).expect("write");
+    }
+    common::commit_all(dir.path());
+    dir
+}
+
+/// The ids `frob next --all` offers in `dir`.
+fn next_ids(dir: &Path) -> Vec<String> {
+    let out = run(dir, &["next", "--json", "--all"]);
+    let v: Value = serde_json::from_slice(&out.stdout).expect("next json");
+    v["data"]["steps"]
+        .as_array()
+        .expect("steps")
+        .iter()
+        .map(|s| s["id"].as_str().expect("id").to_owned())
+        .collect()
+}
+
+/// The `run` text of step `id` in `dir`, or an empty string.
+fn step_run(dir: &Path, id: &str) -> String {
+    let out = run(dir, &["next", "--json", "--all"]);
+    let v: Value = serde_json::from_slice(&out.stdout).expect("next json");
+    v["data"]["steps"]
+        .as_array()
+        .expect("steps")
+        .iter()
+        .find(|s| s["id"] == id)
+        .map(|s| s["run"].as_str().expect("run").to_owned())
+        .unwrap_or_default()
+}
+
+/// Three test files, a model, and `model` as the model's text.
+fn tested_repo(model: &str) -> tempfile::TempDir {
+    repo_of(&[
+        ("frob.toml", ""),
+        ("tests/a.rs", "#[test]\nfn a() {}\n"),
+        ("tests/b.rs", "#[test]\nfn b() {}\n"),
+        ("tests/c.rs", "#[test]\nfn c() {}\n"),
+        ("design/m.grmb", model),
+    ])
+}
+
+/// Commit an empty change as another author.
+fn commit_as_other(dir: &Path, message: &str) {
+    let out = std::process::Command::new("git")
+        .args([
+            "-c",
+            "user.name=Other",
+            "-c",
+            "user.email=other@example.com",
+        ])
+        .args(["commit", "-q", "--allow-empty", "-m", message])
+        .current_dir(dir)
+        .output()
+        .expect("run git");
+    assert!(out.status.success(), "git commit");
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn tests_and_a_model_without_verified_by_offer_adopt002() {
+    let dir = tested_repo("node n {}\n");
+    assert!(next_ids(dir.path()).contains(&"ADOPT002".to_owned()));
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn adopt002_offers_the_vmodel_view() {
+    let dir = tested_repo("node n {}\n");
+    assert_eq!(
+        step_run(dir.path(), "ADOPT002"),
+        "grimble status --view vmodel"
+    );
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn a_model_with_verified_by_keeps_adopt002_silent() {
+    let dir = tested_repo("node n { verified_by \"tests/a.rs::a\"; }\n");
+    assert!(!next_ids(dir.path()).contains(&"ADOPT002".to_owned()));
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn tests_without_a_model_keep_adopt002_silent() {
+    let dir = repo_of(&[
+        ("frob.toml", ""),
+        ("tests/a.rs", ""),
+        ("tests/b.rs", ""),
+        ("tests/c.rs", ""),
+    ]);
+    assert!(!next_ids(dir.path()).contains(&"ADOPT002".to_owned()));
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn two_authors_and_no_tickets_branch_offer_adopt005() {
+    let dir = repo_of(&[("frob.toml", "")]);
+    commit_as_other(dir.path(), "second");
+    assert!(next_ids(dir.path()).contains(&"ADOPT005".to_owned()));
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn adopt005_offers_the_branch_init_verb() {
+    let dir = repo_of(&[("frob.toml", "")]);
+    commit_as_other(dir.path(), "second");
+    assert_eq!(step_run(dir.path(), "ADOPT005"), "frob ticket branch init");
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn an_existing_tickets_branch_keeps_adopt005_silent() {
+    let dir = repo_of(&[("frob.toml", "")]);
+    commit_as_other(dir.path(), "second");
+    let made = std::process::Command::new("git")
+        .args(["branch", "frob-tickets"])
+        .current_dir(dir.path())
+        .status()
+        .expect("git branch");
+    assert!(made.success());
+    assert!(!next_ids(dir.path()).contains(&"ADOPT005".to_owned()));
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn one_author_keeps_adopt005_silent() {
+    let dir = repo_of(&[("frob.toml", "")]);
+    assert!(!next_ids(dir.path()).contains(&"ADOPT005".to_owned()));
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn an_agent_trailer_alone_offers_adopt005() {
+    let dir = repo_of(&[("frob.toml", "")]);
+    let out = std::process::Command::new("git")
+        .args([
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            "work\n\nCo-Authored-By: Claude <noreply@anthropic.com>",
+        ])
+        .current_dir(dir.path())
+        .output()
+        .expect("run git");
+    assert!(out.status.success());
+    assert!(next_ids(dir.path()).contains(&"ADOPT005".to_owned()));
+}
+
+/// A repository whose last check left standing errors, with `extra` files beside `frob.toml`.
+fn errored_repo(extra: &[(&str, &str)]) -> tempfile::TempDir {
+    let mut files = vec![
+        ("frob.toml", ""),
+        (
+            ".frob/last-check.json",
+            "{\"errors\": 3, \"top_rule\": \"DOC001\"}",
+        ),
+    ];
+    files.extend_from_slice(extra);
+    repo_of(&files)
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn standing_errors_and_no_baseline_offer_adopt008() {
+    let dir = errored_repo(&[]);
+    assert!(next_ids(dir.path()).contains(&"ADOPT008".to_owned()));
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn adopt008_names_the_rule_with_the_most_errors() {
+    let dir = errored_repo(&[]);
+    assert_eq!(
+        step_run(dir.path(), "ADOPT008"),
+        "frob baseline adopt DOC001 --reason <why> --ticket <ticket>"
+    );
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn a_baseline_file_keeps_adopt008_silent() {
+    let dir = errored_repo(&[("frob-baseline.toml", "")]);
+    assert!(!next_ids(dir.path()).contains(&"ADOPT008".to_owned()));
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[test]
+fn no_recorded_check_keeps_adopt008_silent() {
+    let dir = repo_of(&[("frob.toml", "")]);
+    assert!(!next_ids(dir.path()).contains(&"ADOPT008".to_owned()));
 }

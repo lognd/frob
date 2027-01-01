@@ -36,3 +36,26 @@ fn detect_reports_a_modelless_project_and_frob_toml_can_switch_the_gap_off() {
     .expect("config");
     assert!(rules(root).is_empty(), "frob.toml switched ADOPT001 off");
 }
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+// frob:tests crates/frob-check/src/adoption.rs::record_check
+#[test]
+fn a_recorded_check_with_errors_and_no_baseline_raises_adopt008() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let error = |rule: &str| {
+        gob_rules::Finding::new(
+            rule.parse().expect("rule id"),
+            gob_rules::Severity::Error,
+            None,
+            "standing",
+            "a.rs",
+        )
+    };
+    frob_check::adoption::record_check(dir.path(), &[error("DOC001"), error("DOC001")]);
+    let gaps = frob_check::adoption::detect(dir.path());
+    assert_eq!(gaps.len(), 1, "{gaps:?}");
+    assert_eq!(
+        gaps[0].run,
+        "frob baseline adopt DOC001 --reason <why> --ticket <ticket>"
+    );
+}

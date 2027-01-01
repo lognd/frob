@@ -149,6 +149,8 @@ pub struct Facts {
     pub release_tags: usize,
     /// True when `frob.toml` declares a `[release]` table (a release scope).
     pub release_declared: bool,
+    /// Test files, models, recent history and the last check's tally, for `ADOPT002`, `ADOPT005` and `ADOPT008`.
+    pub probed: crate::adoption_probe::Probed,
 }
 
 impl Facts {
@@ -176,6 +178,7 @@ impl Facts {
         let agent_wired = !harness.is_empty() && agent_wired(root);
         let doc_symbols = count_doc_symbols(root, &files);
         let doc_links = doc_symbols >= MIN_DOC_SYMBOLS && has_doc_links(root, &files);
+        let probed = crate::adoption_probe::Probed::collect(root, &files);
         Self {
             files,
             markers,
@@ -186,6 +189,7 @@ impl Facts {
             doc_links,
             release_tags: count_release_tags(root),
             release_declared: release_declared(root),
+            probed,
         }
     }
 
@@ -285,7 +289,7 @@ fn release_declared(root: &Path) -> bool {
     clippy::disallowed_methods,
     reason = "reads markdown and code directly: the gap detectors run beside the walk, not as a rule"
 )]
-fn read_capped(path: &Path, cap: usize) -> Option<String> {
+pub(crate) fn read_capped(path: &Path, cap: usize) -> Option<String> {
     let mut text = String::from_utf8_lossy(&std::fs::read(path).ok()?).into_owned();
     if text.len() > cap {
         let mut end = cap;
@@ -295,6 +299,13 @@ fn read_capped(path: &Path, cap: usize) -> Option<String> {
         text.truncate(end);
     }
     Some(text)
+}
+
+/// True when `path` is a source file of a supported language.
+pub(crate) fn is_code(path: &str) -> bool {
+    CODE_EXTENSIONS
+        .iter()
+        .any(|e| extension(path).eq_ignore_ascii_case(e))
 }
 
 /// True when `token` (the inside of an inline code span) looks like a code symbol rather than a word, flag, path or command.
@@ -682,6 +693,80 @@ fn adopt010(facts: &Facts) -> Option<Gap> {
     ))
 }
 
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+/// `ADOPT002`: tests exist and a model exists, and nothing in either binds evidence to a test.
+///
+/// Read without parsing: test files by name (at least three), any `.grmb` file, and no `verified_by`
+/// in a model and no `[[evidence.runner]]` in a config. `grimble status --view vmodel` lists which
+/// node is at which state and what would bind it.
+fn adopt002(facts: &Facts) -> Option<Gap> {
+    let p = &facts.probed;
+    if p.test_files < crate::adoption_probe::MIN_TEST_FILES
+        || p.model_files == 0
+        || p.evidence_bound
+    {
+        return None;
+    }
+    Some(Gap::new(
+        "ADOPT002",
+        format!(
+            "{} test files and {} .grmb model file(s), and no `verified_by` or `[[evidence.runner]]` ties any test to the model",
+            p.test_files, p.model_files
+        ),
+        RemedyCommand::new("grimble", "status").flag("view", "vmodel"),
+        "grimble",
+        "vmodel",
+    ))
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+/// `ADOPT005`: the history shows more than one author or an agent trailer, and the tickets branch does not exist.
+///
+/// A repository whose `[tickets] ref_mode` is not `orphan` keeps tickets elsewhere and never speaks.
+fn adopt005(facts: &Facts) -> Option<Gap> {
+    let a = &facts.probed.activity;
+    if !a.is_active() || a.tickets_branch {
+        return None;
+    }
+    let who = if a.authors > 1 {
+        format!("{} authors", a.authors)
+    } else {
+        "agent co-author trailers".to_owned()
+    };
+    Some(Gap::new(
+        "ADOPT005",
+        format!("recent history shows {who} and there is no tickets branch (frob-tickets)"),
+        RemedyCommand::new("frob", "ticket branch init"),
+        "frob",
+        "tickets",
+    ))
+}
+
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+/// `ADOPT008`: the last whole `frob check` left Error findings standing, and there is no `frob-baseline.toml`.
+///
+/// The count is the tally `frob check` saved (`.frob/last-check.json`), so `next` never runs a
+/// check. The command names the rule with the most standing Errors.
+fn adopt008(facts: &Facts) -> Option<Gap> {
+    let p = &facts.probed;
+    if p.tally.errors == 0 || p.baseline_present || p.tally.top_rule.is_empty() {
+        return None;
+    }
+    Some(Gap::new(
+        "ADOPT008",
+        format!(
+            "the last check left {} Error finding(s) standing, {} the most, and there is no frob-baseline.toml",
+            p.tally.errors, p.tally.top_rule
+        ),
+        RemedyCommand::new("frob", "baseline adopt")
+            .arg(&p.tally.top_rule)
+            .flag("reason", "<why>")
+            .flag("ticket", "<ticket>"),
+        "frob",
+        "ratchet",
+    ))
+}
+
 /// `floor(log2(n))` of `n` (0 for 0 and 1): a count's order of magnitude, so a bucket changes when a count doubles.
 fn magnitude(n: usize) -> u32 {
     n.checked_ilog2().unwrap_or(0)
@@ -728,6 +813,9 @@ pub fn bucket_fingerprint(rule: &str, facts: &Facts) -> String {
         ),
         "ADOPT009" => format!("symbols:{}", magnitude(facts.doc_symbols)),
         "ADOPT010" => format!("tags:{}", magnitude(facts.release_tags)),
+        "ADOPT002" => format!("tests:{}", magnitude(facts.probed.test_files)),
+        "ADOPT005" => format!("authors:{}", facts.probed.activity.authors.min(2)),
+        "ADOPT008" => format!("errors:{}", magnitude(facts.probed.tally.errors)),
         _ => String::new(),
     };
     blake3::hash(format!("{rule}\0{bucket}").as_bytes())
@@ -739,8 +827,9 @@ pub fn bucket_fingerprint(rule: &str, facts: &Facts) -> String {
 /// Every gap `facts` shows, in rule order, minus the ids in `off`.
 #[must_use]
 pub fn detect_from(facts: &Facts, off: &BTreeSet<String>) -> Vec<Gap> {
-    let detectors: [fn(&Facts) -> Option<Gap>; 7] = [
-        adopt001, adopt003, adopt004, adopt006, adopt007, adopt009, adopt010,
+    let detectors: [fn(&Facts) -> Option<Gap>; 10] = [
+        adopt001, adopt002, adopt003, adopt004, adopt005, adopt006, adopt007, adopt008, adopt009,
+        adopt010,
     ];
     detectors
         .iter()

@@ -12,10 +12,13 @@ use gob_cli::Page;
 pub static SHARED_PAGES: &[Page] = gob_cli::rule_pages![
     "ADOPT000",
     "ADOPT001",
+    "ADOPT002",
     "ADOPT003",
     "ADOPT004",
+    "ADOPT005",
     "ADOPT006",
     "ADOPT007",
+    "ADOPT008",
     "ADOPT009",
     "ADOPT010",
     "LADDER001",

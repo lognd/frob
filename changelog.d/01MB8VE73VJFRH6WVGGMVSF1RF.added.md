@@ -1,0 +1,1 @@
+Added the adoption gaps ADOPT002 (tests and a model, no `verified_by`), ADOPT005 (a team or agent in the history, no tickets branch) and ADOPT008 (standing Errors at the last `frob check`, no baseline file); each names its command in `frob next`. `frob check` now saves a small local tally in `.frob/last-check.json` for ADOPT008.

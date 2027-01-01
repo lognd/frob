@@ -19,6 +19,8 @@ pub struct CommitInfo {
     pub tree: Oid,
     /// The full commit message.
     pub message: String,
+    /// The author's email, for history checks that count distinct authors.
+    pub author: String,
 }
 
 /// An existing tag: the ref's own object and the commit it ends at.
@@ -191,6 +193,7 @@ impl Repo {
     ///
     /// [`GitError`] when `rev` does not resolve or an object cannot be read.
     // frob:ticket 01M3ZX86R5V67MT726K3X7KVWM
+    // frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
     pub fn first_parent_commits(
         &self,
         rev: &str,
@@ -212,6 +215,10 @@ impl Repo {
                 parents: commit.parent_ids().map(gix::Id::detach).collect(),
                 tree: commit.tree_id().map_err(odb_err)?.detach(),
                 message: commit.message_raw_sloppy().to_str_lossy().into_owned(),
+                author: commit
+                    .author()
+                    .map(|a| a.email.to_str_lossy().into_owned())
+                    .unwrap_or_default(),
             });
         }
         debug!(rev, count = out.len(), "first-parent commits read");

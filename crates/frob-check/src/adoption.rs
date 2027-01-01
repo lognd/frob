@@ -17,6 +17,18 @@ pub fn detect(root: &Path) -> Vec<Gap> {
     gob_check::adoption::detect(root, &["frob.toml"])
 }
 
+/// Save how many live Error findings a whole `frob check` left and which rule has the most, for `ADOPT008`.
+///
+/// Called only for an unscoped run (no `--ticket`, `--only` or `--base`), so the count is the whole repository's.
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+pub fn record_check(root: &Path, findings: &[gob_rules::Finding]) {
+    let errors = findings
+        .iter()
+        .filter(|f| f.severity == gob_rules::Severity::Error)
+        .map(|f| f.rule.as_str());
+    gob_check::adoption_probe::CheckTally::of(errors).save(root);
+}
+
 /// The repository is not ready for frob yet: no git repository, no commit identity, no commit or no `frob.toml`.
 ///
 /// A gap, not a finding, and offered only by `frob next` (`frob check` refuses with `E-NO-CONFIG`
@@ -56,6 +68,27 @@ pub struct Adopt000;
 )]
 pub struct Adopt001;
 
+/// Tests and a model exist, but nothing binds evidence to a test.
+///
+/// A gap, not a finding. It speaks when at least three test files exist (by name: under `tests/` or
+/// `test/`, or named `*_test.*`, `test_*`, `*.test.*`, `*.spec.*`), at least one `.grmb` model
+/// exists, and neither a `verified_by` clause in a model nor an `[[evidence.runner]]` table in
+/// `frob.toml` or `grimble.toml` does. The command offered is `grimble status --view vmodel`, which
+/// lists each node's state and what would bind it; `grimble tutorial vmodel` teaches `verified_by`.
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
+#[rule(
+    id = "ADOPT002",
+    slug = "tests-unbound",
+    family = "ADOPT",
+    severity = Unresolved,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Adopt002;
+
 /// A lockfile exists but no dependency vetting was requested or recorded.
 ///
 /// A gap, not a finding. It speaks when a `Cargo.lock` is present and none of `grimble-vet.toml`,
@@ -90,6 +123,27 @@ pub struct Adopt003;
     version = 1
 )]
 pub struct Adopt004;
+
+/// The history shows a team or an agent at work, and there is no tickets branch.
+///
+/// A gap, not a finding. It speaks when the last hundred first-parent commits have more than one
+/// author email or an agent's `Co-Authored-By` trailer (Claude, Copilot, Codex, Gemini, Cursor,
+/// Aider, Devin), and no `frob-tickets` branch (or the `[tickets] branch` the config names) exists
+/// locally or on a remote. A repository whose `[tickets] ref_mode` is not `orphan` never speaks.
+/// The command offered is `frob ticket branch init`; `frob tutorial tickets` teaches the ledger.
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
+#[rule(
+    id = "ADOPT005",
+    slug = "history-without-tickets",
+    family = "ADOPT",
+    severity = Unresolved,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Adopt005;
 
 /// An AI coding harness works in the repository but frob's agent wiring is absent.
 ///
@@ -127,6 +181,27 @@ pub struct Adopt006;
     version = 1
 )]
 pub struct Adopt007;
+
+/// The last `frob check` left Error findings standing and there is no baseline file.
+///
+/// A gap, not a finding, and it never runs a check: `frob check` saves the count of its live Error
+/// findings and the rule with the most of them in `.frob/last-check.json` (local, git-ignored), and
+/// the gap reads that. It speaks when the count is above zero and `frob-baseline.toml` does not
+/// exist. The command offered is `frob baseline adopt RULE --reason R --ticket T` for the rule with
+/// the most standing Errors; `frob tutorial ratchet` teaches paying the debt down.
+// frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+#[derive(Debug, Clone, Copy, Default, gob_rules::Rule)]
+#[rule(
+    id = "ADOPT008",
+    slug = "errors-without-baseline",
+    family = "ADOPT",
+    severity = Unresolved,
+    tier = Universal,
+    scope = Repo,
+    fix = Manual,
+    version = 1
+)]
+pub struct Adopt008;
 
 /// Markdown names many code symbols, code exists, and no `frob:doc` link ties a doc to code.
 ///

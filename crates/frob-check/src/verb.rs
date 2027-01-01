@@ -478,6 +478,10 @@ impl Command for Check {
             baselined_section(&root, &report, &muted.baselined, muted.remaining, ctx.json);
         // frob:ticket 01MA2PVP30P9554QMYEJ5AB8C0
         if self.ticket.is_none() {
+            // frob:ticket 01MB8VE73VJFRH6WVGGMVSF1RF
+            if self.only.is_empty() && self.base.is_none() {
+                crate::adoption::record_check(&root, &report.findings);
+            }
             // frob:ticket 01MAH1FX7SERRSB9Z7QG4HZ8V8
             let today = gob_time::Day::of(ctx.clock.now());
             data.next = gob_check::adoption_state::without_dismissed(
