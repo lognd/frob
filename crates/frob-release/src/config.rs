@@ -207,3 +207,27 @@ fn repository_name(root: &Path) -> String {
     main.file_name()
         .map_or_else(|| "repository".to_owned(), name_text)
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // frob:ticket 01MB7ZKES5VVYEQ97K1S4PX3FE
+    // frob:tests crates/frob-release/src/config.rs::ProductTags.is_preview
+    // frob:tests crates/frob-release/src/config.rs::ProductTags.is_multi
+    #[test]
+    fn preview_and_multi_product_flags_follow_the_configured_products() {
+        let one = ProductTags::new(vec!["frob".to_owned()], "v{version}").unwrap();
+        assert!(!one.is_multi());
+        assert!(!one.is_preview("frob"));
+        let two = ProductTags::new(
+            vec!["frob".to_owned(), "grimble".to_owned()],
+            "{product}-v{version}",
+        )
+        .unwrap()
+        .with_preview(vec!["grimble".to_owned()]);
+        assert!(two.is_multi());
+        assert!(two.is_preview("grimble"));
+        assert!(!two.is_preview("frob"));
+    }
+}

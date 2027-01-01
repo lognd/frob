@@ -286,6 +286,32 @@ pub fn section_body(text: &str, version: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    // frob:ticket 01MB7ZKES5VVYEQ97K1S4PX3FE
+    // frob:tests crates/frob-release/src/changelog.rs::initial_header
+    // frob:tests crates/frob-release/src/changelog.rs::is_generated
+    #[test]
+    fn initial_header_is_generated_and_links_v1_history_only_when_asked() {
+        let with = initial_header(true);
+        let without = initial_header(false);
+        assert!(is_generated(&with));
+        assert!(is_generated(&without));
+        assert!(with.contains("CHANGELOG-v1.md"));
+        assert!(!without.contains("CHANGELOG-v1.md"));
+        assert!(with.ends_with("\n\n"));
+        assert!(!is_generated("# Changelog\n\nhand written\n"));
+    }
+
+    // frob:ticket 01MB7ZKES5VVYEQ97K1S4PX3FE
+    // frob:tests crates/frob-release/src/changelog.rs::heading_version
+    #[test]
+    fn heading_version_reads_the_version_from_each_heading_spelling() {
+        assert_eq!(heading_version("## 1.2.0"), Some("1.2.0"));
+        assert_eq!(heading_version("## [1.2.0] - 2026-01-02"), Some("1.2.0"));
+        assert_eq!(heading_version("## v1.2.0"), Some("1.2.0"));
+        assert_eq!(heading_version("## Unreleased"), None);
+        assert_eq!(heading_version("# 1.2.0"), None);
+    }
+
     // frob:ticket 01M41B4KPWQVBT234N2DY20758
     // frob:tests crates/frob-release/src/changelog.rs::section_body
     #[test]

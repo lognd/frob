@@ -173,6 +173,17 @@ pub fn attester_problems(attesters: &[String], committers: &[String]) -> Vec<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // frob:ticket 01MB7ZKES5VVYEQ97K1S4PX3FE
+    // frob:tests crates/frob-release/src/criteria.rs::is_ci_criterion
+    // frob:tests crates/frob-release/src/criteria.rs::is_circular
+    #[test]
+    fn ci_and_circular_criteria_are_told_apart_by_their_text() {
+        assert!(is_ci_criterion("CI is green on the release commit"));
+        assert!(!is_ci_criterion("every ticket under epic ~X is done"));
+        assert!(is_circular("Frob Release Status is clean"));
+        assert!(!is_circular("CI is green"));
+    }
     use crate::ci::CiUnknown;
 
     fn crit(n: usize, text: &str) -> CriterionStatus {

@@ -1,0 +1,1 @@
+Added behaviour tests for nine public helpers that lacked a reaching test (initial_header, is_generated, heading_version, is_ci_criterion, is_circular, is_preview, is_multi, has_wildcard, literal_prefix).

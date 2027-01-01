@@ -501,6 +501,20 @@ pub fn effective_overlap(
 mod tests {
     use super::*;
 
+    // frob:ticket 01MB7ZKES5VVYEQ97K1S4PX3FE
+    // frob:tests crates/frob-lease/src/overlap.rs::has_wildcard
+    // frob:tests crates/frob-lease/src/overlap.rs::literal_prefix
+    #[test]
+    fn wildcard_detection_and_literal_prefix_stop_at_the_first_special_char() {
+        assert!(has_wildcard("src/*.rs"));
+        assert!(has_wildcard("src/{a,b}"));
+        assert!(has_wildcard("src/a\\*"));
+        assert!(!has_wildcard("src/lib.rs"));
+        assert_eq!(literal_prefix("src/deep/**/x.rs"), "src/deep/");
+        assert_eq!(literal_prefix("a/b?c"), "a/b");
+        assert_eq!(literal_prefix("plain/path.rs"), "plain/path.rs");
+    }
+
     // frob:ticket 01M4HW9FXBQ4BMRS0D4KS41FS3
     // frob:tests ScopeMatcher.new
     // frob:tests ScopeMatcher.is_match
