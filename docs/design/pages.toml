@@ -246,8 +246,8 @@ owner = "grimble"
 status = "current"
 
 [[page]]
-id = "grimble/grmb-entities"
-path = "grimble/grmb-entities.md"
+id = "grimble/grmb-items"
+path = "grimble/grmb-items.md"
 kind = "design"
 owner = "grimble"
 status = "draft"

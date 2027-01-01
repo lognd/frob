@@ -352,7 +352,7 @@ boundary b_session   endorse f_web_api : authenticated -> trusted      "only sig
 
 Order: B0 and B1 first (model-only, and they end the cheapest waiver in the language); B2, B3 with LK K0 and K4; B4 to B6 in any order; B7 with IA A4; B8 last. FLOW004 needs no completeness and ships before any proof.
 
-**Edits owed elsewhere** (not made here): RR 2 and 3 (section 11). grmb-entities 4.6, grmb-grammar-scoping 4.10: the grammar of section 1; `clearance` required (4.2 row); `verified_by` on a boundary. grmb-lexical 2.6: `via` gains the boundary position; `when` leaves the table. grmb-rules: FLOW004, FLOW005. CP: B1, section 10 row 1 and slice 12 point here; PLAN063 loses `boundary-bypassed`; PLAN070 is not created (it is FLOW005). ES 3: boundary obligations are `sealed` and `enforced`. CAP 5.3 and 9.1: section 8. LK 6.2: `link-into-boundary`. IA 4: class `boundary`. SP 7.1, DS 4 examples: drop `when`, add the sentence. README index: a row for this page.
+**Edits owed elsewhere** (not made here): RR 2 and 3 (section 11). grmb-items 4.6, grmb-grammar-scoping 4.10: the grammar of section 1; `clearance` required (4.2 row); `verified_by` on a boundary. grmb-lexical 2.6: `via` gains the boundary position; `when` leaves the table. grmb-rules: FLOW004, FLOW005. CP: B1, section 10 row 1 and slice 12 point here; PLAN063 loses `boundary-bypassed`; PLAN070 is not created (it is FLOW005). ES 3: boundary obligations are `sealed` and `enforced`. CAP 5.3 and 9.1: section 8. LK 6.2: `link-into-boundary`. IA 4: class `boundary`. SP 7.1, DS 4 examples: drop `when`, add the sentence. README index: a row for this page.
 
 ## 14. Remaining decisions for the owner
 

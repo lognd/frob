@@ -21,7 +21,7 @@ Section numbers are stable: code and tests cite "grmb-spec 6.5" or "binding.md s
 1. [LANGUAGE.md](LANGUAGE.md): every word, form and rule id on one page, with its status.
 2. [grmb-spec.md](grmb-spec.md): purpose, scope, layers, the section map.
 3. Syntax: [grmb-lexical.md](grmb-lexical.md), [grmb-grammar-scoping.md](grmb-grammar-scoping.md), [grmb-planning-grammar.md](grmb-planning-grammar.md).
-4. Meaning: [grmb-entities.md](grmb-entities.md), [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md), [planning-semantics.md](planning-semantics.md), [capabilities.md](capabilities.md), [binding.md](binding.md).
+4. Meaning: [grmb-items.md](grmb-items.md), [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md), [planning-semantics.md](planning-semantics.md), [capabilities.md](capabilities.md), [binding.md](binding.md).
 5. Rules: [grmb-rules.md](grmb-rules.md), [binding-rules.md](binding-rules.md), [rule-families.md](rule-families.md), and `docs/design/shared/rules.md` for the pipeline and the EXC family.
 6. The review that started the cleanup: [language-audit.md](language-audit.md). A later one, still a proposal and not the current language: [review-2026-12/00-START-HERE.md](review-2026-12/00-START-HERE.md).
 7. The designs in flight, in dependency order: [evidence-strength.md](evidence-strength.md), [evidence-foundations.md](evidence-foundations.md), [reach-rules.md](reach-rules.md), [links.md](links.md), [independent-approval.md](independent-approval.md), [debt-forms.md](debt-forms.md), [boundaries.md](boundaries.md), [step-properties.md](step-properties.md), [code-proofs.md](code-proofs.md), [concurrency.md](concurrency.md), [distributed-stacks.md](distributed-stacks.md), [work-truth.md](work-truth.md) (how planned work, audits and tickets are checked against the code), [authoring-surface.md](authoring-surface.md) (how audits, reports and owner questions enter it).
@@ -45,7 +45,7 @@ Design status: **adopted** (the page describes the language as built, or every d
 |---|---|---|---|---|
 | The language, scope and the section index | [grmb-spec.md](grmb-spec.md) | N | adopted | implemented |
 | Lexical structure, keywords, `use`, versioning | [grmb-lexical.md](grmb-lexical.md) | N | adopted (the three renames are on dev-next) | implemented |
-| Architecture entities (node, flow, contract, claim, vmodel, boundary, pack) | [grmb-entities.md](grmb-entities.md) | N | adopted; boundary, `clearance`, `vmodel` and `proof` have decided changes not yet applied | implemented |
+| Architecture entities (node, flow, contract, claim, vmodel, boundary, pack) | [grmb-items.md](grmb-items.md) | N | adopted; boundary, `clearance`, `vmodel` and `proof` have decided changes not yet applied | implemented |
 | Templates, extend, ceilings, item EBNF, name scoping | [grmb-grammar-scoping.md](grmb-grammar-scoping.md) | N | adopted | implemented |
 | Selectors, exceptions, directives in `.grmb` | [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md) | N | adopted; section 7 is to be rewritten around the four debt words (debt-forms slice D6) | implemented |
 | Planning layer grammar | [grmb-planning-grammar.md](grmb-planning-grammar.md) | N | adopted | implemented |

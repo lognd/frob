@@ -410,7 +410,7 @@ The line numbers are those of commit `d36e76d8b1c`. A page is amended or closed 
 | `grimble/debt-forms.md` | [small point 12](04-frob.md#small): 106, 210; [small point 13](04-frob.md#small): 197; [D58](03-language.md#d58): 267 |
 | `grimble/distributed-stacks.md` | [D53](03-language.md#d53): 120, 265; [D51](03-language.md#d51): 263 |
 | `grimble/evidence-foundations.md` | [small point 7](04-frob.md#small): 230 |
-| `grimble/grmb-entities.md` | [small point 3](03-language.md#small): 26 |
+| `grimble/grmb-items.md` | [small point 3](03-language.md#small): 26 |
 | `grimble/grmb-planning-grammar.md` | [small point 7](03-language.md#small): 70, 242; [CK1](01-crunk.md#ck1): 351, 365 |
 | `grimble/grmb-rules.md` | [small point 5](03-language.md#small): 284; [CK1](01-crunk.md#ck1): 287 |
 | `grimble/independent-approval.md` | [CK2](01-crunk.md#ck2): 251; [FL22](04-frob.md#fl22): 320; [FL21](04-frob.md#fl21): 337, 390-391 |

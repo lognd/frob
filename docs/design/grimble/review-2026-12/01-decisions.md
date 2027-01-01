@@ -154,7 +154,7 @@ spread over many steps. States on `contract`: a contract is a shape that also tr
 **One word to free first.** Messages, JSON fields and docs call every model item an "entity" today (about 510 places in the design docs,
 46 strings in the crates). They become "item" (N04).
 
-**Tickets:** N04, N09, N10, N11, N14, N29, R01, R03, R30, R31, R34, R76; closes 3 older tickets - **Pages:** `LANGUAGE.md`, `grmb-entities.md`, `grmb-model-substrate.md`, `step-properties.md`
+**Tickets:** N04, N09, N10, N11, N14, N29, R01, R03, R30, R31, R34, R76; closes 3 older tickets - **Pages:** `LANGUAGE.md`, `grmb-items.md`, `grmb-model-substrate.md`, `step-properties.md`
 
 <a id="d02"></a>
 
@@ -339,7 +339,7 @@ entity village {
 - **ORD001:** a path breaks the claim, also because B is nowhere on it. **ORD002:** A stands on no judged path, so the claim checks nothing.
 - `never A without B` is refused, and the message prints both sentences.
 
-**Tickets:** N16, N29, R31, R74; closes 1 older ticket - **Pages:** `LANGUAGE.md`, `language-v2.md` 3.7, `grmb-entities.md` 4.4
+**Tickets:** N16, N29, R31, R74; closes 1 older ticket - **Pages:** `LANGUAGE.md`, `language-v2.md` 3.7, `grmb-items.md` 4.4
 
 <a id="d07"></a>
 
@@ -551,7 +551,7 @@ claim api_never_waits_for_the_bank {
 **Exact rules.** `decision`, `decides` and `supersedes` become MDL000 with this text as the way out. One convention for the page: a heading
 "Refused" that lists what was turned down, so that `frob explain` can print it next to the row.
 
-**Tickets:** N07; closes 2 older tickets - **Pages:** `LANGUAGE.md`, `vmodel-v2.md`, `grmb-entities.md`
+**Tickets:** N07; closes 2 older tickets - **Pages:** `LANGUAGE.md`, `vmodel-v2.md`, `grmb-items.md`
 
 <a id="d12"></a>
 
@@ -954,7 +954,7 @@ step system.exports_csv { deprecated until=2027-03-31 because="nobody asks for i
 **Exact rules.** **DEPR002:** a new user (compared with the pinned users in the lock file). **DEPR003:** the date has passed and somebody still uses it.
 **DEPR004:** nobody uses it any more, delete it (never said of a public `surface`).
 
-**Tickets:** R20; closes 3 older tickets - **Pages:** `grmb-entities.md` 4.3, `LANGUAGE.md`
+**Tickets:** R20; closes 3 older tickets - **Pages:** `grmb-items.md` 4.3, `LANGUAGE.md`
 
 <a id="d23"></a>
 
@@ -982,7 +982,7 @@ scenario forget_me satisfies person.leaves {
 }
 ```
 
-**Tickets:** N06, N36, R35 - **Pages:** `grmb-entities.md:51`, `language-v2.md:26`
+**Tickets:** N06, N36, R35 - **Pages:** `grmb-items.md:51`, `language-v2.md:26`
 
 <a id="d24"></a>
 
@@ -1099,7 +1099,7 @@ $ frob release status
 table, otherwise Unresolved. **ENT008:** a released state is gone and no line leads out of it. After the next release the line is reported as left over.
 Every message about `compat` says it in words ("old code must be able to read new rows"): `full` and `forward` were read wrong by most.
 
-**Tickets:** N12, N25, N29 - **Pages:** `grmb-entities.md:129`, `design-guarantees.md:49, 212`
+**Tickets:** N12, N25, N29 - **Pages:** `grmb-items.md:129`, `design-guarantees.md:49, 212`
 
 <a id="d27"></a>
 
@@ -1484,7 +1484,7 @@ missing". Names are compared as they are sent (a rename in the code is followed,
 `topic` or `job`: every outcome owes a test at each place, every promise holds at each, and each must be reached (D32). If one of them can give an outcome that
 the other cannot, they are two steps.
 
-**Tickets:** N35, R61 - **Pages:** `grmb-entities.md` 4.3, `LANGUAGE.md`
+**Tickets:** N35, R61 - **Pages:** `grmb-items.md` 4.3, `LANGUAGE.md`
 
 <a id="d36"></a>
 
@@ -1539,7 +1539,7 @@ db.add(AuditRow(note=f"was {acc.password_hash}"))   # FLOW025: `Secret` in a fie
   compares it with a more secret field or fills one from it. Any label answers it. The tool asks, it does not guess. (All three authors of the last test with
   the sheet forgot the label of a typed pickup code; nothing else would have told them.)
 
-**Tickets:** N29, N36, N37, R64, R67; closes 1 older ticket - **Pages:** `grmb-entities.md` 4.2 and 4.3, `capabilities.md` 9, `boundaries.md:206-207`, `grmb-grammar-scoping.md:129`
+**Tickets:** N29, N36, N37, R64, R67; closes 1 older ticket - **Pages:** `grmb-items.md` 4.2 and 4.3, `capabilities.md` 9, `boundaries.md:206-207`, `grmb-grammar-scoping.md:129`
 
 <a id="d37"></a>
 

@@ -13,12 +13,12 @@ Short names are those of LANGUAGE.md section 0. SR is `docs/design/shared/rules.
 | # | Fact | Defined in | Keep |
 |---|---|---|---|
 | 1 | The keyword lists (reserved, item head, planning word) | `crates/grimble-model/src/keywords.rs`; grmb-lexical 2.6 table; language-audit 5.1 to 5.3 (one row per word, with meaning) | code, rendered into LANGUAGE.md 3 |
-| 2 | Architecture item grammar | grmb-grammar-scoping 4.10 (EBNF); the field tables of grmb-entities 4.1 to 4.6 | grmb-grammar-scoping 4.10 for syntax, LANGUAGE.md 2 for the clause list |
-| 3 | Boundary grammar | grmb-entities 4.6; grmb-grammar-scoping 4.10; boundaries 1; language-audit 3.1 (replaced); code-proofs 10 row 1 (replaced) | boundaries 1 until built, then grmb-grammar-scoping |
+| 2 | Architecture item grammar | grmb-grammar-scoping 4.10 (EBNF); the field tables of grmb-items 4.1 to 4.6 | grmb-grammar-scoping 4.10 for syntax, LANGUAGE.md 2 for the clause list |
+| 3 | Boundary grammar | grmb-items 4.6; grmb-grammar-scoping 4.10; boundaries 1; language-audit 3.1 (replaced); code-proofs 10 row 1 (replaced) | boundaries 1 until built, then grmb-grammar-scoping |
 | 4 | Exception kinds and their required keys | grmb-selectors-exceptions 7.1 (two tables in one section); SR 10.1 and 10.2; capabilities 10; debt-forms 2 and 4.1; evidence-foundations 3 | LANGUAGE.md 4 |
 | 5 | The debt key set (D160) | grmb-selectors-exceptions 7.1; grmb-planning-grammar 11.1 (`debt_key`); debt-forms 4.7; independent-approval 6.3 | LANGUAGE.md 2 |
-| 6 | `verified_by` grammar and its `for` targets | grmb-entities 4 (common clauses); grmb-planning-grammar 11.1; evidence-strength 3; concurrency 3.1; step-properties (decisions) | LANGUAGE.md 5 |
-| 7 | Grant grammar (`may`) | grmb-entities 4.1; capabilities 2 | capabilities 2 |
+| 6 | `verified_by` grammar and its `for` targets | grmb-items 4 (common clauses); grmb-planning-grammar 11.1; evidence-strength 3; concurrency 3.1; step-properties (decisions) | LANGUAGE.md 5 |
+| 7 | Grant grammar (`may`) | grmb-items 4.1; capabilities 2 | capabilities 2 |
 | 8 | Template `excuse` / `exempt` clause | grmb-grammar-scoping 4.7; debt-forms 4.1; keyword-renames 2 | grmb-grammar-scoping 4.7 |
 | 9 | Fault policy grammar (`ambient` / `on_fault`) | grmb-planning-grammar 11.1; planning-ambient-faults 15.1 | grmb-planning-grammar 11.1 |
 | 10 | Step keyword grammar (`step_fact`) | grmb-planning-grammar 11.1; step-properties 3; code-proofs 8; concurrency 3.1 | grmb-planning-grammar 11.1 once built |
@@ -48,11 +48,11 @@ Ordered by how much is built on the wrong side. Each needs a decision or an edit
 |---|---|---|---|
 | 1 | **How many debt words** | grmb-selectors-exceptions 7.1 and SR 10: `accept`, `defer`, `hotfix`, `baseline`, plus `assumed`, `sorry`, `attests`, `excuse` (built) | language-audit R5 and evidence-foundations 3: three (`sorry`, `accept`, `assumed`); debt-forms 1 (owner ruling D): four, with `exempt` |
 | 2 | **`accept` of an Unresolved finding** | SR 10.6 EXC016 and grmb-selectors-exceptions 7.1: never ("park it with `defer` or `baseline`") | evidence-foundations decision 10: allowed with `reason=CODE` and a live approval (built on dev-next); debt-forms 4.4 also requires `at=`; step-properties 4, distributed-stacks 3.5 and reach-rules 4.1 still write a bare `accept` |
-| 3 | **The boundary item** | grmb-entities 4.6 and grmb-grammar-scoping 4.10: `when "..."` optional, `verified_by` on a boundary is MDL000, no doc sentence required | boundaries 1 (rulings A, B): `when` removed, `///` required, `verified_by` always written. Also code-proofs 8.4 PLAN070 and PLAN063 `boundary-bypassed` against boundaries 7 FLOW005 and FLOW004 |
+| 3 | **The boundary item** | grmb-items 4.6 and grmb-grammar-scoping 4.10: `when "..."` optional, `verified_by` on a boundary is MDL000, no doc sentence required | boundaries 1 (rulings A, B): `when` removed, `///` required, `verified_by` always written. Also code-proofs 8.4 PLAN070 and PLAN063 `boundary-bypassed` against boundaries 7 FLOW005 and FLOW004 |
 | 4 | **The three renames, by branch and by poll** | primary tree: `keywords.rs`, grmb-lexical 2.6, grmb-planning-grammar 11.1 and planning-ambient-faults use `ambient`, `escalate`, `excuse`; keyword-renames header says "planned", decisions "none answered yet" | dev-next: `on_fault`, `propagate`, `exempt` are built and the same header says "implemented". language-audit 10 F asks to re-poll `escalate` (it passed both ways) before the migration that has already landed |
 | 5 | **Rule ids that mean two things** | capabilities 13: CAP006 is "unresolved use", MDL020 to MDL022 are ceiling, CAP accept and horizon checks | generated pages and grmb-rules 16.1: CAP006 is `cap-grant-exceeds-ceiling`; MDL020 is include-outside, MDL021 no-root, MDL022 nonexhaustive |
 | 6 | The step word `exclusive` | concurrency decision 1 (coordinator, under delegation): reuse `exclusive`; code-proofs 12: keep | language-audit 5.3, 8 and 9 task 7: failed blind, rename to `serial` or `isolated` |
-| 7 | `clearance` default | grmb-entities 4.1: default `Secret` | boundaries 2 (ruling E): required, no default |
+| 7 | `clearance` default | grmb-items 4.1: default `Secret` | boundaries 2 (ruling E): required, no default |
 | 8 | The `link` object | evidence-foundations 4: mechanisms are grammar words, `until` required | links 4.1 and decisions: mechanisms are pack rows, `until` optional; grmb-selectors-exceptions 7.1 lists `until` as required for every `assumed` |
 | 9 | "All rule tables are here and nowhere else" | grmb-rules 16 opening sentence; README.md row for grmb-rules | rule tables in binding-rules, capabilities 13, vmodel-v2, evidence-strength 7, step-properties 6, code-proofs 8.4, concurrency 4.2, distributed-stacks 3.2, boundaries 7, debt-forms 5, SR 10.6; FLOW, CLAIM and VMOD are not in grmb-rules at all |
 | 10 | "The table is the single source" | grmb-lexical 2.6; `keywords.rs` module doc | `forbid`, `ceiling`, `forbids`, `uses`, `except` are grammar words in neither list (language-audit 7 row 14); 2.6 says `via` is reserved "only for capability grants" while boundaries adds a position |
@@ -80,7 +80,7 @@ Rule ids with a generated page and no hand-written design row (a definition that
 | Rule id, slug, severity, owning crate, short condition | generated per rule: `docs/reference/rules/ID.md` (`cargo dev gen rules`) | rule declarations (the `Rule` derive) | the adopted rows of LANGUAGE.md 8 |
 | Contextual grammar words (`forbid`, `ceiling`, `forbids`, `uses`, `except`, `outside`, `lang`) | in no list | a fourth list in `keywords.rs` (language-audit 9 task 8) | LANGUAGE.md 3.3 |
 | Debt forms: required, optional and refused keys | hand-written in five pages | the key table that `check.rs` validates against (`exception`, `assumed`, `excuse`), once it is one table | LANGUAGE.md 4 |
-| Node kinds, trust and label lattices | grmb-entities 4.1 | the model enums | LANGUAGE.md 2 |
+| Node kinds, trust and label lattices | grmb-items 4.1 | the model enums | LANGUAGE.md 2 |
 | Atom vocabulary and slots | capabilities 3 | the core-effects pack data | a pack reference page |
 | CLI verbs and flags | generated (`docs/reference/cli/grimble.md`) | the command definitions | already generated |
 | Directives | generated (`docs/reference/directives.md`) | the directive table | already generated |

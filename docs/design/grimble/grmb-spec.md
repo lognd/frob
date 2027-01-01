@@ -31,7 +31,7 @@ Normative: sections marked normative state the language or its checks; informati
 | Sections | File | Purpose | Implementation |
 |---|---|---|---|
 | 2, 3 | [grmb-lexical.md](grmb-lexical.md) | Lexical structure, encodings, keywords, files, use and versioning | implemented |
-| 4 | [grmb-entities.md](grmb-entities.md) | node, flow, contract, claim, vmodel, boundary and pack | implemented |
+| 4 | [grmb-items.md](grmb-items.md) | node, flow, contract, claim, vmodel, boundary and pack | implemented |
 | 5 | [grmb-grammar-scoping.md](grmb-grammar-scoping.md) | template, extend, namespace, ceiling, the item EBNF and name scoping | implemented |
 | 6, 7, 8 | [grmb-selectors-exceptions.md](grmb-selectors-exceptions.md) | Selector expressions, exceptions inside the model, and directives inside .grmb | implemented |
 | 11 | [grmb-planning-grammar.md](grmb-planning-grammar.md) | system, actor, goal, scenario, step, impl and page | implemented |

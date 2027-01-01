@@ -67,8 +67,8 @@ ticket is done there instead, so that each page is only touched once.
 |---|---|---|---|
 | 33 | `LANGUAGE.md:480-500` (section 10, "Open"), the column "open" in `README.md`, and the lists of open decisions at the end of about 25 pages | a decision is pending | The owner gave every open item to the coordinator, who takes the recommended defaults (`language-v2.md:373`). `evidence-foundations.md:421` and `work-truth.md:281` say so already for their own lists. [09-open-questions.md](09-open-questions.md) has one line for each question (N02). |
 | 34 | `LANGUAGE.md:63`, `:223`, `:491`, `distributed-stacks.md` 3.1 | `needs` a guarantee | `expects ordering per KEY` on the step that relies on it (D02, R75). |
-| 35 | `grmb-entities.md:92`, `:104`, `:109` | `label Internal;` and `contract NAME;` on a flow | `sends NAME;`, and the label stands on the contract. A flow without a contract says `sends Internal;` (D36, N36). |
-| 36 | `LANGUAGE.md:44`, `:302`, `capabilities.md:371-395`, `boundaries.md:206-207`, `grmb-entities.md:156` | the planned `taint` item, and CLAIM005, which looks for names like `KEY` | FLOW025 and FLOW026 on labelled fields (D36, N37). |
+| 35 | `grmb-items.md:92`, `:104`, `:109` | `label Internal;` and `contract NAME;` on a flow | `sends NAME;`, and the label stands on the contract. A flow without a contract says `sends Internal;` (D36, N36). |
+| 36 | `LANGUAGE.md:44`, `:302`, `capabilities.md:371-395`, `boundaries.md:206-207`, `grmb-items.md:156` | the planned `taint` item, and CLAIM005, which looks for names like `KEY` | FLOW025 and FLOW026 on labelled fields (D36, N37). |
 | 37 | `LANGUAGE.md:54`, `:76`, `:81-82`, `:181`, `:186`, `:196`, `:198`, `:460`, `:486` | `alias`, `one_of`, `handle`, `chain`, `-!>` and `closed` are adopted, or "kept on purpose" | They go (D45, N45). |
 | 38 | `boundaries.md:101`, `:167`, `:333`, `:345` | `port-unmodelled`: a way in that no flow's `consumer` names | PLAN057: a way in that no step names (D32, N32). `consumer` is gone. |
 | 39 | `grmb-rules.md:13`, `:114-159` | 24 planned `PLAN` ids and 10 `PM` ids without code | Build, retire or hand over, as R70 to R73 and R84 say. |

@@ -146,8 +146,8 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/evidence-strength.md](design/grimble/evidence-strength.md) | Evidence strength: every promise the model makes is owed proof at the right level | draft | grimble |
 | [design/grimble/flows-v2.md](design/grimble/flows-v2.md) | Flows v2: a flow says who depends on whom and which way data moves, and the model's graph is the code's graph | draft | grimble |
 | [design/grimble/fmt-canonical.md](design/grimble/fmt-canonical.md) | The canonical order `grimble fmt` enforces | current | grimble |
-| [design/grimble/grmb-entities.md](design/grimble/grmb-entities.md) | The .grmb language: entities | draft | grimble |
 | [design/grimble/grmb-grammar-scoping.md](design/grimble/grmb-grammar-scoping.md) | The .grmb language: templates, extend, ceilings, grammar and names | draft | grimble |
+| [design/grimble/grmb-items.md](design/grimble/grmb-items.md) | The .grmb language: items | draft | grimble |
 | [design/grimble/grmb-lexical.md](design/grimble/grmb-lexical.md) | The .grmb language: lexical structure, files and use | draft | grimble |
 | [design/grimble/grmb-model-substrate.md](design/grimble/grmb-model-substrate.md) | The .grmb language: open questions, the model and the substrate | draft | grimble |
 | [design/grimble/grmb-planning-grammar.md](design/grimble/grmb-planning-grammar.md) | The .grmb planning layer: grammar and entities | draft | grimble |

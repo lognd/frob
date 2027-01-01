@@ -109,7 +109,7 @@ Messages, JSON fields and about 510 places in the design pages call every declar
 
 - [ ] No message and no JSON field says entity for a declared item (today 46 strings in 12 crates, tests not counted)
 - [ ] What reads the JSON (crates/gob-check/src/sibling_doc.rs, crates/frob-evidence/src/design.rs) changes in the same commit, and the changelog names the field
-- [ ] grmb-entities.md becomes grmb-items.md through `frob refactor move`, so every link follows
+- [ ] grmb-items.md becomes grmb-items.md through `frob refactor move`, so every link follows
 
 Scope: `crates/grimble*/**`, `crates/frob*/**`, `crates/gob-check/**`, `crates/gob-symbols/**`, `crates/gob-directives/**`, `crates/gob-testsupport/**`, `docs/schemas/**`, `docs/design/pages.toml`, `docs/README.md`, `changelog.d/**`, `docs/design/grimble/**`, `docs/reference/**`
 

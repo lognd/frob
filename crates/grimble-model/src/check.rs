@@ -3530,7 +3530,7 @@ impl<'a> Checker<'a> {
     }
 
     /// True when `target`, read from inside `ctx`, names a planning entity (a goal, scenario, step,
-    /// impl or page): a V-model link may end there (grmb-entities 4.5).
+    /// impl or page): a V-model link may end there (grmb-items 4.5).
     // frob:ticket 01M9P4MZDB3YVBN0AA9TF34XYZ
     fn names_planning_entity(&mut self, ctx: &[String], target: &crate::ast::RefPath) -> bool {
         let idx = &self.idx;

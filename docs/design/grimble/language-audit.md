@@ -23,7 +23,7 @@ The owner's rules, used as the tests below: (R1) implicit is fine except where a
 
 ## 1. What exists today
 
-Read on branch `experimental`: `grimble-model` (`parse.rs`, `ast.rs`, `check.rs`, `kernel.rs`, `fmt.rs`), `grimble-bind` (`relation.rs`, `caps.rs`, `caps/taint.rs`), [grmb-entities.md](grmb-entities.md) 4.6 and [grmb-grammar-scoping.md](grmb-grammar-scoping.md) 4.10.
+Read on branch `experimental`: `grimble-model` (`parse.rs`, `ast.rs`, `check.rs`, `kernel.rs`, `fmt.rs`), `grimble-bind` (`relation.rs`, `caps.rs`, `caps/taint.rs`), [grmb-items.md](grmb-items.md) 4.6 and [grmb-grammar-scoping.md](grmb-grammar-scoping.md) 4.10.
 
 ```
 boundary = "boundary" name ( "endorse" | "declassify" ) ref ":" ident "->" ident [ "when" string ] ( ";" | "{" { alias_etc } "}" ) ;
@@ -37,7 +37,7 @@ boundary b_vet endorse f_install : foreign -> trusted when "checksum_verified";
 | FLOW001 is silent when a `declassify` boundary whose `from` equals the flow's label lowers it to within the destination's `clearance` | `kernel.rs` | the same. One line `declassify f : Secret -> Public;` clears a `Secret` flow into any node |
 | `when` is stored as `Header::Boundary { when, .. }` and printed by `fmt`; the kernel matches it with `..` | `ast.rs:606`, `kernel.rs:77` | **no rule reads it.** Ceremony today (R2) |
 | A boundary has no code binding | `relation.rs:592`: "a boundary, pack or template has no code binding" | nothing in the code is compared with it |
-| `verified_by` in a boundary block is MDL000 | grmb-entities 4 common clauses | it cannot carry evidence, though ES 3, SP 7.1 and DS 4 all write it |
+| `verified_by` in a boundary block is MDL000 | grmb-items 4 common clauses | it cannot carry evidence, though ES 3, SP 7.1 and DS 4 all write it |
 | The `grimble:boundary` code directive is reserved and not registered | `grimble-bind/src/lib.rs:25` | no code-side spelling either |
 | `via` is reserved for `may ATOM via SEL` (only through this provider), `provides ATOM via SEL` (SEL is a capability boundary: the walk stops there and callers see the declared effect), and the `grimble:binds via=` key | grmb-lexical 2.6; `caps.rs` `boundary_atoms` | `via` already means "goes through this symbol". The waypoint `via` was removed (D152); grmb-lexical says it is "reserved only for capability grants" |
 | CLAIM005: a secret-named env read that reaches a print, log or HTTP call fires unless it passes a symbol declared `provides secret.declassify via SEL`; one function at a time, Python and Rust, opt-in | `caps/taint.rs` | a second, code-level "declassify boundary", unrelated to the item |
@@ -180,7 +180,7 @@ Slices: (B1) `verified_by` on a boundary, `ensures`, the negative-item rule: mod
 
 ## 4. Method
 
-Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 planning words), grmb-lexical 2.6, grmb-entities 4, the planning grammar 11.1, grmb-selectors-exceptions 7, and the ten draft pages. "Consequence" is what a checker does differently because the word is there. "None found" means: no rule in `grmb-rules.md` names it and a grep of `crates/grimble-*/src` for its AST variant outside parse, fmt, fold and text found no reader. That grep is by variant name and is not a proof of absence. Litmus column: **B** blind, **R** reverse (first choice shown when it differs), "-" not polled.
+Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 planning words), grmb-lexical 2.6, grmb-items 4, the planning grammar 11.1, grmb-selectors-exceptions 7, and the ten draft pages. "Consequence" is what a checker does differently because the word is there. "None found" means: no rule in `grmb-rules.md` names it and a grep of `crates/grimble-*/src` for its AST variant outside parse, fmt, fold and text found no reader. That grep is by variant name and is not a proof of absence. Litmus column: **B** blind, **R** reverse (first choice shown when it differs), "-" not polled.
 
 ## 5. Every word
 
@@ -307,7 +307,7 @@ Sources: `crates/grimble-model/src/keywords.rs` (75 reserved, 8 item heads, 32 p
 | 8 | **Critical** | ES 5: every boundary and every `never`/`noflow` claim is derived critical. CP 9: critical follows need, never reach. CC 6: reach (overridden by a note). EF gap 5: the second kind for a `never` claim is a ritual. A `retry` raises the tier; a `restart` that repeats the same write does not (CP 9.1) |
 | 9 | **Derived or written** | SP 3.4 and PLAN062 require the author to write `timeout`; CP 8.5 derives it. SP 3.3 requires `S` in each failure arm; CP derives its placement (still CP's open decision 1) |
 | 10 | **`attests` + `assumed` + `accept` + `sorry`** | a weakness the team lives with can be written four ways, with four different gates |
-| 11 | **Boundary evidence** | grmb-entities: `verified_by` on a boundary is MDL000. ES, SP, DS examples write it. RR's subsystem rule cannot be met by the test it needs (U8) |
+| 11 | **Boundary evidence** | grmb-items: `verified_by` on a boundary is MDL000. ES, SP, DS examples write it. RR's subsystem rule cannot be met by the test it needs (U8) |
 | 12 | **Defaults** | unknown fails closed (SP 4, CP rule 2) against: `clearance` defaults to `Secret`; an unresolved use gates only below `trusted` today (CP F1); a `never` claim holds by silence (CP F4); `noflow` holds over declared flows only |
 | 13 | **KR against ES and this poll** | KR keeps `manual` (ES deletes it) and renames `escalate` (the poll here passes it both ways) |
 | 14 | **`grmb-lexical` 2.6** | says `via` "has no planning meaning" and is reserved "only for capability grants"; CP adds it to boundaries. `forbid`, `ceiling`, `forbids`, `uses`, `except` are grammar words outside the table the keyword test checks |
@@ -369,7 +369,7 @@ All six decided on 2026-12-15.
 
 ## 11. What was not read
 
-- **Read in full**: `keywords.rs`; CP; LK; KR; the README index; grmb-entities 4 (top), 4.4, 4.6; grmb-grammar-scoping 4.10; grmb-lexical 2.6; `kernel.rs` flow findings; the boundary arms of `parse.rs` and `check.rs`.
+- **Read in full**: `keywords.rs`; CP; LK; KR; the README index; grmb-items 4 (top), 4.4, 4.6; grmb-grammar-scoping 4.10; grmb-lexical 2.6; `kernel.rs` flow findings; the boundary arms of `parse.rs` and `check.rs`.
 - **Read in part** (summary, grammar, rule tables, decisions; not every section): SP (1-6, 7.1, 7.4, 8-10), CC (1-4.2, 6, 7, 12), ES (3, 5-7 and the header lines), EF (3, 4, 9), DS (3.1, 3.2, 3.5, 3.6, 7), IA (1, 2, 4, 6.3, 11), RR (2, 4.2), link-staleness-opinion (1-3), CAP (2, 5.3 by grep, 9), grmb-selectors-exceptions (7.1), the planning grammar EBNF.
 - **Not read**: vmodel-v2 (so the V-model verbs' consequences are from a grep only), planning-semantics, planning-binding-and-chains, planning-ambient-faults beyond a grep, the binding pages, the rule-family pages, grmb-rules beyond greps, grmb-model-substrate, every `.grmb` corpus file, and `grimble-bind` beyond `caps.rs` comments, `taint.rs` header and `relation.rs:592`. No ticket body was read. No code was run; `grimble check` was not run against any claim here.
 - **Prior art**: three web searches (Pydantic `model_construct`; CodeQL barriers and barrier guards in models-as-data; FastAPI dependency scopes). Pysa, Semgrep, Joern, Spring Security, Zod, class-validator, Eiffel, Dafny and the capability systems are from memory.

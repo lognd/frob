@@ -1,4 +1,4 @@
-# The .grmb language: entities
+# The .grmb language: items
 
 > **Status:** draft | **Owner:** grimble | **Decisions:** D6, D58, D65, D70-D74, D77, D124-D133, D139-D207 | **Audience:** rule author | **Implementation:** implemented
 
