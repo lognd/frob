@@ -8,13 +8,9 @@ points = 1
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-11-15T06:10:23Z"
-updated = "2027-01-01T02:30:52Z"
+updated = "2027-01-01T03:46:52Z"
 labels = ["no-story", "good-first"]
 scope = ["crates/frob-land/src/land.rs"]
-
-[[acceptance]]
-text = "Landing twice adds one override note (test)"
-bound = false
 
 [[acceptance]]
 text = "Given a ticket that already carries a decision comment equal to the override note, When land records the base-CI override again, Then no second comment is appended (test)"
