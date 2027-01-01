@@ -1,0 +1,28 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T03:06:23Z"
+digest = "cf9b19eccfdc55280cec85f2e2c116ffe915808954fae420ae46368da33417c1"
+exit_code = 0
+head = "adcbb48495b0ca1ad00513d6f12832675daa7939"
+inline = '''
+   Compiling gob-check v0.533.12 (<worktree>\crates\gob-check)
+   Compiling frob-doc v0.533.12 (<worktree>\crates\frob-doc)
+   Compiling frob-ack v0.533.12 (<worktree>\crates\frob-ack)
+    Finished `test` profile [unoptimized] target(s) in 18.51s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 100f6f06-0de4-44f2-b228-d584062a7077 with nextest profile: default
+    Starting 1 test across 2 binaries (66 tests skipped)
+        PASS [   0.731s] frob-ack::it stale::a_row_whose_topic_file_was_deleted_fires_drift009_and_a_present_file_does_not
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.732s] 1 test run: 1 passed, 66 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-ack -E 'test(a_row_whose_topic_file_was_deleted_fires_drift009)'"
+size = 762
+status = "measured"
+test_count = 1
+tests_digest = "120c9762f383af5769f056aac41bf4324f4f7951432ef0301cd596caac885a38"
+at = "2027-01-01T03:06:23Z"
+actor = "lognd"
+rev = 1
