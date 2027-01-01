@@ -430,3 +430,50 @@ fn cochange_threshold_filters_and_help_names_the_flag() {
         "eight transactions are under the default support of 10: {defaults}"
     );
 }
+
+// frob:ticket 01MB9EGC623J4C0Z7DHGMWD1BZ
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
+#[test]
+fn hotspots_rank_files_by_transactions_times_lines_with_a_concentration_line() {
+    let dir = cochange_repo();
+    let text = ok(dir.path(), &["--json", "refactor", "list", "--hotspots"]);
+    let v: Value = serde_json::from_str(&text).expect("json");
+    let report = &v["data"]["hotspots"];
+    assert_eq!(report["files"], 4, "{text}");
+    let top = report["top"].as_array().expect("top");
+    assert_eq!(top.len(), 4, "{text}");
+    assert_eq!(top[0]["transactions"], 4);
+    assert_eq!(top[0]["lines"], 1);
+    assert_eq!(top[0]["score"], 4);
+    assert_eq!(report["top_files"], 1);
+    assert_eq!(report["top_share_percent"], 28);
+    assert!(impact_validator().is_valid(&v["data"]), "{text}");
+    let pretty = ok(
+        dir.path(),
+        &[
+            "--text",
+            "refactor",
+            "list",
+            "--hotspots",
+            "--window",
+            "all",
+        ],
+    );
+    assert!(pretty.contains("concentration:"), "{pretty}");
+    assert!(pretty.contains("crates/a/src/lib.rs"), "{pretty}");
+    assert!(pretty.contains("next:"), "{pretty}");
+}
+
+// frob:ticket 01MB9EGC623J4C0Z7DHGMWD1BZ
+// frob:tests crates/frob/src/refactor_cmd.rs::RefactorList
+#[test]
+fn hotspots_refuse_a_target_and_cochange_together() {
+    let dir = cochange_repo();
+    for args in [
+        &["refactor", "list", "--hotspots", "crates/a/src/lib.rs"][..],
+        &["refactor", "list", "--hotspots", "--cochange"][..],
+    ] {
+        let (code, text) = frob(dir.path(), args);
+        assert_eq!(code, 2, "{args:?}: {text}");
+    }
+}

@@ -30,6 +30,12 @@ Read the plan, then run the same command with `--apply --plan-digest DIGEST`. A 
 frob refactor list --cochange --threshold 30 --window 2000 --support 10 --min-lift 2
 ```
 
+`frob refactor list --hotspots` ranks files instead: the top 20 by transactions times non-blank lines over the same `--window`, then a concentration line giving the share of the total held by the top 5 percent of touched files. It is an ordering aid for choosing what to refactor first, never a finding; a generated file or one mid-refactor can top it.
+
+```text
+frob refactor list --hotspots --window 2000
+```
+
 Look up any refusal with `frob explain E-REFACTOR-NOT-LEASED --text`.
 
 The verbs fail closed. A plan whose inputs moved, a destination that exists, or a worktree with no covering lease is a refusal with the command to run, never a partial write. Next, keep docs and code in step.

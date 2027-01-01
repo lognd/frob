@@ -16,6 +16,7 @@ use serde::Serialize;
 
 use crate::pretty::PrettyExt;
 use crate::refactor_cochange::{self as cochange, CoChange};
+use crate::refactor_hotspots::{self as hotspots, HotspotReport};
 use crate::refactor_pins::{self as pins, Pin};
 use crate::refactor_target::{Target, TargetError};
 use crate::refactor_text as text;
@@ -53,16 +54,18 @@ pub struct ImpactData {
     pub not_reached: Vec<String>,
     /// With `--cochange`: crate pairs that change together, most coupled first; empty otherwise.
     pub cochange: Vec<CoChange>,
+    /// With `--hotspots`: the files that change most and are biggest, and how concentrated that is; absent otherwise.
+    pub hotspots: Option<HotspotReport>,
 }
 
 /// The flags of `refactor list`, declared once.
 #[derive(Debug, Clone, clap::Args)]
-#[command(about = None, long_about = None)]
+#[command(about = None, long_about = None, group = gob_cli::clap::ArgGroup::new("history").args(["cochange", "hotspots"]).multiple(false))]
 struct Args {
     #[arg(
         value_name = "TARGET",
-        required_unless_present = "cochange",
-        conflicts_with = "cochange",
+        required_unless_present_any = ["cochange", "hotspots"],
+        conflicts_with_all = ["cochange", "hotspots"],
         help = "A file, a directory (trailing slash) or a symbol as path::name"
     )]
     target: Option<String>,
@@ -71,6 +74,11 @@ struct Args {
         help = "List crate pairs that change together in git history (merge candidates) instead of the pins of a TARGET"
     )]
     cochange: bool,
+    #[arg(
+        long,
+        help = "List the 20 files with the most transactions times non-blank lines, and the share of the total held by the top 5 percent (a report, not a finding)"
+    )]
+    hotspots: bool,
     #[arg(
         long,
         value_name = "PERCENT",
@@ -84,9 +92,9 @@ struct Args {
         long,
         value_name = "N|all",
         default_value = "2000",
-        requires = "cochange",
+        requires = "history",
         value_parser = parse_window,
-        help = "With --cochange: how many recent transactions (a ticket's commits count once) to read, or all of them"
+        help = "With --cochange or --hotspots: how many recent transactions (a ticket's commits count once) to read, or all of them"
     )]
     window: WindowArg,
     #[arg(
@@ -134,7 +142,7 @@ fn parse_lift(text: &str) -> Result<f64, String> {
     }
 }
 
-/// Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together; it writes nothing.
+/// Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together, or (--hotspots) which files change most and are biggest; it writes nothing.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "refactor list",
@@ -149,6 +157,7 @@ fn parse_lift(text: &str) -> Result<f64, String> {
 pub struct RefactorList {
     target: Option<String>,
     cochange: bool,
+    hotspots: bool,
     threshold: u32,
     window: WindowArg,
     support: u32,
@@ -271,21 +280,69 @@ fn render(data: &ImpactData) -> Vec<String> {
     rows
 }
 
+/// The refusal for history git could not read.
+fn history_refusal(why: &str) -> CliError {
+    Refusal::new(
+        "E-REFACTOR-HISTORY",
+        RefusalClass::UsageError,
+        format!("git history could not be read: {why}"),
+    )
+    .with_remedy("run inside a git repository with full history, or pass a TARGET")
+    .with_command(RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs"))
+    .into()
+}
+
+/// The pretty rows of a hotspot report.
+fn hotspot_rows(report: &HotspotReport) -> Vec<String> {
+    let mut rows = vec![format!(
+        "top {} of {} touched file(s) by transactions x non-blank lines, over {} transactions",
+        report.top.len(),
+        report.files,
+        report.window
+    )];
+    rows.extend(report.top.iter().map(|h| {
+        format!(
+            "{:>8}  {} transactions x {} lines  {}",
+            h.score, h.transactions, h.lines, h.path
+        )
+    }));
+    rows.push(format!(
+        "concentration: the top {} file(s), 5% of the touched files, hold {}% of the total score",
+        report.top_files, report.top_share_percent
+    ));
+    rows.push("note: an ordering aid for refactoring, never a finding; generated files and a file mid-refactor can top it".to_owned());
+    rows
+}
+
 impl RefactorList {
+    // frob:ticket 01MB9EGC623J4C0Z7DHGMWD1BZ
+    /// `--hotspots`: the top files by transactions times size over the last `--window` transactions.
+    fn run_hotspots(&self, root: &Path) -> Outcome<ImpactData> {
+        let txs = hotspots::window(root, self.window.0).map_err(|why| history_refusal(&why))?;
+        let report = hotspots::rank(&txs, &hotspots::sizes(root, &txs));
+        let rows = hotspot_rows(&report);
+        let data = ImpactData {
+            schema: SCHEMA_ID.to_owned(),
+            target: "--hotspots".to_owned(),
+            kind: "hotspots".to_owned(),
+            pin_free: true,
+            pins: Vec::new(),
+            counts: BTreeMap::new(),
+            caveats: Vec::new(),
+            not_reached: Vec::new(),
+            cochange: Vec::new(),
+            hotspots: Some(report),
+        };
+        Ok(Payload::new(data)
+            .with_pretty(rows)
+            .with_next(RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs")))
+    }
+
     // frob:ticket 01MAJWJCSHH36QXRXWTBYC4X41
     // frob:ticket 01MB9EG8DJT4VRX4Z956AYST3B
     /// `--cochange`: crate pairs that change together over the last `--window` transactions.
     fn run_cochange(&self, root: &Path) -> Outcome<ImpactData> {
-        let txs = cochange::window(root, self.window.0).map_err(|why| -> CliError {
-            Refusal::new(
-                "E-REFACTOR-HISTORY",
-                RefusalClass::UsageError,
-                format!("git history could not be read: {why}"),
-            )
-            .with_remedy("run inside a git repository with full history, or pass a TARGET")
-            .with_command(RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs"))
-            .into()
-        })?;
+        let txs = cochange::window(root, self.window.0).map_err(|why| history_refusal(&why))?;
         let floors = cochange::Floors {
             support: usize::try_from(self.support).unwrap_or(usize::MAX),
             confidence: self.threshold,
@@ -328,6 +385,7 @@ impl RefactorList {
             caveats: Vec::new(),
             not_reached: Vec::new(),
             cochange: pairs,
+            hotspots: None,
         };
         Ok(Payload::new(data)
             .with_pretty(rows)
@@ -347,6 +405,7 @@ impl Command for RefactorList {
         Ok(Self {
             target: a.target,
             cochange: a.cochange,
+            hotspots: a.hotspots,
             threshold: a.threshold,
             window: a.window,
             support: a.support,
@@ -357,8 +416,16 @@ impl Command for RefactorList {
     // frob:ticket 01MA76D9J4Q0P1D1T10CXFQRVP
     fn run(&self, ctx: &Context) -> Outcome<ImpactData> {
         let (_, root) = Located::discover(&ctx.cwd).into_repo()?;
-        let Some(arg) = self.target.as_deref().filter(|_| !self.cochange) else {
-            return self.run_cochange(&root);
+        let Some(arg) = self
+            .target
+            .as_deref()
+            .filter(|_| !self.cochange && !self.hotspots)
+        else {
+            return if self.hotspots {
+                self.run_hotspots(&root)
+            } else {
+                self.run_cochange(&root)
+            };
         };
         let target = Target::parse(arg, &root).map_err(|e| refuse(&e))?;
         let (all, caveats) = gather(ctx, &root, &target)?;
@@ -381,6 +448,7 @@ impl Command for RefactorList {
             caveats,
             not_reached: NOT_REACHED.iter().map(|s| (*s).to_owned()).collect(),
             cochange: Vec::new(),
+            hotspots: None,
         };
         tracing::info!(target = %data.target, pins = data.pins.len(), "refactor list");
         let rows = render(&data);
@@ -405,6 +473,7 @@ mod tests {
             caveats: Vec::new(),
             not_reached: Vec::new(),
             cochange: Vec::new(),
+            hotspots: None,
         }
     }
 

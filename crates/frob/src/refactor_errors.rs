@@ -49,7 +49,7 @@ const PLAN_STALE: ErrorDoc = doc(
 const HISTORY: ErrorDoc = ErrorDoc {
     code: "E-REFACTOR-HISTORY",
     product: Some("frob"),
-    summary: "`frob refactor list --cochange` could not read git history (not a repository, or no commits); run it inside a git repository, or pass a TARGET to list pins instead.",
+    summary: "`frob refactor list --cochange` or `--hotspots` could not read git history (not a repository, or no commits); run it inside a git repository, or pass a TARGET to list pins instead.",
     next: "refactor list",
     topic: "refactor",
 };

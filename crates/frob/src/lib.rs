@@ -61,6 +61,7 @@ mod refactor_carry;
 pub mod refactor_cmd;
 mod refactor_cochange;
 mod refactor_errors;
+mod refactor_hotspots;
 mod refactor_lease;
 mod refactor_move;
 mod refactor_move_symbol;
