@@ -720,6 +720,7 @@ corpus_file!(drift005, "drift005.md");
 corpus_file!(drift006, "drift006.md");
 corpus_file!(drift007, "drift007.md");
 corpus_file!(drift008, "drift008.md");
+corpus_file!(drift009, "drift009.md");
 corpus_file!(exc005, "exc005.md");
 corpus_file!(gen001, "gen001.md");
 corpus_file!(grl016, "grl016.md");
@@ -777,6 +778,7 @@ fn every_corpus_file_has_a_test() {
             "drift006.md",
             "drift007.md",
             "drift008.md",
+            "drift009.md",
             "exc005.md",
             "gen001.md",
             "grl016.md",

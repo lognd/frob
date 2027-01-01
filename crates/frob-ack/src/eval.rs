@@ -23,6 +23,7 @@ use crate::rules::drift005::Drift005;
 use crate::rules::drift006::Drift006;
 use crate::rules::drift007::Drift007;
 use crate::rules::drift008::Drift008;
+use crate::rules::drift009::Drift009;
 use crate::rules::gen001::Gen001;
 use crate::tier::{class_of, reader, row_meets_tier};
 
@@ -70,7 +71,7 @@ impl Raw {
 
 type RuleFn = fn(&Inputs) -> Vec<Raw>;
 
-fn rules() -> [(&'static RuleDef, RuleFn); 10] {
+fn rules() -> [(&'static RuleDef, RuleFn); 11] {
     [
         (Drift001::DEF, drift001),
         (Drift002::DEF, drift002),
@@ -80,6 +81,7 @@ fn rules() -> [(&'static RuleDef, RuleFn); 10] {
         (Drift006::DEF, drift006),
         (Drift007::DEF, drift007),
         (Drift008::DEF, drift008),
+        (Drift009::DEF, drift009),
         (Gen001::DEF, gen001),
         (Affect001::DEF, affect001),
     ]
@@ -227,6 +229,50 @@ pub(crate) fn drift005(inputs: &Inputs) -> Vec<Raw> {
             )
         }))
         .collect()
+}
+
+// frob:ticket 01MB7BF4K8B8HRBJDF602HRAK1
+/// DRIFT009: a lock row keyed on a markdown file (a tutorial topic, a doc section) whose file is gone.
+///
+/// A file that cannot be examined is reported as `unresolved`, never passed.
+pub(crate) fn drift009(inputs: &Inputs) -> Vec<Raw> {
+    let meta = Drift009::DEF;
+    if inputs.lock.is_stale() {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for key in inputs.lock.entries.keys() {
+        let Ok(symref) = Symref::parse(key) else {
+            continue;
+        };
+        let path = symref.path();
+        let is_md = Path::new(path)
+            .extension()
+            .is_some_and(|e| e.eq_ignore_ascii_case("md"));
+        if !is_md {
+            continue;
+        }
+        let severity = match inputs.root.join(path).try_exists() {
+            Ok(true) => continue,
+            Ok(false) => meta.severity,
+            Err(_) => Severity::Unresolved,
+        };
+        let moved = inputs
+            .moved
+            .hint(path, None)
+            .map_or_else(String::new, |m| format!("{m}; "));
+        let mut raw = Raw::new(
+            meta,
+            None,
+            format!(
+                "lock row `{key}` is bound to `{path}`, which no longer exists; {moved}restore the file, or delete the `[[symbol]]` row for `{key}` from frob.lock (remove its table; `frob ack --all` re-attests the rest)"
+            ),
+            &symref,
+        );
+        raw.severity = severity;
+        out.push(raw);
+    }
+    out
 }
 
 // frob:ticket 01MA2Z3E50NFKXH6Y9Q6P66K5V

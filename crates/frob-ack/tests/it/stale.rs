@@ -250,3 +250,26 @@ fn a_downgrade_describes_the_ignored_tier_under_its_table_key() {
         "[drift.doc_code] tier is `review` at the base ref and `self` in the working tree; the lower tier is ignored"
     );
 }
+
+// frob:ticket 01MB7BF4K8B8HRBJDF602HRAK1
+// frob:tests crates/frob-ack/src/eval.rs::drift009
+#[test]
+fn a_row_whose_topic_file_was_deleted_fires_drift009_and_a_present_file_does_not() {
+    let fx = with_tutorial();
+    fx.ack(&[TOPIC]);
+    assert!(drift(&fx.findings()).is_empty(), "{:?}", fx.findings());
+
+    std::fs::remove_file(fx.root().join(TOPIC)).unwrap();
+    let found = fx.findings();
+    assert_eq!(drift(&found), ["DRIFT009"], "{found:?}");
+    let msg = found
+        .iter()
+        .find(|f| f.rule.to_string() == "DRIFT009")
+        .unwrap();
+    assert_eq!(msg.severity, Severity::Error);
+    assert!(
+        msg.message.contains(TOPIC) && msg.message.contains("delete"),
+        "{}",
+        msg.message
+    );
+}

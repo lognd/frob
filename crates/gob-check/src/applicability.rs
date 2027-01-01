@@ -317,7 +317,7 @@ pub fn temporary_applies(meta: &RuleMeta) -> Applies {
     match meta.id {
         "TODO001" | "REF001" | "TICK006" | "TEST001" | "INV001" | "DRIFT001" | "DRIFT002"
         | "DRIFT003" | "DRIFT004" | "DRIFT005" | "DRIFT006" | "DRIFT007" | "DRIFT008"
-        | "GEN001" => TEXT,
+        | "DRIFT009" | "GEN001" => TEXT,
         "DOC001" | "INV002" => SYMBOLS,
         "DOC002" => MARKDOWN_LINKS,
         "COV001" | "AFFECT001" => REACH,
