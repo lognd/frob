@@ -765,7 +765,7 @@ expression: v
       "description": "One sorry of a group.",
       "properties": {
         "anchor": {
-          "description": "The anchor of the entity carrying the sorry.",
+          "description": "The anchor of the item carrying the sorry.",
           "type": "string"
         },
         "because": {
