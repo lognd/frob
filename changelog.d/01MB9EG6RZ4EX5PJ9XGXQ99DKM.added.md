@@ -1,0 +1,1 @@
+gob-git gains the shared history layer (`Repo::history_window`): a merge-base-anchored window of transactions grouped by ticket, with noise, bulk and release filtering, rename following and a shallow-clone Unresolved result. No rule or verb uses it yet.
