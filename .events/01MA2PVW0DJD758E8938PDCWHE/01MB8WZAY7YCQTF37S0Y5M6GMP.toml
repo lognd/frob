@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2027-01-01T15:12:43Z"
+digest = "fb8eadc1eff4ae439c849d627fef25ce539c06503260c7908088a07c2693f38b"
+exit_code = 0
+head = "0dc86cfd0647c050de76e903fbe1f5c74c9eb717"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.71s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID b785b294-6171-41e6-a24c-87a3db616d46 with nextest profile: default
+    Starting 3 tests across 3 binaries (207 tests skipped)
+        PASS [   0.030s] grimble::it tutorial::the_menu_the_topic_and_the_json_envelope_work_and_help_lists_the_verb
+        PASS [   0.163s] grimble::it tutorial::every_page_passes_the_checker_and_nothing_is_skipped
+        PASS [   9.080s] grimble::it tutorial::every_example_fence_runs_under_the_real_tool
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   9.082s] 3 tests run: 3 passed, 207 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p grimble tutorial::every_page tutorial::every_example_fence tutorial::the_menu"
+size = 766
+status = "measured"
+test_count = 3
+tests_digest = "3e17f238edb255daa8c7706aeec2182d3dd03b7fb9b6d335a29df199361126f5"
+at = "2027-01-01T15:12:43Z"
+actor = "lognd"
+rev = 1
