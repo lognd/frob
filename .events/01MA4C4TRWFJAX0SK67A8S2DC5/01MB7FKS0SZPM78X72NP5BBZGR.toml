@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2027-01-01T02:00:12Z"
+digest = "d56dedf04de3a8eaf37e03217ea4c0ed7606d1d128dd4388ca3142db6cf3a88d"
+head = "bda9b1f675b3ce9968ebc17f00e129f4e1ee149b"
+passed = true
+provider = "commit"
+ref = "fd7597764a331748e34ad8eaa8b2c889ff214d19"
+size = 0
+status = "measured"
+at = "2027-01-01T02:00:12Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MA4C4TRWFJAX0SK67A8S2DC5.added.md", "crates/gob-dev/src/lib.rs", "crates/gob-dev/src/main.rs", "crates/gob-dev/src/pages.rs", "docs/design/pages.toml"]
+scope_lines = 814
+surviving = 814
+unscoped = true

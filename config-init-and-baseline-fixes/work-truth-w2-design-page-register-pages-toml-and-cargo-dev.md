@@ -8,7 +8,7 @@ points = 2
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
 reporter = "lognd"
 created = "2026-12-18T10:46:12Z"
-updated = "2026-12-25T03:34:17Z"
+updated = "2027-01-01T02:00:12Z"
 labels = ["standalone"]
 
 [[acceptance]]
@@ -17,7 +17,7 @@ bound = false
 
 [[acceptance]]
 text = "From the older slice ticket ~QJ0VEV1: pages.toml exists, WORK020 and WORK021 report without blocking, and the header Status check runs"
-bound = false
+bound = true
 +++
 
 Standalone: work-truth.md slice W2 (read-only report, nothing blocks)
