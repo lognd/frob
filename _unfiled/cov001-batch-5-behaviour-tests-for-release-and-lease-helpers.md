@@ -7,9 +7,9 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T06:39:38Z"
-updated = "2027-01-01T06:39:38Z"
+updated = "2027-01-01T07:01:46Z"
 labels = ["standalone"]
-scope = ["crates/frob-release/src/changelog.rs,crates/frob-release/src/criteria.rs,crates/frob-release/src/config.rs,crates/frob-lease/src/overlap.rs"]
+scope = ["crates/frob-release/src/changelog.rs", "crates/frob-release/src/criteria.rs", "crates/frob-release/src/config.rs", "crates/frob-lease/src/overlap.rs"]
 
 [[acceptance]]
 text = "Given eight public helpers without a reaching test, When the tests run, Then each is asserted on real inputs and outputs"
