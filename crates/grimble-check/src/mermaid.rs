@@ -173,47 +173,47 @@ fn collect_goal(g: &GoalBlock, sys: &str, plan: &mut Plan) {
 }
 
 /// Walk items, attributing planning items to the nearest enclosing system.
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn collect(items: &[Item], sys: &str, plan: &mut Plan) {
     for item in items {
-        match item {
-            Item::Namespace(n) => collect(&n.items, sys, plan),
-            Item::Plan(p) => match &**p {
-                PlanItem::System(s) => collect(&s.items, &s.name.text, plan),
-                PlanItem::Actor(a) => {
-                    plan.actors
-                        .entry(sys.to_owned())
-                        .or_default()
-                        .insert((a.name.text.clone(), a.kind.text.clone()));
+        let Item::Plan(p) = item else {
+            continue;
+        };
+        match &**p {
+            PlanItem::System(s) => collect(&s.items, &s.name.text, plan),
+            PlanItem::Actor(a) => {
+                plan.actors
+                    .entry(sys.to_owned())
+                    .or_default()
+                    .insert((a.name.text.clone(), a.kind.text.clone()));
+            }
+            PlanItem::Goal(g) => collect_goal(g, sys, plan),
+            PlanItem::Step(s) => {
+                if let Some(o) = &s.outcome {
+                    let names = o.iter().map(|x| x.name.text.clone()).collect();
+                    plan.outcomes.insert(s.target.dotted(), names);
                 }
-                PlanItem::Goal(g) => collect_goal(g, sys, plan),
-                PlanItem::Step(s) => {
-                    if let Some(o) = &s.outcome {
-                        let names = o.iter().map(|x| x.name.text.clone()).collect();
-                        plan.outcomes.insert(s.target.dotted(), names);
-                    }
-                }
-                PlanItem::Scenario(sc) => {
-                    let realizes = sc.realizes.iter().map(RefPath::dotted).collect();
-                    plan.scenarios
-                        .entry(sys.to_owned())
-                        .or_default()
-                        .insert(sc.name.text.clone(), (realizes, lower_scenario(sc)));
-                }
-                _ => {}
-            },
+            }
+            PlanItem::Scenario(sc) => {
+                let realizes = sc.realizes.iter().map(RefPath::dotted).collect();
+                plan.scenarios
+                    .entry(sys.to_owned())
+                    .or_default()
+                    .insert(sc.name.text.clone(), (realizes, lower_scenario(sc)));
+            }
             _ => {}
         }
     }
 }
 
 /// The system a model's unattributed items belong to: its first declared system.
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn default_system(items: &[Item]) -> Option<String> {
     items.iter().find_map(|i| match i {
         Item::Plan(p) => match &**p {
             PlanItem::System(s) => Some(s.name.text.clone()),
             _ => None,
         },
-        Item::Namespace(n) => default_system(&n.items),
         _ => None,
     })
 }

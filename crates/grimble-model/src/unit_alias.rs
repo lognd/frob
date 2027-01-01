@@ -37,14 +37,13 @@ pub struct Issue {
     pub name: String,
 }
 
-/// The aliases of `items`, namespaces included, in source order.
+/// The aliases of `items`, in source order.
 // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 pub fn collect<'a>(file: usize, items: &'a [Item], out: &mut Vec<Decl<'a>>) {
     for item in items {
-        match item {
-            Item::Unit(alias) => out.push(Decl { file, alias }),
-            Item::Namespace(n) => collect(file, &n.items, out),
-            _ => {}
+        if let Item::Unit(alias) = item {
+            out.push(Decl { file, alias });
         }
     }
 }
@@ -333,10 +332,10 @@ mod tests {
 
     // frob:tests crates/grimble-model/src/unit_alias.rs::collect
     #[test]
-    fn collect_finds_aliases_in_namespaces() {
+    fn collect_finds_every_alias_in_source_order() {
         let parsed = crate::parse::parse_file(
             "m.grmb",
-            b"grimble = \"2\";\nmodule m;\nunit rps = req/s;\nnamespace n { unit sprint = 14 d; }\n",
+            b"grimble = \"2\";\nmodule m;\nunit rps = req/s;\nunit sprint = 14 d;\n",
         );
         let mut out = Vec::new();
         collect(0, &parsed.items, &mut out);

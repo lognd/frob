@@ -3,7 +3,8 @@ module m;
 
 node cli : trusted { clearance Secret;
 }
-namespace api {
+system api {
+  on_fault terminate;
   node cli : trusted { clearance Secret;
   }
   flow f : cli writes cli {

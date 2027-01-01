@@ -16,7 +16,6 @@ file parses to the same model as its source, in a different order.
 |---|---|---|
 | 0 | `module` / `part of`, then `use` / `include` | path, then mount |
 | 1 | `pack` | name |
-| 2 | `namespace` (its body is ordered by this same table) | name |
 | 3 needs | `artifact ... : requirements` | tree (2) |
 | 4 specs | `artifact ... : requirement_spec`, then `system_spec` | tree (2) |
 | 5 use cases | `system`, `actor`, `goal`, `scenario`, `step`, `page` | goal and step: tree (2); scenario: position of the first goal it realizes; the rest by name |
@@ -38,7 +37,7 @@ Within a kind the order is derived from the model, in this priority; it is total
    follows the node it depends on.
 2. A subtree sits together, subtrees in the order their first member appears in the source. This is the only use of
    source order: it is unambiguous inside one file, and a second run finds the same order (idempotent).
-3. Kinds with no natural depth (`pack`, `namespace`, contracts, claims, boundaries, templates, policies, actors,
+3. Kinds with no natural depth (`pack`, contracts, claims, boundaries, templates, policies, actors,
    systems, pages, decisions, exceptions, ceilings) are alphabetical, then by the written text.
 
 ## 3. Clause order inside an entity

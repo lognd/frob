@@ -133,13 +133,12 @@ Notes on the productions.
 
 ### 11.2 system: an entity with an interior
 
-`system NAME { ... }` declares an entity and a containment prefix, like a
-`namespace` that has an identity: items inside get the prefix `NAME.`, and
+`system NAME { ... }` declares an entity and a containment prefix: items inside get the prefix `NAME.`, and
 its body holds the system's own clauses (`on_fault`, `non_goal`). More
 files join a system in one of two ways (D157):
 
 1. MOUNT: `use "web_app/flow.grmb" as web_app;` gives the file's items the
-   prefix; a mount prefix or namespace whose full name equals a system's
+   prefix; a mount prefix whose full name equals a system's
    full name is that system's interior, not an MDL001 collision.
 2. MEMBERSHIP: a file whose top level declares exactly one system, either
    by the marker `system REF;` or by one braced `system NAME { ... }`,

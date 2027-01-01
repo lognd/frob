@@ -333,6 +333,7 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `hotfix` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `label` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `must` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `namespace` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `noflow` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `optional` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `producer` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
@@ -362,7 +363,6 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `for` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `include` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `module` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
-| `namespace` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `of` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `on` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `pack` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |

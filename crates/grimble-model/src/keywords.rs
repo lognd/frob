@@ -34,7 +34,6 @@ pub const KEYWORDS: &[&str] = &[
     "link",
     "may",
     "module",
-    "namespace",
     "node",
     "never",
     "of",
@@ -192,6 +191,7 @@ pub fn renamed_message(word: &str) -> Option<String> {
 // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
 // frob:ticket 01MAJ03CS6HNK6JBC1NFRGBDSB
 /// The text of [`renamed_message`] without its `explain` pointer.
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 pub fn renamed_text(word: &str) -> Option<String> {
     match word {
         // language-v2.md 3.7: the flow words and the arrow claims.
@@ -299,8 +299,22 @@ pub fn renamed_text(word: &str) -> Option<String> {
         // unknown-callee.md 2 and 5: the capability stand-in names why the effect is unbounded.
         // frob:ticket 01MA0FFN61Z9JR680WMNXDP62M
         gob_rules::unbounded::RENAMED_FROM => Some(gob_rules::unbounded::renamed_atom_message()),
-        _ => renamed_word(word)
-            .map(|new| format!("`{word}` was renamed to `{new}`; write `{new}`")),
+        _ => removed_form_text(word).or_else(|| {
+            renamed_word(word)
+                .map(|new| format!("`{word}` was renamed to `{new}`; write `{new}`"))
+        }),
+    }
+}
+
+/// The MDL000 text of an item form removed because no model used it (N07).
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+fn removed_form_text(word: &str) -> Option<String> {
+    match word {
+        "namespace" => Some(
+            "`namespace` was removed; a model file is one module, so write the item with its full name and split by `module` or `system NAME { ... }`"
+                .to_owned(),
+        ),
+        _ => None,
     }
 }
 

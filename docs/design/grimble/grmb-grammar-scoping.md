@@ -84,14 +84,11 @@ page until the clause is removed). Grant the atom if the node uses it, leave it
 ungranted if not (denied by default), or move reasoning about a kind of
 code into a matrix-build template (4.7).
 
-### 4.9 extend and namespace
+### 4.9 extend
 
 ```
 extend node cli {            // same kind keyword as the target
   may fs.write at "crates/frob-fix/**";
-}
-namespace tools {            // names inside become tools.NAME
-  node linter : trusted { owns "tools/lint/**"; }
 }
 ```
 
@@ -105,8 +102,8 @@ an `extend` whose target does not exist is MDL006. The extension is a
 `unit` part with role `extension` of the same identity (shared/universal-model.md
 2.6): one entity, many parts.
 
-`namespace NAME { items }` groups items under a prefix. It is a
-containment node, not an entity: it cannot have clauses.
+There is no `namespace` item (removed pre-v1, ticket 01MAN76VDAR02EM75NCR67PVHD): name an item in full, or nest it
+in a `system NAME { ... }` (11.2) or a `use ... as PREFIX` mount.
 
 ### 4.10 Item grammar (EBNF)
 
@@ -119,7 +116,7 @@ file      = header [ module_ln ] { item } ;
 header    = "grimble" "=" string ";" ;                       (* 3.4 *)
 module_ln = ( "module" name | "part" "of" name ) ";" ;       (* 3.1 *)
 item      = use | node | flow | contract | claim | vmodel | boundary | pack
-          | template | extend | namespace | top_exc | ceiling | plan_item ;
+          | template | extend | top_exc | ceiling | plan_item ;
 use       = ( "use" | "include" ) string [ "as" ref ] [ "outside" ] ";" ;   (* include: bridged, 11.1 *)
 node      = "node" name ":" ident ( ";" | "{" { node_cl } "}" ) ;
 node_cl   = "kind" ident ";" | "clearance" ident ";" | "owns" selector ";"
@@ -144,7 +141,6 @@ boundary  = "boundary" name ( "endorse" | "declassify" ) ref ":" ident "->" iden
             [ "when" string ] ( ";" | "{" { alias_etc } "}" ) ;
 pack      = "pack" name "{" { ( "ref" | "version" | "digest" ) string ";" | alias_etc } "}" ;
 extend    = "extend" kind_word ref "{" { clause } "}" ;     (* list clauses only, MDL008 *)
-namespace = "namespace" name "{" { item - use } "}" ;      (* `use` is top-level only, D181 *)
 top_exc   = exc_kind rule "on" ref { keyval } ";" ;
 ceiling   = "ceiling" ident "forbids" atom { "," atom } ";" ;   (* 4.11 *)
 common    = alias_etc | verified_by ;                        (* verified_by: 8.3, 11.1 *)
@@ -175,7 +171,7 @@ ceiling authenticated { never uses process.spawn; }
 ```
 
 - `ceiling LEVEL forbids ATOM {, ATOM};` is a top-level item (also valid
-  inside a `namespace`). `LEVEL` is one of `foreign`, `authenticated`,
+  inside a `system`). `LEVEL` is one of `foreign`, `authenticated`,
   `trusted`; an unknown level is ignored with a warning.
 - The ceiling binds every node whose declared trust rank is at or below
   `LEVEL`: `ceiling authenticated ...` binds `foreign` and `authenticated`
@@ -213,7 +209,7 @@ node b : trusted {
 ### 5.1 One namespace per model
 
 All entities of every kind (the eight of section 4 and the seven planning
-kinds of section 11), all packs and all namespaces share ONE
+kinds of section 11), all packs and all systems share ONE
 flat-with-prefixes namespace per model. A flow and a node cannot share a
 name. Capability atoms, lattice elements, rule ids, units and metric
 names live in their own registries and never collide with entity names.
@@ -221,9 +217,9 @@ names live in their own registries and never collide with entity names.
 ### 5.2 Qualified names
 
 The full name of an entity is its declared name prefixed by the
-enclosing `namespace` names and the `as` prefix of the `use` that
+enclosing `system` names and the `as` prefix of the `use` that
 brought its file in, joined with `.`. `api.handlers` is the entity
-`handlers` in `namespace api` or in a file used `as api`; both
+`handlers` in `system api` or in a file used `as api`; both
 spellings denote the same full name and a collision between them is
 MDL001.
 

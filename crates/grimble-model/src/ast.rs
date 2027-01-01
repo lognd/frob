@@ -886,19 +886,6 @@ pub struct Include {
     pub span: Span,
 }
 
-/// A `namespace` item.
-#[derive(Clone, PartialEq, Eq, Debug)]
-pub struct Namespace {
-    /// Unique id within the file.
-    pub id: usize,
-    /// The namespace name.
-    pub name: Ident,
-    /// The contained items.
-    pub items: Vec<Item>,
-    /// Whole item span.
-    pub span: Span,
-}
-
 /// A top-level exception (`accept RULE on REF because="...";`).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct TopException {
@@ -961,8 +948,6 @@ pub enum Item {
     Unit(UnitAlias),
     /// `include "p" [as P] [outside];`
     Include(Include),
-    /// `namespace N { ... }`
-    Namespace(Namespace),
     /// A declared entity or an extension.
     Entity(Box<Entity>),
     /// A top-level exception.
@@ -988,7 +973,6 @@ impl Item {
         match self {
             Self::Unit(u) => u.span,
             Self::Include(i) => i.span,
-            Self::Namespace(n) => n.span,
             Self::Entity(e) => e.span,
             Self::Exception(t) => t.span,
             Self::Ceiling(c) => c.span,
@@ -1002,7 +986,6 @@ impl Item {
         match self {
             Self::Unit(u) => u.id,
             Self::Include(i) => i.id,
-            Self::Namespace(n) => n.id,
             Self::Entity(e) => e.id,
             Self::Exception(t) => t.id,
             Self::Ceiling(c) => c.id,

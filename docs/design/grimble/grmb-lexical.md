@@ -146,7 +146,7 @@ derive in grimble-model; D155, evidence E2-E4, E18-E21). Classes:
 - RESERVED: a keyword in every position; an identifier equal to one is
   MDL000 unless escaped.
 - ITEM HEAD (contextual): a keyword at item position only (top level,
-  inside `namespace`, inside a `system` body); an identifier elsewhere.
+  inside a `system` body); an identifier elsewhere.
   An item position never started with an identifier before, so these were
   additive within major 2 (D125).
 - PLANNING WORD (contextual): a keyword inside the header or body of a
@@ -162,7 +162,7 @@ derive in grimble-model; D155, evidence E2-E4, E18-E21). Classes:
 
 | Class | Words |
 |---|---|
-| reserved | `accept age alias artifact as assumed at attr bound boundary claim clearance contract decides decision declassify digest double endorse evidence exempt extend flow for include kind latency link may module namespace never node of offers on owns pack part policy rate ref renamed_from satisfies shape size supersedes surface template tests use version versioning via when` |
+| reserved | `accept age alias artifact as assumed at attr bound boundary claim clearance contract decides decision declassify digest double endorse evidence exempt extend flow for include kind latency link may module never node of offers on owns pack part policy rate ref renamed_from satisfies shape size supersedes surface template tests use version versioning via when` |
 | item head | `system actor goal step scenario impl page use` (`system` and `page` are also planning words, next row) |
 | planning word | `_ atomic chain closed critical else end entry err exclusive fails from handle idempotent in max non_goal ok on_fault one_of open page propagate requires restart retry sorry system terminate unknown verified_by with within` |
 | deprecated (words and keys recognized only to report MDL012) | `title` (planning word; `title "t";` is MDL012, D159); the attribute key `review=` (MDL012, D160; the one key the parser must recognize). `evidence`, `tests` (reserved above) carry the deprecated evidence spellings (8.3) |
@@ -204,7 +204,7 @@ where the bare word is a keyword.
 ### 2.7 Names
 
 ```
-name   = ident ;                          (* an entity or namespace name *)
+name   = ident ;                          (* an entity name *)
 qname  = name { "." name } ;              (* a dotted path *)
 ref    = [ "::" ] qname ;                 (* "::" anchors at the model root *)
 atom   = [ ident "::" ] ident { "." ident } ;  (* capability atom, pack-qualified *)
@@ -317,7 +317,7 @@ the only word recognized after the path and is not otherwise reserved
   used is a file of the model; one that is not reached is an orphan
   (3.1).
 
-A `use` is a TOP-LEVEL item: written inside a `namespace` or `system`
+A `use` is a TOP-LEVEL item: written inside a `system`
 body it is MDL000 (D181); a prefix comes only from its own `as`.
 
 The spelling `include "path"` of the same item is the major-2 form,

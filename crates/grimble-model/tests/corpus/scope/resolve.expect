@@ -1,4 +1,5 @@
 # api.cli shadows ::cli at three references; `missing` resolves nowhere
+error: AMB008
 error: MDL015
 error: MDL015
 error: MDL015

@@ -295,28 +295,20 @@ struct Tables {
     pages: BTreeMap<String, String>,
 }
 
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn collect<'a>(file: usize, items: &'a [Item], ctx: &mut Vec<String>, out: &mut Vec<Raw<'a>>) {
     for item in items {
-        match item {
-            Item::Namespace(n) => {
-                ctx.push(n.name.text.clone());
-                collect(file, &n.items, ctx, out);
-                ctx.pop();
-            }
-            Item::Plan(p) => {
-                let p: &PlanItem = p;
-                out.push(Raw {
-                    file,
-                    ctx: ctx.clone(),
-                    item: p,
-                });
-                if let PlanItem::System(s) = p {
-                    ctx.push(s.name.text.clone());
-                    collect(file, &s.items, ctx, out);
-                    ctx.pop();
-                }
-            }
-            _ => {}
+        let Item::Plan(p) = item else { continue };
+        let p: &PlanItem = p;
+        out.push(Raw {
+            file,
+            ctx: ctx.clone(),
+            item: p,
+        });
+        if let PlanItem::System(s) = p {
+            ctx.push(s.name.text.clone());
+            collect(file, &s.items, ctx, out);
+            ctx.pop();
         }
     }
 }

@@ -536,6 +536,7 @@ impl Folder<'_> {
         root
     }
 
+    // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
     fn items(&mut self, items: &[Item], ns: &[String], out: &mut Vec<T>, extra: &mut Vec<T>) {
         for item in items {
             match item {
@@ -559,23 +560,6 @@ impl Folder<'_> {
                         .insert(inc.id, format!("include/{}", inc.path.value));
                     node.children.extend(self.attachments(Some(inc.id)));
                     out.push(node);
-                }
-                Item::Namespace(n) => {
-                    let mut inner_ns = ns.to_vec();
-                    inner_ns.push(n.name.text.clone());
-                    let mut inner = Vec::new();
-                    self.items(&n.items, &inner_ns, &mut inner, extra);
-                    let full = self.full_name(ns, &n.name.text);
-                    self.anchors.insert(n.id, format!("namespace/{full}"));
-                    let mut u = T::new(Operator::unit("namespace", "declaration"), n.span, vec![])
-                        .named(&n.name.text)
-                        .with("grmb.anchor", format!("namespace/{full}"))
-                        .tagged(n.id);
-                    if !inner.is_empty() {
-                        u.children.push(unordered(n.span, inner));
-                    }
-                    u.children.extend(self.attachments(Some(n.id)));
-                    out.push(u);
                 }
                 Item::Entity(e) => out.push(self.entity(e, ns)),
                 Item::Exception(t) => {

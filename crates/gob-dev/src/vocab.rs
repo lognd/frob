@@ -166,7 +166,6 @@ fn keyword_group(word: &str) -> &'static str {
                 "module",
                 "part",
                 "of",
-                "namespace",
                 "as",
                 "alias",
                 "renamed_from",

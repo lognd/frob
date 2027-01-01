@@ -18,8 +18,8 @@ use crate::ast::{
     Atom, Attachments, Callback, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind,
     Evidence, ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg, ForbidExcept,
     GrantSlot, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind,
-    Namespace, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse,
-    TopException, Value, VersionHeader, Versioning,
+    ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException,
+    Value, VersionHeader, Versioning,
 };
 use crate::keywords::is_keyword;
 use crate::lex::{Comment, CommentKind, Punct, Tok, Token, lex};
@@ -111,7 +111,7 @@ pub use unbuilt::PLAN_FACT_SLICE;
 //   kind;
 // }
 
-/// The deepest `namespace` nesting the parser accepts (a bound on recursion, not a language rule).
+/// The deepest system, step-group and arm nesting the parser accepts (a bound on recursion, not a language rule).
 pub const MAX_NESTING: usize = 32;
 
 /// The deepest selector nesting (open parentheses plus a run of `!`) the parser hands to the selector
@@ -833,6 +833,7 @@ impl Parser<'_> {
         }
     }
 
+    // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
     fn item(&mut self) -> Item {
         let start_pos = self.pos;
         let start = self.peek().span;
@@ -841,7 +842,6 @@ impl Parser<'_> {
         };
         let r = match word.as_str() {
             "include" | "use" => self.include().map(Item::Include),
-            "namespace" => self.namespace().map(Item::Namespace),
             "extend" => self.extend().map(|e| Item::Entity(Box::new(e))),
             w if crate::plan::PLAN_HEADS.contains(&w) => {
                 self.plan_item(w).map(|p| Item::Plan(Box::new(p)))
@@ -850,7 +850,7 @@ impl Parser<'_> {
                 .top_never()
                 .map(|n| Item::Plan(Box::new(crate::plan::PlanItem::NeverUses(n)))),
             "accept" | "exempt" => self.top_exception().map(Item::Exception),
-            w @ ("defer" | "hotfix" | "vmodel") => fail(
+            w @ ("defer" | "hotfix" | "vmodel" | "namespace") => fail(
                 start,
                 crate::keywords::renamed_message(w).unwrap_or_default(),
             ),
@@ -936,51 +936,6 @@ impl Parser<'_> {
             mount,
             outside,
             spelled_include,
-            span,
-        })
-    }
-
-    fn namespace(&mut self) -> PResult<Namespace> {
-        let start = self.bump().span;
-        if self.depth >= MAX_NESTING {
-            return fail(start, format!("namespaces nest at most {MAX_NESTING} deep"));
-        }
-        self.depth += 1;
-        let r = self.namespace_body(start);
-        self.depth -= 1;
-        r
-    }
-
-    fn namespace_body(&mut self, start: Span) -> PResult<Namespace> {
-        let name = self.name("a namespace name")?;
-        let open = self.expect_p(Punct::LBrace)?;
-        let mut items = Vec::new();
-        while !self.at_p(Punct::RBrace) && !self.at_eof() {
-            let item_start_pos = self.pos;
-            let item_start = self.peek().span;
-            let item = self.item();
-            if self.pos == item_start_pos && !self.at_eof() {
-                // `item` always consumes; this is a belt-and-braces progress guard.
-                let _ = item_start;
-                self.bump();
-            }
-            items.push(item);
-            items.append(&mut self.extra_items);
-        }
-        let close = self.expect_p(Punct::RBrace)?;
-        let id = self.id();
-        let span = start.to(close.span);
-        self.register(
-            id,
-            span.start,
-            open.span.end,
-            span.end,
-            Some(close.span.start),
-        );
-        Ok(Namespace {
-            id,
-            name,
-            items,
             span,
         })
     }
@@ -2133,7 +2088,7 @@ mod tests {
 
     #[test]
     fn pathological_nesting_does_not_overflow_the_stack() {
-        let deep = format!("{}{}", "namespace a { ".repeat(5000), "}".repeat(5000));
+        let deep = format!("{}{}", "system a { ".repeat(5000), "}".repeat(5000));
         let f = parse(&format!("grimble = \"2\";\nmodule m;\n{deep}\n"));
         assert!(f.holes > 0);
         let lists = format!(
@@ -2195,17 +2150,12 @@ mod tests {
         let src = format!(
             "grimble = \"2\";
 module m;
-namespace n {{
 node a : trusted {{
 {body}}}
-}}
 "
         );
         let f = parse(&src);
-        let Item::Namespace(ns) = &f.items[0] else {
-            panic!("namespace");
-        };
-        let Item::Entity(e) = &ns.items[0] else {
+        let Item::Entity(e) = &f.items[0] else {
             panic!("entity");
         };
         assert_eq!(e.clauses.len(), 300);

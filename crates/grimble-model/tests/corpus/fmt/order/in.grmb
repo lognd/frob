@@ -11,4 +11,4 @@ node a : trusted { clearance Secret; owns "a/**" & lang(rust) | "q/**"; }
 use "z.grmb";
 use "a.grmb";
 pack p { version "1.0.0"; ref "grimble/p"; }
-namespace ns { node n : trusted { clearance Secret; } }
+node n : trusted { clearance Secret; }

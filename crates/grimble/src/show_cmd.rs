@@ -30,6 +30,7 @@ struct Found {
 }
 
 /// Collect scenarios and bound steps from `items`, attributing to the nearest system.
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn collect(
     items: &[Item],
     sys: &str,
@@ -38,19 +39,16 @@ fn collect(
     systems: &mut Vec<String>,
 ) {
     for item in items {
-        match item {
-            Item::Namespace(n) => collect(&n.items, sys, scenarios, bound, systems),
-            Item::Plan(p) => match &**p {
-                PlanItem::System(s) => {
-                    systems.push(s.name.text.clone());
-                    collect(&s.items, &s.name.text, scenarios, bound, systems);
-                }
-                PlanItem::Scenario(sc) => scenarios.push((sys.to_owned(), sc.clone())),
-                PlanItem::Impl(i) => {
-                    bound.insert(i.step.dotted());
-                }
-                _ => {}
-            },
+        let Item::Plan(p) = item else { continue };
+        match &**p {
+            PlanItem::System(s) => {
+                systems.push(s.name.text.clone());
+                collect(&s.items, &s.name.text, scenarios, bound, systems);
+            }
+            PlanItem::Scenario(sc) => scenarios.push((sys.to_owned(), sc.clone())),
+            PlanItem::Impl(i) => {
+                bound.insert(i.step.dotted());
+            }
             _ => {}
         }
     }

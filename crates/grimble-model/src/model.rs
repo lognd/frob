@@ -305,7 +305,8 @@ pub struct LoadedRoot {
     pub diags: Vec<FileDiag>,
 }
 
-/// Collects every include with the namespace chain enclosing it.
+/// Collects every include with the system chain enclosing it.
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn includes<'a>(
     items: &'a [Item],
     ns: &mut Vec<String>,
@@ -314,11 +315,6 @@ fn includes<'a>(
     for item in items {
         match item {
             Item::Include(i) => out.push((i, ns.clone())),
-            Item::Namespace(n) => {
-                ns.push(n.name.text.clone());
-                includes(&n.items, ns, out);
-                ns.pop();
-            }
             Item::Plan(p) => {
                 if let crate::plan::PlanItem::System(sys) = &**p {
                     ns.push(sys.name.text.clone());
@@ -565,11 +561,11 @@ fn climb_message(from: &str, written: &str) -> String {
     )
 }
 
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn first_entity(f: &ParsedFile) -> Option<String> {
     fn walk(items: &[Item]) -> Option<String> {
         items.iter().find_map(|i| match i {
             Item::Entity(e) if !e.extension => Some(e.name.text.clone()),
-            Item::Namespace(n) => walk(&n.items),
             Item::Plan(p) => match &**p {
                 crate::plan::PlanItem::System(s) => walk(&s.items),
                 _ => None,
@@ -642,7 +638,7 @@ pub struct EntityRec<'a> {
     pub file: usize,
     /// The AST.
     pub entity: &'a Entity,
-    /// The enclosing prefix parts (mount and namespaces).
+    /// The enclosing prefix parts (mount and systems).
     pub ctx: Vec<String>,
     /// The full name; for an extension, the resolved target's full name when known.
     pub full: String,
@@ -700,6 +696,7 @@ pub struct Index<'a> {
     pub degraded: bool,
 }
 
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn walk_items<'a>(
     file: usize,
     items: &'a [Item],
@@ -727,11 +724,6 @@ fn walk_items<'a>(
                 } else {
                     decls.push(rec);
                 }
-            }
-            Item::Namespace(n) => {
-                ctx.push(n.name.text.clone());
-                walk_items(file, &n.items, ctx, decls, exts, tops);
-                ctx.pop();
             }
             Item::Exception(t) => tops.push(TopExcRec {
                 file,

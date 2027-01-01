@@ -323,7 +323,7 @@ the Body digest: adding an accept never makes its own entity "changed".
 ### 8.1 Where a directive binds
 
 Directives are parsed from comments by the shared parser (2.3) and bind
-to ITEMS: an entity, a namespace, a `use`, a clause or the file.
+to ITEMS: an entity, a `use`, a clause or the file.
 
 1. A directive comment binds to the first item whose first token follows
    it, skipping other comments (a blank line does not detach it).

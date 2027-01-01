@@ -74,3 +74,34 @@ fn the_deleted_words_are_no_longer_reserved() {
         assert!(!is_keyword(w), "{w}");
     }
 }
+
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+// frob:tests crates/grimble-model/src/parse.rs::Parser.item
+#[test]
+fn a_namespace_item_is_refused_with_the_replacement() {
+    let found = rules(
+        "grimble = \"2\";\nmodule m;\nnamespace api {\n  node a : trusted { clearance Secret; }\n}\n",
+    );
+    assert!(
+        found.iter().any(|(r, m)| r == "MDL000"
+            && m.contains("`namespace` was removed")
+            && m.contains("system NAME")),
+        "{found:?}"
+    );
+}
+
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+// frob:tests crates/grimble-model/src/keywords.rs::KEYWORDS
+#[test]
+fn namespace_is_not_reserved() {
+    assert!(!is_keyword("namespace"));
+}
+
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+// frob:tests crates/grimble-model/src/keywords.rs::KEYWORDS
+#[test]
+fn namespace_is_free_as_a_name() {
+    let found =
+        rules("grimble = \"2\";\nmodule m;\nnode namespace : trusted { clearance Secret; }\n");
+    assert!(found.iter().all(|(r, _)| r != "MDL000"), "{found:?}");
+}

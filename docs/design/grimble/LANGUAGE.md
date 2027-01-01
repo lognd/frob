@@ -35,7 +35,7 @@ Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD
 | `pack` | architecture | `pack NAME { ref; version; digest; }` | adopted | [grmb-items 4.6](grmb-items.md) |
 | `template` | architecture | matrix-build template | adopted | [grmb-grammar-scoping 4.7](grmb-grammar-scoping.md) |
 | `policy` | architecture | `policy NAME { may ...; use NAME; }` | adopted | [grmb-grammar-scoping 4.10](grmb-grammar-scoping.md) |
-| `extend`, `namespace`, `use`, `ceiling` | structure | see the item EBNF | adopted | [grmb-grammar-scoping 4.9 to 4.11](grmb-grammar-scoping.md) |
+| `extend`, `use`, `ceiling` | structure | see the item EBNF | adopted | [grmb-grammar-scoping 4.9 to 4.11](grmb-grammar-scoping.md) |
 | top-level exception | structure | `accept RULE on REF ...;` | adopted | [SE 7.1](grmb-selectors-exceptions.md) |
 | `system`, `actor`, `goal`, `step`, `scenario`, `impl`, `page` | planning | see the planning EBNF | adopted | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 | `link` | code binding | `link NAME : MECH { from; to; key; assumed }` | adopted: parse, format, check (LK K2); VMOD023 `unapproved` and `end-not-product`; the other reasons are planned | [LK 4.1](links.md) |
@@ -96,7 +96,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 ### 3.1 Reserved words
 
 <!-- gen:keywords:start -->
-Reserved words (55 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `link`, `may`, `module`, `namespace`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `use`, `version`, `versioning`, `via`, `when`.
+Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `link`, `may`, `module`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `use`, `version`, `versioning`, `via`, `when`.
 <!-- gen:keywords:end -->
 
 | Word | Meaning | Status | Litmus | Rationale |
@@ -134,6 +134,7 @@ Reserved words (55 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `when` | boundary predicate text | adopted; removed by ruling B (still parsed) | B wrong, R fail | [BD 1](boundaries.md) |
 | `accept` | a true finding stands until a date | adopted | B pass; R `waiver` | [DF 1](debt-forms.md) |
 | `defer` | a finding parked on a ticket | not a keyword: removed pre-v1; refused with MDL000 naming `accept` (`accept ticket=`) | B could not tell it from `hotfix` | [DF 4.2](debt-forms.md) |
+| `namespace` | a prefix group for items | not a keyword: removed pre-v1 (N07, ticket 01MAN76VDAR02EM75NCR67PVHD); refused with MDL000, and the word is free as a name. Name the item in full, or nest it in a `system NAME { ... }` | - | [grmb-grammar-scoping 4.9](grmb-grammar-scoping.md) |
 | `hotfix` | a quick fix to revisit | not a keyword: removed pre-v1; refused with MDL000 naming `accept` | as `defer` | [DF 4.2](debt-forms.md) |
 | `excuse` | template: the atom does not apply | not a keyword: renamed to `exempt` pre-v1, no alias; refused with MDL000 naming `exempt` | R gave `exempt` | [KR 2](keyword-renames.md) |
 | `exempt` | this rule or atom does not apply here, permanently | atom form adopted; rule form open (DF 8 item 1) | pass (CP); new forms not polled | [DF 4.1](debt-forms.md) |
@@ -168,7 +169,7 @@ Reserved words (55 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `pack`, `version`, `digest` | pinned vocabulary pack | adopted | - | [grmb-items 4.6](grmb-items.md) |
 | `double` | test fake of a flow | built (L18: `double NAME { unit; stands_for; verified_by ... for outage }`, FLOW017; `for sends\|returns` still refused) | B pass | [EF 6.2](evidence-foundations.md), [language-v2 L18](language-v2.md) |
 | `link` | a connection the call graph cannot see | adopted: parse, format, check; VMOD023 `unapproved` and `end-not-product` built; the code-reading reasons, the approve CLI and the inertness of an unapproved link for evidence are not built | B pass | [LK 4](links.md) |
-| `module`, `part`, `of`, `namespace`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on` | structure and identity | adopted | - | [grmb-lexical 3](grmb-lexical.md), [grmb-grammar-scoping 5](grmb-grammar-scoping.md) |
+| `module`, `part`, `of`, `as`, `alias`, `renamed_from`, `attr`, `for`, `on` | structure and identity | adopted | - | [grmb-lexical 3](grmb-lexical.md), [grmb-grammar-scoping 5](grmb-grammar-scoping.md) |
 | `include` | deprecated file include (MDL012); also a chain element | adopted; the file form is deleted at v1 | - | [grmb-lexical 3.2](grmb-lexical.md) |
 
 ### 3.2 Item heads and planning words

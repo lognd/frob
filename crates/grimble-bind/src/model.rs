@@ -831,23 +831,21 @@ pub struct CeilingDecl {
     pub span: Span,
 }
 
-/// Collect every `ceiling` item of `root` (including inside namespaces) into `out`.
+/// Collect every `ceiling` item of `root` into `out`.
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn collect_ceilings(root: &LoadedRoot, out: &mut Model) {
     fn walk(file: &str, items: &[grimble_model::ast::Item], out: &mut Model) {
         for item in items {
-            match item {
-                grimble_model::ast::Item::Ceiling(c) => {
-                    tracing::debug!(level = %c.level.text, file, "ceiling declared");
-                    out.ceilings.push(CeilingDecl {
-                        level: c.level.text.clone(),
-                        atoms: c.forbids.iter().map(|a| a.name.clone()).collect(),
-                        file: file.to_owned(),
-                        span: c.span,
-                    });
-                }
-                grimble_model::ast::Item::Namespace(n) => walk(file, &n.items, out),
-                _ => {}
-            }
+            let grimble_model::ast::Item::Ceiling(c) = item else {
+                continue;
+            };
+            tracing::debug!(level = %c.level.text, file, "ceiling declared");
+            out.ceilings.push(CeilingDecl {
+                level: c.level.text.clone(),
+                atoms: c.forbids.iter().map(|a| a.name.clone()).collect(),
+                file: file.to_owned(),
+                span: c.span,
+            });
         }
     }
     for f in &root.files {

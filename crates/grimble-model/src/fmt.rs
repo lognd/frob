@@ -323,6 +323,7 @@ impl Printer<'_> {
         1
     }
 
+    // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
     fn item(&mut self, item: &Item, indent: usize) {
         match item {
             Item::Include(inc) => {
@@ -341,13 +342,6 @@ impl Printer<'_> {
                 }
                 t.push(';');
                 self.line(indent, &t);
-            }
-            Item::Namespace(n) => {
-                self.comments(self.f.attachments.of(n.id), indent);
-                self.line(indent, &format!("namespace {} {{", n.name.written()));
-                let inner: Vec<&Item> = n.items.iter().collect();
-                self.items(&inner, indent + 2, false);
-                self.line(indent, "}");
             }
             Item::Entity(e) => self.entity(e, indent),
             Item::Exception(t) => {

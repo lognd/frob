@@ -12,7 +12,6 @@ use crate::text::{canonical_level, exception_text};
 mod sec {
     pub const INCLUDE: u8 = 0;
     pub const PACK: u8 = 1;
-    pub const NAMESPACE: u8 = 2;
     pub const UNIT: u8 = 3;
     pub const NEED: u8 = 10;
     pub const REQ_SPEC: u8 = 11;
@@ -244,6 +243,7 @@ fn artifact_chains(items: &[&Item]) -> BTreeMap<usize, Vec<String>> {
 }
 
 /// Section, shape and extension flag of one item.
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn place(item: &Item, chain: Option<&Vec<String>>) -> (u8, Shape, bool) {
     let alpha = |a: String, t: String| Shape::Alpha(a, t);
     match item {
@@ -256,11 +256,6 @@ fn place(item: &Item, chain: Option<&Vec<String>>) -> (u8, Shape, bool) {
                     .map(crate::ast::RefPath::written)
                     .unwrap_or_default(),
             ),
-            false,
-        ),
-        Item::Namespace(n) => (
-            sec::NAMESPACE,
-            alpha(n.name.text.clone(), String::new()),
             false,
         ),
         Item::Unit(u) => (sec::UNIT, alpha(u.name.text.clone(), u.written()), false),

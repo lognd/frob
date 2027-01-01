@@ -186,6 +186,7 @@ fn signature(path: &str, text: &str) -> (String, bool) {
     (u_signature(&folded), parsed.is_damaged())
 }
 
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn soup() -> impl Strategy<Value = String> {
     let words = prop::sample::select(vec![
         "grimble",
@@ -226,7 +227,6 @@ fn soup() -> impl Strategy<Value = String> {
         "s",
         "2026-01-01",
         "include",
-        "namespace",
         "extend",
         "accept",
         "because",

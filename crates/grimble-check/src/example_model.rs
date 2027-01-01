@@ -39,6 +39,7 @@ fn model_items(items: &[Item], ns: &str, rows: &mut Vec<ModelNodeRow>) {
 }
 
 /// [`model_items`] judging grants on `today` under `profile`.
+// frob:ticket 01MAN76VDAR02EM75NCR67PVHD
 fn model_items_on(
     items: &[Item],
     ns: &str,
@@ -47,10 +48,6 @@ fn model_items_on(
 ) {
     for item in items {
         match item {
-            Item::Namespace(n) => {
-                let inner = format!("{ns}{}.", n.name.text);
-                model_items_on(&n.items, &inner, (today, profile), rows);
-            }
             Item::Entity(e) if e.kind == EntityKind::Node && !e.extension => {
                 let kind = e
                     .clauses

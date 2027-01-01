@@ -232,16 +232,11 @@ impl<'a> Tables<'a> {
         }
     }
 
+    // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
     fn collect(&mut self, file: usize, items: &'a [Item], ctx: &mut Vec<String>) {
         for item in items {
-            match item {
-                Item::Namespace(n) => {
-                    ctx.push(n.name.text.clone());
-                    self.collect(file, &n.items, ctx);
-                    ctx.pop();
-                }
-                Item::Plan(p) => self.collect_plan(file, p, ctx),
-                _ => {}
+            if let Item::Plan(p) = item {
+                self.collect_plan(file, p, ctx);
             }
         }
     }

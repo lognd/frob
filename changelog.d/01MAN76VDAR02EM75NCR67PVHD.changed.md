@@ -1,0 +1,1 @@
+The `namespace` item is removed from grimble model files; it is refused with MDL000 naming `system NAME { ... }` or a full item name, and `namespace` is free as a name (ticket 01MAN76VDAR02EM75NCR67PVHD).
