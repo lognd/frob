@@ -37,6 +37,7 @@ then [shared/architecture.md](shared/architecture.md) and [shared/cli-contract.m
 | [throughput-2026-12/](shared/throughput-2026-12/00-START-HERE.md) | agreed on 25 December 2026, not built yet: quick checks before landing, all tests afterwards in batches, builds on GitHub instead of the PC; 13 decisions, tickets, evidence |
 | [open-points-2026-12/](shared/open-points-2026-12/00-START-HERE.md) | decided on 25 December 2026, not built yet: crunk, the rule language on one page, what stayed open in the model language and in frob, all commands of the three programs; 48 decisions, tickets, evidence |
 | [pages-2026-12/](shared/pages-2026-12/README.md) | agreed, not built yet: every fact has one home, a page stays while something needs it, the model names its page; 6 decisions, tickets, the list of pages that go |
+| [smell-litmus-research.md](shared/smell-litmus-research.md) | research proposal: which smells have a mechanical litmus test; co-change and structure rules (HIST001-004, DUP007, STAB001, COH005), an experiment on this repository, disputes, name polls and an 11-ticket plan |
 | [documentation.md](shared/documentation.md) | one home per kind of knowledge, generated versus written pages, ADRs, rustdoc discipline, the navigation contract |
 
 ## frob (`frob/`, `mirror/`)

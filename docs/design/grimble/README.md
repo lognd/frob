@@ -107,6 +107,7 @@ Design status: **adopted** (the page describes the language as built, or every d
 | vmodel v2: a type-checked specification | [vmodel-v2.md](vmodel-v2.md) | open (its section 12 items 14 to 17); superseded in part by evidence-strength.md and evidence-foundations.md | partial (slice 1) |
 | Canonical declaration order and layout enforced by `grimble fmt` | [fmt-canonical.md](fmt-canonical.md) | adopted | built |
 | Cohesion: flows, use cases, the V-model and capabilities as one language | [cohesion.md](cohesion.md) | open (its section 12) | partial |
+| Claim compaction: one quantified `where` claim for a layer fence, and the rest of lithos's boilerplate | [claim-compaction.md](claim-compaction.md) | open (D1 to D7 decided; its section 11 open) | planned (ticket 01MB9C04G3TTWZ8GXEZ4892CAZ; slices S2 to S9 ticketed) |
 | Flows v2: who depends on whom, which way data moves, FLOW rules | [flows-v2.md](flows-v2.md) | open (its section 11) | partial (L1 to L4 built) |
 | Language v2: one grammar and one build order for flows, cohesion and guarantees | [language-v2.md](language-v2.md) | open (its section 9) | partial |
 | Language v3 exploration: system, actor, goal, step, scenario, impl and where evidence lives | [language-v3-exploration.md](language-v3-exploration.md) | draft (its section 11 open) | planned |
