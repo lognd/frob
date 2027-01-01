@@ -2,7 +2,8 @@
 id = "01M975CPC0YMBM84B3SFCBW4X8"
 title = "Rewrite design/caps grants with product reasons, a test_scaffolding policy and honest reach reasons"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
