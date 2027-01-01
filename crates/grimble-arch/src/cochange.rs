@@ -467,6 +467,21 @@ mod tests {
         assert!(run(&f).findings.is_empty(), "transitive path is ripple");
     }
 
+    // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+    // frob:tests crates/grimble-arch/src/cochange.rs::history_unavailable
+    #[test]
+    fn unavailable_history_makes_all_three_history_rules_not_applicable() {
+        let mut r = ArchReport::default();
+        history_unavailable("no git here", &mut r);
+        for rule in [HIST_HIDDEN, HIST_CLAIM, HIST_SHOTGUN] {
+            assert_eq!(
+                r.not_applicable.get(&rule).map(String::as_str),
+                Some("no git here")
+            );
+        }
+        assert!(r.findings.is_empty());
+    }
+
     // frob:tests crates/grimble-arch/src/cochange.rs::is_contained
     #[test]
     fn a_contained_test_node_is_not_a_hidden_pair() {
@@ -493,7 +508,7 @@ mod tests {
         assert_reported(&r.findings[0]);
     }
 
-    // frob:tests crates/grimble-arch/src/cochange.rs::Measure::passes
+    // frob:tests crates/grimble-arch/src/cochange.rs::Measure.passes
     #[test]
     fn few_shared_or_low_lift_pairs_are_silent() {
         // 9 shared is under the support floor.

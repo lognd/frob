@@ -164,8 +164,8 @@ mod tests {
     // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
     #[test]
     fn instability_and_delta_follow_martin() {
-        // frob:tests crates/grimble-arch/src/stab.rs::Coupling::instability
-        // frob:tests crates/grimble-arch/src/stab.rs::Coupling::delta
+        // frob:tests crates/grimble-arch/src/stab.rs::Coupling.instability
+        // frob:tests crates/grimble-arch/src/stab.rs::Coupling.delta
         let c = Coupling { ca: 8, ce: 4 };
         assert!((c.instability() - 1.0 / 3.0).abs() < 1e-9);
         assert!((c.delta() - 0.10).abs() < 1e-9);

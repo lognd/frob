@@ -119,12 +119,17 @@ fn a_strict_comparison_leaves_same_layer_nodes_unfenced() {
 
 // frob:tests crates/grimble-model/src/where_claim.rs::lower
 #[test]
-fn equality_and_inequality_compare_printed_values() {
+fn equality_compares_printed_values() {
     let eq = "claim same {\n  never A depends on B where attr layer of A = attr layer of B;\n}\n";
-    let ne = "claim diff {\n  never A depends on B where attr layer of A != attr layer of B;\n}\n";
     assert_eq!(findings(&model(NODES, &[("b", "c")], eq), "CLAIM").len(), 1);
-    assert_eq!(findings(&model(NODES, &[("a", "b")], ne), "CLAIM").len(), 1);
     assert!(findings(&model(NODES, &[("a", "b")], eq), "CLAIM").is_empty());
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::lower
+#[test]
+fn inequality_compares_printed_values() {
+    let ne = "claim diff {\n  never A depends on B where attr layer of A != attr layer of B;\n}\n";
+    assert_eq!(findings(&model(NODES, &[("a", "b")], ne), "CLAIM").len(), 1);
 }
 
 // frob:tests crates/grimble-model/src/where_claim.rs::lower
@@ -318,7 +323,12 @@ fn a_refuted_member_carries_its_parent_and_the_root_edge() {
     let member = f.member.as_ref().expect("a member finding has a parent");
     assert_eq!(member.parent, "claim/fence");
     assert_eq!(member.root.as_deref(), Some("flow/f0"));
-    // a hand-written twin has neither
+}
+
+// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
+// frob:tests crates/grimble-model/src/where_claim.rs::root_of
+#[test]
+fn a_hand_written_twin_has_no_parent_or_root() {
     let twin = model(
         NODES,
         &[("b", "c")],
@@ -347,6 +357,12 @@ fn accept_findings(accepts: &str) -> Vec<(String, String, String)> {
 #[test]
 fn accept_names_one_member_of_a_where_claim() {
     assert!(accept_findings(&format!("accept CLAIM001 on fence[b, c] {ACC};")).is_empty());
+}
+
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
+// frob:tests crates/grimble-model/src/where_claim.rs::accept_target
+#[test]
+fn accept_on_the_claim_itself_asks_for_a_member() {
     let parent = accept_findings(&format!("accept CLAIM001 on fence {ACC};"));
     assert_eq!(parent.len(), 1, "{parent:?}");
     assert_eq!(parent[0].0, "MDL009");
@@ -354,11 +370,22 @@ fn accept_names_one_member_of_a_where_claim() {
         parent[0].2.contains("accept-names-member") && parent[0].2.contains("fence[X, Y]"),
         "{parent:?}"
     );
-    // a pair the comparison does not admit (a is above b) is no member
+}
+
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
+// frob:tests crates/grimble-model/src/where_claim.rs::accept_target
+#[test]
+fn accept_on_a_pair_the_comparison_does_not_admit_is_no_member() {
+    // a is above b
     let none = accept_findings(&format!("accept CLAIM001 on fence[a, b] {ACC};"));
     assert_eq!(none.len(), 1, "{none:?}");
     assert_eq!(none[0].0, "MDL006");
-    // a node that does not exist
+}
+
+// frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
+// frob:tests crates/grimble-model/src/where_claim.rs::accept_target
+#[test]
+fn accept_on_a_node_that_does_not_exist_is_mdl006() {
     let unknown = accept_findings(&format!("accept CLAIM001 on fence[b, nope] {ACC};"));
     assert_eq!(unknown[0].0, "MDL006", "{unknown:?}");
 }

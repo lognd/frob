@@ -195,6 +195,38 @@ fn carrier(rec: &EntityRec<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) ->
 }
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// The carriers of every node, sorted by full name; nodes that carry the attribute badly add a problem.
+fn domain_of(idx: &Index<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) -> Vec<Carrier> {
+    let mut domain = Vec::new();
+    for rec in idx
+        .entities
+        .iter()
+        .filter(|r| r.entity.kind == EntityKind::Node)
+    {
+        domain.extend(carrier(rec, spec, problems));
+    }
+    domain.sort_by(|a, b| a.full.cmp(&b.full));
+    domain
+}
+
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// The where-vacuous problem for a claim no two nodes satisfy.
+fn vacuous(file: usize, spec: &Spec<'_>) -> Problem {
+    problem(
+        file,
+        spec.span,
+        &format!(
+            "where-vacuous: no two nodes satisfy `attr {} of {} {} attr {} of {}`; the claim says nothing",
+            spec.key,
+            spec.lhs,
+            spec.cmp.text(),
+            spec.key,
+            spec.rhs
+        ),
+    )
+}
+
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
 /// Lower a `where` claim against the loaded model.
 pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
     let shape = shape_errors(spec);
@@ -209,29 +241,10 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
         };
     }
     let mut problems = Vec::new();
-    let mut domain = Vec::new();
-    for rec in idx
-        .entities
-        .iter()
-        .filter(|r| r.entity.kind == EntityKind::Node)
-    {
-        domain.extend(carrier(rec, spec, &mut problems));
-    }
-    domain.sort_by(|a, b| a.full.cmp(&b.full));
+    let domain = domain_of(idx, spec, &mut problems);
     let members = members(spec, &domain);
     if members.is_empty() && problems.is_empty() {
-        problems.push(problem(
-            file,
-            spec.span,
-            &format!(
-                "where-vacuous: no two nodes satisfy `attr {} of {} {} attr {} of {}`; the claim says nothing",
-                spec.key,
-                spec.lhs,
-                spec.cmp.text(),
-                spec.key,
-                spec.rhs
-            ),
-        ));
+        problems.push(vacuous(file, spec));
     }
     Lowered {
         members,

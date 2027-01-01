@@ -214,3 +214,23 @@ fn accesses_are_ordered_and_stable() {
     let units: Vec<&Symref> = a.unit_accesses().iter().map(|x| &x.unit).collect();
     assert!(units.windows(2).all(|w| w[0] <= w[1]));
 }
+
+// frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+// frob:tests crates/gob-symbols/src/graph/accesses.rs::UnitAccess.owner_module
+#[test]
+fn the_owner_module_is_the_declaring_file_of_a_resolved_type_only() {
+    let g = graph();
+    let mods: Vec<Option<&str>> = g
+        .unit_accesses_of(&unit("shadow"))
+        .iter()
+        .map(UnitAccess::owner_module)
+        .collect();
+    assert_eq!(mods, vec![None], "an unresolved base has no module");
+    let of_other: Vec<Option<&str>> = g
+        .unit_accesses_of(&unit("lens"))
+        .iter()
+        .filter(|a| a.owner != AccessOwner::External)
+        .map(UnitAccess::owner_module)
+        .collect();
+    assert_eq!(of_other, vec![Some("c/src/lib.rs")]);
+}

@@ -1,6 +1,6 @@
 # Smell litmus tests: history, structure and duplication signals a checker can compute
 
-> **Status:** research proposal | **Owner:** frob, grimble | **Audience:** contributor, owner | **Written:** 2027-01-01 against `origin/working` (9000838abf3). Docs only: this page edits no other page and no code. The experiment in section 5 ran read-only over `git log`; no cargo, frob check or grimble check was run. Sources marked UNVERIFIED were not read at the URL given or not at all.
+> **Status:** draft | **Owner:** frob, grimble | **Audience:** contributor, owner | **Written:** 2027-01-01 against `origin/working` (9000838abf3). Docs only: this page edits no other page and no code. The experiment in section 5 ran read-only over `git log`; no cargo, frob check or grimble check was run. Sources marked UNVERIFIED were not read at the URL given or not at all.
 
 Question: which bad-code smells have an objective, mechanical litmus test (a predicate, a threshold with a reason, known false positives, and a deterministic computation from git plus source), and which of them should frob and grimble report. The owner asked in particular for mining commits for co-change between crates and modules (logical or change coupling). Short answer:
 

@@ -41,10 +41,10 @@ fn krate(root: &Path, name: &str, dep: Option<&str>) {
 /// A crate `name` with a library file and a path dependency on each of `deps`.
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
 fn crate_with(root: &Path, name: &str, deps: &[&str]) {
-    let mut table = String::new();
-    for d in deps {
-        let _ = writeln!(table, "{d} = {{ path = \"../{d}\" }}");
-    }
+    let table: String = deps
+        .iter()
+        .map(|d| format!("{d} = {{ path = \"../{d}\" }}\n"))
+        .collect();
     write(
         root,
         &format!("{name}/Cargo.toml"),

@@ -289,4 +289,35 @@ mod tests {
         assert_eq!(shape.claims.len(), 1);
         assert_eq!(shape.claims[0].stated, "never app depends on billing");
     }
+
+    // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+    // frob:tests crates/grimble-check/src/hist_facts.rs::ModelShape.owning_nodes
+    #[test]
+    fn owning_nodes_counts_the_nodes_that_own_a_walked_file() {
+        let files = ModelFiles::new()
+            .with_file("m.grmb", MODEL)
+            .with_root("m.grmb");
+        let shape = ModelShape::read(&files, &["src/app/a.rs", "src/billing/b.rs"]);
+        assert_eq!(shape.owning_nodes(), 3, "app, billing and the catch-all");
+        let one = ModelShape::read(&files, &["src/app/a.rs"]);
+        assert_eq!(one.owning_nodes(), 2);
+    }
+
+    // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+    // frob:tests crates/grimble-check/src/hist_facts.rs::cochange_facts
+    #[test]
+    fn fewer_than_two_owning_nodes_never_read_history() {
+        let files = ModelFiles::new()
+            .with_file(
+                "m.grmb",
+                "grimble = \"2\";\nmodule m;\nnode solo { owns \"src/**\"; }\n",
+            )
+            .with_root("m.grmb");
+        let dir = tempfile::tempdir().expect("tempdir");
+        let got = cochange_facts(dir.path(), &["src/a.rs"], &files, None);
+        assert!(
+            matches!(got, Ok(None)),
+            "no pair to judge, so no git is consulted"
+        );
+    }
 }

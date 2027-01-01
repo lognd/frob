@@ -139,6 +139,29 @@ mod tests {
         assert!(!marked_exempt(plain, plain.find("fn c").unwrap()));
     }
 
+    // frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
+    // frob:tests crates/grimble-check/src/envy_facts.rs::envy_facts
+    #[test]
+    fn a_unit_keeps_its_own_and_foreign_counts_and_an_exempt_unit_is_dropped() {
+        use gob_symbols::extract_file;
+        use gob_walk::{Digest, FileEntry, LanguageHint};
+        let path = "c/src/lib.rs";
+        let text = "pub struct A { pub x: u32 }\npub struct B { pub p: u32, pub q: u32 }\nimpl A {\n    pub fn envy(&self, b: &B) -> u32 { self.x + b.p + b.q }\n    // frob:shell\n    pub fn shell(&self, b: &B) -> u32 { b.p + b.q }\n}\n";
+        let entry = FileEntry {
+            path: path.to_owned(),
+            size: text.len() as u64,
+            digest: Digest::of(text.as_bytes()),
+            language: LanguageHint::from_path(path),
+        };
+        let graph = SymbolGraph::from_files(vec![extract_file(&entry, text)]);
+        let read = |p: &str| (p == path).then(|| text.to_owned());
+        let facts = envy_facts(&graph, &read);
+        assert_eq!(facts.units.len(), 1, "{:?}", facts.units);
+        let unit = &facts.units[0];
+        assert_eq!((unit.own, unit.foreign.len()), (1, 2), "{unit:?}");
+        assert!(unit.name.ends_with("envy"), "{}", unit.name);
+    }
+
     // frob:tests crates/grimble-check/src/envy_facts.rs::trait_name
     #[test]
     fn a_trait_is_named_without_path_or_generics() {

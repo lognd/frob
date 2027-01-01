@@ -562,8 +562,7 @@ mod tests {
     }
 
     // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
-    #[test]
-    fn a_claim_with_34_refuted_members_prints_one_block_and_a_lone_member_prints_a_line() {
+    fn refuted_doc() -> Value {
         let mut findings: Vec<Value> = (0..34)
             .map(|n| {
                 member(
@@ -582,19 +581,31 @@ mod tests {
             Some("flow/other"),
             "refuted alone",
         ));
-        let doc = json!({ "findings": findings });
+        json!({ "findings": findings })
+    }
+
+    // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
+    #[test]
+    fn a_claim_with_34_refuted_members_prints_one_block() {
+        let doc = refuted_doc();
         let lines = lines_of("grimble", &doc);
         assert_eq!(lines.len(), 2, "{lines:#?}");
         assert_eq!(
             lines[0],
             "m.grmb:3:1: error CLAIM001 claim crate_fence: 34 members refuted by 1 edge\n  root    flow/time_on_stats\n  breaks  crate_fence[a0, b], crate_fence[a1, b], crate_fence[a2, b], crate_fence[a3, b], crate_fence[a4, b], ... (34; --json lists all)\n  or      accept one member: accept CLAIM001 on crate_fence[a0, b] owner= until= because=\n  see     `grimble explain claim crate_fence`; `--json` lists every member with its `parent` and `root`"
         );
-        assert_eq!(lines[1], "m.grmb:3:1: error CLAIM001 refuted alone");
         assert_eq!(
             doc["findings"].as_array().map(Vec::len),
             Some(35),
             "the document keeps every member"
         );
+    }
+
+    // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
+    #[test]
+    fn a_lone_refuted_member_prints_a_line() {
+        let lines = lines_of("grimble", &refuted_doc());
+        assert_eq!(lines[1], "m.grmb:3:1: error CLAIM001 refuted alone");
     }
 
     // frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
@@ -616,8 +627,7 @@ mod tests {
     }
 
     // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
-    #[test]
-    fn undecided_members_fold_by_reason_not_by_pair() {
+    fn undecided_lines() -> Vec<String> {
         let mut findings: Vec<Value> = (0..3)
             .map(|n| {
                 member(
@@ -638,13 +648,25 @@ mod tests {
             None,
             "`never a7 depends on b` (attr layer 1 <= 2): c has a May edge (y.rs:9)",
         ));
-        let lines = lines_of("grimble", &json!({ "findings": findings }));
+        lines_of("grimble", &json!({ "findings": findings }))
+    }
+
+    // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
+    #[test]
+    fn undecided_members_with_one_reason_fold_to_one_block() {
+        let lines = undecided_lines();
         assert_eq!(lines.len(), 2, "{lines:#?}");
         assert!(
             lines[0].contains("claim crate_fence: 3 members undecided: a has a May edge (x.rs:8)"),
             "{}",
             lines[0]
         );
+    }
+
+    // frob:ticket 01MB9EGGX04CK3PZ5KPZHHJ14G
+    #[test]
+    fn an_undecided_member_with_another_reason_stays_alone() {
+        let lines = undecided_lines();
         assert!(
             lines[1].starts_with("m.grmb:3:1: unresolved CLAIM003 `never a7"),
             "{}",

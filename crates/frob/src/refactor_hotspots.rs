@@ -187,10 +187,15 @@ mod tests {
 
     // frob:tests crates/frob/src/refactor_hotspots.rs::rank
     #[test]
-    fn files_without_a_size_are_skipped_and_an_empty_window_is_zero() {
+    fn files_without_a_size_are_skipped() {
         let t = txs(&[&["gone", "kept"]]);
         let r = rank(&t, &table(&[("kept", 5)]));
         assert_eq!((r.files, r.top_files, r.top_share_percent), (1, 1, 100));
+    }
+
+    // frob:tests crates/frob/src/refactor_hotspots.rs::rank
+    #[test]
+    fn an_empty_window_is_zero() {
         let none = rank(&[], &BTreeMap::new());
         assert_eq!(
             (none.files, none.top_files, none.top_share_percent),
