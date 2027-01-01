@@ -227,6 +227,27 @@ impl TrainCloser<'_> {
         }
     }
 
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+    /// Move the base to `hex`: a fast-forward in the checkout that has it, else a compare-and-swap of `full` from `old`.
+    fn move_base(
+        &self,
+        checked_out: Option<&gob_git::WorktreeInfo>,
+        hex: &str,
+        full: &str,
+        old: Oid,
+    ) -> Result<crate::git::GitRun, LandError> {
+        if let Some(w) = checked_out {
+            tracing::info!(at = %Shown::of(&w.path), "fast-forwarding the checked-out base");
+            return git(self.repo, &w.path, &["merge", "--ff-only", hex]);
+        }
+        tracing::info!("updating the base ref by compare-and-swap");
+        git(
+            self.repo,
+            self.primary,
+            &["update-ref", "-m", "frob land", full, hex, &old.to_string()],
+        )
+    }
+
     // frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
     /// Move the base from `old` to `candidate`; false when it changed underneath (retry), an error when git refuses.
     fn fast_forward(&self, candidate: Oid, old: Oid) -> Result<bool, LandError> {
@@ -237,24 +258,7 @@ impl TrainCloser<'_> {
             .list_worktrees()?
             .into_iter()
             .find(|w| w.branch.as_deref() == Some(self.base));
-        let outcome = if let Some(w) = &checked_out {
-            tracing::info!(at = %Shown::of(&w.path), "fast-forwarding the checked-out base");
-            git(self.repo, &w.path, &["merge", "--ff-only", &hex])?
-        } else {
-            tracing::info!("updating the base ref by compare-and-swap");
-            git(
-                self.repo,
-                self.primary,
-                &[
-                    "update-ref",
-                    "-m",
-                    "frob land",
-                    &full,
-                    &hex,
-                    &old.to_string(),
-                ],
-            )?
-        };
+        let outcome = self.move_base(checked_out.as_ref(), &hex, &full, old)?;
         if outcome.ok() {
             return Ok(true);
         }

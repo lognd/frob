@@ -426,16 +426,22 @@ impl LeaseStore {
 
     /// Live leases, deleting expired ones (requires the lock).
     // frob:ticket 01M9G9P3AP344QAT3V49XXWFE1
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
     fn live_pruned(&self, _lock: &LockGuard, now: Stamp) -> Result<Vec<Lease>, LeaseError> {
-        let mut live = Vec::new();
-        for lease in self.read_all()? {
-            if lease.is_live(now) {
-                live.push(lease);
-            } else {
-                self.remove_expired(&lease)?;
-            }
-        }
+        let (live, expired): (Vec<Lease>, Vec<Lease>) = self
+            .read_all()?
+            .into_iter()
+            .partition(|lease| lease.is_live(now));
+        self.remove_all_expired(&expired)?;
         Ok(live)
+    }
+
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+    /// Delete each expired lease's file, stopping at the first failure.
+    fn remove_all_expired(&self, expired: &[Lease]) -> Result<(), LeaseError> {
+        expired
+            .iter()
+            .try_for_each(|lease| self.remove_expired(lease))
     }
 
     fn write(&self, _lock: &LockGuard, lease: &Lease) -> Result<(), LeaseError> {
@@ -640,17 +646,24 @@ impl LeaseStore {
     }
 
     /// Live waiters in FIFO order, deleting dead ones (requires the lock).
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
     fn live_waiters_pruned(&self, now: Stamp) -> Result<Vec<Waiter>, LeaseError> {
-        let mut live = Vec::new();
-        for w in self.read_waiters()? {
-            if w.is_live(now) {
-                live.push(w);
-            } else {
-                tracing::info!(ticket = %w.ticket, holder = %w.holder, "dead waiter reaped");
-                self.remove_waiter(w.ticket)?;
-            }
-        }
+        let (live, dead): (Vec<Waiter>, Vec<Waiter>) = self
+            .read_waiters()?
+            .into_iter()
+            .partition(|w| w.is_live(now));
+        self.reap_waiters(&dead)?;
         Ok(live)
+    }
+
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+    /// Delete each dead waiter's file, stopping at the first failure.
+    fn reap_waiters(&self, dead: &[Waiter]) -> Result<(), LeaseError> {
+        for w in dead {
+            tracing::info!(ticket = %w.ticket, holder = %w.holder, "dead waiter reaped");
+            self.remove_waiter(w.ticket)?;
+        }
+        Ok(())
     }
 
     // frob:ticket 01M9GM7R26RVVRAHX5KET28JAF

@@ -338,15 +338,23 @@ impl WaitingGuard {
 }
 
 impl Drop for WaitingGuard {
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
     fn drop(&mut self) {
-        let mine = gob_fs::read_regular_capped(&self.path, MAX_SIDECAR_BYTES)
+        if self.owns_record() {
+            gob_fs::remove_file_if_present(&self.path).ok();
+        }
+    }
+}
+
+impl WaitingGuard {
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+    /// Whether the record on disk is still this guard's (a replacement by another process is left alone).
+    fn owns_record(&self) -> bool {
+        gob_fs::read_regular_capped(&self.path, MAX_SIDECAR_BYTES)
             .ok()
             .flatten()
             .and_then(|t| serde_json::from_str::<WaitingRecord>(t.trim()).ok())
-            .is_some_and(|r| r.pid == self.pid);
-        if mine {
-            gob_fs::remove_file_if_present(&self.path).ok();
-        }
+            .is_some_and(|r| r.pid == self.pid)
     }
 }
 
@@ -968,7 +976,27 @@ fn terminate_frob(pid: u32) -> bool {
         .is_ok_and(|o| matches!(o.status, gob_exec::Outcome::Exited(0)))
 }
 
+// frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+/// Mark the land stalled and release its lock (sidecar removed, file unlocked); the stage it stalled in.
+fn release_stalled(shared: &Shared, file: &File, idle: Duration) -> String {
+    let stage = shared
+        .record
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .stage
+        .clone();
+    tracing::error!(%stage, ?idle, "land made no progress; the watchdog is releasing the lock and aborting");
+    *shared
+        .stalled
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner) = true;
+    std::fs::remove_file(&shared.sidecar).ok();
+    file.unlock().ok();
+    stage
+}
+
 /// Start the watchdog thread; none when the stall bound is zero.
+// frob:ticket 01MB853VFAF26V6THZEB5YN1JN
 fn spawn_watchdog(
     file: Arc<File>,
     shared: Arc<Shared>,
@@ -997,16 +1025,7 @@ fn spawn_watchdog(
                 if idle < opts.stall_after || may_have_live_children(std::process::id()) {
                     continue;
                 }
-                let stage = shared
-                    .record
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .stage
-                    .clone();
-                tracing::error!(%stage, ?idle, "land made no progress; the watchdog is releasing the lock and aborting");
-                *shared.stalled.lock().unwrap_or_else(PoisonError::into_inner) = true;
-                std::fs::remove_file(&shared.sidecar).ok();
-                file.unlock().ok();
+                let stage = release_stalled(&shared, &file, idle);
                 match &opts.on_stall {
                     StallAction::ExitProcess => std::process::exit(EXIT_STALLED),
                     StallAction::Hook(hook) => hook(&stage),

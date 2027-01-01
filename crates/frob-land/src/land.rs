@@ -1333,6 +1333,7 @@ fn reset_branch_to(wt: &Repo, wt_path: &Path, pre: Oid) -> Result<(), LandError>
     )))
 }
 
+// frob:ticket 01MB853VFAF26V6THZEB5YN1JN
 /// Merge `base` into the ticket branch inside its worktree; conflicts are listed (`E-LAND-CONFLICT`) and the merge aborted.
 ///
 /// Configuration is read from the base's committed `frob.toml` before the merge
@@ -1362,23 +1363,33 @@ pub(crate) fn merge_base_in(
             );
             lockfile::resolve(wt, wt_path, base, &shared_files, &paths)
         }
-        MergeOutcome::Conflicts(paths) => {
-            let abort = git(wt, wt_path, &["merge", "--abort"])?;
-            tracing::warn!(
-                count = paths.len(),
-                aborted = abort.ok(),
-                "base merge conflicted"
-            );
-            Err(needs_action(
-                "E-LAND-CONFLICT",
-                format!("merging {base} conflicts in: {}", paths.join(", ")),
-                format!(
-                    "git -C {} merge {base}, resolve, commit, then frob land {handle}",
-                    Shown::of(wt_path)
-                ),
-            ))
-        }
+        MergeOutcome::Conflicts(paths) => abort_conflicted_merge(wt, wt_path, base, handle, &paths),
     }
+}
+
+// frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+/// Abort the conflicted base merge in the ticket worktree and refuse with `E-LAND-CONFLICT` listing `paths`.
+fn abort_conflicted_merge(
+    wt: &Repo,
+    wt_path: &Path,
+    base: &str,
+    handle: &str,
+    paths: &[String],
+) -> Result<String, LandError> {
+    let abort = git(wt, wt_path, &["merge", "--abort"])?;
+    tracing::warn!(
+        count = paths.len(),
+        aborted = abort.ok(),
+        "base merge conflicted"
+    );
+    Err(needs_action(
+        "E-LAND-CONFLICT",
+        format!("merging {base} conflicts in: {}", paths.join(", ")),
+        format!(
+            "git -C {} merge {base}, resolve, commit, then frob land {handle}",
+            Shown::of(wt_path)
+        ),
+    ))
 }
 
 // frob:ticket 01M4GRV9YMN2VEPCTMMD5ZJPVH
@@ -2010,6 +2021,37 @@ impl Publish<'_> {
         Ok(None)
     }
 
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+    /// Move the base to `hex`: a fast-forward in the checkout that has it, else a compare-and-swap of the ref from `old`.
+    fn move_base(
+        &self,
+        checked_out: Option<&gob_git::WorktreeInfo>,
+        hex: &str,
+        old: Oid,
+    ) -> Result<crate::git::GitRun, LandError> {
+        if let Some(w) = checked_out {
+            tracing::info!(base = self.base, at = %Shown::of(&w.path), "fast-forwarding the checked-out base");
+            return git(self.repo, &w.path, &["merge", "--ff-only", hex]);
+        }
+        tracing::info!(
+            base = self.base,
+            "updating the base ref by compare-and-swap"
+        );
+        let full = base_ref(self.base);
+        git(
+            self.repo,
+            self.primary,
+            &[
+                "update-ref",
+                "-m",
+                "frob land",
+                &full,
+                hex,
+                &old.to_string(),
+            ],
+        )
+    }
+
     // frob:ticket 01M9GMH1NEJ3Z422JSAZCZ7T0Q
     /// Fast-forward the base branch to the ticket branch tip; `before` runs first in `branch` ref mode.
     ///
@@ -2040,28 +2082,7 @@ impl Publish<'_> {
             return Ok(head);
         }
         let hex = head.to_string();
-        let run = if let Some(w) = &checked_out {
-            tracing::info!(base = self.base, at = %Shown::of(&w.path), "fast-forwarding the checked-out base");
-            git(self.repo, &w.path, &["merge", "--ff-only", &hex])?
-        } else {
-            tracing::info!(
-                base = self.base,
-                "updating the base ref by compare-and-swap"
-            );
-            let full = format!("refs/heads/{}", self.base);
-            git(
-                self.repo,
-                self.primary,
-                &[
-                    "update-ref",
-                    "-m",
-                    "frob land",
-                    &full,
-                    &hex,
-                    &base_oid.to_string(),
-                ],
-            )?
-        };
+        let run = self.move_base(checked_out.as_ref(), &hex, base_oid)?;
         if !run.ok() {
             return Err(LandError::Refused(
                 Refusal::new(

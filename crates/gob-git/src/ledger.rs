@@ -824,6 +824,7 @@ impl Repo {
     /// this older write would leave worktree and index behind HEAD.
     /// Returns the superseded paths that were skipped, so the caller can report them.
     // frob:ticket 01M4CTDZFRZP5SBAB0X84HHHVK
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
     fn sync_checkout(
         &self,
         full: &str,
@@ -902,13 +903,7 @@ impl Repo {
                         rel.as_bstr(),
                     );
                 }
-                None => match std::fs::remove_file(&disk) {
-                    Ok(()) => {}
-                    Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-                        tracing::debug!(path = %p.path, "file already absent on disk");
-                    }
-                    Err(e) => return Err(GitError::io(format!("removing {}", p.path), e)),
-                },
+                None => remove_checkout_file(&disk, p.path.as_str())?,
             }
         }
         index.sort_entries();
@@ -921,6 +916,19 @@ impl Repo {
         );
         Ok(superseded)
     }
+}
+
+// frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+/// Delete the checked-out file at `disk` (`path` in messages); one already absent is fine.
+fn remove_checkout_file(disk: &Path, path: &str) -> Result<(), GitError> {
+    match std::fs::remove_file(disk) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            tracing::debug!(path, "file already absent on disk");
+        }
+        Err(e) => return Err(GitError::io(format!("removing {path}"), e)),
+    }
+    Ok(())
 }
 
 /// Serialise `index` into the held `index.lock` and atomically commit it.

@@ -1,0 +1,1 @@
+Internal: base advance and train fast-forward, conflicted-merge abort, gc removal, waiting-record release, land watchdog stall release, lease and waiter reaping and checkout file removal are split into small decision and effect units (COH002); behaviour is unchanged.

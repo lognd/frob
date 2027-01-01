@@ -108,15 +108,11 @@ impl Jail {
     /// # Errors
     ///
     /// The [`JailError`] when not admitted, or the OS error text when deleting fails.
+    // frob:ticket 01MB853VFAF26V6THZEB5YN1JN
     pub fn remove(&self, path: &Path) -> Result<PathBuf, String> {
         let canon = self.admit(path).map_err(|e| e.to_string())?;
         let meta = std::fs::symlink_metadata(&canon).map_err(|e| e.to_string())?;
-        let result = if meta.is_dir() {
-            gob_fs::remove_dir_all_if_present(&canon)
-        } else {
-            gob_fs::remove_file_if_present(&canon)
-        };
-        match result {
+        match delete_entry(&canon, meta.is_dir()) {
             Ok(()) => {
                 tracing::info!(path = %Shown::of(&canon), "gc removed");
                 Ok(canon)
@@ -126,5 +122,15 @@ impl Jail {
                 Err(format!("{}: {e}", Shown::of(&canon)))
             }
         }
+    }
+}
+
+// frob:ticket 01MB853VFAF26V6THZEB5YN1JN
+/// Delete `canon`: a directory with everything under it, anything else as a single file.
+fn delete_entry(canon: &Path, is_dir: bool) -> std::io::Result<()> {
+    if is_dir {
+        gob_fs::remove_dir_all_if_present(canon)
+    } else {
+        gob_fs::remove_file_if_present(canon)
     }
 }
