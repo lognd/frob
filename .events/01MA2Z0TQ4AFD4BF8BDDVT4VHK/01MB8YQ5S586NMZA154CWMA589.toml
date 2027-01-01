@@ -1,0 +1,7 @@
+kind = "transition"
+from = "done"
+to = "todo"
+reason = "back to todo until a commit on the base names it: closing now adds a WORK010 issue and the ratchet may not grow (audit 2027-01-01 verified the acceptance, evidence is recorded)"
+at = "2027-01-01T15:43:27Z"
+actor = "lognd"
+rev = 1
