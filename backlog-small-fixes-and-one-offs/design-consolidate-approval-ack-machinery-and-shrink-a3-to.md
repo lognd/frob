@@ -2,7 +2,8 @@
 id = "01MA5JGHE8Q8F282T2142SE5T2"
 title = "Design: consolidate approval/ack machinery and shrink A3 to A3a"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAGAR8JEG92DY51CMKSAEPVH"
