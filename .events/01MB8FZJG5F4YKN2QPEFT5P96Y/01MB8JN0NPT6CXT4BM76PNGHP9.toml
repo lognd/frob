@@ -1,0 +1,19 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T12:12:33Z"
+digest = "328808a33191fc67776c29f12c907880003e8cc3cd371939d9f140cc96d7ad62"
+head = "f3d004a985af969059ac1bb2aa922a4fd8a96dd7"
+passed = true
+provider = "commit"
+ref = "f3d004a985af969059ac1bb2aa922a4fd8a96dd7"
+size = 0
+status = "measured"
+at = "2027-01-01T12:12:33Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["changelog.d/01MB8FZJG5F4YKN2QPEFT5P96Y.changed.md", "crates/frob-ledger/src/index.rs"]
+scope_lines = 10
+surviving = 10

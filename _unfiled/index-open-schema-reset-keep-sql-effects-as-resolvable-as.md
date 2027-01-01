@@ -7,13 +7,13 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T11:25:53Z"
-updated = "2027-01-01T12:12:26Z"
+updated = "2027-01-01T12:12:33Z"
 labels = ["no-story", "standalone"]
 scope = ["crates/frob-ledger/src/index.rs", "changelog.d/*.md"]
 
 [[acceptance]]
 text = "Given the COH002 split of Index::open, When frob check runs, Then index.rs has no new CAP001, COH001 or COH002 finding"
-bound = false
+bound = true
 +++
 
 ## Start here
