@@ -1,0 +1,26 @@
+kind = "evidence"
+captured_at = "2027-01-01T15:22:42Z"
+digest = "42aa30c19fc2c1978f30669047eb541db24b56a9401690ec77fa777ce384c05f"
+exit_code = 0
+head = "0dc86cfd0647c050de76e903fbe1f5c74c9eb717"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 1.01s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 48df3ff2-d47f-46e7-ad54-d443e1dbeda3 with nextest profile: default
+    Starting 3 tests across 4 binaries (1114 tests skipped)
+        PASS [   0.493s] frob-cli doctor_tools::tests::a_rust_root_declares_cargo_nextest_and_requires_programs_count
+        PASS [   0.493s] frob-cli doctor_tools::tests::builtin_providers_and_found_tools_are_not_listed
+        PASS [   0.521s] frob-cli doctor_tools::tests::a_missing_check_tool_and_allowed_tool_are_listed_with_a_hint
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.525s] 3 tests run: 3 passed, 1114 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-cli doctor_tools::"
+size = 797
+status = "measured"
+test_count = 3
+tests_digest = "3b3c76a3a48498ad9d02e1c0dd877fb66e0daf8c2347ec30c45cb67c7a85358c"
+at = "2027-01-01T15:22:42Z"
+actor = "lognd"
+rev = 1
