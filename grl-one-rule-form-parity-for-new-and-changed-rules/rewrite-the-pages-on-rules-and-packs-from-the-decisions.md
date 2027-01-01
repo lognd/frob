@@ -8,14 +8,10 @@ points = 5
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:23Z"
-updated = "2026-12-25T14:40:45Z"
+updated = "2027-01-01T09:35:42Z"
 idempotency_key = "open-2026-12-L20"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["docs/design/grimble/**", "docs/design/shared/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "No ```grl block under docs/design/ has a form that is GRL019, and each one is read by the parser once L02 (~BG2FRTQ) has landed"
