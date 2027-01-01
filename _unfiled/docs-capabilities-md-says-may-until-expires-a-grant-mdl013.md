@@ -2,7 +2,8 @@
 id = "01MAPS0KTKCHM42P2B3BF84Y83"
 title = "docs: capabilities.md says may until= expires a grant; MDL013 dated-grant refuses it"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
