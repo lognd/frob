@@ -1199,12 +1199,68 @@ fn oracle_obs(cx: &Cx<'_>, n: &PlanNode) -> Vec<Ob> {
         let (Some(oracle), Some(compares)) = (&run.oracle, &run.compares) else {
             continue;
         };
-        if seen.insert(run.unit.as_str()) {
-            let verdict = reach.oracle(index, &run.unit, oracle, compares);
-            out.extend(oracle_ob(n, &run.unit, verdict));
+        if !seen.insert(run.unit.as_str()) {
+            continue;
         }
+        if let Some(ob) = fit_ob(cx, n, &run.unit, compares) {
+            out.push(ob);
+            continue;
+        }
+        let verdict = reach.oracle(index, &run.unit, oracle, compares);
+        out.extend(oracle_ob(n, &run.unit, verdict));
     }
     out
+}
+
+/// Whether `unit` lies under `compares`: the same unit, a member of it, or (`compares` a file) a unit of it.
+fn under(unit: &str, compares: &str) -> bool {
+    let c = compares.trim_end_matches('/');
+    unit == c
+        || unit.strip_prefix(c).is_some_and(|r| r.starts_with("::"))
+        || (!c.contains("::") && crate::eval::path_of(unit) == c)
+        || unit.strip_prefix(c).is_some_and(|r| r.starts_with('/'))
+}
+
+/// VMOD018 when the differential runner compares something the impl `n` does not bind (evidence-strength.md 4.2:
+/// the item fits only an obligation whose reach target lies under `compares`); `None` when it fits.
+///
+/// A Must bound unit under `compares` fits; only a May one is Unresolved; none is decided no. An impl that binds
+/// nothing is PLAN004's, not judged here.
+// frob:ticket 01MB7WEV3X2WGCKND55BYETGBD
+fn fit_ob(cx: &Cx<'_>, n: &PlanNode, runner: &str, compares: &str) -> Option<Ob> {
+    if n.whole_sorry {
+        return None;
+    }
+    let bound: Vec<&crate::types::Status> = Cx::realizations(n)
+        .filter_map(|a| cx.results.get(a))
+        .flat_map(|r| r.matches.iter())
+        .filter(|(h, _)| under(&h.symref, compares))
+        .map(|(h, _)| &h.status)
+        .collect();
+    if bound.iter().any(|s| **s == crate::types::Status::Must) {
+        return None;
+    }
+    if bound.is_empty() && must_targets(cx, n).is_empty() {
+        return None;
+    }
+    let undecided = !bound.is_empty();
+    let mut ob = Ob::new(
+        "VMOD018",
+        "reach",
+        n,
+        format!(
+            "the differential runner {runner} cited for {} {} fit: it compares {compares}, which {}",
+            n.name,
+            if undecided { "may not" } else { "does not" },
+            if undecided {
+                "the impl only possibly binds"
+            } else {
+                "is not a unit the impl binds"
+            },
+        ),
+    );
+    ob.undecided = undecided;
+    Some(ob)
 }
 
 /// The VMOD018 obligation for one differential runner and its oracle verdict; `None` when it is independent.

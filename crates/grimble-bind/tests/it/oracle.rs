@@ -2,11 +2,12 @@
 //! compares (`[[evidence.runner]]` `oracle`/`compares`, `[evidence] shared`; evidence-strength.md 4.2).
 
 // frob:ticket 01M9X0DR2MYFTZ6NM2JFKPF7ZV
+// frob:ticket 01MB7WEV3X2WGCKND55BYETGBD
 
 use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
 
-const MODEL: &str = "grimble = \"2\";\nmodule m;\n\nsystem s { title \"S\"; }\nactor customer : human;\ngoal customer { attr dimension = action; buy; }\nstep customer.lands;\nscenario sc satisfies customer.buy { customer.lands -> end ok; verified_by \"tests/test_w.py::test_run\"; }\nimpl customer.lands for sc { handler \"work.py::run\"; verified_by \"cases/a\"; }\n";
+const MODEL: &str = "grimble = \"2\";\nmodule m;\n\nsystem s { title \"S\"; }\nactor customer : human;\ngoal customer { attr dimension = action; buy; }\nstep customer.lands;\nscenario sc satisfies customer.buy { customer.lands -> end ok; verified_by \"tests/test_w.py::test_run\"; }\nimpl customer.lands for sc { handler \"subject.py::parse\"; verified_by \"cases/a\"; }\n";
 
 const RUNNER: &str = "[[evidence.runner]]\ncases = \"cases/**/expect.toml\"\nunit = \"tests/diff.py::agrees\"\noracle = \"oracle.py::parse\"\ncompares = \"subject.py::parse\"\n";
 
@@ -98,4 +99,24 @@ fn a_runner_that_never_calls_its_oracle_is_a_decided_error() {
 #[test]
 fn the_check_is_off_without_component_reach() {
     assert!(findings((USES_COMMON, USES_COMMON, CALLS_BOTH), RUNNER, false).is_empty());
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::fit_ob
+#[test]
+fn a_runner_comparing_a_unit_the_impl_does_not_bind_does_not_fit() {
+    let toml = RUNNER.replace("subject.py::parse", "other.py::parse");
+    let h = findings((STANDS_ALONE, STANDS_ALONE, CALLS_BOTH), &toml, true);
+    assert_eq!(h.len(), 1, "one finding, not the reach check too: {h:?}");
+    assert!(
+        h[0].0 && h[0].1.contains("does not fit") && h[0].1.contains("other.py::parse"),
+        "{h:?}"
+    );
+}
+
+// frob:tests crates/grimble-bind/src/plan.rs::fit_ob
+#[test]
+fn compares_naming_the_bound_file_fits() {
+    let toml = RUNNER.replace("subject.py::parse", "subject.py");
+    let h = findings((STANDS_ALONE, STANDS_ALONE, CALLS_BOTH), &toml, true);
+    assert!(h.iter().all(|f| !f.1.contains("does not fit")), "{h:?}");
 }

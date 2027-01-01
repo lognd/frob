@@ -1,0 +1,1 @@
+The VMOD018 reach check also requires a differential `[[evidence.runner]]` to fit the impl that cites its cases: `compares` must be a unit the impl binds, a member of it, or the file or directory holding it, else VMOD018 fires once per runner.
