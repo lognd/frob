@@ -2,7 +2,8 @@
 id = "01MB6RH3F58HZZECPKMS30YMZY"
 title = "Split COH004 mixed-vocabulary fns in frob-check and frob-evidence"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
