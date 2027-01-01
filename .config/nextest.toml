@@ -147,3 +147,12 @@ default-filter = """
 | (package(gob-path) & test(/^confinement::/))
 | test(/(^|::)structure::/)
 """
+
+# frob:ticket 01MB858CX7HRQ3750SQ4W0JQPF
+# frob-cli it tutorial::every_example_fence_runs_under_the_real_tool runs every tutorial fence
+# (one real frob process per command) one after the other, so it grows with each new topic.
+# CI run 53109834493 (windows-latest shard 1) terminated it at the 120 s guard after the remote
+# and pack topics landed, while the other 4383 tests passed. It gets the reviewed 300 s allowance.
+[[profile.ci.overrides]]
+filter = "package(frob-cli) & binary(it) & test(every_example_fence_runs_under_the_real_tool)"
+slow-timeout = { period = "30s", terminate-after = 10 }
