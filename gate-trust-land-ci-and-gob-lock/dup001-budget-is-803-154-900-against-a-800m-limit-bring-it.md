@@ -2,7 +2,8 @@
 id = "01MA2Z0TQ4AFD4BF8BDDVT4VHK"
 title = "DUP001 budget is 803,154,900 against a 800M limit: bring it under the limit"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 1
 parent = "01MA2PT5ATN4V1E5KH7P98QESV"
