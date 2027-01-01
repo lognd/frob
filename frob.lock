@@ -6512,6 +6512,21 @@ reviewed = "57c6398a6dd5c87a17d0c789a9630b94ee71dbc30a99bc97668710eeb0becd2d"
 verdict = "4e26236f8c856f3ded6bec914ef1b7fd9f6a6e4350d7b981911c02af04c5769e"
 
 [[symbol]]
+identity = "docs/tutorial/frob/board.md"
+symref = "docs/tutorial/frob/board.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "1e109e8ba58251f947ade39b6f2a42e4489bd55b0a5cae160177544827e48dfb"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T04:56:57.5711011Z"
+reason = "Ran the board page's commands against a built frob: board show --brief/--cards/--width, work --here, ticket new flags exist; pm.wip in_progress(2)/in_progress_per_identity(1)/ready(0) match config.rs; second work --here refused E-LEASE-WIP exit 3; embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "8e0519726018f2efcf030047aa756841fc05261bc4ba1f5bde37ac3330dc5a50"
+verdict = "2304d82c9750958b8696a505ab34ab9b2397a367208ab4403487568c15fd6063"
+
+[[symbol]]
 identity = "docs/tutorial/frob/cheat.md"
 symref = "docs/tutorial/frob/cheat.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
