@@ -2,7 +2,8 @@
 id = "01MA2NMH5VJVNZD6QAG16QRTD6"
 title = "doctor: report required dev tools that are not on PATH (declared providers, check tools, allowed_tools) with an install hint"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 parent = "01MAGAR2V3A5G3QWXKEM4AGEYB"
