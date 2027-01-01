@@ -1,0 +1,41 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2027-01-01T14:56:39Z"
+digest = "8214d3c0f7db35a5775c0a1228323169481bfcd5a20e152118363d685eca4f82"
+exit_code = 0
+head = "0dc86cfd0647c050de76e903fbe1f5c74c9eb717"
+inline = '''
+   Compiling gob-check v0.533.13 (<worktree>\crates\gob-check)
+   Compiling grimble-check v0.533.13 (<worktree>\crates\grimble-check)
+   Compiling frob-ack v0.533.13 (<worktree>\crates\frob-ack)
+   Compiling frob-obligations v0.533.13 (<worktree>\crates\frob-obligations)
+   Compiling gob-product v0.533.13 (<worktree>\crates\gob-product)
+   Compiling frob-check v0.533.13 (<worktree>\crates\frob-check)
+   Compiling frob-cli v0.533.13 (<worktree>\crates\frob)
+   Compiling frob-land v0.533.13 (<worktree>\crates\frob-land)
+   Compiling crunk-check v0.533.13 (<worktree>\crates\crunk-check)
+   Compiling crunk v0.533.13 (<worktree>\crates\crunk)
+   Compiling grimble v0.533.13 (<worktree>\crates\grimble)
+    Finished `test` profile [unoptimized] target(s) in 2m 05s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 4f5fdef1-4b8b-450e-9324-1d8189deef89 with nextest profile: default
+    Starting 6 tests across 4 binaries (1111 tests skipped)
+        PASS [   0.023s] frob-cli::it adoption_gaps::setup_raises_one_gap_per_missing_piece
+        PASS [   0.034s] frob-cli::it adoption_gaps::every_gap_topic_exists
+        PASS [   0.041s] frob-cli::it adoption_gaps::every_gap_is_a_gap_class_entry_with_a_rule_page_and_a_fact
+        PASS [   0.046s] frob-cli::it adoption_gaps::the_loud_facts_raise_the_seven_adoption_gaps
+        PASS [   0.058s] frob-cli::it adoption_gaps::every_gap_command_names_a_real_verb_and_flag
+        PASS [   1.693s] frob-cli::it adoption_gaps::gaps_ride_next_and_never_fail_the_check_or_enter_findings
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   1.697s] 6 tests run: 6 passed, 1111 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-cli adoption_gaps::every_gap adoption_gaps::gaps_ride adoption_gaps::the_loud adoption_gaps::setup_raises"
+size = 1752
+status = "measured"
+test_count = 6
+tests_digest = "9a867d61cb2a4f50f628c78fecf5c99bda53bce0411b7b795eaf6ff8986b15c0"
+at = "2027-01-01T14:59:34Z"
+actor = "lognd"
+rev = 1

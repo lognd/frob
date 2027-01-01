@@ -8,16 +8,16 @@ points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:14:58Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2027-01-01T14:59:34Z"
 idempotency_key = "e0-slice-AD1"
 
 [[acceptance]]
 text = "The check document carries class: gap and next[] entries"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "ADOPT001, 003, 004 and 007 have detectors, rule pages and pass the check_remedy test"
-bound = false
+bound = true
 +++
 
 Slice AD1 of docs/design/shared/adoption.md. Needs: none.
