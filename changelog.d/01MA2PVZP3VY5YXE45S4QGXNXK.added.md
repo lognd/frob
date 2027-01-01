@@ -1,1 +1,0 @@
-A tutorial topic records `defs:`, the digest of the commands, flags and rule pages it uses, and the page checker fails it (TUT060) when one of them changed since the page was last read, so touching a word forces the topic to be re-read.

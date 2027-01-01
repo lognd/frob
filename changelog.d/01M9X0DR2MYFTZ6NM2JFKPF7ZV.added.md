@@ -1,1 +1,0 @@
-The VMOD018 reach check also judges a differential `[[evidence.runner]]` (with `reach = "component"`): the runner must reach both its `oracle` and `compares`, and the two must share no unit outside the `[evidence] shared` globs in `grimble.toml`. A shared unit is an Error and a gap is Unresolved; the rule page VMOD018 has the remedy.

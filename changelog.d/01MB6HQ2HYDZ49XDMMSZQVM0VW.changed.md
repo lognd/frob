@@ -1,1 +1,0 @@
-The evidence prover's `Measure` trait method is `measure_test` (was `run`), so a call through `&dyn Measure` is no longer matched by name to a network `.run`; the core-effects pack is 1.20.0 and vouches `flate2` as a pure dependency.

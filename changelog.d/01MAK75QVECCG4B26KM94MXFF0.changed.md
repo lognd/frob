@@ -1,1 +1,0 @@
-PM009 (ready-unsized) docs and tests now state and pin the umbrella exemption: a ticket with children is never asked for its own points (they derive from its children), and an unsized child still fires on the child.

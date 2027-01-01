@@ -1,2 +1,0 @@
-Tests now reach frob-evidence's small public entry points (criterion form and evidence class spellings, the waiver review command, share report, summary age, review events).
-Tests now also reach the public spellings and helpers of gob-dev vocab, gob-cli walk gaps, gob-plan cost class and reads, grimble-bind counts, callback bounds and cap exceptions, gob-check adoption skips and level waivers, and frob-tests' run-summary note.
