@@ -1,0 +1,1 @@
+gob-symbols now records per-unit Rust field reads and writes, associated-constant reads and method-receiver accesses, each resolved to the type that declares the member (or marked external or unresolved), as input for the feature-envy rule. The extractor version is bumped to 51, so cached symbol data is rebuilt once.

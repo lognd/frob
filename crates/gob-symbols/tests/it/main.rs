@@ -40,6 +40,7 @@ mod typescript_consteval;
 mod typescript_exports;
 mod typescript_inherit;
 mod typescript_types;
+mod unit_accesses;
 mod unity_project;
 mod uss;
 mod web_corpus;

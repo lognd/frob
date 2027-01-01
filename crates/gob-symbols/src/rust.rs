@@ -44,9 +44,9 @@ use crate::fold::{
     span_of, text_of,
 };
 use crate::model::{
-    CallRef, CallSite, DeriveDecl, FieldDecl, FileSymbols, ImportEdge, LocalBinding, MacroUse,
-    MapKind, Receiver, RefKind, RefSite, RetType, SelfKind, SymbolKind, UseBinding, Visibility,
-    collapse_ws,
+    CallRef, CallSite, DeriveDecl, FieldAccess, FieldAccessKind, FieldDecl, FileSymbols,
+    ImportEdge, LocalBinding, MacroUse, MapKind, Receiver, RefKind, RefSite, RetType, SelfKind,
+    SymbolKind, UseBinding, Visibility, collapse_ws,
 };
 use crate::paths::crate_and_module;
 use crate::pipeline::EXTRACTOR_VERSION;
@@ -884,6 +884,20 @@ struct RustFold<'a> {
     // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
     /// Indices into `sites` of the calls a `macro_rules!` body spells with a name it never binds.
     body_exact: HashSet<usize>,
+    // frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+    /// Field and associated-constant accesses seen, by the unit they sit in.
+    accesses: Vec<PendingAccess>,
+}
+
+// frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+/// A field access before its unit is mapped to a symref.
+struct PendingAccess {
+    caller: usize,
+    base: Receiver,
+    field: String,
+    kind: FieldAccessKind,
+    line: u32,
+    span: (usize, usize),
 }
 
 // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
@@ -1020,6 +1034,7 @@ fn fold_tree_inline(
         macro_parser: None,
         macro_uses: Vec::new(),
         body_exact: HashSet::new(),
+        accesses: Vec::new(),
     };
     f.collect_decls(root);
     let kids = f.container(root, &Scope::default(), true)?;
@@ -1035,6 +1050,7 @@ fn fold_tree_inline(
         derives,
         macro_uses,
         body_exact,
+        accesses,
         ..
     } = f;
     let term = cx.b.finish(root_id)?;
@@ -1065,6 +1081,7 @@ fn fold_tree_inline(
         }
     }
     file.macro_uses = macro_uses_of(macro_uses, owner_of);
+    file.accesses = accesses_of(accesses, owner_of);
     file.symbols = v.symbols;
     file.extras = v.extras;
     file.fields = fields;
@@ -1121,6 +1138,28 @@ fn bind_super_paths(term: &gob_ir::Term, scopes: &mut ScopeGraph) {
             tracing::trace!(leaf, "super:: path bound");
         }
     }
+}
+
+// frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+/// The accesses whose enclosing unit mapped to a symref, as model rows, in source order.
+fn accesses_of(
+    pending: Vec<PendingAccess>,
+    owner_of: impl Fn(usize) -> Option<Symref>,
+) -> Vec<FieldAccess> {
+    pending
+        .into_iter()
+        .filter_map(|a| {
+            Some(FieldAccess {
+                unit: owner_of(a.caller)?,
+                base: a.base,
+                field: a.field,
+                kind: a.kind,
+                line: a.line,
+                start: a.span.0,
+                end: a.span.1,
+            })
+        })
+        .collect()
 }
 
 // frob:ticket 01M9BP6M9NW2P2QY5MZM43PJET
@@ -1337,6 +1376,10 @@ impl<'a> RustFold<'a> {
             "self" if self.expr => self.cx.op(Operator::reference("self"), n, &[]),
             "scoped_identifier" if self.expr => self.path_ref(n),
             "call_expression" if self.expr => self.call(n, depth),
+            "field_expression" if self.expr => {
+                self.note_field_access(n);
+                self.generic(n, depth)
+            }
             "macro_invocation" => self.macro_call(n),
             "attribute_item" => self.with_expr(false, |s| s.attr_node(n)),
             "block" => self.block(n, depth),
@@ -1387,7 +1430,65 @@ impl<'a> RustFold<'a> {
         {
             self.value_site(leaf, rest.last().cloned(), id);
         }
+        self.note_assoc_const(n);
         Ok(id)
+    }
+
+    // frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+    /// Files `x.f` (a field or tuple index, never a method: a call's callee is not walked) as a read, a
+    /// write when it is the whole left side of `=`, or both for a compound assignment.
+    fn note_field_access(&mut self, n: Node<'_>) {
+        let Some(&caller) = self.callers.last() else {
+            return;
+        };
+        let Some(field) = n
+            .child_by_field_name("field")
+            .filter(|f| matches!(f.kind(), "field_identifier" | "integer_literal"))
+        else {
+            return;
+        };
+        let kind = match n.parent() {
+            Some(p)
+                if p.child_by_field_name("left")
+                    .is_some_and(|l| l.id() == n.id()) =>
+            {
+                match p.kind() {
+                    "assignment_expression" => FieldAccessKind::Write,
+                    "compound_assignment_expr" => FieldAccessKind::ReadWrite,
+                    _ => FieldAccessKind::Read,
+                }
+            }
+            _ => FieldAccessKind::Read,
+        };
+        let base = self.receiver_of(n.child_by_field_name("value"));
+        self.accesses.push(PendingAccess {
+            caller,
+            base,
+            field: self.t(field).to_owned(),
+            kind,
+            line: line_of(n),
+            span: span_of(n),
+        });
+    }
+
+    // frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+    /// Files `Type::NAME` / `Self::NAME` with an all-upper-case last segment as an associated-constant read.
+    fn note_assoc_const(&mut self, n: Node<'_>) {
+        let Some(&caller) = self.callers.last() else {
+            return;
+        };
+        if let Receiver::Assoc(base, name) = self.scoped_receiver(n)
+            && !name.chars().any(char::is_lowercase)
+        {
+            self.accesses.push(PendingAccess {
+                caller,
+                base: *base,
+                field: name,
+                kind: FieldAccessKind::AssocConst,
+                line: line_of(n),
+                span: span_of(n),
+            });
+        }
     }
 
     fn value_site(&mut self, name: &str, qualifier: Option<String>, node: NodeId) {

@@ -197,8 +197,8 @@ pub use gob_caps::Lang;
 pub use gob_ir::DIGEST_SCHEME;
 pub use gob_ir::registry::vocab_digest;
 pub use graph::{
-    CallEdge, EdgeBasis, EdgeKind, FileInfo, GapReason, InputsHasher, LinkCache, ReachSet,
-    ResolveError, Status, StatusEdge, SymbolGraph,
+    AccessOwner, CallEdge, EdgeBasis, EdgeKind, FileInfo, GapReason, InputsHasher, LinkCache,
+    ReachSet, ResolveError, Status, StatusEdge, SymbolGraph, UnitAccess, UnitAccessKind,
 };
 pub use html::{HtmlAdapter, is_html_path};
 pub use java::{JavaAdapter, is_java_path};
@@ -209,10 +209,10 @@ pub use manifest_read::{
 };
 pub use markdown::{MarkdownAdapter, slugify};
 pub use model::{
-    AttributeFact, CallRef, CallSite, DeriveDecl, Digests, FacetDigest, FieldDecl, FileSymbols,
-    ImportEdge, LocalBinding, MacroUse, MapKind, MethodSig, Receiver, RefKind, RefSite, RetType,
-    SelfKind, SymbolKind, SymbolRecord, UnitExtras, UnitFacts, UnitSpan, UseBinding, UseKind,
-    Visibility, collapse_ws,
+    AttributeFact, CallRef, CallSite, DeriveDecl, Digests, FacetDigest, FieldAccess,
+    FieldAccessKind, FieldDecl, FileSymbols, ImportEdge, LocalBinding, MacroUse, MapKind,
+    MethodSig, Receiver, RefKind, RefSite, RetType, SelfKind, SymbolKind, SymbolRecord, UnitExtras,
+    UnitFacts, UnitSpan, UseBinding, UseKind, Visibility, collapse_ws,
 };
 pub use nodejs::{
     JsResolution, NodeError, NodeProjects, Package, PathAlias, TsConfig, parse_package,

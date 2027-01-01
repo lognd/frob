@@ -27,6 +27,8 @@ use crate::qualifier::{Admit, CallQualifier};
 use crate::stdtypes;
 use crate::symref::{Symref, Target, split_qual};
 
+// frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+mod accesses;
 // frob:ticket 01M44YQTCDPH87ASRMSJEN2C8Q
 mod csharp;
 mod expand;
@@ -37,6 +39,7 @@ mod python;
 // frob:ticket 01M43ARXMH7RJ63G8096KKJF80
 mod typescript;
 
+pub use accesses::{AccessOwner, UnitAccess, UnitAccessKind};
 use csharp::CsIndex;
 pub use linkcache::{InputsHasher, LinkCache};
 
@@ -232,6 +235,9 @@ pub struct SymbolGraph {
     // frob:ticket 01MAFBSYVE3CB8Y3VM60Q6QT2T
     /// Crate directory to the directories of the crates its own code links (its dev-dependencies included, those of its dependencies not).
     rust_reach: HashMap<String, Vec<String>>,
+    // frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+    /// Field, associated-constant and method-receiver accesses of every Rust unit, resolved to their owning type.
+    accesses: Vec<UnitAccess>,
 }
 
 fn is_rust(path: &str) -> bool {
@@ -983,6 +989,8 @@ impl SymbolGraph {
         lap("calls");
         g.link_refs(&files, &idx);
         lap("refs");
+        g.link_accesses(&files, &idx);
+        lap("accesses");
         g.ts = idx.ts;
         g.rust_file_crate = idx.file_crate;
         g.rust_reach = idx.reach;

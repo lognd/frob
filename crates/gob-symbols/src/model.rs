@@ -469,6 +469,44 @@ pub struct CallRef {
     pub args: usize,
 }
 
+// frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+/// How a unit touches a field (or associated constant) of a value.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+pub enum FieldAccessKind {
+    /// `x.f` read as a value.
+    Read,
+    /// `x.f = v`: the field is the whole left side of a plain assignment.
+    Write,
+    /// `x.f += v`: a compound assignment reads and writes.
+    ReadWrite,
+    /// `Type::NAME`: an associated constant (an all-upper-case last segment).
+    AssocConst,
+}
+
+// frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+/// A field read or write (or associated-constant read) in a unit body, before its base is resolved to a type.
+///
+/// Pure syntax plus the file-local type environment: `base` is what the value whose field is taken
+/// evidently is (`self`, a typed local, a field path, a call result) and is [`Receiver::Expr`] when nothing
+/// is evident. The graph resolves it to the declaring type ([`crate::UnitAccess`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FieldAccess {
+    /// The function or method containing the access.
+    pub unit: Symref,
+    /// What the value whose field is taken evidently is; for an associated constant, the type `Type` of `Type::NAME`.
+    pub base: Receiver,
+    /// The field name, tuple index (`0`) or associated-constant name.
+    pub field: String,
+    /// Read, write or both.
+    pub kind: FieldAccessKind,
+    /// One-based source line.
+    pub line: u32,
+    /// Byte offset of the access expression's first byte.
+    pub start: usize,
+    /// Byte offset one past the access expression's last byte.
+    pub end: usize,
+}
+
 /// The traits a struct or enum derives (`#[derive(Clone, gob_rules::Rule)]`), by last path segment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DeriveDecl {
@@ -651,6 +689,10 @@ pub struct FileSymbols {
     /// Every `name!(..)` invocation, for attributing a `macro_rules!` body's calls to its invokers.
     #[serde(default)]
     pub macro_uses: Vec<MacroUse>,
+    // frob:ticket 01MB9NAWB6DXXJKYH8XH7A39AR
+    /// Field reads, writes and associated-constant reads in unit bodies, in source order (Rust).
+    #[serde(default)]
+    pub accesses: Vec<FieldAccess>,
 }
 
 // frob:ticket 01M44YQSZ3YEXRDW9RKER9HRA2
