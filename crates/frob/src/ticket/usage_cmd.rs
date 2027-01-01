@@ -1,4 +1,4 @@
-//! `ticket usage`: record the model tokens a working session spent on a ticket, for `frob status --view stats` cost per token.
+//! `ticket usage add`: record the model tokens a working session spent on a ticket, for `frob status --view stats` cost per token.
 // frob:ticket 01M59VC5Y4HWJYV4KWSM02ESM8
 
 use frob_ledger::event::{EventBody, UsageData};
@@ -10,10 +10,10 @@ use super::{ChangeData, TicketArg, cli_err, open, payload, resolve};
 /// Record token usage on a ticket as an audit event; `frob status --view stats` sums these into cost per token.
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
-    verb = "ticket usage",
+    verb = "ticket usage add",
     next = "status --view stats --section cost",
     topic = "tickets",
-    example = "ticket usage <ticket> --input 1200 --output 300",
+    example = "ticket usage add <ticket> --input 1200 --output 300",
     product = "frob",
     idempotent = false,
     exits(ok, refused, usage, internal)
@@ -23,7 +23,7 @@ pub struct Usage {
     data: UsageData,
 }
 
-/// The flags of `ticket usage`, declared once.
+/// The flags of `ticket usage add`, declared once.
 #[derive(Debug, Clone, clap::Args)]
 #[command(about = None, long_about = None)]
 struct UsageArgs {

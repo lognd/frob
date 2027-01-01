@@ -100,6 +100,7 @@ mod ticket_scrub;
 mod ticket_trunk_notice;
 mod ticket_unsynced;
 mod ticket_url;
+mod ticket_usage;
 mod tour;
 mod triage;
 mod trust;

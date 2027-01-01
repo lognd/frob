@@ -164,6 +164,14 @@ pub const GROUPS: &[GroupDoc] = &[
         "tickets",
         "ticket evidence list <ticket>",
     ),
+    // frob:ticket 01MB8SXVKNGK5VAP9081VF5S9W
+    GroupDoc::new(
+        "ticket usage",
+        "Use after a working session on a ticket: `ticket usage add` records the tokens it spent (the old `ticket usage TICKET` spelling is now `ticket usage add TICKET`).",
+        "status --view stats --section cost",
+        "tickets",
+        "ticket usage add <ticket> --input 1200 --output 300",
+    ),
     GroupDoc::new(
         "ticket proposals",
         "Use when an issue tracker proposed ticket changes: list, accept or decline them.",

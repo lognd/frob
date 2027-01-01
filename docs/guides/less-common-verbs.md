@@ -37,7 +37,7 @@ and [crunk](../reference/cli/crunk.md) (generated). New to frob? Start with
 | `frob ticket drop ID --reason TEXT` | The work will not be done: close it as wont-fix. |
 | `frob ticket reopen ID --reason TEXT` | A done ticket was not: put it back in `todo`. |
 | `frob ticket closeout ID --reason TEXT` | The work landed without the ticket (a hotfix): close it after the fact with bound evidence and a reason; takes no lease and counts toward no cycle. |
-| `frob ticket usage ID --input N --output N` | Record token usage as an audit event; `frob status --view stats` sums it into cost per token. |
+| `frob ticket usage add ID --input N --output N` | Record token usage as an audit event; `frob status --view stats` sums it into cost per token. |
 | `frob lease release` / `lease rekind` | Release the lease on a finished-but-unlanded ticket (`land` re-takes it), or re-claim it as a human or a labelled agent to switch its idle window. |
 | `frob cycle list\|plan\|unassign\|close` | List cycles, propose (`--apply` assigns) a fill from ready work in rank order, take a ticket out, or close the cycle and carry unfinished work. |
 | `frob milestone list\|show` | List milestones, or show one with its epics and exit criteria. |

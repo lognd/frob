@@ -127,7 +127,7 @@
 | `ticket unlink` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove a typed link between two tickets; removing a missing link is a no-op. |
 | `ticket update` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Patch fields of a ticket, or of many tickets in one commit (`TICKET...` or `--from FILE`): `--set key=value`, dedicated flags, label, scope and acceptance edits. |
 | `ticket url` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Print the current blob URL of the ticket file on the ticket branch, and the mirrored issue URL when one exists. |
-| `ticket usage` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record token usage on a ticket as an audit event; `frob status --view stats` sums these into cost per token. |
+| `ticket usage add` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Record token usage on a ticket as an audit event; `frob status --view stats` sums these into cost per token. |
 | `train drain` | yes | no | 0 ok, 3 refused, 4 internal | Run land train rounds until the queue is empty. |
 | `train drop` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Remove one queue entry of the land train with a reason. |
 | `train run` | yes | no | 0 ok, 3 refused, 4 internal | Run one round of the land train over the queued tickets. |
@@ -475,10 +475,10 @@ Flags a verb declares itself:
 | `ticket update` | `--set <TEXT>` | FIELD=VALUE to set (repeatable; empty value unsets a scalar, lists need --clear); lists are comma separated; acceptance needs --add-acceptance |
 | `ticket update` | `--title <TEXT>` | New title |
 | `ticket update` | `--wait <SECS>` | When a scope addition overlaps another ticket's lease, wait up to SECS seconds (reporting the holder) for it to release; 0 fails at once |
-| `ticket usage` | `--cache-create <N>` | Input tokens written to the prompt cache |
-| `ticket usage` | `--cache-read <N>` | Input tokens read from the prompt cache |
-| `ticket usage` | `--input <N>` | Fresh input tokens |
-| `ticket usage` | `--output <N>` | Output tokens |
+| `ticket usage add` | `--cache-create <N>` | Input tokens written to the prompt cache |
+| `ticket usage add` | `--cache-read <N>` | Input tokens read from the prompt cache |
+| `ticket usage add` | `--input <N>` | Fresh input tokens |
+| `ticket usage add` | `--output <N>` | Output tokens |
 | `train drain` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |
 | `train drop` | `--reason <REASON>` | Why the ticket leaves the queue; recorded on the ticket and in its train result |
 | `train run` | `--wait <SECS>` | Wait up to this many seconds for the land lock (default 0; a bare --wait waits 30) |

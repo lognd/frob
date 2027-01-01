@@ -340,7 +340,7 @@ described in their own files, and are Milestone 2 or later (D36).
 | `ticket triage` list view is `ticket list --category triage` | frob | frob-ledger | yes, read-only | 0 2 4 | 1 | object: the triage category of the ticket noun |
 | `ticket evidence` | frob | frob-evidence | yes | 0 2 3 4 | 1 | effect: writes evidence and the done report |
 | `ticket done-report` | frob | frob-evidence | yes | 0 2 3 4 | 2 | effect: writes the done report |
-| `ticket usage` | frob | frob (bin) | no, each call appends an audit event | 0 2 3 4 | 1 | effect: appends a token-usage event to the ticket ledger for `status --view stats` cost per token |
+| `ticket usage add` | frob | frob (bin) | no, each call appends an audit event | 0 2 3 4 | 1 | effect: appends a token-usage event to the ticket ledger for `status --view stats` cost per token |
 | `ticket evidence fetch` (the action `fetch` is a positional of `ticket evidence`) | frob | frob-evidence | yes | 0 2 3 4 | 2 | effect: fetches evidence into the ledger |
 | `work [--here]`, `ticket requeue` (top-level: lease and worktree lifecycle) | frob | frob-lease | `work --here` only for the same holder; others get 3 | 0 2 3 4 | 1 | effect: takes a lease and creates a worktree |
 | `ticket close\|drop\|reopen` | frob | frob-ledger | yes | 0 2 3 4 | 1 | effect: closes, drops or reopens a ticket |

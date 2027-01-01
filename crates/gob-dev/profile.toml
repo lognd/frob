@@ -943,7 +943,7 @@ budget_ms = 500
 [scenario."frob mirror alias"]
 skip = "writes a tracker-key alias event onto a ticket and needs a ticket and key argument; the cost is a single ledger write"
 
-[scenario."frob ticket usage"]
+[scenario."frob ticket usage add"]
 skip = "appends a token-usage audit event and needs token counts; the cost is a single ledger write"
 
 [scenario."frob stale"]
