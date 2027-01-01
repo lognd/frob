@@ -733,6 +733,12 @@ readonly = true
 exit = [0, 1]
 budget_ms = 500
 
+[scenario."grimble docs plan"]
+args = ["docs", "plan", "language-v2"]
+readonly = true
+exit = [0]
+budget_ms = 1500
+
 [scenario."grimble rule word list"]
 args = ["rule", "word", "list"]
 readonly = true
