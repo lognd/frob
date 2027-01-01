@@ -7,8 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T07:33:20Z"
-updated = "2027-01-01T07:33:20Z"
-labels = ["standalone"]
+updated = "2027-01-01T08:38:21Z"
+labels = ["standalone", "no-story"]
 scope = ["docs/tutorial/grimble/**", "crates/grimble/embedded/docs/tutorial/grimble/**", "docs/tutorial/crunk/**", "crates/crunk/embedded/docs/tutorial/crunk/**"]
 
 [[acceptance]]
