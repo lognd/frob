@@ -8,14 +8,10 @@ points = 2
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:32Z"
-updated = "2026-12-25T14:39:32Z"
+updated = "2027-01-01T09:35:44Z"
 idempotency_key = "open-2026-12-F32"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-dev/**", ".github/workflows/**", "docs/design/shared/**", "crates/gob-plan/benches/**", "crates/frob-check/benches/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "`bench.yml`, `crates/gob-plan/benches/b1_plan_vs_handwritten.rs`, `b1/hand.rs`, `b1_equality.rs` and `crates/frob-check/benches/grl_vs_native.rs` are gone; `bench-pr.yml`, the `ic_*` benches with what they share and B2 stay"
