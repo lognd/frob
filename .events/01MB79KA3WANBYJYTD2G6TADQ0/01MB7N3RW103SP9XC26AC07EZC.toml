@@ -1,0 +1,17 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T03:30:40Z"
+digest = "ca33f97b862bb157edcfe3973149edcd6e5a7cb996f4f797d6601f8e954f2bb4"
+exit_code = 0
+head = "adcbb48495b0ca1ad00513d6f12832675daa7939"
+passed = true
+provider = "nextest"
+ref = "-p frob-evidence -p frob-land -p frob-ledger -p frob-check"
+size = 160714
+status = "measured"
+test_count = 1542
+tests_digest = "a77695b28857822293566bb1cfced9c4b10cfdf6469dae66b1a010321d57fb01"
+uri = "dir:.git/frob/artifacts/ca33f97b862bb157edcfe3973149edcd6e5a7cb996f4f797d6601f8e954f2bb4"
+at = "2027-01-01T03:30:40Z"
+actor = "lognd"
+rev = 1
