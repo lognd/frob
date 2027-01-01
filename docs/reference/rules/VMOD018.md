@@ -64,40 +64,6 @@ scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "test
 impl customer.lands for sc { handler "work.py::run"; verified_by "tests/test_w.py::test_run"; }
 ```
 
-## Examples
-
-### VMOD018 evidence-does-not-reach / Examples / Fires case 1 #1 (line 22) (fire)
-
-Config: `reach`
-
-```grmb
-grimble = "2";
-module m;
-
-system s { title "S"; }
-actor customer : human;
-goal customer { attr dimension = action; buy; }
-step customer.lands;
-scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
-impl customer.lands for sc { handler "work.py::run"; verified_by "tests/test_w.py::test_other"; }
-```
-
-### VMOD018 evidence-does-not-reach / Examples / Clean case 2 #2 (line 36) (clean)
-
-Config: `reach`
-
-```grmb
-grimble = "2";
-module m;
-
-system s { title "S"; }
-actor customer : human;
-goal customer { attr dimension = action; buy; }
-step customer.lands;
-scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
-impl customer.lands for sc { handler "work.py::run"; verified_by "tests/test_w.py::test_run"; }
-```
-
 ### Fires case 3
 
 ```grmb expect=fire file=design/m.grmb config="reach"
@@ -197,4 +163,70 @@ import subject
 
 def agrees():
     assert oracle.parse() == subject.parse()
+```
+
+## Examples
+
+### VMOD018 evidence-does-not-reach / Examples / Fires case 1 #1 (line 22) (fire)
+
+Config: `reach`
+
+```grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor customer : human;
+goal customer { attr dimension = action; buy; }
+step customer.lands;
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
+impl customer.lands for sc { handler "work.py::run"; verified_by "tests/test_w.py::test_other"; }
+```
+
+### VMOD018 evidence-does-not-reach / Examples / Clean case 2 #2 (line 36) (clean)
+
+Config: `reach`
+
+```grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor customer : human;
+goal customer { attr dimension = action; buy; }
+step customer.lands;
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
+impl customer.lands for sc { handler "work.py::run"; verified_by "tests/test_w.py::test_run"; }
+```
+
+### VMOD018 evidence-does-not-reach / Examples / Fires case 3 #3 (line 50) (fire)
+
+Config: `reach`
+
+```grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor customer : human;
+goal customer { attr dimension = action; buy; }
+step customer.lands;
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
+impl customer.lands for sc { handler "work.py::run"; verified_by "cases/a"; }
+```
+
+### VMOD018 evidence-does-not-reach / Examples / Clean case 4 #4 (line 106) (clean)
+
+Config: `reach`
+
+```grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor customer : human;
+goal customer { attr dimension = action; buy; }
+step customer.lands;
+scenario sc satisfies customer.buy { customer.lands -> end ok; verified_by "tests/test_w.py::test_run"; }
+impl customer.lands for sc { handler "work.py::run"; verified_by "cases/a"; }
 ```
