@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-31T17:38:17Z"
-updated = "2026-12-31T17:38:17Z"
+updated = "2027-01-01T13:51:02Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Given the frob-evidence small public entry points, when the crate tests run, then each is reached by a bound test"
-bound = false
+bound = true
 +++
 
 Standalone: warnings burn-down
