@@ -1,0 +1,33 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T03:02:27Z"
+digest = "315719a03eb03fc859788f70691a5ddeacfd0c2fd557b58390defc20a41df8a8"
+exit_code = 0
+head = "adcbb48495b0ca1ad00513d6f12832675daa7939"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.80s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID b4b40ddc-17f8-4af4-acb3-51a6480ba85e with nextest profile: default
+    Starting 9 tests across 2 binaries (1234 tests skipped)
+        PASS [   0.014s] grimble-bind::it runner::compares_without_an_oracle_is_refused
+        PASS [   0.020s] grimble-bind::it runner::a_runner_table_of_the_wrong_shape_is_refused
+        PASS [   0.025s] grimble-bind::it runner::a_bad_glob_is_refused
+        PASS [   0.031s] grimble-bind::it runner::an_empty_cases_key_is_refused
+        PASS [   0.035s] grimble-bind::it runner::a_missing_unit_key_is_refused
+        PASS [   0.041s] grimble-bind::it runner::an_oracle_without_compares_is_refused
+        PASS [   0.047s] grimble-bind::it runner::an_unknown_key_is_refused
+        PASS [   0.050s] grimble-bind::it runner::no_table_means_no_runners
+        PASS [   0.056s] grimble-bind::it runner::declarations_parse_with_kinds
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.062s] 9 tests run: 9 passed, 1234 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p grimble-bind -E 'test(no_table_means)|test(declarations_parse_with_kinds)|test(an_oracle_without_compares)|test(compares_without_an_oracle)|test(a_missing_unit_key)|test(an_empty_cases_key)|test(an_unknown_key)|test(a_bad_glob)|test(a_runner_table_of_the_wrong_shape)'"
+size = 1194
+status = "measured"
+test_count = 9
+tests_digest = "4c055b3ad4675f19f39f6cb62dc9de6f7863aa51b376ee310c943c19f207745f"
+at = "2027-01-01T03:02:27Z"
+actor = "lognd"
+rev = 1

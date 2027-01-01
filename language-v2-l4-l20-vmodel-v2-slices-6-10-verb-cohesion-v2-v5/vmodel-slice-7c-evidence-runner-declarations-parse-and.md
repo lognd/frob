@@ -8,13 +8,13 @@ points = 3
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-31T23:14:52Z"
-updated = "2027-01-01T01:03:29Z"
+updated = "2027-01-01T03:02:27Z"
 labels = ["creates:crates/grimble-bind/src/runner.rs", "no-story"]
 scope = ["crates/grimble-bind/src/runner.rs", "crates/grimble-bind/tests/it/**", "crates/grimble-bind/src/runner.rs"]
 
 [[acceptance]]
 text = "Given a grimble.toml with [[evidence.runner]] tables when parsed then each runner has cases, unit and an optional oracle/compares pair, and oracle without compares (or the reverse) is an error"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "Given runners and case paths when grouped then the first runner whose cases glob matches selects a case, a stub never counts, an unselected case is reported uncounted, and all cases of one runner are one item"
