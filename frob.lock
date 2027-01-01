@@ -6632,6 +6632,21 @@ reviewed = "238ff52637976312c80ba5961460d1933c4c34f91d1e048a8e1d44d7e5d40724"
 verdict = "03cd027b837513f757bd3428a8db4baca43cd0f860735234b000dd4ab04ac4a1"
 
 [[symbol]]
+identity = "docs/tutorial/frob/explain.md"
+symref = "docs/tutorial/frob/explain.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "f51b14d85e5853810529b34d01fdf7a1da60dae3f760c030facca9b31fcff26d"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T14:09:59.1769139Z"
+reason = "Ran frob explain with the real binary outside any repo: rule id (case-insensitive), error code and verb page shapes match the page, unknown id E-USAGE exit 2 with DOC00 suggesting DOC001..3 and a grimble/crunk pointer, several ids treated as one unknown id, no id exit 2, --json gives id and page; grimble and crunk each have their own explain verb in source; embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "cb573c14b507d8dadecd7071a01cb870f824b4a99a0f996b58320f844b369763"
+verdict = "fae244ba398d1a8e7e85479ad9cc0ad844c2a2219accaf5fe2d99e0e31194ea9"
+
+[[symbol]]
 identity = "docs/tutorial/frob/first.md"
 symref = "docs/tutorial/frob/first.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
