@@ -2,14 +2,13 @@
 id = "01MA2PVQ29AB2BDMKJGZPNA0AN"
 title = "adoption AD2: `frob next` (text, `--json`, `gob.next/1`, agent mode), `grimble next`, `crunk next` over the shared macro"
 type = "task"
-category = "done"
-outcome = "done"
+category = "todo"
 priority = "medium"
 points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:14:59Z"
-updated = "2027-01-01T15:23:46Z"
+updated = "2027-01-01T15:40:00Z"
 idempotency_key = "e0-slice-AD2"
 
 [[links]]
