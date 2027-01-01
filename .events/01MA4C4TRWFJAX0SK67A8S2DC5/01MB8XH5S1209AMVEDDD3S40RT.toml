@@ -1,0 +1,118 @@
+kind = "evidence"
+accepts = [1, 2]
+captured_at = "2027-01-01T15:16:53Z"
+digest = "4f340604cc4cce6b190af4f701f585765bae6e20ddd0340e22ea192ee5f10806"
+exit_code = 0
+head = "0dc86cfd0647c050de76e903fbe1f5c74c9eb717"
+inline = '''
+   Compiling gix-features v0.49.1
+   Compiling gob-walk v0.533.13 (<worktree>\crates\gob-walk)
+   Compiling gob-fs v0.533.13 (<worktree>\crates\gob-fs)
+   Compiling gob-ir v0.533.13 (<worktree>\crates\gob-ir)
+   Compiling gob-rules v0.533.13 (<worktree>\crates\gob-rules)
+   Compiling gix-hash v0.26.2
+   Compiling tracing-subscriber v0.3.23
+   Compiling gix-fs v0.22.1
+   Compiling gix-tempfile v24.0.0
+   Compiling gob-log v0.533.13 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.533.13 (<worktree>\crates\gob-exec)
+   Compiling gob-lock v0.533.13 (<worktree>\crates\gob-lock)
+   Compiling gix-hashtable v0.16.0
+   Compiling gob-config v0.533.13 (<worktree>\crates\gob-config)
+   Compiling gix-object v0.64.1
+   Compiling gob-diagnostics v0.533.13 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-serve v0.533.13 (<worktree>\crates\gob-serve)
+   Compiling gob-cli v0.533.13 (<worktree>\crates\gob-cli)
+   Compiling gob-trust v0.533.13 (<worktree>\crates\gob-trust)
+   Compiling gix-lock v24.0.0
+   Compiling gob-cache v0.533.13 (<worktree>\crates\gob-cache)
+   Compiling gix-glob v0.27.1
+   Compiling gob-symbols v0.533.13 (<worktree>\crates\gob-symbols)
+   Compiling gix-commitgraph v0.39.0
+   Compiling gix-revwalk v0.35.0
+   Compiling gix-attributes v0.35.0
+   Compiling gix-traverse v0.61.0
+   Compiling gix-index v0.55.0
+   Compiling gix-ignore v0.22.1
+   Compiling gix-ref v0.67.1
+   Compiling gix-worktree v0.56.0
+   Compiling gix-pathspec v0.20.0
+   Compiling gix-filter v0.34.0
+   Compiling gix-discover v0.55.0
+   Compiling gix-diff v0.67.1
+   Compiling gix-pack v0.74.2
+   Compiling gix-dir v0.29.1
+   Compiling gix-transport v0.59.2
+   Compiling gix-config v0.60.0
+   Compiling gix-revision v0.49.1
+   Compiling gix-shallow v0.13.0
+   Compiling gix-refspec v0.45.1
+   Compiling gix-protocol v0.65.1
+   Compiling gix-odb v0.84.0
+   Compiling gix-submodule v0.34.0
+   Compiling gix-merge v0.20.1
+   Compiling gix-status v0.34.1
+   Compiling gix-worktree-state v0.34.1
+   Compiling gix v0.87.1
+   Compiling gob-pattern v0.533.13 (<worktree>\crates\gob-pattern)
+   Compiling gob-plan v0.533.13 (<worktree>\crates\gob-plan)
+   Compiling gob-git v0.533.13 (<worktree>\crates\gob-git)
+   Compiling gob-directives v0.533.13 (<worktree>\crates\gob-directives)
+   Compiling gob-review v0.533.13 (<worktree>\crates\gob-review)
+   Compiling crunk-spec v0.533.13 (<worktree>\crates\crunk-spec)
+   Compiling gob-packs v0.533.13 (<worktree>\crates\gob-packs)
+   Compiling crunk-scene v0.533.13 (<worktree>\crates\crunk-scene)
+   Compiling crunk-tailwind v0.533.13 (<worktree>\crates\crunk-tailwind)
+   Compiling gob-check v0.533.13 (<worktree>\crates\gob-check)
+   Compiling grimble-verdict v0.533.13 (<worktree>\crates\grimble-verdict)
+   Compiling jsonschema-value v0.58.5
+   Compiling referencing v0.58.5
+   Compiling sqlparser v0.64.0
+   Compiling crunk-ingest v0.533.13 (<worktree>\crates\crunk-ingest)
+   Compiling crunk-tokens v0.533.13 (<worktree>\crates\crunk-tokens)
+   Compiling grimble-capabilities v0.533.13 (<worktree>\crates\grimble-capabilities)
+   Compiling grimble-model v0.533.13 (<worktree>\crates\grimble-model)
+   Compiling gob-ticket-standing v0.533.13 (<worktree>\crates\gob-ticket-standing)
+   Compiling jsonschema v0.58.5
+   Compiling grimble-bind v0.533.13 (<worktree>\crates\grimble-bind)
+   Compiling crunk-layout v0.533.13 (<worktree>\crates\crunk-layout)
+   Compiling gob-frameworks v0.533.13 (<worktree>\crates\gob-frameworks)
+   Compiling crunk-rules v0.533.13 (<worktree>\crates\crunk-rules)
+   Compiling grimble-arch v0.533.13 (<worktree>\crates\grimble-arch)
+   Compiling grimble-vet v0.533.13 (<worktree>\crates\grimble-vet)
+   Compiling crunk-gallery v0.533.13 (<worktree>\crates\crunk-gallery)
+   Compiling grimble-ci v0.533.13 (<worktree>\crates\grimble-ci)
+   Compiling gob-product v0.533.13 (<worktree>\crates\gob-product)
+   Compiling grimble-lints v0.533.13 (<worktree>\crates\grimble-lints)
+   Compiling grimble-check v0.533.13 (<worktree>\crates\grimble-check)
+   Compiling crunk-check v0.533.13 (<worktree>\crates\crunk-check)
+   Compiling crunk-query v0.533.13 (<worktree>\crates\crunk-query)
+   Compiling gob-fix v0.533.13 (<worktree>\crates\gob-fix)
+   Compiling crunk v0.533.13 (<worktree>\crates\crunk)
+   Compiling gob-mdtest v0.533.13 (<worktree>\crates\gob-mdtest)
+   Compiling grimble v0.533.13 (<worktree>\crates\grimble)
+   Compiling gob-dev v0.533.13 (<worktree>\crates\gob-dev)
+   Compiling gob-testsupport v0.533.13 (<worktree>\crates\gob-testsupport)
+    Finished `test` profile [unoptimized] target(s) in 5m 41s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID be7334f5-76b8-43e9-a83b-3bce857cb192 with nextest profile: default
+    Starting 6 tests across 3 binaries (292 tests skipped)
+        PASS [   0.019s] gob-dev pages::tests::unregistered_missing_mismatch_and_audit_are_reported
+        PASS [   0.030s] gob-dev pages::tests::duplicate_ids_and_unknown_keys_are_refused
+        PASS [   0.035s] gob-dev pages::tests::clean_register_has_no_findings
+        PASS [   0.062s] gob-dev pages::tests::report_reads_the_register_and_the_pages_from_disk
+        PASS [   1.382s] gob-dev::it rule_pages::every_grimble_and_crunk_rule_has_a_fresh_page
+        PASS [   2.076s] gob-dev::it rule_pages::a_stale_page_fails_the_check_naming_its_path
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   2.078s] 6 tests run: 6 passed, 292 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p gob-dev pages::"
+size = 5534
+status = "measured"
+test_count = 6
+tests_digest = "0b15ed549d60ceec2391e25ef73ebd09617d722b49b2358a836dc0cf13493718"
+at = "2027-01-01T15:16:53Z"
+actor = "lognd"
+rev = 1
