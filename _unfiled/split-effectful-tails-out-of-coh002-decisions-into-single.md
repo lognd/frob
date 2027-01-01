@@ -2,12 +2,13 @@
 id = "01MB74P77QY3V2X2GYWAPFQMSR"
 title = "Split effectful tails out of COH002 decisions into single-job helpers"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-31T22:49:18Z"
-updated = "2027-01-01T03:59:09Z"
+updated = "2027-01-01T03:59:24Z"
 labels = ["standalone"]
 
 [[acceptance]]
