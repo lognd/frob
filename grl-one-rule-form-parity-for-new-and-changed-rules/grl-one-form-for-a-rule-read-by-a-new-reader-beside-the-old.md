@@ -8,14 +8,10 @@ points = 8
 parent = "01MAFWTG0Z0TQGK3SN8VW9HXGT"
 reporter = "lognd"
 created = "2026-12-25T14:39:37Z"
-updated = "2026-12-31T15:44:11Z"
+updated = "2027-01-01T09:35:46Z"
 idempotency_key = "open-2026-12-L02"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-plan/**", "crates/gob-ir/**", "crates/gob-pattern/**"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "Every ```grl block of the pages 00, 03 and 07 is read with exactly one meaning, and the grammar is tested against the same texts the pages print. Each one loads, and each wrong one gives its message, once the ticket that brings its words has landed (L03 (~BEFMYXZ), L04 (~B9QNN5K), L07 (~YBCD8HT) to L09 (~CGZAPZP), L17 (~YWJN5RY))"
