@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-31T22:29:07Z"
-updated = "2027-01-01T09:33:44Z"
+updated = "2027-01-01T09:34:06Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Given the CI profile job, when it runs, then frob ticket evidence waive warm median is at or under 1000 ms"
-bound = false
+bound = true
 +++
 
 Standalone: CI profile budget regression found on staging run 53041757107
