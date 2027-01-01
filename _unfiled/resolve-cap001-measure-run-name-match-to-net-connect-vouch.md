@@ -2,7 +2,8 @@
 id = "01MB6HQ2HYDZ49XDMMSZQVM0VW"
 title = "Resolve CAP001: Measure::run name-match to net.connect, vouch flate2 as a pure dependency"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
