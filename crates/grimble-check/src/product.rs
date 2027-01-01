@@ -759,6 +759,7 @@ fn unity_vocab(root: &std::path::Path) -> Option<gob_ir::engine::EngineVocab> {
 
 /// Run the architecture rules over the walk (graph built from the bound code, uncached).
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
+// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
 fn arch_report(
     root: &std::path::Path,
     entries: &[gob_walk::FileEntry],
@@ -777,7 +778,7 @@ fn arch_report(
         .collect();
     let crate_dirs: BTreeSet<String> = crates.values().cloned().collect();
     let crate_edges = grimble_arch::manifest_edges(root, &mut deps, &crate_dirs);
-    grimble_arch::analyze(&ArchInput {
+    let mut report = grimble_arch::analyze(&ArchInput {
         graph: &graph,
         crates: &crates,
         crate_edges: &crate_edges,
@@ -791,7 +792,9 @@ fn arch_report(
         dup_owners: &table.dup_owners,
         dup_min_fn_tokens: usize::try_from(table.dup_min_fn_tokens).unwrap_or(usize::MAX),
         is_engine_entry: &is_entry,
-    })
+    });
+    grimble_arch::analyze_envy(&crate::envy_facts::envy_facts(&graph, read), &mut report);
+    report
 }
 
 // frob:ticket 01M5KDWHPF5YTVP64PYCXX0FRT

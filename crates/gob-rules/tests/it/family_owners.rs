@@ -113,6 +113,8 @@ const OWNERS: &[(&str, &str)] = &[
 const SPLIT_ALLOWED: &[(&str, &[&str])] = &[
     ("A11Y", &["crunk-check", "crunk-rules"]),
     ("CLAIM", &["grimble-bind", "grimble-model"]),
+    // COH005 is judged on the whole symbol graph (grimble-arch); COH001..004 run per unit in grimble-check.
+    ("COH", &["grimble-arch", "grimble-check"]),
     ("GX", &["crunk-check", "crunk-rules"]),
     // FLOW001..005 run on the model alone; FLOW006/007 judge the code a flow names and need the
     // relation pass and `BindHost`, which only grimble-bind has (grimble-model cannot depend on it).

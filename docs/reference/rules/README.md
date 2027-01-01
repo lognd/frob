@@ -119,6 +119,7 @@
 | [COH002](COH002.md) | decision-with-effects | error | manual | P+ | true | A unit that branches on computed data and performs effects inside those branches. |
 | [COH003](COH003.md) | mixed-abstraction-levels | error | manual | P+ | true | A unit whose callees sit on abstraction layers further apart than the allowed spread. |
 | [COH004](COH004.md) | mixed-vocabularies | error | manual | P+ | true | A unit whose identifiers fall into two or more disjoint vocabularies. |
+| [COH005](COH005.md) | arch-feature-envy | error | manual | Pn | false | A unit that uses other types' members far more than its own. |
 
 ## COLOR
 

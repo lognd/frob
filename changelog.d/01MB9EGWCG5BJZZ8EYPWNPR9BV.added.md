@@ -1,0 +1,1 @@
+grimble: COH005 arch-feature-envy reports a Rust unit that accesses more than 5 distinct foreign members, with under one third of its accesses on its own type and at most 5 foreign modules (ATFD, LAA, FDP); unresolved and external accesses are excluded and counted, and a finding is a non-required Unresolved (feature-envy) that names the most envied module and never gates.

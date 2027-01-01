@@ -11,6 +11,7 @@
 //! | `STAB001` | Pn | a crate that depends on a crate less stable than itself by more than `max(0.10, 1 / (Ca + Ce))` (Martin's instability `Ce / (Ca + Ce)` over the Cargo manifests) | never (a manifest edge is exact) |
 //! | `HIST001` | Pn | never (history never gates): two nodes that changed together in git history (support 10, confidence 0.30, lift 2.0) with no flow, `depends on` or code path and no `never` claim between them are a non-required Unresolved | a shallow clone with too little history (non-required) |
 //! | `HIST002` | Pn | never (history never gates): two nodes under a `never A depends on B` or `never A flows to B` claim that changed together anyway (lift 1.5) are a non-required Unresolved | as `HIST001` |
+//! | `COH005` | Pn | never (reported, never gating): a unit with more than 5 distinct foreign members accessed, under one third of its accesses on its own type and at most 5 foreign modules is a non-required Unresolved (`feature-envy`) | accesses with an unresolved or external owner are excluded from the count and named in the message |
 //! | `LARGE001` | Pn | a function, method or type longer than `large_lines` | never (a size is exact) |
 //! | `DEAD001` | P- | a private function or method no edge reaches | only May edges reach it, or an Unknown edge spells its name |
 //! | `VIS001` | P- | a `pub` Rust free function outside the public API that no other package reaches | only a May edge reaches it from outside, or an Unknown edge from another package spells its name |
@@ -50,6 +51,7 @@ mod dup;
 mod dup_index;
 mod dup_lex;
 mod dup_struct;
+mod envy;
 pub mod host;
 mod large;
 pub mod rules;
@@ -63,6 +65,7 @@ use gob_symbols::SymbolGraph;
 pub use cochange::{
     ClaimPair, CochangeFacts, HistTx, History, analyze_history, history_unavailable,
 };
+pub use envy::{EnvyFacts, EnvyUnit, ForeignAccess, analyze_envy};
 pub use stab::{CrateEdges, manifest_edges};
 
 pub use grimble_verdict::Verdict;
@@ -84,6 +87,10 @@ pub const HIST_HIDDEN: &str = "HIST001";
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
 /// Rule id of the co-change against a claim rule.
 pub const HIST_CLAIM: &str = "HIST002";
+
+// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+/// Rule id of the feature envy rule (a unit that uses other types' members more than its own).
+pub const COH_ENVY: &str = "COH005";
 
 /// Rule id of the visibility wider than its uses rule.
 pub const VIS: &str = "VIS001";

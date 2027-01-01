@@ -45,6 +45,7 @@ pub mod coh003;
 pub mod coh004;
 pub mod coh_pass;
 pub mod config;
+mod envy_facts;
 pub mod example_model;
 pub mod fidelity;
 mod hist_facts;

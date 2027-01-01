@@ -198,6 +198,10 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     if case.rule.as_str().starts_with("HIST") {
         return hist_runner(case);
     }
+    // frob:tests crates/grimble-arch/src/rules/coh005.rs::Coh005
+    if case.rule.as_str() == "COH005" {
+        return envy_runner(case);
+    }
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
     let words = case.config.as_deref().unwrap_or("");
@@ -296,6 +300,52 @@ fn hist_runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     let facts = hist_facts(case.config.as_deref().unwrap_or(""));
     let mut report = grimble_arch::ArchReport::default();
     grimble_arch::analyze_history(&facts, &mut report);
+    let mut files = FileInterner::new();
+    report
+        .findings
+        .into_iter()
+        .filter(|f| f.rule == case.rule.as_str())
+        .filter_map(|f| f.into_finding(&mut files))
+        .collect()
+}
+
+// frob:ticket 01MB9EGWCG5BJZZ8EYPWNPR9BV
+/// Run one COH005 example: the page's words describe the unit's accesses, so no symbol graph is needed.
+///
+/// `envy` is a unit with 1 own and 6 foreign accesses (5 distinct members of `order.rs`, 1 of `other.rs`), `own` one
+/// that only uses its own members, `hidden` adds 40 accesses whose owner is unresolved.
+fn envy_runner(case: &gob_mdtest::Case) -> Vec<Finding> {
+    let words = case.config.as_deref().unwrap_or("");
+    let has = |w: &str| words.split_whitespace().any(|x| x == w);
+    let access = |module: &str, member: &str| grimble_arch::ForeignAccess {
+        module: module.to_owned(),
+        member: member.to_owned(),
+    };
+    let foreign = if has("envy") {
+        vec![
+            access("order.rs", "id"),
+            access("order.rs", "name"),
+            access("order.rs", "total"),
+            access("order.rs", "tax"),
+            access("order.rs", "ship"),
+            access("other.rs", "0"),
+        ]
+    } else {
+        Vec::new()
+    };
+    let facts = grimble_arch::EnvyFacts {
+        units: vec![grimble_arch::EnvyUnit {
+            name: format!("{}::report", case.file_name),
+            file: case.file_name.clone(),
+            range: (0, 0),
+            own: usize::from(has("envy")) + 2 * usize::from(has("own")),
+            foreign,
+            unresolved: if has("hidden") { 40 } else { 0 },
+            external: 0,
+        }],
+    };
+    let mut report = grimble_arch::ArchReport::default();
+    grimble_arch::analyze_envy(&facts, &mut report);
     let mut files = FileInterner::new();
     report
         .findings
