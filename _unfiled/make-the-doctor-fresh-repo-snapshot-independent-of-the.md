@@ -7,8 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T07:14:44Z"
-updated = "2027-01-01T07:14:44Z"
-labels = ["standalone"]
+updated = "2027-01-01T08:38:23Z"
+labels = ["standalone", "no-story"]
 scope = ["crates/frob/tests/it/cli.rs", "crates/frob/tests/it/snapshots/*.snap"]
 
 [[acceptance]]
