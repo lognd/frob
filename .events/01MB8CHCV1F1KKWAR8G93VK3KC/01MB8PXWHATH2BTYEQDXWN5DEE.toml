@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: batch 8 tests landed on staging in f639e12bca7; nextest -p gob-trust 76 passed at staging tip"
+at = "2027-01-01T13:27:14Z"
+actor = "lognd"
+rev = 1

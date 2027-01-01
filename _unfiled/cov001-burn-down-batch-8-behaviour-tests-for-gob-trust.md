@@ -2,12 +2,13 @@
 id = "01MB8CHCV1F1KKWAR8G93VK3KC"
 title = "COV001 burn-down batch 8: behaviour tests for gob-trust public fns"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T10:25:43Z"
-updated = "2027-01-01T13:26:46Z"
+updated = "2027-01-01T13:27:14Z"
 labels = ["no-story", "standalone"]
 scope = ["crates/gob-trust/src/**", "crates/gob-trust/tests/**"]
 
