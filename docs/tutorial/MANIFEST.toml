@@ -45,6 +45,12 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "board"
+tokens = 450
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "cheat"
 tokens = 505
 status = "built"
