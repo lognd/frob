@@ -234,10 +234,9 @@ pub fn window(root: &Path, window: Option<usize>) -> Result<Vec<Transaction>, St
 // frob:ticket 01MB9EG8DJT4VRX4Z956AYST3B
 /// The dependency graph of the `crates/*/Cargo.toml` manifests under `root` (empty when none can be read).
 pub fn load_graph(root: &Path) -> Graph {
-    let manifests: Vec<(String, String)> = std::fs::read_dir(root.join("crates"))
+    let manifests: Vec<(String, String)> = gob_fs::dir_entries(&root.join("crates"))
+        .unwrap_or_default()
         .into_iter()
-        .flatten()
-        .flatten()
         .filter_map(|e| std::fs::read_to_string(e.path().join("Cargo.toml")).ok())
         .enumerate()
         .map(|(i, text)| (format!("manifest{i}"), text))

@@ -67,6 +67,7 @@ ScanResult {
             reason: None,
             nature: Exact,
             note: None,
+            member: None,
         },
     ],
 }
