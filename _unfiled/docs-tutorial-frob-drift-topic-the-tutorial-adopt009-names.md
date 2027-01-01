@@ -2,7 +2,8 @@
 id = "01MAH6NS15MCTS7AX4S055RNCZ"
 title = "docs(tutorial): frob drift topic, the tutorial ADOPT009 names (frob:doc links, frob stale, frob ack)"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 reporter = "lognd"
