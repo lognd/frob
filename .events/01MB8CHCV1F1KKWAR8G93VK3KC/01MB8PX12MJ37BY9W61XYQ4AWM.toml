@@ -1,0 +1,250 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T13:25:06Z"
+digest = "1bcd24c8a32e54a4ff3dfc78c376a0c3701e9de9e094f2bd9727083805c5d9fa"
+exit_code = 0
+head = "0dc86cfd0647c050de76e903fbe1f5c74c9eb717"
+inline = '''
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.26
+   Compiling syn v3.0.6
+   Compiling serde_core v1.0.230
+   Compiling once_cell v1.21.4
+   Compiling windows-link v0.2.1
+   Compiling windows-sys v0.61.2
+   Compiling cfg-if v1.0.5
+   Compiling memchr v2.8.3
+   Compiling syn v2.0.119
+   Compiling tracing-attributes v0.1.31
+   Compiling pin-project-lite v0.2.19
+   Compiling tracing-core v0.1.36
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.230
+   Compiling itoa v1.0.18
+   Compiling tracing v0.1.44
+   Compiling serde_derive v1.0.230
+   Compiling regex-syntax v0.8.11
+   Compiling thiserror v2.0.21
+   Compiling aho-corasick v1.1.5
+   Compiling thiserror-impl v2.0.21
+   Compiling find-msvc-tools v0.1.14
+   Compiling shlex v2.0.1
+   Compiling cc v1.5.1
+   Compiling regex-automata v0.4.18
+   Compiling serde_json v1.0.157
+   Compiling typed-path v0.13.0
+   Compiling crossbeam-utils v0.8.23
+   Compiling hashbrown v0.17.1
+   Compiling getrandom v0.4.3
+   Compiling log v0.4.34
+   Compiling crossbeam-epoch v0.9.21
+   Compiling equivalent v1.0.2
+   Compiling crossbeam-deque v0.8.8
+   Compiling gob-path v0.533.13 (<worktree>\crates\gob-path)
+   Compiling blake3 v1.8.7
+   Compiling winapi-util v0.1.11
+   Compiling ref-cast v1.0.27
+   Compiling strsim v0.11.1
+   Compiling fastrand v2.5.0
+   Compiling tempfile v3.27.0
+   Compiling same-file v1.0.6
+   Compiling indexmap v2.14.2
+   Compiling ref-cast-impl v1.0.27
+   Compiling serde_derive_internals v0.30.0
+   Compiling rayon-core v1.13.0
+   Compiling constant_time_eq v0.4.2
+   Compiling tree-sitter-language v0.1.8
+   Compiling arrayvec v0.7.8
+   Compiling getrandom v0.3.4
+   Compiling cpufeatures v0.3.1
+   Compiling foldhash v0.2.0
+   Compiling winnow v1.0.4
+   Compiling toml_parser v1.1.3+spec-1.1.0
+   Compiling schemars_derive v1.2.2
+   Compiling walkdir v2.5.0
+   Compiling regex v1.13.1
+   Compiling bstr v1.13.1
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling ident_case v1.0.1
+   Compiling toml_writer v1.1.2+spec-1.1.0
+   Compiling dyn-clone v1.0.20
+   Compiling version_check v0.9.5
+   Compiling generic-array v0.14.7
+   Compiling schemars v1.2.2
+   Compiling darling_core v0.24.1
+   Compiling globset v0.4.21
+   Compiling tree-sitter v0.27.0
+   Compiling serde_spanned v1.1.1
+   Compiling either v1.18.0
+   Compiling anstyle v1.0.14
+   Compiling gob-text v0.533.13 (<worktree>\crates\gob-text)
+   Compiling rayon v1.12.0
+   Compiling toml v1.1.6+spec-1.1.0
+   Compiling ignore v0.4.33
+   Compiling darling_macro v0.24.1
+   Compiling gob-fs v0.533.13 (<worktree>\crates\gob-fs)
+   Compiling gob-caps v0.533.13 (<worktree>\crates\gob-caps)
+   Compiling once_cell_polyfill v1.70.2
+   Compiling typenum v1.20.1
+   Compiling streaming-iterator v0.1.9
+   Compiling utf8parse v0.2.2
+   Compiling anstyle-parse v1.0.0
+   Compiling anstyle-wincon v3.0.11
+   Compiling darling v0.24.1
+   Compiling gob-walk v0.533.13 (<worktree>\crates\gob-walk)
+   Compiling anstyle-query v1.1.5
+   Compiling lazy_static v1.5.1
+   Compiling colorchoice v1.0.5
+   Compiling is_terminal_polyfill v1.70.2
+   Compiling inventory v0.3.24
+   Compiling gob-ir v0.533.13 (<worktree>\crates\gob-ir)
+   Compiling anstream v1.0.0
+   Compiling sharded-slab v0.1.7
+   Compiling gob-macros v0.533.13 (<worktree>\crates\gob-macros)
+   Compiling gob-languages v0.533.13 (<worktree>\crates\gob-languages)
+   Compiling tracing-log v0.2.0
+   Compiling matchers v0.2.0
+   Compiling tracing-serde v0.2.0
+   Compiling thread_local v1.1.10
+   Compiling nu-ansi-term v0.50.3
+   Compiling smallvec v1.16.2
+   Compiling zerocopy v0.8.59
+   Compiling jiff-tzdb v0.1.8
+   Compiling jiff-tzdb-platform v0.1.3
+   Compiling tracing-subscriber v0.3.23
+   Compiling gob-rules v0.533.13 (<worktree>\crates\gob-rules)
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling rand_core v0.9.5
+   Compiling autocfg v1.5.1
+   Compiling heck v0.5.0
+   Compiling clap_lex v1.1.1
+   Compiling jiff-core v0.1.1
+   Compiling jiff v0.2.37
+   Compiling clap_builder v4.6.7
+   Compiling clap_derive v4.6.7
+   Compiling num-traits v0.2.19
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling digest v0.10.7
+   Compiling gob-log v0.533.13 (<worktree>\crates\gob-log)
+   Compiling gob-lock v0.533.13 (<worktree>\crates\gob-lock)
+   Compiling cpufeatures v0.2.17
+   Compiling subtle v2.6.1
+   Compiling which v8.0.6
+   Compiling gob-exec v0.533.13 (<worktree>\crates\gob-exec)
+   Compiling gob-serve v0.533.13 (<worktree>\crates\gob-serve)
+   Compiling sha2 v0.10.9
+   Compiling gob-config v0.533.13 (<worktree>\crates\gob-config)
+   Compiling ppv-lite86 v0.2.21
+   Compiling clap v4.6.7
+   Compiling gob-time v0.533.13 (<worktree>\crates\gob-time)
+   Compiling gob-diagnostics v0.533.13 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-term v0.533.13 (<worktree>\crates\gob-term)
+   Compiling quick-error v1.2.3
+   Compiling bit-vec v0.8.0
+   Compiling fnv v1.0.7
+   Compiling wait-timeout v0.2.1
+   Compiling rusty-fork v0.3.1
+   Compiling bit-set v0.8.0
+   Compiling gob-cli v0.533.13 (<worktree>\crates\gob-cli)
+   Compiling rand_chacha v0.9.0
+   Compiling rand_xorshift v0.4.0
+   Compiling rand v0.9.5
+   Compiling unarray v0.1.4
+   Compiling bitflags v2.13.2
+   Compiling proptest v1.11.0
+   Compiling gob-trust v0.533.13 (<worktree>\crates\gob-trust)
+    Finished `test` profile [unoptimized] target(s) in 1m 26s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID d0264234-ec2d-4393-836e-7061da6bd8df with nextest profile: default
+    Starting 76 tests across 2 binaries
+        PASS [   0.013s] gob-trust::it effects::a_grant_without_expiry_never_expires
+        PASS [   0.018s] gob-trust::it effects::a_grant_is_expired_from_its_expiry_second_on
+        PASS [   0.023s] gob-trust::it effects::an_expired_grant_permits_nothing
+        PASS [   0.027s] gob-trust effects::glob::tests::star_and_double_star_keep_their_meaning
+        PASS [   0.031s] gob-trust::it effects::a_live_grant_permits_a_path_inside_its_scope
+        PASS [   0.038s] gob-trust effects::glob::tests::a_pathological_pattern_answers_at_once
+        PASS [   0.043s] gob-trust::it baseref::unchanged_pack_gets_recorded_effects
+        PASS [   0.047s] gob-trust::it baseref::malformed_lock_is_refused
+        PASS [   0.056s] gob-trust::it effects::a_live_grant_refuses_a_path_outside_its_scope
+        PASS [   0.057s] gob-trust key:[REDACTED]
+        PASS [   0.062s] gob-trust::it effects::a_grant_names_the_effect_it_covers
+        PASS [   0.067s] gob-trust::it baseref::digest_differing_from_lock_is_untrusted_in_change
+        PASS [   0.055s] gob-trust::it effects::an_ordinary_effect_name_is_classed_ordinary
+        PASS [   0.058s] gob-trust::it effects::an_unknown_effect_name_has_no_class
+        PASS [   0.059s] gob-trust::it effects::control_write_needs_control_effect_and_expiry_holds
+        PASS [   0.058s] gob-trust::it effects::dotenv_and_key_files_are_secret_paths
+        PASS [   0.059s] gob-trust::it effects::git_control_grant_is_refused
+        PASS [   0.057s] gob-trust::it effects::git_workflow_and_manifest_paths_are_control_paths
+        PASS [   0.057s] gob-trust::it effects::glob_read_does_not_cover_dotenv
+        PASS [   0.058s] gob-trust::it effects::ordinary_source_files_are_not_control_paths
+        PASS [   0.052s] gob-trust::it effects::ordinary_source_files_are_not_secret_paths
+        PASS [   0.056s] gob-trust::it effects::secret_shaped_env_names_are_flagged
+        PASS [   0.056s] gob-trust::it effects::the_control_write_effect_is_classed_control_plane
+        PASS [   0.055s] gob-trust::it follow::pack_changed_on_fetched_ref_is_trusted_without_prompt
+        PASS [   0.057s] gob-trust::it follow::pair_only_in_unpushed_commit_is_untrusted
+        PASS [   0.056s] gob-trust::it follow::short_refname_is_refused
+        PASS [   0.056s] gob-trust::it follow::tip_moved_by_anything_else_is_ignored
+        PASS [   0.068s] gob-trust::it policy::disabled_rule_and_widened_exclude_appear_with_old_and_new
+        PASS [   0.069s] gob-trust::it policy::identical_policy_has_empty_delta
+        PASS [   0.070s] gob-trust::it prompt::a_review_with_an_added_effect_widens
+        PASS [   0.071s] gob-trust::it prompt::a_review_with_only_kept_and_removed_effects_does_not_widen
+        PASS [   0.072s] gob-trust::it prompt::a_subprocess_pack_needs_its_name_typed
+        PASS [   0.074s] gob-trust::it prompt::an_unchanged_pack_without_subprocess_needs_no_typed_name
+        PASS [   0.079s] gob-trust::it prompt::every_shared_agent_marker_makes_the_session_agent
+        PASS [   0.079s] gob-trust::it prompt::non_tty_and_agent_sessions_are_not_human
+        PASS [   0.050s] gob-trust::it prompt::non_tty_and_agent_sessions_are_not_human_part_2
+        PASS [   0.052s] gob-trust::it prompt::subprocess_needs_the_name_and_plain_review_accepts_yes
+        PASS [   0.050s] gob-trust::it prompt::widening_is_shown_first_and_in_full_without_control_chars
+        PASS [   0.051s] gob-trust::it prompt::widening_needs_the_pack_name_and_plain_yes_does_not_approve
+        PASS [   0.053s] gob-trust::it state::bad_kind_is_rejected
+        PASS [   0.061s] gob-trust::it state::ci_ignores_in_tree_cache_and_tree_root_is_refused
+        PASS [   0.193s] gob-trust::it guard::non_repository_passes
+        PASS [   0.064s] gob-trust::it state::different_key_discards_and_missing_key_is_an_error
+        PASS [   0.061s] gob-trust::it state::open_default_refuses_a_product_name_that_is_not_a_path_segment
+        PASS [   0.077s] gob-trust::it state::entry_moved_to_another_slot_is_discarded
+        PASS [   0.078s] gob-trust::it state::missing_key_file_regenerates_and_invalidates_old_entries
+        PASS [   0.078s] gob-trust::it state::round_trip_and_miss
+        PASS [   0.068s] gob-trust::it state::tampered_tag_and_forged_entry_are_discarded
+        PASS [   0.086s] gob-trust::it state::tampered_payload_is_discarded_and_rebuilt
+        PASS [   0.060s] gob-trust::it store::an_entry_records_the_grant_time
+        PASS [   0.049s] gob-trust::it store::default_store_path_sits_beside_the_machine_key
+        PASS [   0.075s] gob-trust::it store::a_stale_handle_cannot_resurrect_a_revoked_grant
+        PASS [   0.065s] gob-trust::it store::an_entry_records_who_granted_it
+        PASS [   0.051s] gob-trust::it store::differing_root_commit_root_or_remote_does_not_match
+        PASS [   0.045s] gob-trust::it store::entry_accessors_report_what_was_granted
+        PASS [   0.059s] gob-trust::it store::expired_entry_is_untrusted_and_doctor_reports_it
+        PASS [   0.042s] gob-trust::it store::grant_then_consult_trusts_matching_identity
+        PASS [   0.044s] gob-trust::it store::hand_added_unmaced_entry_is_inert
+        PASS [   0.056s] gob-trust::it store::network_grants_live_180_days
+        PASS [   0.152s] gob-trust::it state::truncation_at_every_length_is_discarded
+        PASS [   0.342s] gob-trust::it guard::tracked_state_files_are_named
+        PASS [   0.074s] gob-trust::it store::revoke_removes_entry_and_persists
+        PASS [   0.048s] gob-trust::it trust::domain_separation
+        PASS [   0.076s] gob-trust::it store::tampered_expiry_or_wrong_key_is_inert
+        PASS [   0.357s] gob-trust::it guard::tracked_state_is_found_from_a_subdirectory
+        PASS [   0.055s] gob-trust::it trust::env_key_parsing
+        PASS [   0.078s] gob-trust::it trust::any_one_byte_change_changes_the_tag
+        PASS [   0.047s] gob-trust::it trust::mac_verifies_and_one_byte_change_fails
+        PASS [   0.032s] gob-trust::it trust::machine_key_debug_is_redacted
+        PASS [   0.070s] gob-trust::it trust::path_resolution
+        PASS [   0.071s] gob-trust::it trust::record_mac_roundtrip_and_field_boundaries
+        PASS [   0.072s] gob-trust::it trust::u64_fields_are_authenticated_by_value
+        PASS [   0.417s] gob-trust::it guard::untracked_and_ignored_state_passes
+        PASS [   0.081s] gob-trust::it trust::tag_hex_roundtrip
+        PASS [   0.259s] gob-trust::it trust::concurrent_first_use_yields_one_key
+        PASS [   0.485s] gob-trust::it state::concurrent_writers_never_expose_a_torn_entry
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.699s] 76 tests run: 76 passed, 0 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p gob-trust"
+size = 12373
+status = "measured"
+test_count = 76
+tests_digest = "a1d047cdf6ed808987f1fe61ef321e443b9c350e436b40e19f099e388880303c"
+at = "2027-01-01T13:26:46Z"
+actor = "lognd"
+rev = 1

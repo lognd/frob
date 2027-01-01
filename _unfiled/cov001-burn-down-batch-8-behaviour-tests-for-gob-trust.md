@@ -7,13 +7,13 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T10:25:43Z"
-updated = "2027-01-01T10:25:43Z"
+updated = "2027-01-01T13:26:46Z"
 labels = ["no-story", "standalone"]
 scope = ["crates/gob-trust/src/**", "crates/gob-trust/tests/**"]
 
 [[acceptance]]
 text = "Given public fns in gob-trust without a reaching test, When the batch lands, Then each has a behavioural test carrying a frob:tests marker"
-bound = false
+bound = true
 +++
 
 ## Start here
