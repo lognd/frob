@@ -213,10 +213,8 @@ pub fn read_activity(root: &Path) -> Activity {
             .iter()
             .map(|c| (c.author.as_str(), c.message.as_str())),
     );
-    if should_probe_tickets_branch(&activity) {
-        activity.tickets_branch =
-            tickets_branch_name(root).is_none_or(|name| has_branch(&repo, &name));
-    }
+    let branch_present = tickets_branch_name(root).is_none_or(|name| has_branch(&repo, &name));
+    activity.tickets_branch = should_probe_tickets_branch(&activity) && branch_present;
     activity
 }
 
