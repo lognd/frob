@@ -2,7 +2,8 @@
 id = "01MA5PCH52HN3QKZHKRTBKTV0T"
 title = "Design brief for slices L9 and L12"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
