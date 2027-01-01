@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: COV001 run_summary tests landed on staging in c9e9216da75; measured by running each added test"
+at = "2027-01-01T03:27:53Z"
+actor = "lognd"
+rev = 1
