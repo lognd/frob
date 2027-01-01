@@ -427,7 +427,7 @@ mod tests {
     // frob:tests crates/frob-ledger/src/privacy.rs::find_home_path
     // frob:tests crates/frob-ledger/src/privacy.rs::find_home_root
     #[test]
-    fn placeholders_and_embedded_look_alikes_are_not_home_paths() {
+    fn placeholders_and_embedded_similar_names_are_not_home_paths() {
         let placeholder = format!("{}/<n>/x", home("").trim_end_matches('/'));
         assert_eq!(find_home_path(placeholder.as_bytes()), None);
         let embedded = format!("crates{}/x", home("ann"));
