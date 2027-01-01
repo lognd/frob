@@ -24,10 +24,10 @@ Read the plan, then run the same command with `--apply --plan-digest DIGEST`. A 
 
 `frob refactor move src/util.rs::helper src/helpers.rs` moves one symbol: it rewrites pin text, lists lock rows to re-attest and owner or Cargo changes as manual; move the code yourself, then add `--source-done`.
 
-`frob refactor list --cochange` reads git history instead of pins and lists crate pairs that change together, which are candidates to merge. `--threshold PERCENT` and `--commits N` tune it:
+`frob refactor list --cochange` reads git history instead of pins and lists crate pairs that change together, which are candidates to merge. It counts a ticket once, skips generated files and bulk commits, and prints support (`s`), confidence (the percent) and lift for each pair; `ripple` marks pairs that reach each other through other crates. `--threshold PERCENT` (confidence floor), `--window N|all` (recent transactions), `--support N` and `--min-lift X` tune it:
 
 ```text
-frob refactor list --cochange --threshold 60 --commits 300
+frob refactor list --cochange --threshold 30 --window 2000 --support 10 --min-lift 2
 ```
 
 Look up any refusal with `frob explain E-REFACTOR-NOT-LEASED --text`.

@@ -288,8 +288,10 @@ Flags a verb declares itself:
 | `pack trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
 | `pack trust` | `--yes` | With --tools, skip the confirmation question |
 | `refactor list` | `--cochange` | List crate pairs that change together in git history (merge candidates) instead of the pins of a TARGET |
-| `refactor list` | `--commits <N>` | With --cochange: how many recent commits to read |
-| `refactor list` | `--threshold <PERCENT>` | With --cochange: smallest co-change percentage listed |
+| `refactor list` | `--min-lift <X>` | With --cochange: smallest lift (1 is chance; higher drops pairs that only meet through busy crates) |
+| `refactor list` | `--support <N>` | With --cochange: fewest transactions touching both crates (each crate must also appear in twice this many) |
+| `refactor list` | `--threshold <PERCENT>` | With --cochange: smallest confidence listed, the percent of the less-changed crate's transactions that also touch the other |
+| `refactor list` | `--window <N|all>` | With --cochange: how many recent transactions (a ticket's commits count once) to read, or all of them |
 | `refactor move` | `--apply` | Write the plan (default: only print it) |
 | `refactor move` | `--plan-digest <DIGEST>` | Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest |
 | `refactor move` | `--source-done` | Symbol form only: the code is already moved (the new symbol resolves, the old does not); also rekey baseline keys |

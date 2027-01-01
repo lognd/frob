@@ -322,7 +322,19 @@ fn cochange_repo() -> tempfile::TempDir {
 #[test]
 fn cochange_lists_the_pair_that_always_changes_together_and_not_the_loner() {
     let dir = cochange_repo();
-    let text = ok(dir.path(), &["--json", "refactor", "list", "--cochange"]);
+    let text = ok(
+        dir.path(),
+        &[
+            "--json",
+            "refactor",
+            "list",
+            "--cochange",
+            "--support",
+            "2",
+            "--min-lift",
+            "1",
+        ],
+    );
     let v: Value = serde_json::from_str(&text).expect("json");
     let pairs = v["data"]["cochange"].as_array().expect("pairs");
     assert_eq!(pairs.len(), 1, "{text}");
@@ -331,9 +343,27 @@ fn cochange_lists_the_pair_that_always_changes_together_and_not_the_loner() {
         (Some("a"), Some("b"))
     );
     assert_eq!(pairs[0]["percent"], 100);
+    assert_eq!(pairs[0]["together"], 4);
+    assert_eq!(pairs[0]["lift"], 2.0);
+    assert_eq!(pairs[0]["ripple"], false);
     assert!(impact_validator().is_valid(&v["data"]), "{text}");
-    let pretty = ok(dir.path(), &["--text", "refactor", "list", "--cochange"]);
+    let pretty = ok(
+        dir.path(),
+        &[
+            "--text",
+            "refactor",
+            "list",
+            "--cochange",
+            "--support",
+            "2",
+            "--min-lift",
+            "1",
+            "--window",
+            "all",
+        ],
+    );
     assert!(pretty.contains("100% a + b"), "{pretty}");
+    assert!(pretty.contains("lift 2.00"), "{pretty}");
     assert!(pretty.contains("next:"), "{pretty}");
 }
 
@@ -346,6 +376,8 @@ fn cochange_refuses_a_target_and_a_zero_threshold_and_needs_one_or_the_other() {
     for args in [
         &["refactor", "list", "--cochange", "crates/a/src/lib.rs"][..],
         &["refactor", "list", "--cochange", "--threshold", "0"][..],
+        &["refactor", "list", "--cochange", "--window", "0"][..],
+        &["refactor", "list", "--cochange", "--window", "some"][..],
         &["refactor", "list"][..],
     ] {
         let (code, text) = frob(r, args);
@@ -361,7 +393,18 @@ fn cochange_threshold_filters_and_help_names_the_flag() {
     let r = dir.path();
     let text = ok(
         r,
-        &["--json", "refactor", "list", "--cochange", "--commits", "2"],
+        &[
+            "--json",
+            "refactor",
+            "list",
+            "--cochange",
+            "--support",
+            "2",
+            "--min-lift",
+            "1",
+            "--window",
+            "2",
+        ],
     );
     let v: Value = serde_json::from_str(&text).expect("json");
     assert_eq!(
@@ -370,5 +413,20 @@ fn cochange_threshold_filters_and_help_names_the_flag() {
         "{text}"
     );
     let help = frob(r, &["refactor", "list", "--help"]).1;
-    assert!(help.contains("--cochange"), "{help}");
+    for flag in [
+        "--cochange",
+        "--threshold",
+        "--window",
+        "--support",
+        "--min-lift",
+    ] {
+        assert!(help.contains(flag), "{flag}: {help}");
+    }
+    let defaults = ok(r, &["--json", "refactor", "list", "--cochange"]);
+    let v: Value = serde_json::from_str(&defaults).expect("json");
+    assert_eq!(
+        v["data"]["cochange"].as_array().map(Vec::len),
+        Some(0),
+        "eight transactions are under the default support of 10: {defaults}"
+    );
 }

@@ -134,6 +134,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/callback-bounds.md](design/grimble/callback-bounds.md) | Declared callback bounds | draft | grimble |
 | [design/grimble/capabilities.md](design/grimble/capabilities.md) | Grimble capability language | draft | grimble |
 | [design/grimble/capability-narrowing-audit.md](design/grimble/capability-narrowing-audit.md) | Capability narrowing audit: which atoms should narrow by a statically determined argument | draft | grimble |
+| [design/grimble/claim-compaction.md](design/grimble/claim-compaction.md) | Claim compaction: one quantified claim for a layer fence, and the rest of lithos's boilerplate | draft | grimble |
 | [design/grimble/code-proofs.md](design/grimble/code-proofs.md) | Code proofs: when static analysis may discharge a claim, and what a step keyword forbids | draft | grimble |
 | [design/grimble/cohesion.md](design/grimble/cohesion.md) | Cohesion: flows, use cases, the V-model and capabilities as one language | draft | grimble |
 | [design/grimble/concurrency.md](design/grimble/concurrency.md) | Concurrency: overlap is the default, and the words that remove it are checked | draft | grimble |
@@ -236,6 +237,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/rules.md](design/shared/rules.md) | Rules, gates, and the check pipeline | current | gob |
 | [design/shared/security.md](design/shared/security.md) | Security of packs, plugins, tool stages and the mirror | current | gob |
 | [design/shared/sibling-contract.md](design/shared/sibling-contract.md) | The sibling JSON contract (G03) | current | gob |
+| [design/shared/smell-litmus-research.md](design/shared/smell-litmus-research.md) | Smell litmus tests: history, structure and duplication signals a checker can compute | invalid | frob, grimble |
 | [design/shared/throughput-2026-12/00-START-HERE.md](design/shared/throughput-2026-12/00-START-HERE.md) | More work through the pipe: how tickets land from now on | draft | frob |
 | [design/shared/throughput-2026-12/01-design.md](design/shared/throughput-2026-12/01-design.md) | How work lands: the design | draft | frob |
 | [design/shared/throughput-2026-12/02-tickets.md](design/shared/throughput-2026-12/02-tickets.md) | Tickets | draft | frob |

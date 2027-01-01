@@ -77,18 +77,61 @@ struct Args {
         default_value_t = cochange::DEFAULT_THRESHOLD,
         requires = "cochange",
         value_parser = gob_cli::clap::value_parser!(u32).range(1..=100),
-        help = "With --cochange: smallest co-change percentage listed"
+        help = "With --cochange: smallest confidence listed, the percent of the less-changed crate's transactions that also touch the other"
     )]
     threshold: u32,
     #[arg(
         long,
+        value_name = "N|all",
+        default_value = "2000",
+        requires = "cochange",
+        value_parser = parse_window,
+        help = "With --cochange: how many recent transactions (a ticket's commits count once) to read, or all of them"
+    )]
+    window: WindowArg,
+    #[arg(
+        long,
         value_name = "N",
-        default_value_t = 300,
+        default_value_t = cochange::DEFAULT_SUPPORT,
         requires = "cochange",
         value_parser = gob_cli::clap::value_parser!(u32).range(1..=100_000),
-        help = "With --cochange: how many recent commits to read"
+        help = "With --cochange: fewest transactions touching both crates (each crate must also appear in twice this many)"
     )]
-    commits: u32,
+    support: u32,
+    #[arg(
+        long,
+        value_name = "X",
+        default_value_t = cochange::DEFAULT_MIN_LIFT,
+        requires = "cochange",
+        value_parser = parse_lift,
+        help = "With --cochange: smallest lift (1 is chance; higher drops pairs that only meet through busy crates)"
+    )]
+    min_lift: f64,
+}
+
+/// The `--window` value: a transaction count, or all of history.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct WindowArg(Option<usize>);
+
+// frob:ticket 01MB9EG8DJT4VRX4Z956AYST3B
+/// Parse `--window`: `all` or a count from 1 to 1,000,000.
+fn parse_window(text: &str) -> Result<WindowArg, String> {
+    if text == "all" {
+        return Ok(WindowArg(None));
+    }
+    match text.parse::<usize>() {
+        Ok(n) if (1..=1_000_000).contains(&n) => Ok(WindowArg(Some(n))),
+        _ => Err("expected `all` or a whole number from 1 to 1000000".to_owned()),
+    }
+}
+
+// frob:ticket 01MB9EG8DJT4VRX4Z956AYST3B
+/// Parse `--min-lift`: a number from 0 to 1000.
+fn parse_lift(text: &str) -> Result<f64, String> {
+    match text.parse::<f64>() {
+        Ok(x) if (0.0..=1000.0).contains(&x) => Ok(x),
+        _ => Err("expected a number from 0 to 1000".to_owned()),
+    }
 }
 
 /// Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together; it writes nothing.
@@ -107,7 +150,9 @@ pub struct RefactorList {
     target: Option<String>,
     cochange: bool,
     threshold: u32,
-    commits: u32,
+    window: WindowArg,
+    support: u32,
+    min_lift: f64,
 }
 
 /// The refusal for an argument that is not a repo-relative path or symref.
@@ -228,36 +273,50 @@ fn render(data: &ImpactData) -> Vec<String> {
 
 impl RefactorList {
     // frob:ticket 01MAJWJCSHH36QXRXWTBYC4X41
-    /// `--cochange`: crate pairs that change together over the last `--commits` commits.
+    // frob:ticket 01MB9EG8DJT4VRX4Z956AYST3B
+    /// `--cochange`: crate pairs that change together over the last `--window` transactions.
     fn run_cochange(&self, root: &Path) -> Outcome<ImpactData> {
-        let log = cochange::history(root, usize::try_from(self.commits).unwrap_or(usize::MAX))
-            .map_err(|why| -> CliError {
-                Refusal::new(
-                    "E-REFACTOR-HISTORY",
-                    RefusalClass::UsageError,
-                    format!("git history could not be read: {why}"),
-                )
-                .with_remedy(
-                    "run inside a git repository with at least one commit, or pass a TARGET",
-                )
-                .with_command(
-                    RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs"),
-                )
-                .into()
-            })?;
-        let pairs = cochange::pairs(&log, self.threshold);
+        let txs = cochange::window(root, self.window.0).map_err(|why| -> CliError {
+            Refusal::new(
+                "E-REFACTOR-HISTORY",
+                RefusalClass::UsageError,
+                format!("git history could not be read: {why}"),
+            )
+            .with_remedy("run inside a git repository with full history, or pass a TARGET")
+            .with_command(RemedyCommand::new("frob", "refactor list").arg("crates/frob/src/lib.rs"))
+            .into()
+        })?;
+        let floors = cochange::Floors {
+            support: usize::try_from(self.support).unwrap_or(usize::MAX),
+            confidence: self.threshold,
+            lift: self.min_lift,
+        };
+        let pairs = cochange::pairs(&txs, &cochange::load_graph(root), &floors);
+        let span = self.window.0.map_or_else(
+            || format!("all {} transactions", txs.len()),
+            |n| format!("the last {} transactions", n.min(txs.len())),
+        );
         let mut rows = vec![format!(
-            "{} crate pair(s) changed together in at least {}% of the last {} commits",
+            "{} crate pair(s) changed together in at least {}% of the smaller crate's transactions, at least {} together, lift at least {}, over {span}",
             pairs.len(),
             self.threshold,
-            self.commits
+            self.support,
+            self.min_lift
         )];
         rows.extend(pairs.iter().map(|p| {
             format!(
-                "{}% {} + {}  ({} of {} and {} commits)",
-                p.percent, p.a, p.b, p.together, p.a_commits, p.b_commits
+                "{}% {} + {}  (s {} of {} and {}; lift {:.2}{})",
+                p.percent,
+                p.a,
+                p.b,
+                p.together,
+                p.a_commits,
+                p.b_commits,
+                p.lift,
+                if p.ripple { "; ripple" } else { "" }
             )
         }));
+        rows.push("note: `ripple` pairs reach each other through other crates, so their co-change is expected propagation".to_owned());
         rows.push("note: pairs that always change together are merge candidates; this is a hint, not a plan".to_owned());
         let data = ImpactData {
             schema: SCHEMA_ID.to_owned(),
@@ -289,7 +348,9 @@ impl Command for RefactorList {
             target: a.target,
             cochange: a.cochange,
             threshold: a.threshold,
-            commits: a.commits,
+            window: a.window,
+            support: a.support,
+            min_lift: a.min_lift,
         })
     }
 
