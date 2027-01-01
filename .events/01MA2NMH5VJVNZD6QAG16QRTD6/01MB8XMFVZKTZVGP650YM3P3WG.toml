@@ -1,0 +1,7 @@
+kind = "field"
+field = "acceptance"
+new = ["frob doctor reports a declared check tool, an allowed tool or cargo-nextest of a Rust root that is not on PATH, with an install hint (crates/frob/src/doctor_tools.rs unit tests)"]
+moved = []
+at = "2027-01-01T15:24:30Z"
+actor = "lognd"
+rev = 1
