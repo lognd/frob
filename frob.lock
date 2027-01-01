@@ -6827,6 +6827,21 @@ reviewed = "6547689b71c65c02b42fe9274ddfc239c1c5069dcdf34798ca1e06c4a0288132"
 verdict = "4b1149190ea107d05734bd7fb46f49a846549da4fea13d9961fe00f5f0acdd57"
 
 [[symbol]]
+identity = "docs/tutorial/frob/teach.md"
+symref = "docs/tutorial/frob/teach.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "e801b63467b77efb1df32ce12b311c550b8f84dc4fc36d7efb98cd60e60982bd"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T12:28:22.0675542Z"
+reason = "Re-review: ran the teach fence with a built frob (teach reset and teach reset DRIFT001 exit 0), frob explain DRIFT001 prints the frob-owned rule page, bare frob teach is E-USAGE exit 2 pointing at reset, [ui] teach never/always parse, seen.toml is the local store, frob check has no --teach flag and the page omits it; embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "8cf8a6aa61531c9ff9e3927146aefcdc40f475edce0a212b9ae1abd7e4596ee0"
+verdict = "bfe6b3ce9b29a096ab60e666e39415b197e7a7981b68a1c63d68ec3c70045b45"
+
+[[symbol]]
 identity = "docs/tutorial/frob/tickets.md"
 symref = "docs/tutorial/frob/tickets.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
