@@ -414,7 +414,8 @@ described in their own files, and are Milestone 2 or later (D36).
 | `profile show\|set` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: writes the measured verb timings |
 | `remote refresh\|status` | frob | frob (bin) | yes | 0 2 3 4 | 1 | effect: `refresh` rebuilds the derived caches; `status` reads them |
 | `release adopt\|bump\|cut\|notes` | frob | frob (bin) | `cut` no, the others yes | 0 2 3 4 | 1 | object: the release noun |
-| `rule word list\|word show\|check\|fmt\|new` (frob and grimble) | frob, grimble | frob (bin) | `new` no, the others yes | 0 1 2 3 4 | 1 | object: the rule noun, one authoring surface per product |
+| `rule word list\|show` (frob and grimble) | frob, grimble | frob (bin) | yes, read-only | 0 1 2 3 4 | 1 | object: the rule noun, one authoring surface per product |
+| `rule check\|fmt\|new` (frob and grimble) | frob, grimble | frob (bin) | `new` no, the others yes | 0 1 2 3 4 | 1 | object: the rule noun, one authoring surface per product |
 | `fmt [--check]` | frob | frob (bin) | yes | 0 1 2 4 | 1 | effect: rewrites ledger-adjacent files to canonical form, or reports them with `--check` |
 | `status [--view stats [--section velocity\|capacity\|cost\|activity\|flow]]` | frob | frob (bin) | yes, read-only | 0 2 4 | 1 | object: the one standing summary of a repo; `--view stats` is its metrics view (frob-metrics, computed once) |
 | `grimble approve grants` | grimble | grimble (bin) | yes, a repeat records the same approval | 0 1 2 4 | 2 | effect: an independent reviewer approves new or widened `may` grants; refused for an author |
