@@ -7,12 +7,12 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2026-12-25T14:17:25Z"
-updated = "2027-01-01T09:33:44Z"
+updated = "2027-01-01T09:33:50Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "capabilities.md states the until= rule as language-v2 does: a temporary widening is an accept"
-bound = false
+bound = true
 +++
 
 Standalone: follow-up found by an earlier builder

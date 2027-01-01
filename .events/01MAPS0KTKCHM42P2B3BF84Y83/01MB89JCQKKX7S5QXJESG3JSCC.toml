@@ -1,0 +1,20 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T09:33:50Z"
+digest = "ea178c5e208ce094a34a56c5c38b01779e474f24d6044c617168b460cae781d6"
+head = "855910860bbfa9b4dc1bf4cf8933128c5b3cf19e"
+passed = true
+provider = "commit"
+ref = "c9714bb2ec282284da5326d9fdfa029426299e29"
+size = 0
+status = "measured"
+at = "2027-01-01T09:33:50Z"
+actor = "lognd"
+rev = 1
+
+[commit]
+named_by = "land-event"
+paths = ["docs/design/grimble/capabilities.md"]
+scope_lines = 9
+surviving = 9
+unscoped = true
