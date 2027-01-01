@@ -7,13 +7,13 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T08:03:53Z"
-updated = "2027-01-01T12:03:39Z"
+updated = "2027-01-01T13:50:57Z"
 labels = ["standalone", "no-story"]
 scope = ["crates/frob-ledger/src/id.rs", "crates/frob-ledger/src/privacy.rs", "crates/frob-ledger/src/sync_policy.rs", "crates/frob-ledger/src/slug.rs"]
 
 [[acceptance]]
 text = "Given nine public ledger helpers without a reaching test, When the tests run, Then each is asserted on real inputs and outputs"
-bound = false
+bound = true
 +++
 
 ## Start here
