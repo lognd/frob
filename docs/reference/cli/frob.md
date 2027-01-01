@@ -68,7 +68,7 @@
 | `pack trust` | no | no | 0 ok, 3 refused, 2 usage, 4 internal | Review untrusted packs interactively; needs a terminal and a person. |
 | `profile set` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Set the reader profile to `newcomer` or `experienced`. |
 | `profile show` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the reader profile. |
-| `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together; it writes nothing. |
+| `refactor list` | yes | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move or rename a file or symbol and want every frob pin that would break, with a fix for each, or (--cochange) which crates change together, or (--hotspots) which files change most and are biggest; it writes nothing. |
 | `refactor move` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you move a symbol (`path::name`) to another file, or a file or directory, and want every frob text pin that names it rewritten and its lock rows, `grimble.lock` rows, accept approvals and baseline keys rekeyed (digests unchanged, refused if one would change); prints the plan, `--apply` writes it, then run `frob check`; a symbol move rewrites only `frob:tests` and accept-at text, lists lock rows to re-attest and owner, capability and Cargo changes as manual, and you move the code in your editor (then add `--source-done`). |
 | `refactor rename` | no | no | 0 ok, 2 usage, 3 refused, 4 internal | Use when you rename a function, type or method and want every frob text pin that names it rewritten (`frob:tests`, accept-at) and its lock rows listed to re-attest; prints the plan, `--apply` writes it; you rename the code in your editor (add `--source-done` afterwards to rekey baseline keys), then run `frob check`. |
 | `release adopt` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Record tags made by hand as the version's release cut; git and the remote are never touched. |
@@ -288,10 +288,11 @@ Flags a verb declares itself:
 | `pack trust` | `--tools` | Grant the [[check.tool]] programs frob.toml declares, after listing them |
 | `pack trust` | `--yes` | With --tools, skip the confirmation question |
 | `refactor list` | `--cochange` | List crate pairs that change together in git history (merge candidates) instead of the pins of a TARGET |
+| `refactor list` | `--hotspots` | List the 20 files with the most transactions times non-blank lines, and the share of the total held by the top 5 percent (a report, not a finding) |
 | `refactor list` | `--min-lift <X>` | With --cochange: smallest lift (1 is chance; higher drops pairs that only meet through busy crates) |
 | `refactor list` | `--support <N>` | With --cochange: fewest transactions touching both crates (each crate must also appear in twice this many) |
 | `refactor list` | `--threshold <PERCENT>` | With --cochange: smallest confidence listed, the percent of the less-changed crate's transactions that also touch the other |
-| `refactor list` | `--window <N|all>` | With --cochange: how many recent transactions (a ticket's commits count once) to read, or all of them |
+| `refactor list` | `--window <N|all>` | With --cochange or --hotspots: how many recent transactions (a ticket's commits count once) to read, or all of them |
 | `refactor move` | `--apply` | Write the plan (default: only print it) |
 | `refactor move` | `--plan-digest <DIGEST>` | Refuse E-REFACTOR-PLAN-STALE unless the inputs still hash to this plan_digest |
 | `refactor move` | `--source-done` | Symbol form only: the code is already moved (the new symbol resolves, the old does not); also rekey baseline keys |

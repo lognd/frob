@@ -199,6 +199,13 @@
             "null"
           ]
         },
+        "parent": {
+          "description": "Anchor of the `where` claim this finding is one member of (claim-compaction.md 4.5); absent for every other finding.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "reason": {
           "anyOf": [
             {
@@ -220,6 +227,13 @@
             }
           ],
           "description": "Why this Unresolved finding fails the gate under `required`, if it does."
+        },
+        "root": {
+          "description": "Anchor of the flow that is the first edge of a refuted member's witness path not known to go strictly down, so an\nagent can group the members one edit fixes; absent otherwise.",
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "rule": {
           "description": "Rule id such as `COV006`.",
