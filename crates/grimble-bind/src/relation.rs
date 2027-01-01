@@ -261,6 +261,9 @@ pub struct ClauseResult {
     pub tests: BTreeSet<String>,
     /// True when the clause names only non-stub case directories (valid evidence until runners exist).
     pub case_ok: bool,
+    /// With `[[evidence.runner]]` declared, the runners that run the clause's cases: one counted item each (evidence-strength.md 4.2); empty when none is declared.
+    // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+    pub case_runners: Vec<crate::runner::RunnerItem>,
     /// Per test unit in `tests`, whether it counts (asserts; a property feeds its generated input to a call).
     pub verdicts: BTreeMap<String, crate::evidence::Counts>,
     /// Per test unit in `tests`, the detected kind (evidence-strength.md 4): strength is the number of distinct kinds.
@@ -433,6 +436,7 @@ fn selector_clause(code: &Code, entity: &str, clause: &Clause, sel: &Selector, r
         paths: pm.iter().map(|m| m.path.clone()).collect(),
         tests: BTreeSet::new(),
         case_ok: false,
+        case_runners: Vec::new(),
         verdicts: BTreeMap::new(),
         kinds: BTreeMap::new(),
     };
@@ -582,6 +586,7 @@ fn ref_clause(
         paths: Vec::new(),
         tests: BTreeSet::new(),
         case_ok: false,
+        case_runners: Vec::new(),
         verdicts: BTreeMap::new(),
         kinds: BTreeMap::new(),
     };

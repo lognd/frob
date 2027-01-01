@@ -222,6 +222,7 @@ pub struct Code {
     pub stats: FoldStats,
     by_path: BTreeMap<String, usize>,
     folds: Arc<AtomicUsize>,
+    runners: Option<Vec<crate::runner::RunnerDecl>>,
 }
 
 impl Code {
@@ -270,6 +271,7 @@ impl Code {
             stats,
             by_path,
             folds: handle.folds,
+            runners: None,
         }
     }
 
@@ -289,6 +291,21 @@ impl Code {
         files.par_iter().for_each(|f| {
             f.folded();
         });
+    }
+
+    /// Sets the `[[evidence.runner]]` declarations: `None` (the default) lets any non-stub case
+    /// path count; `Some` counts only the cases a runner selects (evidence-strength.md 4.2).
+    // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+    #[must_use]
+    pub fn with_runners(mut self, runners: Option<Vec<crate::runner::RunnerDecl>>) -> Self {
+        self.runners = runners;
+        self
+    }
+
+    /// The declared runners, `None` when the repository declares none.
+    #[must_use]
+    pub fn runners(&self) -> Option<&[crate::runner::RunnerDecl]> {
+        self.runners.as_deref()
     }
 
     /// The file at `path`.

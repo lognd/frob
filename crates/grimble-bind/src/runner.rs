@@ -8,6 +8,7 @@
 //! as uncounted. Reach checks of the oracle (VMOD018) and `frob:verifies` are not here.
 
 // frob:ticket 01MB7651J6TPE5RJY4SCH5YVGF
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 
 use gob_walk::{Dialect, Pattern};
 
@@ -201,6 +202,64 @@ pub fn group(runners: &[RunnerDecl], cases: &[(String, bool)]) -> Grouping {
                 cases,
             });
         }
+    }
+    out
+}
+
+/// The runners of `<root>/grimble.toml`: `None` when the file or the `[[evidence.runner]]` table is
+/// absent (case paths count as before), `Some` when declared. An unreadable table is `Some` with no
+/// runner, so no case counts: a refused declaration never widens what counts.
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+#[must_use]
+pub fn load(root: &std::path::Path) -> Option<Vec<RunnerDecl>> {
+    let text = std::fs::read_to_string(root.join("grimble.toml")).ok()?;
+    match parse_runners(&text) {
+        Ok(v) if v.is_empty() => None,
+        Ok(v) => Some(v),
+        Err(err) => {
+            tracing::warn!(%err, "[[evidence.runner]] refused; no case counts");
+            Some(Vec::new())
+        }
+    }
+}
+
+/// What the cases a clause covers amount to as evidence.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CaseEvidence {
+    /// No case was found at all.
+    pub none: bool,
+    /// A covered case is a stub.
+    pub stubbed: bool,
+    /// A covered case is selected by no declared runner (only with runners declared).
+    pub unselected: bool,
+    /// One item per runner that selected a covered non-stub case; empty with no runners declared.
+    pub items: Vec<RunnerItem>,
+}
+
+impl CaseEvidence {
+    /// True when the cases count: some exist, none is a stub and none is unselected.
+    #[must_use]
+    pub fn counts(&self) -> bool {
+        !self.none && !self.stubbed && !self.unselected
+    }
+}
+
+/// Judges the `(expect.toml path, is_stub)` cases a clause covers. With `runners` `None` any
+/// non-stub case counts as before; with `Some` only the cases a runner selects count, as one item per
+/// runner. A differential runner is read as `test` until the oracle reach check exists, so an
+/// unchecked `oracle` never widens what counts.
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+#[must_use]
+pub fn judge(runners: Option<&[RunnerDecl]>, cases: &[(String, bool)]) -> CaseEvidence {
+    let mut out = CaseEvidence {
+        none: cases.is_empty(),
+        stubbed: cases.iter().any(|(_, s)| *s),
+        ..CaseEvidence::default()
+    };
+    if let Some(runners) = runners {
+        let g = group(runners, cases);
+        out.unselected = !g.unselected.is_empty();
+        out.items = g.items;
     }
     out
 }

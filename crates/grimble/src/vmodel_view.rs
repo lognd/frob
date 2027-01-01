@@ -62,6 +62,9 @@ pub struct VmodelItem {
     pub item: String,
     /// `missing`, `stub`, `planned`, `stale`, `bound` or `verified`.
     pub state: String,
+    /// With `[[evidence.runner]]` declared, the runner functions whose cases the item covers, one counted item each.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub runners: Vec<String>,
 }
 
 /// One node of the checked graph.
@@ -128,6 +131,7 @@ pub struct VmodelFindingRow {
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 pub fn data(r: &VReport) -> VmodelData {
     VmodelData {
         needs: r
@@ -171,6 +175,7 @@ pub fn data(r: &VReport) -> VmodelData {
                     .map(|e| VmodelItem {
                         item: e.item.clone(),
                         state: e.state.as_str().to_owned(),
+                        runners: e.runners.clone(),
                     })
                     .collect(),
                 own: n.own.map(|s| s.as_str().to_owned()),

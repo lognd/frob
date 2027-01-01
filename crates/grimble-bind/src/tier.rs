@@ -106,15 +106,27 @@ pub(crate) struct Slots {
     pub items: Vec<String>,
 }
 
-/// The slots `clauses` fill, each cited test judged by `judge`; a non-stub case path is one `test` item.
+/// The slots `clauses` fill, each cited test judged by `judge`; a non-stub case path is one `test`
+/// item, or with runners declared one `test` item per runner that runs its cases (a differential
+/// runner is read as `test` until its oracle's reach is checked).
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 pub(crate) fn slots(clauses: &[&ClauseResult], judge: Judge<'_>) -> Slots {
     let mut s = Slots::default();
     let mut maybe: BTreeSet<Kind> = BTreeSet::new();
     for r in clauses {
         if r.case_ok {
             s.kinds.insert(Kind::Test);
-            s.items.push(format!("{} (test, case)", r.clause.anchor));
+            if r.case_runners.is_empty() {
+                s.items.push(format!("{} (test, case)", r.clause.anchor));
+            }
+            for run in &r.case_runners {
+                s.items.push(format!(
+                    "{} (test, runner of {} cases)",
+                    run.unit,
+                    run.cases.len()
+                ));
+            }
         }
         s.open |= !r.hidden.is_empty() || r.may() > 0;
         for h in r.test_hits() {

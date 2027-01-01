@@ -430,6 +430,7 @@ pub fn bind_models(
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01M9V1R1YK9W8534SXHHY74Q2S
 // frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport, CheckError> {
     use grimble_bind::vmodel_status::{NodeStatus, VInput};
     let scanned = walk_repo(root)?;
@@ -458,6 +459,7 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
         resolvable.iter().map(|e| e.path.clone()).collect();
     let read =
         |p: &str| content.with_reader(|r| r.read(p).ok().and_then(|b| String::from_utf8(b).ok()));
+    let runners = grimble_bind::runner::load(root);
     let (_, facts) = grimble_model::check_model_facts(&model);
     let verdicts = grimble_bind::vmodel_status::derive_verdicts(&facts, &binding);
     Ok(grimble_bind::vmodel_status::report(&VInput {
@@ -469,6 +471,7 @@ pub fn vmodel_report(root: &Path) -> Result<grimble_bind::vmodel_status::VReport
         task_id_pattern: (!pattern.is_empty()).then_some(pattern),
         narrow_via_children: vtable.narrow_via_children,
         verdicts: &verdicts,
+        runners: runners.as_deref(),
     }))
 }
 

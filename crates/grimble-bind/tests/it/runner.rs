@@ -1,6 +1,6 @@
 //! `[[evidence.runner]]` parsing and case grouping (evidence-strength.md 4.2).
 // frob:ticket 01MB7651J6TPE5RJY4SCH5YVGF
-use grimble_bind::runner::{RunnerError, RunnerKind, group, parse_runners};
+use grimble_bind::runner::{RunnerError, RunnerKind, group, judge, load, parse_runners};
 
 const TWO: &str = r#"
 [[evidence.runner]]
@@ -109,4 +109,127 @@ fn a_runner_with_only_stub_cases_gives_no_item_and_the_first_match_wins() {
     assert_eq!(g.items.len(), 1);
     assert_eq!(g.items[0].unit, "t.rs::one");
     assert_eq!(g.stubs.len(), 1);
+}
+
+const RUNNER_REAL: &str =
+    "[[evidence.runner]]\ncases = \"cases/**/expect.toml\"\nunit = \"tests/run.rs::run_cases\"\n";
+
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:tests crates/grimble-bind/src/runner.rs::judge
+#[test]
+fn judge_without_runners_counts_any_real_case_and_never_a_stub() {
+    let real = [
+        case("c/a/expect.toml", false),
+        case("c/b/expect.toml", false),
+    ];
+    let j = judge(None, &real);
+    assert!(j.counts() && j.items.is_empty());
+    let mixed = [
+        case("c/a/expect.toml", false),
+        case("c/s/expect.toml", true),
+    ];
+    let j = judge(None, &mixed);
+    assert!(j.stubbed && !j.counts());
+    assert!(judge(None, &[]).none);
+}
+
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:tests crates/grimble-bind/src/runner.rs::judge
+#[test]
+fn judge_with_runners_gives_one_item_per_runner_and_uncounts_unselected_cases() {
+    let r = parse_runners(TWO).unwrap();
+    let cases = [
+        case("conformance/parse/a/expect.toml", false),
+        case("conformance/parse/b/expect.toml", false),
+        case("conformance/diff/x/expect.toml", false),
+    ];
+    let j = judge(Some(&r), &cases);
+    assert!(j.counts());
+    let units: Vec<_> = j
+        .items
+        .iter()
+        .map(|i| (i.unit.as_str(), i.cases.len()))
+        .collect();
+    assert_eq!(
+        units,
+        [
+            ("tests/parse.rs::run_parse", 2),
+            ("tests/diff.rs::agrees", 1)
+        ]
+    );
+    let loose = [case("conformance/other/y/expect.toml", false)];
+    let j = judge(Some(&r), &loose);
+    assert!(j.unselected && !j.counts());
+    // A declared table with no runner selects nothing: it never widens what counts.
+    assert!(!judge(Some(&[]), &cases).counts());
+}
+
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:tests crates/grimble-bind/src/runner.rs::load
+#[test]
+fn load_reads_the_table_and_fails_closed_on_a_refused_one() {
+    let dir = tempfile::tempdir().unwrap();
+    assert_eq!(load(dir.path()), None);
+    std::fs::write(dir.path().join("grimble.toml"), "[grimble]\n").unwrap();
+    assert_eq!(load(dir.path()), None);
+    std::fs::write(dir.path().join("grimble.toml"), RUNNER_REAL).unwrap();
+    assert_eq!(load(dir.path()).unwrap().len(), 1);
+    std::fs::write(
+        dir.path().join("grimble.toml"),
+        "[[evidence.runner]]\ncases = \"a\"\n",
+    )
+    .unwrap();
+    assert_eq!(load(dir.path()), Some(Vec::new()));
+}
+
+/// PLAN005 findings on a scenario citing the case directory `cases/a`, with `grimble.toml` text `toml`.
+fn plan005_with(toml: Option<&str>, stub: bool) -> usize {
+    let dir = tempfile::tempdir().unwrap();
+    let put = |rel: &str, text: &str| {
+        let p = dir.path().join(rel);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    };
+    put(
+        "cases/a/expect.toml",
+        if stub {
+            "status = \"stub\"\n"
+        } else {
+            "op = \"x\"\n"
+        },
+    );
+    if let Some(t) = toml {
+        put("grimble.toml", t);
+    }
+    let src = "grimble = \"2\";\nmodule m;\n\nsystem s {\n  actor customer : human;\n  goal customer { attr dimension = action; buy; }\n  step customer.lands;\n  scenario sc satisfies customer.buy {\n    customer.lands -> end ok;\n    verified_by \"cases/a\";\n  }\n}\n";
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
+    let model = grimble_model::ModelFiles::new().with_file("model.grmb", src.as_bytes().to_vec());
+    let b = grimble_bind::bind(&grimble_bind::BindInput {
+        root: dir.path(),
+        entries: &walked.files,
+        model: &model,
+        modeled: &[],
+        strict: false,
+        rename_min_tokens: 12,
+        ledger_dir: "tickets",
+    });
+    b.findings
+        .iter()
+        .filter(|f| f.rule == "PLAN005" && f.anchor.ends_with("scenario/s.sc"))
+        .count()
+}
+
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:tests crates/grimble-bind/src/evidence.rs::classify
+#[test]
+fn closure_counts_a_case_only_when_a_declared_runner_selects_it() {
+    // No table: a real case counts as before; a stub never does.
+    assert_eq!(plan005_with(None, false), 0);
+    assert_eq!(plan005_with(None, true), 1);
+    // A runner selects it: it counts; the stub still does not.
+    assert_eq!(plan005_with(Some(RUNNER_REAL), false), 0);
+    assert_eq!(plan005_with(Some(RUNNER_REAL), true), 1);
+    // A table whose runner selects other cases leaves this one uncounted.
+    let other = "[[evidence.runner]]\ncases = \"other/**\"\nunit = \"tests/run.rs::run_cases\"\n";
+    assert_eq!(plan005_with(Some(other), false), 1);
 }

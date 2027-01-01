@@ -43,12 +43,19 @@ fn test_symrefs(file: &CodeFile) -> HashSet<String> {
 /// Only the evidence clauses of planning entities are marked; every other clause is left as it was.
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 pub(crate) fn classify(code: &Code, result: &mut ClauseResult) {
     if !is_evidence_clause(result) {
         return;
     }
     result.tests = test_hits(code, result);
-    result.case_ok = result.tests.is_empty() && real_case(code, result);
+    if result.tests.is_empty() {
+        let ev = case_evidence(code, result);
+        result.case_ok = ev.counts();
+        if result.case_ok {
+            result.case_runners = ev.items;
+        }
+    }
     let judged: Vec<(String, Counts, Kind)> = result
         .tests
         .iter()
@@ -185,18 +192,20 @@ fn test_hits(code: &Code, result: &ClauseResult) -> BTreeSet<String> {
     tests
 }
 
-/// True when the clause names at least one case directory and every one it names is a non-stub case.
-fn real_case(code: &Code, result: &ClauseResult) -> bool {
+/// What the case directories a clause names amount to: stubs, cases no runner selects, and the runners
+/// that run the rest.
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+fn case_evidence(code: &Code, result: &ClauseResult) -> crate::runner::CaseEvidence {
     let expects: BTreeSet<String> = result
         .paths
         .iter()
         .map(|p| crate::vmodel_status::expect_of(p))
         .chain(crate::vmodel_status::bare_dir_expect(result))
         .collect();
-    let stubs: Vec<bool> = expects
-        .iter()
+    let cases: Vec<(String, bool)> = expects
+        .into_iter()
         .filter_map(|e| {
-            let text = code.file(e)?.source()?;
+            let text = code.file(&e)?.source()?;
             let stub = toml::from_str::<toml::Table>(&text)
                 .ok()
                 .and_then(|t| {
@@ -205,10 +214,10 @@ fn real_case(code: &Code, result: &ClauseResult) -> bool {
                         .map(|s| s == "stub")
                 })
                 .unwrap_or(false);
-            Some(stub)
+            Some((e, stub))
         })
         .collect();
-    !stubs.is_empty() && !stubs.contains(&true)
+    crate::runner::judge(code.runners(), &cases)
 }
 
 /// The code a repeat check reads: the folded files and the call graph over them.

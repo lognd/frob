@@ -246,6 +246,10 @@ pub struct EvItem {
     pub marker: Option<Marker>,
     /// What the target resolves to, ignoring any marker.
     pub resolved: EvState,
+    /// With `[[evidence.runner]]` declared, the runners whose cases this clause covers, one counted
+    /// item each (evidence-strength.md 4.2); empty for a test unit, a ref or when none is declared.
+    // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+    pub runners: Vec<String>,
 }
 
 /// What an owner owes: its V-model level, the paired test level and the reach level an evidence
@@ -394,6 +398,10 @@ pub struct VInput<'a> {
     /// The verdicts of the claims, flows and boundaries that `satisfies` a requirement. A proposition
     /// with no entry reads as `Unresolved`, never as holding.
     pub verdicts: &'a Verdicts,
+    /// `[[evidence.runner]]` of `grimble.toml`: `None` when none is declared, so any non-stub case
+    /// counts; `Some` counts only the cases a runner selects (see [`crate::runner::load`]).
+    // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+    pub runners: Option<&'a [crate::runner::RunnerDecl]>,
 }
 
 /// Check a `[vmodel] task_id_pattern` value; the error names what is wrong with the regex.
@@ -564,25 +572,35 @@ fn has_test_unit(cr: &ClauseResult) -> bool {
     cr.counting_hits().next().is_some()
 }
 
-/// The state a clause's cases give: the weakest of the distinct case directories it covers (`stub`
-/// when any is a stub, `bound` when all are real), `missing` when it covers none. A bare directory
-/// path (`cases/a`) is a case when `cases/a/expect.toml` exists.
-// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
-// frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
-fn case_path_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
+/// The cases a clause covers as evidence: the distinct `expect.toml` files found in the walk, with
+/// their stub flag, judged against the declared runners.
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+fn clause_cases(cr: &ClauseResult, input: &VInput<'_>) -> crate::runner::CaseEvidence {
     let expects: BTreeSet<String> = cr
         .paths
         .iter()
         .map(|p| expect_of(p))
         .chain(bare_dir_expect(cr))
         .collect();
-    let stubs: Vec<bool> = expects
-        .iter()
-        .filter_map(|e| expect_is_stub(e, input))
+    let cases: Vec<(String, bool)> = expects
+        .into_iter()
+        .filter_map(|e| expect_is_stub(&e, input).map(|stub| (e, stub)))
         .collect();
-    if stubs.is_empty() {
+    crate::runner::judge(input.runners, &cases)
+}
+
+/// The state a clause's cases give: `missing` when it covers none or, with runners declared, one no
+/// runner selects (uncounted); else the weakest of the distinct case directories it covers (`stub`
+/// when any is a stub, `bound` when all are real). A bare directory path (`cases/a`) is a case when
+/// `cases/a/expect.toml` exists.
+// frob:ticket 01M9V92PDHT5FHQFRCFGXDBT89
+// frob:ticket 01M9WV4WN6QYQ4NT1TKQBERC9K
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+fn case_path_state(cr: &ClauseResult, input: &VInput<'_>) -> EvState {
+    let ev = clause_cases(cr, input);
+    if ev.none || ev.unselected {
         EvState::Missing
-    } else if stubs.contains(&true) {
+    } else if ev.stubbed {
         EvState::Stub
     } else {
         EvState::Bound
@@ -617,6 +635,7 @@ impl Builder<'_> {
     /// The evidence of `entity` in `roles` whose clause anchor `keep` accepts: an impl and its
     /// waypoints share one bound entity, and each owner reads only its own clauses.
     // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
+    // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
     fn evidence_where(
         &self,
         entity: &str,
@@ -642,11 +661,22 @@ impl Builder<'_> {
             } else {
                 resolved
             };
+            let runners = if cr.clause.selector.is_some() && !has_test_unit(cr) {
+                let ev = clause_cases(cr, self.input);
+                if ev.counts() {
+                    ev.items.into_iter().map(|i| i.unit).collect()
+                } else {
+                    Vec::new()
+                }
+            } else {
+                Vec::new()
+            };
             out.push(EvItem {
                 item: clause_label(cr),
                 state,
                 marker,
                 resolved,
+                runners,
             });
         }
         out
@@ -934,6 +964,7 @@ fn collect_planning(
             state: EvState::Planned,
             marker: None,
             resolved: EvState::Missing,
+            runners: Vec::new(),
         }));
         let file = root.files[n.file].parsed.path.clone();
         let node = planning_node(b, n.anchor.clone(), n.kind, owner, evidence, file.clone());
@@ -1006,6 +1037,7 @@ fn unnamed_entries(
             state: EvState::Missing,
             marker: None,
             resolved: EvState::Missing,
+            runners: Vec::new(),
         })
         .collect()
 }
@@ -1077,6 +1109,7 @@ fn collect_propositions(
                     state: verdict.state(),
                     marker: None,
                     resolved: verdict.state(),
+                    runners: Vec::new(),
                 }];
                 let file = root.files[rec.file].parsed.path.clone();
                 let mut node =

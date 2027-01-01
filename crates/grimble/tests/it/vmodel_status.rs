@@ -375,3 +375,44 @@ fn with_narrowing_on_a_spec_with_verified_children_and_no_evidence_is_missing() 
     // The need above still reads its children (it owes nothing of its own).
     assert_eq!(node(&v, "need_b")["via_children"], true);
 }
+
+/// The report of the corpus with `extra` appended to its `grimble.toml`.
+fn report_with_toml(extra: &str) -> Value {
+    let dir = corpus();
+    let path = dir.path().join("grimble.toml");
+    let mut t = std::fs::read_to_string(&path).unwrap();
+    t.push_str(extra);
+    std::fs::write(path, t).unwrap();
+    report(dir.path())
+}
+
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
+// frob:tests crates/grimble-bind/src/vmodel_status.rs::case_path_state
+#[test]
+fn a_case_counts_for_status_only_when_a_declared_runner_selects_it() {
+    let v = report_with_toml(
+        "\n[[evidence.runner]]\ncases = \"cases/real*/expect.toml\"\nunit = \"tests/t.rs::run\"\n",
+    );
+    let states = states_of(&v, &["req_h", "req_i"]);
+    // The stub case no runner selects is uncounted (missing); the real one is bound, via its runner.
+    assert_eq!(states, ["missing", "bound"], "{v}");
+    let item = &node(&v, "req_i")["evidence"][0];
+    assert_eq!(
+        item["runners"],
+        serde_json::json!(["tests/t.rs::run"]),
+        "{v}"
+    );
+    // A runner that selects the stub keeps it a stub, and the real case is unselected.
+    let v = report_with_toml(
+        "\n[[evidence.runner]]\ncases = \"cases/stub*/expect.toml\"\nunit = \"tests/t.rs::run\"\n",
+    );
+    assert_eq!(
+        states_of(&v, &["req_h", "req_i"]),
+        ["stub", "missing"],
+        "{v}"
+    );
+    assert!(
+        node(&v, "req_h")["evidence"][0].get("runners").is_none(),
+        "{v}"
+    );
+}

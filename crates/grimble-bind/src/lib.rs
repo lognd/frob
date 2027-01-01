@@ -438,6 +438,7 @@ pub fn bind(input: &BindInput<'_>) -> Binding {
 // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MA79RCS13FD7WCKEPH8YKKX2
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 pub fn bind_with_error_facts(
     input: &BindInput<'_>,
     error_facts: &BTreeMap<String, gob_ir::error_flow::ErrorFacts>,
@@ -478,7 +479,8 @@ pub fn bind_with_error_facts(
             ..Binding::default()
         };
     }
-    let code = timed("code", || code::Code::build(input.root, input.entries));
+    let code = timed("code", || code::Code::build(input.root, input.entries))
+        .with_runners(runner::load(input.root));
     let directives = timed("directives", || directives::scan(&code));
     let mut rel = timed("relation", || relation::build(&model, &code, &directives));
     let modeled: Vec<Selector> = input

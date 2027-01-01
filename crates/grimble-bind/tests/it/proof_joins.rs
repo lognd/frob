@@ -45,6 +45,7 @@ fn run(src: &str, verdicts: &Verdicts) -> VReport {
         default_status: NodeStatus::Accepted,
         task_id_pattern: None,
         narrow_via_children: false,
+        runners: None,
         verdicts,
     })
 }
@@ -166,6 +167,7 @@ fn derived(src: &str) -> (VReport, Verdicts) {
         default_status: NodeStatus::Accepted,
         task_id_pattern: None,
         narrow_via_children: false,
+        runners: None,
         verdicts: &verdicts,
     });
     (r, verdicts)

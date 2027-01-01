@@ -2094,11 +2094,13 @@ fn edge_json(e: &PlanEdge) -> Value {
 ///
 /// Per anchor, one object per cited test unit of each `verified_by` clause: `{clause, for, unit, kind,
 /// asserts, assertion_sites, via_helper, counts, why}`; a clause that cites only non-stub cases gives one
-/// `{clause, for, case: true, kind: "test"}` object. `kind` is `test`, `property` or `static`; `differential`
+/// `{clause, for, case: true, kind: "test"}` object, or with `[[evidence.runner]]` declared one object per
+/// runner that runs its cases, which adds `{runner, cases}`. `kind` is `test`, `property` or `static`; `differential`
 /// needs a case runner with an `oracle` (slice 7). `counts` is `yes`, `no` or `unknown` from the assertion
 /// and generated-input rules (slice 3); the level follows with slices 5 and 6.
 // frob:ticket 01M9X0DNS8YE3DKM6SFW2G4ECA
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
+// frob:ticket 01MB783XW4BFCTK0GFCN1678V2
 pub fn evidence_items(
     model: &Model,
     rel: &Relation,
@@ -2138,9 +2140,15 @@ pub fn evidence_items(
                     last["skip"] = json!({"source": m.source, "reason": m.reason});
                 }
             }
-            if r.case_ok {
+            if r.case_ok && r.case_runners.is_empty() {
                 list.push(json!({
                     "clause": c.anchor, "for": target, "case": true, "kind": "test",
+                }));
+            }
+            for run in &r.case_runners {
+                list.push(json!({
+                    "clause": c.anchor, "for": target, "case": true, "kind": "test",
+                    "runner": run.unit, "cases": run.cases.len(),
                 }));
             }
         }
