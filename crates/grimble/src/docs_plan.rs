@@ -60,17 +60,27 @@ impl Command for DocsPlan {
     // frob:ticket 01MB8Z5H4EK1HEBHN8RMAJCCNP
     fn run(&self, ctx: &Context) -> Outcome<DocsPlanData> {
         let root = locate_root(&ctx.cwd);
-        let items = plan_view::load_items(&root)?;
-        let (file, mine) = of_plan(&items, &self.name)?;
-        let view = plan_view::data(&mine, &plan_view::binary_has);
-        let table = plan_view::markdown(&view);
-        tracing::info!(file, rows = view.items.len(), "plan table rendered");
+        let (file, table) = plan_table(&root, &self.name)?;
+        tracing::info!(file, rows = table.len(), "plan table rendered");
         Ok(Payload::new(DocsPlanData {
             file,
             table: table.clone(),
         })
         .with_rendered(table))
     }
+}
+
+/// The plan file path and the markdown table of `design/plan/NAME.grmb` under `root`: the one
+/// rendering `docs plan` prints and a `<!-- gen:plan NAME -->` page block is compared with.
+///
+/// # Errors
+/// The plan tree cannot be read, or `name` is no plan file with items.
+// frob:ticket 01MB94STEKHW92XV9WKRNA6DT2
+pub fn plan_table(root: &std::path::Path, name: &str) -> Result<(String, Vec<String>), CliError> {
+    let items = plan_view::load_items(root)?;
+    let (file, mine) = of_plan(&items, name)?;
+    let view = plan_view::data(&mine, &plan_view::binary_has);
+    Ok((file, plan_view::markdown(&view)))
 }
 
 /// The plan file path and its items; a name no plan file has is a usage error listing the plans

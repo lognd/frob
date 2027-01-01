@@ -11,6 +11,7 @@ pub mod grl_catalog;
 pub mod inline;
 pub mod keywords;
 pub mod languages;
+pub mod plan_blocks;
 pub mod rules;
 pub mod rules_index;
 pub mod schemas;
@@ -32,6 +33,7 @@ pub fn source_of(kind: &str) -> &'static str {
         "decisions" => "docs/decisions/decisions.toml",
         "docs-index" => "status headers of the documents under docs",
         "keywords" => "KEYWORDS in grimble-model",
+        "plan-blocks" => "design/plan/*.grmb and the probes of grimble docs plan",
         "vocab" => {
             "keyword tables in grimble-model, the GRL catalog in gob-plan and the language reference"
         }

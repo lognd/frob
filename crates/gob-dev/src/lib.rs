@@ -68,6 +68,8 @@ pub enum Kind {
     Embedded,
     /// The reserved-word list in the grimble LANGUAGE.md, spliced between its `gen:keywords` markers.
     Keywords,
+    /// Plan tables spliced into design pages between `gen:plan` markers.
+    PlanBlocks,
     /// The vocabulary cheat sheet `docs/reference/vocabulary.md`, read from the keyword and GRL tables.
     Vocab,
     /// Everything above.
@@ -104,6 +106,9 @@ pub enum GenError {
     /// The keyword list could not be spliced.
     #[error(transparent)]
     Keywords(#[from] render::keywords::KeywordsError),
+    /// The plan blocks could not be spliced.
+    #[error(transparent)]
+    PlanBlocks(#[from] render::plan_blocks::PlanBlocksError),
     /// The vocabulary registry could not be built.
     #[error(transparent)]
     Vocab(#[from] vocab::VocabError),
@@ -170,6 +175,11 @@ pub fn generate(kind: Kind, crates_dir: &Path) -> Result<Vec<GenFile>, GenError>
         // frob:ticket 01M9X5TBWHBR8991E27444GXNY
         let root = crates_dir.parent().unwrap_or(crates_dir);
         files.extend(render::keywords::generate(root, frob.keywords)?);
+    }
+    if all || kind == Kind::PlanBlocks {
+        // frob:ticket 01MB94STEKHW92XV9WKRNA6DT2
+        let root = crates_dir.parent().unwrap_or(crates_dir);
+        files.extend(render::plan_blocks::generate(root)?);
     }
     if all || kind == Kind::Vocab {
         // frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2

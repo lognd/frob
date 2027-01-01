@@ -360,6 +360,38 @@ A slice that builds a production flips its tutorial topic: the landing change fo
 
 Earliest starts, by wave: (1) L0, then L1 with L2. (2) L3, L4, L7 in parallel. (3) L5 and L6. (4) L8, L9, L11, L13. (5) L10, L12, L14, L17, L19. (6) L15, then L16, L18, L20. L0 to L9 are the language; L10 to L20 each add one guarantee and can stop anywhere. The cheapest useful cut is L0 to L6.
 
+### 8.1 Derived state of the slices
+
+The table below is generated from `design/plan/language-v2.grmb` by `grimble docs plan language-v2` (work-truth.md 2.3); the state column is derived from the probes, never written by hand. The section 8 table above keeps the prose.
+
+<!-- gen:plan language-v2 -->
+| Item | State | Lane | Size | Needs | Ticket | Obligations |
+|---|---|---|---|---|---|---|
+| need_language_v2 | no-delivers | - | - | - | - | 0 |
+| req_language_v2 | no-delivers | - | - | - | - | 0 |
+| slice_l0 | no-delivers | D | S | - | - | 0 |
+| slice_l1 | no-delivers | P | L | slice_l0 | - | 0 |
+| slice_l2 | built | E, B | S | slice_l1 | - | 0 |
+| slice_l3 | no-delivers | P | M | slice_l1 | - | 0 |
+| slice_l4 | built | E | S | - | - | 0 |
+| slice_l5 | built | E | M | slice_l3 | - | 0 |
+| slice_l6 | no-delivers | C | M | slice_l3 | - | 0 |
+| slice_l7 | built | B | S | slice_l3 | - | 0 |
+| slice_l8 | no-delivers | V | S | slice_l6 | - | 0 |
+| slice_l9 | built | A, P | M | - | - | 0 |
+| slice_l10 | no-delivers | K, E | M | - | - | 0 |
+| slice_l11 | planned | C | S | slice_l6 | - | 0 |
+| slice_l12 | planned | C, A | M | slice_l6 | - | 0 |
+| slice_l13 | built | E | S | - | - | 0 |
+| slice_l14 | built | S, E | M | slice_l6 | - | 0 |
+| slice_l15 | planned | C | M | slice_l12 | - | 0 |
+| slice_l16 | no-delivers | K | M | slice_l15, slice_l10 | - | 0 |
+| slice_l17 | built | G | M | - | - | 0 |
+| slice_l18 | planned | C, E | M | slice_l12, slice_l15 | - | 0 |
+| slice_l19 | built | I, K | L | - | - | 0 |
+| slice_l20 | no-delivers | G | M | - | - | 0 |
+<!-- /gen:plan -->
+
 ## 9. Owner decisions (answered 2026-12-17)
 
 1. **FLOW010 scope: A** (only where an `only via` claim names the mediator).

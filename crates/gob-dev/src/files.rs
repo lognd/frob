@@ -124,7 +124,8 @@ pub fn apply(root: &Path, files: &[GenFile], mode: Mode) -> Result<Applied, File
                 // Inline inputs and embedded mirrors are verbatim text and cannot carry a marker.
                 let inline = crate::render::inline::is_inline_path(&file.path)
                     || crate::embedded::is_embedded_path(&file.path)
-                    || crate::render::keywords::is_spliced_path(&file.path);
+                    || crate::render::keywords::is_spliced_path(&file.path)
+                    || crate::render::plan_blocks::has_block(&file.content);
                 if !inline
                     && let Some(text) = existing.as_deref()
                     && let Some(problem) = marker_problem(text)

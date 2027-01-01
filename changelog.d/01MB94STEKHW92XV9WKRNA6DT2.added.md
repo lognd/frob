@@ -1,0 +1,1 @@
+Design pages can hold a `<!-- gen:plan NAME -->` ... `<!-- /gen:plan -->` block that `cargo dev gen` (kind `plan-blocks`) fills with the table of `grimble docs plan NAME`, so `gen --check` reports a hand-edited or stale plan table as drift. `docs/design/grimble/language-v2.md` section 8.1 is the first page to use it.
