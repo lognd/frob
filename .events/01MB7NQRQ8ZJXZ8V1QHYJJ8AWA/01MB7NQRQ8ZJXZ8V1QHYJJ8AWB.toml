@@ -1,0 +1,12 @@
+kind = "create"
+title = "tutorial: frob board topic (see the work on the board)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given a newcomer reads the board topic, when they run the commands it shows, then each command and flag exists and the page passes the tutorial checker"]
+body = "Standalone: tutorial coverage: the board verb is taught nowhere"
+at = "2027-01-01T03:47:14Z"
+actor = "lognd"
+rev = 1
