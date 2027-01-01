@@ -3002,9 +3002,84 @@ impl<'a> Checker<'a> {
         self.claim_verdict(rec, subject.span, &Verdict::Satisfied, anchor);
     }
 
+    // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+    /// A `where` claim: lower it to one `never X rel Y` member per ordered pair (claim-compaction.md 4.3) and judge each
+    /// member with the verdict of its hand-written twin. The parent's verdict is the conjunction (Q2).
+    fn where_members(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, span: Span, anchor: &str) {
+        let ClaimWhat::Where {
+            depends,
+            subject,
+            object,
+            key,
+            cmp,
+            lhs,
+            rhs,
+        } = w
+        else {
+            return;
+        };
+        let spec = crate::where_claim::Spec {
+            subject: &subject.text,
+            object: &object.text,
+            key: &key.text,
+            cmp: *cmp,
+            lhs: &lhs.text,
+            rhs: &rhs.text,
+            span,
+        };
+        let low = crate::where_claim::lower(&self.idx, rec.file, &spec);
+        for p in low.problems {
+            self.raise("MDL009", None, p.file, p.span, p.message, anchor);
+        }
+        let graph = if *depends {
+            crate::claim::Graph::Dependency
+        } else {
+            crate::claim::Graph::Data
+        };
+        let path = |full: &str| RefPath {
+            rooted: false,
+            segments: full.split('.').map(str::to_owned).collect(),
+            span,
+        };
+        let mut parent = Verdict::Satisfied;
+        for m in low.members {
+            let name = format!("{anchor}[{}, {}]", m.ends.0, m.ends.1);
+            let v = match &m.undecided {
+                Some(why) => Verdict::Unresolved(format!(
+                    "`never {} {} {}` ({}): {why}",
+                    m.ends.0,
+                    if *depends { "depends on" } else { "flows to" },
+                    m.ends.1,
+                    m.note
+                )),
+                None => {
+                    let v = crate::claim::flow_verdict(
+                        &self.idx,
+                        &[],
+                        (&path(&m.ends.0), &path(&m.ends.1)),
+                        (false, graph),
+                        self.idx.degraded,
+                    );
+                    crate::claim::with_note(v, &m.note)
+                }
+            };
+            if *depends {
+                self.facts.deferred.push((name.clone(), "CLAIM003"));
+            }
+            parent = match (&parent, &v) {
+                (Verdict::Refuted(_), _) | (_, Verdict::Satisfied) => parent,
+                (_, Verdict::Refuted(_)) | (Verdict::Satisfied, _) => v.clone(),
+                _ => parent,
+            };
+            self.claim_verdict(rec, span, &v, &name);
+        }
+        self.facts.verdicts.push((anchor.to_owned(), parent));
+    }
+
     // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
     fn what(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, anchor: &str) {
         match w {
+            ClaimWhat::Where { subject, .. } => self.where_members(rec, w, subject.span, anchor),
             ClaimWhat::DependsVia(a, b, via) => {
                 for r in [a, b].into_iter().chain(via) {
                     self.resolve_kind(

@@ -219,7 +219,10 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::Versioning(_) => "versioning",
         ClauseKind::What(ClaimWhat::Noflow(..)) => "noflow",
         ClauseKind::What(ClaimWhat::Reach(..)) => "reach",
-        ClauseKind::What(ClaimWhat::Depends(..) | ClaimWhat::DependsVia(..)) => "depends",
+        // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+        ClauseKind::What(
+            ClaimWhat::Depends(..) | ClaimWhat::DependsVia(..) | ClaimWhat::Where { .. },
+        ) => "depends",
         ClauseKind::What(ClaimWhat::Survives { .. }) => "survives",
         ClauseKind::What(ClaimWhat::Never { .. }) => "never",
         ClauseKind::What(ClaimWhat::Assumed { .. }) => "assumed statement",
@@ -505,6 +508,26 @@ pub fn clause_text(k: &ClauseKind) -> String {
         ClauseKind::What(ClaimWhat::Depends(a, b)) => {
             format!("never {} depends on {}", a.written(), b.written())
         }
+        // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+        ClauseKind::What(ClaimWhat::Where {
+            depends,
+            subject,
+            object,
+            key,
+            cmp,
+            lhs,
+            rhs,
+        }) => format!(
+            "never {} {} {} where attr {} of {} {} attr {} of {}",
+            subject.text,
+            if *depends { "depends on" } else { "flows to" },
+            object.text,
+            key.text,
+            lhs.text,
+            cmp.text(),
+            key.text,
+            rhs.text
+        ),
         ClauseKind::What(ClaimWhat::DependsVia(a, b, via)) => format!(
             "{} depends on {} only via {}",
             a.written(),

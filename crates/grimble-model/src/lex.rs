@@ -53,6 +53,11 @@ pub enum Punct {
     TryArrow,
     /// `*` (the impl wildcard target, grmb-spec 2)
     Star,
+    // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+    /// `<` (the `where` comparison, claim-compaction.md 4.1)
+    Lt,
+    /// `>` (refused in a `where` claim with a swap-the-operands fix line)
+    Gt,
 }
 
 /// THE separator between a slot name and its value in an argument list (`host="x"`). Every
@@ -96,6 +101,8 @@ impl Punct {
             Self::FatArrow => "=>",
             Self::TryArrow => "-!>",
             Self::Star => "*",
+            Self::Lt => "<",
+            Self::Gt => ">",
         }
     }
 }
@@ -723,6 +730,8 @@ impl Lexer<'_> {
             (b'!', _) => (Punct::Bang, 1),
             (b'~', _) => (Punct::Tilde, 1),
             (b'*', _) => (Punct::Star, 1),
+            (b'<', _) => (Punct::Lt, 1),
+            (b'>', _) => (Punct::Gt, 1),
             _ => {
                 let c = self.src[self.pos..].chars().next().unwrap_or('?');
                 self.pos += c.len_utf8();

@@ -72,6 +72,7 @@ pub const CONTEXTUAL_WORDS: &[&str] = &[
     "stands_for",
     "to",
     "uses",
+    "where",
 ];
 
 /// True when `word` is reserved.
@@ -319,6 +320,37 @@ fn removed_form_text(word: &str) -> Option<String> {
         ),
         _ => None,
     }
+}
+
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// The one canonical spelling every `where` near miss points at (claim-compaction.md 4.1).
+const WHERE_FORM: &str = "never A depends on B where attr K of A <= attr K of B;";
+
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// The MDL000 text of a clause that begins with a word of an older layering spelling, or `None` (claim-compaction.md 4.7).
+/// The parser knows these words only to print this fix line.
+pub fn where_near_miss(word: &str) -> Option<String> {
+    let see = "see `grimble explain where`";
+    match word {
+        "layered" | "depends" | "strictly" | "no" => Some(format!(
+            "a layer fence is one quantified claim; write `{WHERE_FORM}` (use `<` to let same-layer nodes depend on each other); {see}"
+        )),
+        "layers" | "tiers" => Some(format!(
+            "give each node `attr layer = N;` and write the `where` claim `{WHERE_FORM}`; {see}"
+        )),
+        "forall" | "every" => Some(format!(
+            "a `where` claim quantifies over the nodes that carry the attr: `never A depends on B where ...`; {see}"
+        )),
+        _ => None,
+    }
+}
+
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// The MDL000 text of a word that follows a `where` claim's comparison where `;` belongs (claim-compaction.md 4.7).
+pub fn where_exception_message(word: &str) -> Option<String> {
+    matches!(word, "except" | "ignore" | "skip" | "allow").then(|| {
+        "a `where` claim has no exceptions: change the node's attr, or write `accept CLAIM001 on C[X, Y] owner= until= because=` for one member; see `grimble explain where`".to_owned()
+    })
 }
 
 /// The MDL000 text for a `bound` metric that was renamed (language-v2.md 3.7).

@@ -361,6 +361,32 @@ pub struct Versioning {
     pub attrs: Vec<KeyVal>,
 }
 
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// The comparison of a `where` claim (claim-compaction.md 4.1); `>` and `>=` are refused with a swap-the-operands fix line.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum CmpOp {
+    /// `<`
+    Lt,
+    /// `<=`
+    Le,
+    /// `=`
+    Eq,
+    /// `!=`
+    Ne,
+}
+
+impl CmpOp {
+    /// The spelling.
+    pub const fn text(self) -> &'static str {
+        match self {
+            Self::Lt => "<",
+            Self::Le => "<=",
+            Self::Eq => "=",
+            Self::Ne => "!=",
+        }
+    }
+}
+
 /// What a claim proposes.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum ClaimWhat {
@@ -372,6 +398,26 @@ pub enum ClaimWhat {
     Depends(RefPath, RefPath),
     /// `A depends on B only via C[, D];`: every declared dependency path from A to B passes a mediator, and at least one path exists (flows-v2.md 5.3).
     DependsVia(RefPath, RefPath, Vec<RefPath>),
+    // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+    /// `never A depends on B where attr K of A <= attr K of B;` (or `flows to`): one claim over every ordered pair of
+    /// distinct nodes that carry `attr K` and satisfy the comparison (claim-compaction.md 4.1). The check lowers it to one
+    /// `never X rel Y` member per pair, named `C[X, Y]`.
+    Where {
+        /// `depends on` (true) or `flows to` (false).
+        depends: bool,
+        /// The subject variable `A`.
+        subject: Ident,
+        /// The object variable `B`.
+        object: Ident,
+        /// The attribute key compared.
+        key: Ident,
+        /// The comparison.
+        cmp: CmpOp,
+        /// The variable of the left term.
+        lhs: Ident,
+        /// The variable of the right term.
+        rhs: Ident,
+    },
     // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
     /// `G survives A, B;` or `G survives all but A, B;`: the goal or scenario `G` is met while each unit is out (the exact form: while any unit but the listed ones is out) (design-guarantees.md 6).
     Survives {

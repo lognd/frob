@@ -113,6 +113,17 @@ fn removed_example(word: &str) -> Option<&'static str> {
     }
 }
 
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// The grammar, meaning and a worked example of an adopted contextual word whose page needs more than its row.
+fn adopted_example(word: &str) -> Option<&'static str> {
+    match word {
+        "where" => Some(
+            "A layer fence is one claim over every pair of nodes that carry an attribute:\n\n```\nnode io  : trusted { clearance Internal; attr layer = 1; }\nnode cli : trusted { clearance Internal; attr layer = 2; }\n\nclaim crate_fence { never A depends on B where attr layer of A <= attr layer of B; }\n```\n\nGrammar: `never A depends on B where attr K of A CMP attr K of B;` (or `flows to`), with `CMP` one of `<`, `<=`, `=`, `!=`. `A` and `B` are variables (one capital letter), one key, one comparison; `>` and `>=` are refused (swap the operands).\n\nMeaning: the claim lowers to one `never X depends on Y` member per ordered pair of distinct nodes that both carry `attr K` and satisfy the comparison, named `crate_fence[X, Y]`. `<=` forbids same-layer dependencies; `<` allows them. Members depend on the attributes only, never on the flows, and are decided transitively like any `never ... depends on`. A node with no `attr K` is outside the claim.\n\nErrors: MDL009 `where-shape`, `where-not-number`, `where-vacuous` (no member), `where-test-node`; CLAIM003 `attr-undecided` for a non-number under `<` or `<=`.\n\nNext: the design is docs/design/grimble/claim-compaction.md; `grimble explain MDL009` lists the rule.\n",
+        ),
+        _ => None,
+    }
+}
+
 /// The section of one row: its facts, what to write instead, and its neighbours.
 // frob:ticket 01MA3PAPGRH6EQNK7BRRW6N5KR
 fn section(found: &Word, all: &[Word]) -> String {
@@ -135,6 +146,9 @@ fn section(found: &Word, all: &[Word]) -> String {
             out.push_str("\n## Example\n\n");
             out.push_str(example);
         }
+    } else if let Some(example) = adopted_example(found.word) {
+        out.push_str("\n## Grammar and example\n\n");
+        out.push_str(example);
     } else if found.status == "planned" {
         out.push_str(
             "\n## What to do\n\nThe word is designed but not built; do not write it yet.\n",
@@ -193,6 +207,19 @@ mod tests {
         assert!(text.contains("Status: removed"), "{text}");
         assert!(text.contains("on_fault"), "{text}");
         assert!(page("no-such-word").is_none());
+    }
+
+    // frob:tests crates/grimble/src/vocab_page.rs::adopted_example
+    #[test]
+    fn the_where_page_shows_the_grammar_and_an_example() {
+        let (_, text) = page("where").expect("where is an adopted word");
+        assert!(text.contains("Status: adopted"), "{text}");
+        assert!(text.contains("## Grammar and example"), "{text}");
+        assert!(
+            text.contains("never A depends on B where attr layer of A <= attr layer of B;"),
+            "{text}"
+        );
+        assert!(text.contains("crate_fence[X, Y]"), "{text}");
     }
 
     // frob:tests crates/grimble/src/vocab_page.rs::removed_example

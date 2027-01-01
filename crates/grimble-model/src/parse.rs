@@ -15,11 +15,11 @@ use gob_walk::Selector;
 use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
-    Atom, Attachments, Callback, ClaimWhat, Clause, ClauseKind, Direction, Entity, EntityKind,
-    Evidence, ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg, ForbidExcept,
-    GrantSlot, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl, ModuleKind,
-    ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse, TopException,
-    Value, VersionHeader, Versioning,
+    Atom, Attachments, Callback, ClaimWhat, Clause, ClauseKind, CmpOp, Direction, Entity,
+    EntityKind, Evidence, ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg,
+    ForbidExcept, GrantSlot, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl,
+    ModuleKind, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse,
+    TopException, Value, VersionHeader, Versioning,
 };
 use crate::keywords::is_keyword;
 use crate::lex::{Comment, CommentKind, Punct, Tok, Token, lex};
@@ -1540,6 +1540,9 @@ impl Parser<'_> {
                     self.expect_kw("to")?;
                 }
                 let b = self.ref_path("a node name")?;
+                if self.at_kw("where") {
+                    return Ok(ClauseKind::What(self.where_claim(depends, (&a, &b))?));
+                }
                 if depends && self.at_kw("except") {
                     return fail(
                         self.peek().span,
@@ -1654,11 +1657,121 @@ impl Parser<'_> {
             other => {
                 return fail(
                     start,
-                    crate::keywords::renamed_message(other)
+                    crate::keywords::where_near_miss(other)
+                        .or_else(|| crate::keywords::renamed_message(other))
                         .unwrap_or_else(|| format!("unexpected `{other}`, expected a clause")),
                 );
             }
         })
+    }
+
+    // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+    /// `where attr K of V1 CMP attr K of V2` after `never A depends on B` / `never A flows to B`
+    /// (claim-compaction.md 4.1). The variables and the shared key are checked where the model is
+    /// (MDL009); the near misses of 4.7 are refused here with their fix line.
+    fn where_claim(&mut self, depends: bool, (a, b): (&RefPath, &RefPath)) -> PResult<ClaimWhat> {
+        self.bump();
+        let var = |p: &RefPath| Ident {
+            text: p.segments.join("."),
+            raw: false,
+            span: p.span,
+        };
+        let (lhs_key, lhs) = self.where_term()?;
+        let cmp = self.where_cmp()?;
+        let (rhs_key, rhs) = self.where_term()?;
+        if rhs_key.text != lhs_key.text {
+            self.diags.push(Diagnostic::new(
+                "MDL009",
+                rhs_key.span,
+                format!(
+                    "where-shape: a `where` claim compares one key on both sides, found `{}` and `{}`; see `grimble explain where`",
+                    lhs_key.text, rhs_key.text
+                ),
+            ));
+        }
+        if let Tok::Ident(w) = self.peek().tok.clone() {
+            if let Some(msg) = crate::keywords::where_exception_message(&w) {
+                return fail(self.peek().span, msg);
+            }
+            if w == "and" || w == "or" {
+                self.diags.push(Diagnostic::new(
+                    "MDL009",
+                    self.peek().span,
+                    "where-shape: a `where` claim has exactly one comparison, with no `and` or `or`; see `grimble explain where`",
+                ));
+                while !self.at_p(Punct::Semi) && !self.at_p(Punct::RBrace) && !self.at_eof() {
+                    self.bump();
+                }
+            }
+        }
+        Ok(ClaimWhat::Where {
+            depends,
+            subject: var(a),
+            object: var(b),
+            key: lhs_key,
+            cmp,
+            lhs,
+            rhs,
+        })
+    }
+
+    // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+    /// One term of a `where` comparison: `attr KEY of VAR`. `A.layer`, `layer(A)` and `attr(A, layer)` are MDL000.
+    fn where_term(&mut self) -> PResult<(Ident, Ident)> {
+        let span = self.peek().span;
+        let near = |what: &str| {
+            fail(
+                span,
+                format!(
+                    "`{what}` is not a `where` term; write `attr KEY of VAR`, for example `attr layer of A`; see `grimble explain where`"
+                ),
+            )
+        };
+        if self.at_kw("attr") && !self.peek_n(1).tok.is_word() {
+            return near("attr(A, KEY)");
+        }
+        if !self.at_kw("attr") {
+            if self.peek().tok.is_word() && self.peek_n(1).tok == Tok::P(Punct::LParen) {
+                return near("layer(A)");
+            }
+            if self.peek().tok.is_word() && self.peek_n(1).tok == Tok::P(Punct::Dot) {
+                return near("A.layer");
+            }
+            return self.unexpected("`attr KEY of VAR`");
+        }
+        self.bump();
+        let key = self.any_ident("an attribute key")?;
+        self.expect_kw("of")?;
+        let var = self.any_ident("a variable")?;
+        Ok((key, var))
+    }
+
+    // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+    /// The comparison of a `where` claim: `<`, `<=`, `=` or `!=`; `>` and `>=` name the swapped form.
+    fn where_cmp(&mut self) -> PResult<CmpOp> {
+        let t = self.peek().clone();
+        let op = match t.tok {
+            Tok::P(Punct::Lt) => CmpOp::Lt,
+            Tok::P(Punct::Le) => CmpOp::Le,
+            Tok::P(Punct::Eq) => CmpOp::Eq,
+            Tok::P(Punct::Ne) => CmpOp::Ne,
+            Tok::P(Punct::Gt | Punct::Ge) => {
+                let (from, to) = if t.tok == Tok::P(Punct::Gt) {
+                    (">", "<")
+                } else {
+                    (">=", "<=")
+                };
+                return fail(
+                    t.span,
+                    format!(
+                        "`{from}` is not a `where` comparison; swap the operands and write `{to}`, for example `attr layer of B {to} attr layer of A`; see `grimble explain where`"
+                    ),
+                );
+            }
+            _ => return self.unexpected("`<`, `<=`, `=` or `!=`"),
+        };
+        self.bump();
+        Ok(op)
     }
 
     fn because_opt(&mut self) -> PResult<Option<Spanned<String>>> {

@@ -198,6 +198,21 @@ pub fn flow_verdict(
     verdict
 }
 
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// A member verdict with the values the comparison read put after the claim text: "`never X depends on Y` (attr layer 7 <= 8) is
+/// refuted ..." (claim-compaction.md 4.5). A message that does not begin with the claim text gets the note in front.
+pub(crate) fn with_note(v: Verdict, note: &str) -> Verdict {
+    let put = |m: String| match m.find("` ") {
+        Some(i) if m.starts_with("`never ") => format!("{} ({note}){}", &m[..=i], &m[i + 1..]),
+        _ => format!("({note}) {m}"),
+    };
+    match v {
+        Verdict::Satisfied => Verdict::Satisfied,
+        Verdict::Refuted(m) => Verdict::Refuted(put(m)),
+        Verdict::Unresolved(m) => Verdict::Unresolved(put(m)),
+    }
+}
+
 // frob:ticket 01MA59CRV9S54ATG0RP6FH3J64
 /// Decide `a depends on b only via c, d` on the declared dependency graph, transitively.
 ///

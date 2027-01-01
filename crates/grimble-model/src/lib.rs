@@ -59,6 +59,7 @@ pub mod text;
 pub mod unit_alias;
 pub mod unit_expr;
 pub mod units;
+mod where_claim;
 pub mod work_plan;
 
 mod atoms;

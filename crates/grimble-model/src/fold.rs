@@ -1015,6 +1015,28 @@ fn flow_label_t(key: &str, l: &FlowLabel, sp: Span) -> (T, Place) {
 
 fn what_t(w: &ClaimWhat, sp: Span) -> T {
     match w {
+        // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+        ClaimWhat::Where {
+            depends,
+            subject,
+            object,
+            key,
+            cmp,
+            lhs,
+            rhs,
+        } => apply(
+            "where",
+            sp,
+            vec![
+                lit("text", if *depends { "depends" } else { "flows" }, sp),
+                reference(&subject.text, subject.span),
+                reference(&object.text, object.span),
+                lit("text", &key.text, key.span),
+                lit("text", cmp.text(), sp),
+                reference(&lhs.text, lhs.span),
+                reference(&rhs.text, rhs.span),
+            ],
+        ),
         ClaimWhat::Depends(a, b) => apply(
             "depends",
             sp,
