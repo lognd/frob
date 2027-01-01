@@ -7,8 +7,8 @@ priority = "medium"
 points = 2
 reporter = "lognd"
 created = "2027-01-01T06:39:38Z"
-updated = "2027-01-01T07:01:46Z"
-labels = ["standalone"]
+updated = "2027-01-01T08:38:25Z"
+labels = ["standalone", "no-story"]
 scope = ["crates/frob-release/src/changelog.rs", "crates/frob-release/src/criteria.rs", "crates/frob-release/src/config.rs", "crates/frob-lease/src/overlap.rs"]
 
 [[acceptance]]
