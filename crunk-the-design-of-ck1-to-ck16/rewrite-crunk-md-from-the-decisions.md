@@ -8,14 +8,10 @@ points = 5
 parent = "01MA2PT9FREMZ9KWERVWS4T09B"
 reporter = "lognd"
 created = "2026-12-25T14:39:19Z"
-updated = "2026-12-25T14:40:43Z"
+updated = "2027-01-01T09:35:39Z"
 idempotency_key = "open-2026-12-C26"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["docs/design/crunk/**", "docs/design/shared/config-consolidation.md"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "`crunk.md` and `config-consolidation.md` 4.6 name no file kind, key or command that the decisions removed"
