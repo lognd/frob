@@ -4,10 +4,11 @@ title = "vmodel slice 7d: wire evidence runners into status and closure"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 parent = "01M9X0DR2MYFTZ6NM2JFKPF7ZV"
 reporter = "lognd"
 created = "2026-12-31T23:49:13Z"
-updated = "2026-12-31T23:49:13Z"
+updated = "2027-01-01T01:03:13Z"
 
 [[acceptance]]
 text = "Given [[evidence.runner]] declarations when vmodel status and closure count case evidence then each runner is one counted item, and stub and unselected cases are uncounted"
