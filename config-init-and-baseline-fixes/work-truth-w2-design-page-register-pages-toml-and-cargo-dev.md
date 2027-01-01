@@ -2,7 +2,8 @@
 id = "01MA4C4TRWFJAX0SK67A8S2DC5"
 title = "work-truth W2: design page register (pages.toml) and cargo dev pages report for WORK020 and header status"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 2
 parent = "01MAGAR67NSPJH9BMN0FYNVP8Y"
