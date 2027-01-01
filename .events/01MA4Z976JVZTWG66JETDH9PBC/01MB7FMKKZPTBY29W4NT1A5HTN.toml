@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Triage 2026-12-31: acceptance is met in code by 956b5da95f7: probes (grimble-model work_plan.rs delivers lines, grimble plan_view.rs probe states) read artifact-item delivers, not a page header; tests plan_view::the_binary_probes_rules_keywords_productions_verbs_and_config_keys, work_plan duplicate-delivers test, corpus plan/work004-fire and work004-clean. A commit evidence record is attached. closeout refuses: E-DONE-CLASS-LOW (free-form criterion has landed, needs attested), and an attestation --review fails with E-REVIEW-NO-RUNNER (no [review] runner on the base ref of this clone). Needs an attested record by an owner or reviewer agent. The 2026-12 decision comment says it stays open with the rest."
+at = "2027-01-01T02:00:40Z"
+actor = "lognd"
+rev = 1
