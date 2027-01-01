@@ -8,16 +8,16 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-17T19:15:04Z"
-updated = "2026-12-24T20:23:17Z"
+updated = "2027-01-01T15:12:58Z"
 idempotency_key = "e0-slice-T7"
 
 [[acceptance]]
 text = "Sh fences"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "Each flag exists"
-bound = false
+bound = true
 +++
 
 Slice T7 of docs/design/shared/tutorial.md. Needs: T4.
