@@ -6692,6 +6692,21 @@ reviewed = "76a4032bd52bde6921b43468e6332e0923365430ae7ff3c7ca521ad6ee941478"
 verdict = "ba8b5c0242a571db59d6f8714329ce81f4c7bee48908dda0954b598ddda4c118"
 
 [[symbol]]
+identity = "docs/tutorial/frob/mirror.md"
+symref = "docs/tutorial/frob/mirror.md"
+sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+body = "ab4d4bcc6ac45ed00d14881e55ea119aa4a7c2a338a9ffd762aba7fb342b787e"
+doc = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+attr = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+contract = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+acked_by = "lognd <logan@logandapp.com>"
+acked_at = "2027-01-01T06:52:03.592925Z"
+reason = "Ran the mirror page commands in a scratch repo with a built frob: mirror show and list run, mirror alias notes PROJ-123 then ticket show PROJ-123 finds the ticket, mirror recreate without a terminal exits 3 E-MIRROR-NEEDS-HUMAN; prose matches help for all four verbs; embedded copy byte-identical; manifest row sane"
+reviewer = "agent:independent-reviewer"
+reviewed = "35934a659a5014ca3db752af1e771c548e5ff5b3e85dd9fa8048b12c441502c2"
+verdict = "ef63a6896502633fff2b2e5098c5a50f530d4304874b987f67314d64c080caa5"
+
+[[symbol]]
 identity = "docs/tutorial/frob/ratchet.md"
 symref = "docs/tutorial/frob/ratchet.md"
 sig = "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
