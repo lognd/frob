@@ -221,16 +221,19 @@ fn next_stamp(report: &Report, prev: &Stamp, now: SystemTime) -> Stamp {
     }
 }
 
-// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
-/// Write `next` under `common`; a failure is a warning in the report.
-fn save_stamp(run: &mut Run<'_>, common: &Path, next: &Stamp) {
-    if let Err(e) = stamp::save(common, next) {
+// frob:ticket 01MB8646MBCDPWE6Y73JDMP9YZ
+/// Write `next` (when there is one) under `common`; a failure is a warning in the report.
+fn save_stamp(run: &mut Run<'_>, common: &Path, next: Option<Stamp>) {
+    let Some(next) = next else {
+        return;
+    };
+    if let Err(e) = stamp::save(common, &next) {
         run.warn(format!("gc stamp not saved: {e}"));
     }
 }
 
 // frob:ticket 01M9G9VM27BNH3GM7HT07JV6W5
-// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+// frob:ticket 01MB8646MBCDPWE6Y73JDMP9YZ
 /// Run one pass in `mode`; never fails, problems are warnings in the report.
 pub fn run(env: &Env<'_>, mode: Mode) -> Report {
     let started = Instant::now();
@@ -286,9 +289,7 @@ pub fn run(env: &Env<'_>, mode: Mode) -> Report {
     run.report.usage = usage;
     run.report.elapsed_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     let next = (mode != Mode::DryRun).then(|| next_stamp(&run.report, &stamp, env.now));
-    if let Some(next) = next {
-        save_stamp(&mut run, &common, &next);
-    }
+    save_stamp(&mut run, &common, next);
     tracing::info!(
         reclaimed = run.report.reclaimed_bytes,
         actions = run.report.actions.len(),

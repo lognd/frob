@@ -202,15 +202,20 @@ fn is_pushed(env: &WorktreeEnv<'_>, branch: &str) -> bool {
 ///
 /// A message when the path is not admitted or git refuses to remove the worktree
 /// (it is then left exactly as it was).
-// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+// frob:ticket 01MB8646MBCDPWE6Y73JDMP9YZ
 pub fn remove(env: &WorktreeEnv<'_>, cand: &Candidate) -> Result<u64, String> {
-    let Decision::Remove {
-        branch,
-        delete_branch,
-    } = &cand.decision
-    else {
+    let bytes = remove_checkout(env, cand)?;
+    drop_branch(env, &cand.decision);
+    Ok(bytes)
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// Remove the checkout directory of a [`Decision::Remove`] candidate through git; returns its bytes.
+// frob:ticket 01MB8646MBCDPWE6Y73JDMP9YZ
+fn remove_checkout(env: &WorktreeEnv<'_>, cand: &Candidate) -> Result<u64, String> {
+    if !matches!(cand.decision, Decision::Remove { .. }) {
         return Err("not a removal".to_owned());
-    };
+    }
     let canon = env.jail.admit(&cand.path).map_err(|e| e.to_string())?;
     let bytes = scan(&canon).bytes;
     let text = crate::pathtext::text(&canon);
@@ -223,12 +228,23 @@ pub fn remove(env: &WorktreeEnv<'_>, cand: &Candidate) -> Result<u64, String> {
         ));
     }
     tracing::info!(path = %Shown::of(&canon), bytes, "gc removed worktree");
-    if *delete_branch {
-        // Re-check the merge and delete against the tip just verified, so a commit made after the
-        // decision (the worktree is gone, but the branch is not) is never discarded.
+    Ok(bytes)
+}
+
+// frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
+/// Delete the merged branch of a removal that asked for it.
+///
+/// Re-checks the merge against the tip just verified, so a commit made after the decision (the
+/// worktree is gone, but the branch is not) is never discarded.
+// frob:ticket 01MB8646MBCDPWE6Y73JDMP9YZ
+fn drop_branch(env: &WorktreeEnv<'_>, decision: &Decision) {
+    if let Decision::Remove {
+        branch,
+        delete_branch: true,
+    } = decision
+    {
         delete_merged_branch(env, branch);
     }
-    Ok(bytes)
 }
 
 // frob:ticket 01MB7ZX9AS8ZNY1029N0CWEXPW
