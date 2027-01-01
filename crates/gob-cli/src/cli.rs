@@ -611,6 +611,7 @@ impl Cli {
 
     // frob:ticket 01MA5YTNGJPHQR5WKTQJJZXYB8
     // frob:ticket 01MA5YTRWWY32X2W3C0BXPT9RV
+    // frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
     /// Map a clap parse error: help/version succeed, everything else is usage.
     ///
     /// A bare `<product>` (no verb) is the front door: its remedy is `<product> next`, and the text
@@ -644,7 +645,8 @@ impl Cli {
             message,
         );
         if let Some(c) = command {
-            err = err.with_command(c);
+            let (c, text) = descend_to_leaf(&root, c);
+            err = err.with_command(c).with_remedy(text);
         } else if let Some(r) = remedy {
             err = err.with_remedy(r);
         }
@@ -776,6 +778,50 @@ fn usage_parts(
         return (message, Some(command.render()), Some(command));
     }
     (message, hint_remedy(e, group_subs, valid_options), None)
+}
+
+// frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+/// A suggested verb that is itself a group (`rule word`) is no command to run: descend to its first
+/// verb (`rule word list`), and return the remedy text naming that command first, then its siblings
+/// with their positionals (`frob rule word show WORD`).
+fn descend_to_leaf(
+    root: &clap::Command,
+    mut command: gob_diagnostics::RemedyCommand,
+) -> (gob_diagnostics::RemedyCommand, String) {
+    let group = command
+        .verb
+        .iter()
+        .try_fold(root, |n, word| n.find_subcommand(word));
+    let names: Vec<String> = group
+        .into_iter()
+        .flat_map(clap::Command::get_subcommands)
+        .filter(|c| !c.is_hide_set())
+        .map(|c| c.get_name().to_owned())
+        .collect();
+    let (Some(group), Some(first)) = (group, names.first()) else {
+        let text = command.render();
+        return (command, text);
+    };
+    let base = command.verb.join(" ");
+    command.verb.push(first.clone());
+    let mut text = command.render();
+    for name in names.iter().skip(1) {
+        let mut sibling =
+            gob_diagnostics::RemedyCommand::new(&command.product, &format!("{base} {name}"));
+        sibling.args = group
+            .find_subcommand(name)
+            .into_iter()
+            .flat_map(clap::Command::get_positionals)
+            .filter(|a| a.is_required_set())
+            .map(|a| {
+                a.get_value_names()
+                    .and_then(|v| v.first())
+                    .map_or_else(|| a.get_id().as_str().to_uppercase(), ToString::to_string)
+            })
+            .collect();
+        text = format!("{text}; or `{}`", sibling.render());
+    }
+    (command, text)
 }
 
 // frob:ticket 01MA5Z0TQ3KWF0HWQNKS2EGF67

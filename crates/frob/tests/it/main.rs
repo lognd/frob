@@ -71,6 +71,7 @@ mod release_status;
 mod remedy_verbs;
 mod rule_fix;
 mod rule_why;
+mod rule_word;
 mod serve_read_verbs;
 mod shared_files;
 mod shared_verbs;

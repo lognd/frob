@@ -31,6 +31,14 @@ pub const GROUPS: &[GroupDoc] = &[
         "tickets",
         "board show --brief",
     ),
+    // frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+    GroupDoc::new(
+        "rule word",
+        "Use when a rule needs a catalog word (a kind, verb or flag): `rule word list` prints every word, `rule word show WORD` prints one with its fields (the old `rule words` spelling is now these two verbs).",
+        "rule word show <word>",
+        "menu",
+        "rule word list",
+    ),
     GroupDoc::new(
         "pack",
         "Use when a rule pack or tool stage needs a person's review: `pack trust` reviews untrusted packs at a terminal.",

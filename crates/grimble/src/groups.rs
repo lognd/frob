@@ -52,6 +52,14 @@ pub const GROUPS: &[GroupDoc] = &[
         "menu",
         "rule test",
     ),
+    // frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+    GroupDoc::new(
+        "rule word",
+        "Use when a .grl rule needs a catalog word (a kind, verb or flag): `rule word list` prints every word, `rule word show WORD` prints one with its fields (the old `rule words` spelling is now these two verbs).",
+        "rule word show <word>",
+        "menu",
+        "rule word list",
+    ),
     GroupDoc::new(
         "scenario",
         "Use when a planning scenario needs reading: `scenario show` renders it as prose, `scenario trace` follows it to its steps.",

@@ -141,6 +141,26 @@ fn the_old_rule_words_remedy_names_the_new_verb() {
     assert!(remedy.contains("rule word"), "{env}");
 }
 
+// frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn the_old_rule_words_remedy_is_the_copyable_list_command() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, env, _) = grimble(dir.path(), &["rule", "words", "test", "--json"]);
+    let remedy = env["error"]["remedy"].as_str().unwrap_or_default();
+    assert!(remedy.starts_with("grimble rule word list"), "{env}");
+}
+
+// frob:ticket 01MB8XKBNYP2J88TFE0ZXK1HVQ
+// frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
+#[test]
+fn the_old_rule_words_remedy_also_names_word_show() {
+    let dir = tempfile::tempdir().unwrap();
+    let (_, env, _) = grimble(dir.path(), &["rule", "words", "test", "--json"]);
+    let remedy = env["error"]["remedy"].as_str().unwrap_or_default();
+    assert!(remedy.contains("grimble rule word show WORD"), "{env}");
+}
+
 // frob:ticket 01M97F90YH211STP5Z6X0N1WMW
 // frob:tests crates/gob-product/src/rule_cmd.rs::rule_verbs
 #[test]
