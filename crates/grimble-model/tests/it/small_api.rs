@@ -86,6 +86,30 @@ fn plan_items_report_span_id_and_step_name() {
 }
 
 #[test]
+// frob:tests crates/grimble-model/src/plan.rs::PlanItem.keyword
+fn plan_items_name_their_leading_keyword() {
+    let f = parse_file("m.grmb", PLAN.as_bytes());
+    assert!(f.diags.is_empty(), "{:?}", f.diags);
+    let Item::Plan(sys) = &f.items[0] else {
+        panic!("expected a plan item, got {:?}", f.items[0]);
+    };
+    assert_eq!(sys.keyword(), "system");
+    let PlanItem::System(s) = &**sys else {
+        panic!("expected a system");
+    };
+    let mut words: Vec<&str> = s
+        .items
+        .iter()
+        .filter_map(|i| match i {
+            Item::Plan(p) => Some(p.keyword()),
+            _ => None,
+        })
+        .collect();
+    words.sort_unstable();
+    assert_eq!(words, ["actor", "step"]);
+}
+
+#[test]
 // frob:tests crates/grimble-model/src/model.rs::ModelFiles.with_pack
 fn with_pack_enables_the_pack_by_id() {
     let pin = PackPin {

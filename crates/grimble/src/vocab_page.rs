@@ -157,6 +157,16 @@ mod tests {
         assert!(!word.group.is_empty());
     }
 
+    // frob:tests crates/grimble/src/vocab_page.rs::ids
+    #[test]
+    fn ids_lists_every_row_word_in_sheet_order() {
+        let listed = ids();
+        let rows = words();
+        assert_eq!(listed.len(), rows.len());
+        assert!(listed.iter().zip(&rows).all(|(id, w)| *id == w.word));
+        assert!(listed.contains(&"exempt"));
+    }
+
     // frob:tests crates/grimble/src/vocab_page.rs::page
     #[test]
     fn a_removed_word_page_says_what_to_write() {

@@ -292,6 +292,23 @@ mod tests {
         assert_eq!(agent.effective(2, Form::Free), None);
     }
 
+    // frob:tests crates/frob-evidence/src/class_low.rs::ClassFloors.skip
+    #[test]
+    fn skip_forgets_only_the_named_criteria() {
+        let mut f = floors(EvidenceClass::Measured, false);
+        f.newest.insert(
+            2,
+            Newest {
+                class: EvidenceClass::Landed,
+                reviewer: false,
+                failing: false,
+            },
+        );
+        f.skip(&[1, 9]);
+        assert_eq!(f.effective(1, Form::Free), None);
+        assert_eq!(f.effective(2, Form::Free), Some(EvidenceClass::Landed));
+    }
+
     // frob:ticket 01MAMTBJY0NAWRXJKN6Y06DS7C
     // frob:tests holds_failure
     #[test]

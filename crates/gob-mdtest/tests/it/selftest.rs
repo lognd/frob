@@ -298,3 +298,12 @@ fn a_spanless_unresolved_is_matched_by_the_header_assertion_only() {
         "{e}"
     );
 }
+
+// frob:tests crates/gob-mdtest/src/lib.rs::shown
+#[test]
+fn shown_renders_a_directory_for_the_failure_message() {
+    let text = gob_mdtest::shown(std::path::Path::new("corpus").join("nested").as_path());
+    assert!(text.contains("corpus"), "{text}");
+    assert!(text.contains("nested"), "{text}");
+    assert!(!text.is_empty());
+}
