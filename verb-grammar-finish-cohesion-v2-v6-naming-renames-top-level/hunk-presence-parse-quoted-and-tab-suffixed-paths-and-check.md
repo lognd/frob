@@ -8,8 +8,9 @@ points = 2
 parent = "01MAFZ4E1R8GHF1WN3K9WVJV9T"
 reporter = "lognd"
 created = "2026-11-15T06:10:19Z"
-updated = "2027-01-01T01:09:56Z"
+updated = "2027-01-01T02:30:51Z"
 labels = ["no-story", "good-first"]
+scope = ["crates/frob-land/src/hunk_presence.rs"]
 
 [[acceptance]]
 text = "A diff with a path containing a space or non-ASCII char is parsed to the correct path (unit test)"

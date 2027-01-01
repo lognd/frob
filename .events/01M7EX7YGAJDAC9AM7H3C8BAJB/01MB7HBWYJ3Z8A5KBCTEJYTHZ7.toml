@@ -1,0 +1,6 @@
+kind = "field"
+field = "scope"
+new = ["crates/frob-land/src/hunk_presence.rs"]
+at = "2027-01-01T02:30:51Z"
+actor = "lognd"
+rev = 1
