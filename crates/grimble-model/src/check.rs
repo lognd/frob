@@ -672,6 +672,7 @@ impl<'a> Checker<'a> {
         self.flush_no_file();
     }
 
+    // frob:ticket 01MB9DFBCE2AJCNX2V4XZSTKWY
     /// The scope an `accept` for MDL005 gives a selector: its item or file, else none (groupable model-wide).
     fn mdl005_scope(&self, rec: &EntityRec<'_>) -> Option<String> {
         let is_mdl005 = |x: &crate::ast::Exception| x.rule.text == "MDL005";
@@ -681,7 +682,7 @@ impl<'a> Checker<'a> {
             .iter()
             .any(|c| matches!(&c.kind, ClauseKind::Exception(x) if is_mdl005(x)))
         {
-            return Some(format!("entity/{}", rec.full));
+            return Some(format!("item/{}", rec.full));
         }
         self.idx
             .top_exceptions
