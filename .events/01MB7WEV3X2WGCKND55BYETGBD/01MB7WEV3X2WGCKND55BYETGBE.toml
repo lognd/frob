@@ -1,0 +1,12 @@
+kind = "create"
+title = "vmodel: a differential runner fits only an impl whose bound unit lies under compares"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given a differential runner whose compares is not a unit the cited impl binds, when grimble binds with reach = component, then VMOD018 fires once per runner naming compares and the bound unit"]
+body = "Standalone: vmodel slice"
+at = "2027-01-01T05:44:42Z"
+actor = "lognd"
+rev = 1
