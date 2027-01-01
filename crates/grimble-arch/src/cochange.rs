@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-use gob_rules::{Severity, UnresolvedReason};
+use gob_rules::UnresolvedReason;
 
 use crate::{ArchReport, HIST_CLAIM, HIST_HIDDEN, Verdict};
 
@@ -186,6 +186,24 @@ fn shallow_message(reason: &str) -> String {
     )
 }
 
+/// The Unresolved reason code of a fired history finding (the shallow clone has its own, `history-shallow`).
+pub const COCHANGE_REASON: &str = "history-cochange";
+
+/// A fired history finding: a non-required Unresolved, reported for a developer to read and never gating CI.
+///
+/// History is a fact about the past, so it may never fail the check (smell-litmus-research.md): the developer either
+/// fixes the structure or accepts the pair with a reason.
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+fn reported(rule: &'static str, file: &str, message: String, anchor: String) -> Verdict {
+    Verdict::unresolved(
+        rule,
+        UnresolvedReason::Opaque(COCHANGE_REASON.to_owned()),
+        (file, (0, 0)),
+        message,
+        anchor,
+    )
+}
+
 /// The `HIST001` findings: pairs that change together with no declared path, claim or containment between them.
 fn hidden(facts: &CochangeFacts, counts: &Counts<'_>) -> (Vec<Verdict>, usize) {
     let claimed: BTreeSet<(&str, &str)> = facts
@@ -210,12 +228,11 @@ fn hidden(facts: &CochangeFacts, counts: &Counts<'_>) -> (Vec<Verdict>, usize) {
             continue;
         }
         let shared = counts.recent(a, b, 5).join(", ");
-        out.push(Verdict::fire(
+        out.push(reported(
             HIST_HIDDEN,
-            Severity::Error,
-            (&facts.nodes[a], (0, 0)),
+            &facts.nodes[a],
             format!(
-                "`{a}` and `{b}` changed together in {} and the model declares no relation between them; last shared: {shared}",
+                "`{a}` and `{b}` changed together in {} and the model declares no relation between them; last shared: {shared}. Reported, never gating: fix the structure, declare the relation or accept the pair with a reason",
                 m.describe()
             ),
             format!("hist/{a}~{b}"),
@@ -233,12 +250,11 @@ fn against_claim(facts: &CochangeFacts, counts: &Counts<'_>) -> Vec<Verdict> {
             continue;
         }
         let shared = counts.recent(&c.from, &c.to, 5).join(", ");
-        out.push(Verdict::fire(
+        out.push(reported(
             HIST_CLAIM,
-            Severity::Error,
-            (&c.file, (0, 0)),
+            &c.file,
             format!(
-                "the claim `{}` says `{}`, yet `{}` and `{}` changed together in {}. The code respects the claim; the changes do not. Look for knowledge both sides encode; last shared: {shared}",
+                "the claim `{}` says `{}`, yet `{}` and `{}` changed together in {}. The code respects the claim; the changes do not. Look for knowledge both sides encode; last shared: {shared}. Reported, never gating: fix the structure or accept the pair with a reason",
                 c.claim,
                 c.stated,
                 c.from,
@@ -322,6 +338,8 @@ pub fn history_unavailable(why: &str, report: &mut ArchReport) {
 
 #[cfg(test)]
 mod tests {
+    use gob_rules::Severity;
+
     use super::*;
 
     fn tx(i: usize, nodes: &[&str]) -> HistTx {
@@ -366,9 +384,19 @@ mod tests {
         r
     }
 
+    /// A fired history finding is a non-required Unresolved (never gating) with the cochange reason.
+    // frob:tests crates/grimble-arch/src/cochange.rs::reported
+    fn assert_reported(v: &Verdict) {
+        assert_eq!(v.severity, Severity::Unresolved, "{v:?}");
+        assert_eq!(
+            v.reason,
+            Some(UnresolvedReason::Opaque(COCHANGE_REASON.to_owned()))
+        );
+    }
+
     // frob:tests crates/grimble-arch/src/cochange.rs::analyze_history
     #[test]
-    fn a_hidden_pair_fires_hist001_with_counts_and_recent_transactions() {
+    fn a_hidden_pair_reports_hist001_hist001_with_counts_and_recent_transactions() {
         let r = run(&facts(History::Window(window())));
         let hits: Vec<_> = r
             .findings
@@ -379,6 +407,7 @@ mod tests {
         assert_eq!(hits[0].anchor, "hist/a~b");
         assert!(hits[0].message.contains("12 of 22"), "{}", hits[0].message);
         assert!(hits[0].message.contains("T0, T1"), "{}", hits[0].message);
+        assert_reported(hits[0]);
     }
 
     // frob:tests crates/grimble-arch/src/cochange.rs::hidden
@@ -400,7 +429,7 @@ mod tests {
 
     // frob:tests crates/grimble-arch/src/cochange.rs::against_claim
     #[test]
-    fn a_claim_pair_fires_hist002_and_not_hist001() {
+    fn a_claim_pair_reports_hist002_and_not_hist001() {
         let mut f = facts(History::Window(window()));
         f.claims.push(ClaimPair {
             claim: "a_apart_from_b".into(),
@@ -413,6 +442,7 @@ mod tests {
         assert_eq!(r.findings.len(), 1, "{:?}", r.findings);
         assert_eq!(r.findings[0].rule, HIST_CLAIM);
         assert_eq!(r.findings[0].file, "claims.grmb");
+        assert_reported(&r.findings[0]);
     }
 
     // frob:tests crates/grimble-arch/src/cochange.rs::Measure::passes

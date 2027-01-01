@@ -345,6 +345,13 @@
 | [GX020](GX020.md) | subtitle-options | error | manual | P+ | false | The subtitle settings are too small or lack a background or speaker labels. |
 | [GX021](GX021.md) | hold-alternative | error | manual | P+ | false | A hold action has no non-hold alternative. |
 
+## HIST
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [HIST001](HIST001.md) | arch-hidden-cochange | error | manual | Pn | false | Two model nodes change together in git history and the model declares no relation between them. |
+| [HIST002](HIST002.md) | arch-cochange-against-claim | error | manual | Pn | false | Two model nodes a `never` claim keeps apart change together in git history. |
+
 ## HUMAN
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |

@@ -13,7 +13,7 @@ Reads the last 2000 transactions of the git history (a ticket id groups commits;
 - no directed path of flows, `depends on` relations or Cargo dependencies leads from either node to the other, directly or through others (co-change along a path is ripple, ordinary interface churn)
 - no `never` claim names the pair (HIST002 judges those) and neither node's files lie inside the other's (a test node beside its code node)
 
-The message prints the counts and the last five shared transactions, so one `git show` checks them. The history is a fact about the past, so the rule can never make a claim proven or refuted, and it is never Unresolved except on a shallow clone: when fewer transactions than the window are reachable the rule reports a non-required Unresolved naming the fix (`fetch-depth: 0` in CI, or `git fetch --unshallow`).
+The message prints the counts and the last five shared transactions, so one `git show` checks them. The history is a fact about the past, so the rule can never make a claim proven or refuted, and it never gates the check: a reported pair is a non-required Unresolved (reason `history-cochange`) that a developer reads and either fixes or accepts with a reason. On a shallow clone, when fewer transactions than the window are reachable, the rule reports a non-required Unresolved (reason `history-shallow`) naming the fix (`fetch-depth: 0` in CI, or `git fetch --unshallow`).
 
 ## Why it matters
 
@@ -28,7 +28,7 @@ Declare the relation if it is real (a `flow` between the nodes, or `depends on`)
 ### Fires case 1
 
 ```grmb expect=fire file=design/model.grmb config="hidden"
-node app { owns "app/**"; }
+node app { owns "app/**"; } // unresolved[history-cochange]: "changed together"
 node billing { owns "billing/**"; }
 ```
 
