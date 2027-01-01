@@ -171,6 +171,12 @@ status = "built"
 
 [[topic]]
 product = "frob"
+id = "symbol"
+tokens = 387
+status = "built"
+
+[[topic]]
+product = "frob"
 id = "teach"
 tokens = 251
 status = "built"

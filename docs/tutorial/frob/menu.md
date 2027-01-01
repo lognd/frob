@@ -25,6 +25,7 @@ topic: remote
 topic: pack
 topic: profile
 topic: teach
+topic: symbol
 topic: cheat
 ---
 
