@@ -8,14 +8,10 @@ points = 3
 parent = "01M3ZX76WPYZQ4Q5WDQ72AWMZQ"
 reporter = "lognd"
 created = "2026-12-25T14:39:22Z"
-updated = "2026-12-25T14:39:22Z"
+updated = "2027-01-01T09:35:41Z"
 idempotency_key = "open-2026-12-F38"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/gob-exec/**", "crates/frob-check/src/tool_trust.rs", "crates/gob-product/**", "docs/design/shared/security.md"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = 'Without it tools from outside, generators and hooks are listed as "not started", and `check` says how many files nobody judged'
