@@ -79,19 +79,19 @@ pub enum SymbolKind {
     Macro,
     /// A markdown heading.
     Heading,
-    /// A model `node` entity.
+    /// A model `node` item.
     Node,
-    /// A model `flow` entity.
+    /// A model `flow` item.
     Flow,
-    /// A model `contract` entity.
+    /// A model `contract` item.
     Contract,
-    /// A model `claim` entity.
+    /// A model `claim` item.
     Claim,
-    /// A model `vmodel` entity.
+    /// A model `vmodel` item.
     VModel,
-    /// A model `pack` entity.
+    /// A model `pack` item.
     Pack,
-    /// A model `boundary` entity.
+    /// A model `boundary` item.
     Boundary,
     /// A Python or C# class.
     Class,

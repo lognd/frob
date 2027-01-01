@@ -26,7 +26,7 @@ use crate::types::{BindFinding, Reason, Role, Source, Status};
 
 /// Everything the rules read.
 pub struct Cx<'a> {
-    /// The model's entities.
+    /// The model's items.
     pub model: &'a Model,
     /// The folded code.
     pub code: &'a Code,
@@ -418,7 +418,7 @@ fn sys002(cx: &Cx<'_>, out: &mut Output) {
     }
 }
 
-/// The identities the `must` rows of one entity and role name.
+/// The identities the `must` rows of one item and role name.
 fn singleton_rows(cx: &Cx<'_>, e: &Entity, role: Role) -> BTreeSet<String> {
     cx.rel
         .rows

@@ -129,7 +129,7 @@ fn a_model_error_exits_one_and_the_finding_is_in_the_document() {
             && f["line"] == 4),
         "{findings:#?}"
     );
-    let entities = env["data"]["entities"].as_array().unwrap();
+    let entities = env["data"]["items"].as_array().unwrap();
     assert!(entities.iter().any(|e| e["anchor"] == "node/a"));
     let mut broken = env.clone();
     broken["data"]["findings"][0]

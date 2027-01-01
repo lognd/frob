@@ -60,15 +60,15 @@ pub(crate) fn read_model(text: &str) -> Result<Vec<ModelNodeRow>, String> {
     reader(text)
 }
 
-/// One V-model entity an example `model` declares: its full name, the artifact level when it is
+/// One V-model item an example `model` declares: its full name, the artifact level when it is
 /// an `artifact` (empty for a decision or a test), and the full names its `satisfies` links resolve to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ModelArtifactRow {
-    /// The entity's full name, namespaces joined with `.`.
+    /// The item's full name, namespaces joined with `.`.
     pub name: String,
-    /// The canonical level of an `artifact`; empty for a vmodel entity that is not one.
+    /// The canonical level of an `artifact`; empty for a vmodel item that is not one.
     pub level: String,
-    /// The full names the entity's resolving `satisfies` links point at.
+    /// The full names the item's resolving `satisfies` links point at.
     pub satisfies: Vec<String>,
 }
 

@@ -2,7 +2,7 @@
 //!
 //! [`sibling_document`] builds exactly the shape of `docs/schemas/sibling.json` from one
 //! [`GrimbleRun`]. Fields grimble cannot fill yet are emitted in their schema-legal empty
-//! form and listed in the crate docs: entity digests are null, `anchor`/`entity` on a finding are null because
+//! form and listed in the crate docs: item digests are null, `anchor`/`entity` on a finding are null because
 //! `check_model` does not expose them, and `not_applicable_rules` lists only the SYS rules the model gives nothing to (CAP adds more).
 
 use std::collections::{BTreeMap, HashSet};
@@ -78,7 +78,7 @@ pub fn exceptions_json(run: &GrimbleRun) -> Vec<Value> {
         .collect()
 }
 
-/// The entity records of `run`, planning entities carrying their status, level and plan keys.
+/// The item records of `run`, planning items carrying their status, level and plan keys.
 pub fn entities_json(run: &GrimbleRun) -> Vec<Value> {
     let mut entities = run.view.entities_json();
     for e in &mut entities {
@@ -95,7 +95,7 @@ pub fn entities_json(run: &GrimbleRun) -> Vec<Value> {
 }
 
 // frob:ticket 01M9KTGD8N689709R0N16J3QAX
-/// The `grimble graph show --json` payload of `run`: entities, bindings, flow and planning edges and obligations.
+/// The `grimble graph show --json` payload of `run`: items, bindings, flow and planning edges and obligations.
 pub fn graph_document(run: &GrimbleRun) -> Value {
     let doc = sibling_document(run);
     let module = run
@@ -110,7 +110,7 @@ pub fn graph_document(run: &GrimbleRun) -> Value {
         "product_version": doc["product_version"],
         "compute_digest": doc["compute_digest"],
         "module": module,
-        "entities": doc["entities"],
+        "items": doc["items"],
         "bindings": doc["bindings"],
         "edges": run.view.edges_json().into_iter().chain(run.plan.edges.iter().cloned()).collect::<Vec<_>>(),
     });
@@ -159,7 +159,7 @@ fn sibling_document_base(run: &GrimbleRun) -> Value {
         reason: &reason_of,
         exception_of: &|f| run.parks.get(&key(f)).cloned().unwrap_or_default(),
         exceptions: exceptions_json(run),
-        entities: entities_json(run),
+        items: entities_json(run),
         bindings: run.bindings.clone(),
         template_excuses: Some(run.view.template_excuses_json()),
         not_run: None,

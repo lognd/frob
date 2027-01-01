@@ -1,9 +1,9 @@
-//! `frob ticket plan --from-design [--apply]`: propose (or create) a ticket for every unplanned design entity.
+//! `frob ticket plan --from-design [--apply]`: propose (or create) a ticket for every unplanned design item.
 //!
 //! The planning join (pm-and-releases.md 10.3): each grimble `goal` becomes an epic, each `scenario` a
 //! story and each `impl` a task, every one carrying `implements design:<anchor>`. Re-running proposes
 //! nothing for an anchor that a live ticket already implements, so `--apply` twice is idempotent.
-//! The anchor is also the ticket's idempotency key, scope is seeded from the entity's files (a story
+//! The anchor is also the ticket's idempotency key, scope is seeded from the item's files (a story
 //! takes the union of its children's), acceptance is seeded per type, and `requires` becomes
 //! `blocked-by`. `--findings` lists the anchors that cannot be mapped to a ticket.
 
@@ -50,7 +50,7 @@ pub struct PlanRow {
 pub struct ManualRowVerdict {
     /// The design clause anchor `KIND/NAME/verified_by[i]`.
     pub row: String,
-    /// `pass` when a passed attestation carrying the row sits on a live ticket implementing the entity or a design ancestor, else `not-run`.
+    /// `pass` when a passed attestation carrying the row sits on a live ticket implementing the item or a design ancestor, else `not-run`.
     pub verdict: String,
 }
 
@@ -113,9 +113,9 @@ fn plan_type(kind: &str) -> Option<(usize, TicketType)> {
     }
 }
 
-/// The unplanned entities of `graph` in parent-first order, each paired with its type.
+/// The unplanned items of `graph` in parent-first order, each paired with its type.
 ///
-/// Planned means a live ticket implements the anchor, whatever the entity's design status: `covered`
+/// Planned means a live ticket implements the anchor, whatever the item's design status: `covered`
 /// only says the evidence selectors resolve, never that any test ran (planning-semantics 12.8).
 // frob:ticket 01M9PV5XBWX60SMSS0M2781YRZ
 fn unplanned<'g>(
@@ -198,7 +198,7 @@ fn seed_acceptance(ty: TicketType, entity: &Entity) -> Vec<String> {
     }
 }
 
-/// Anchors that cannot be mapped: obligations on unmappable entities and `requires` targets outside the graph.
+/// Anchors that cannot be mapped: obligations on unmappable items and `requires` targets outside the graph.
 fn unmapped_anchors(graph: &DesignGraph) -> Vec<String> {
     let mut out = BTreeSet::new();
     for o in graph.obligations() {
@@ -386,9 +386,9 @@ mod tests {
     use super::*;
     use frob_ledger::design::AnchorOverlay;
 
-    const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"goal/a","kind":"goal","status":"covered","status_hi":"covered","name":"A"},{"anchor":"impl/a.b","kind":"impl","status":"covered","status_hi":"covered","name":"B"}],"obligations":[],"edges":[{"from":"impl/a.b","to":"goal/a","kind":"serves"}]}"#;
+    const GRAPH: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"goal/a","kind":"goal","status":"covered","status_hi":"covered","name":"A"},{"anchor":"impl/a.b","kind":"impl","status":"covered","status_hi":"covered","name":"B"}],"obligations":[],"edges":[{"from":"impl/a.b","to":"goal/a","kind":"serves"}]}"#;
 
-    const SCENARIO_GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"goal/a","kind":"goal","name":"A"},{"anchor":"scenario/a.s","kind":"scenario","name":"s","plan":{"arms":["duplicate","ok"]}},{"anchor":"impl/a.s.i","kind":"impl","name":"i","files":["src/x.py"]}],"obligations":[],"edges":[{"from":"impl/a.s.i","to":"scenario/a.s","kind":"impl_for"},{"from":"scenario/a.s","to":"goal/a","kind":"realizes"}]}"#;
+    const SCENARIO_GRAPH: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"goal/a","kind":"goal","name":"A"},{"anchor":"scenario/a.s","kind":"scenario","name":"s","plan":{"arms":["duplicate","ok"]}},{"anchor":"impl/a.s.i","kind":"impl","name":"i","files":["src/x.py"]}],"obligations":[],"edges":[{"from":"impl/a.s.i","to":"scenario/a.s","kind":"impl_for"},{"from":"scenario/a.s","to":"goal/a","kind":"realizes"}]}"#;
 
     // frob:ticket 01M9PV5Y8FWR8WG61S3AQX4W3M
     // frob:tests crates/frob/src/plan_cmd.rs::nearest_parent

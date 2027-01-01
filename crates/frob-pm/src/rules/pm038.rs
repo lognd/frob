@@ -1,4 +1,4 @@
-//! `PM038`: a ticket closed `done` while an entity it implements is still `declared`.
+//! `PM038`: a ticket closed `done` while an item it implements is still `declared`.
 
 // frob:ticket 01M4FDBDC401KMNN4C12QTA3PK
 
@@ -7,7 +7,7 @@ use gob_text::FileInterner;
 
 use crate::host::{PmHost, relay_pm};
 
-/// A ticket closed done while an entity it implements is still declared at `status_hi`.
+/// A ticket closed done while an item it implements is still declared at `status_hi`.
 ///
 /// The close guard `design_bound` refuses the close; this rule audits tickets that reached `done`
 /// by another route.

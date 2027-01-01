@@ -50,7 +50,7 @@ fn alone_unit(idx: &Index<'_>, n: usize) -> bool {
     has_outage_kind(&idx.entities[n]) || is_flow_object(idx, n)
 }
 
-/// True when the entity declares a `kind` that can be out on its own ([`OUTAGE_KINDS`]).
+/// True when the item declares a `kind` that can be out on its own ([`OUTAGE_KINDS`]).
 // frob:ticket 01MB6VFE572X00Z1AJ7DBQ1YPN
 fn has_outage_kind(rec: &crate::model::EntityRec<'_>) -> bool {
     rec.entity.clauses.iter().any(

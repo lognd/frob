@@ -88,11 +88,11 @@ Mark outstanding work owned by a ticket, with an optional free-text note.
 
 ## `grimble:binds`
 
-Bind the unit this comment attaches to: to a model entity (`design:node/N`) or to a symref.
+Bind the unit this comment attaches to: to a model item (`design:node/N`) or to a symref.
 
 | Argument | Form | Type | Required | Summary |
 |---|---|---|---|---|
-| target | `<target>` | string | yes | The entity (`design:node/cli`) or symref (`crates/a/src/lib.rs::f`) bound to. |
+| target | `<target>` | string | yes | The item (`design:node/cli`) or symref (`crates/a/src/lib.rs::f`) bound to. |
 | role | `role=<v>` | string | no | For a flow: `producer` or `consumer`; for a vmodel: `runnable` or `ref`. |
 | via | `via=<v>` | string | no | For a symref operand: the binding mechanism (`manual`, `pyo3`, ...). |
 

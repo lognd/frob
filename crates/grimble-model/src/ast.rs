@@ -1,4 +1,4 @@
-//! The typed AST of a .grmb file (grmb-spec 3 and 4): one variant per entity and clause.
+//! The typed AST of a .grmb file (grmb-spec 3 and 4): one variant per item and clause.
 
 // frob:ticket 01M3Z713VGKF4Z0JJ3263XJMC3
 
@@ -509,7 +509,7 @@ impl QuantKey {
     }
 }
 
-/// Every clause kind of every entity (the parser is entity-agnostic; MDL000 checks fit).
+/// Every clause kind of every item (the parser is item-agnostic; MDL000 checks fit).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum ClauseKind {
     /// `alias NAME;`
@@ -568,7 +568,7 @@ pub enum ClauseKind {
     Callback(Callback),
     /// `never uses ATOM [except ...] [at SEL];`: the enclosing item never uses the atom.
     Forbid(Box<Forbid>),
-    /// `use POLICY;` applies a named `policy` block's grants to the enclosing entity.
+    /// `use POLICY;` applies a named `policy` block's grants to the enclosing item.
     Use(Ident),
     /// `offers ATOM via SEL;`
     Provides(Provides),
@@ -640,7 +640,7 @@ pub struct Clause {
     pub span: Span,
 }
 
-/// The eight entity kinds (grmb-spec 4).
+/// The eight item kinds (grmb-spec 4).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum EntityKind {
     /// `node`
@@ -779,7 +779,7 @@ impl Direction {
     }
 }
 
-/// The header of an entity beyond its name.
+/// The header of an item beyond its name.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Header {
     /// `: TRUST` of a node (absent is MDL008).
@@ -829,7 +829,7 @@ pub enum Header {
     None,
 }
 
-/// A declared entity or an `extend` part of one.
+/// A declared item or an `extend` part of one.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Entity {
     /// Unique id within the file.
@@ -851,7 +851,7 @@ pub struct Entity {
 }
 
 impl Entity {
-    /// `artifact` or `decision` for a V-model item, from its head word; `None` for every other entity.
+    /// `artifact` or `decision` for a V-model item, from its head word; `None` for every other item.
     pub fn vmodel_kind(&self) -> Option<&'static str> {
         match self.header {
             Header::Artifact { .. } => Some("artifact"),
@@ -948,7 +948,7 @@ pub enum Item {
     Unit(UnitAlias),
     /// `include "p" [as P] [outside];`
     Include(Include),
-    /// A declared entity or an extension.
+    /// A declared item or an extension.
     Entity(Box<Entity>),
     /// A top-level exception.
     Exception(TopException),

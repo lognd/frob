@@ -33,7 +33,7 @@ fn col(name: &str) -> Column {
     }
 }
 
-/// The names the native rule `rule` reports on `body`, as observations (a finding names its entity
+/// The names the native rule `rule` reports on `body`, as observations (a finding names its item
 /// in backticks as the first quoted word).
 // frob:ticket 01MADZH4YNT7ETYXS4AQJMSRND
 fn native(rule: &str, body: &str) -> Vec<Observed> {

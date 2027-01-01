@@ -1,6 +1,6 @@
 //! Design-item digests on evidence records (grmb-spec 12.8 and 17.3, D206, D207).
 //!
-//! A record made for a ticket that a design entity names with `frob:ticket` stores that entity's
+//! A record made for a ticket that a design item names with `frob:ticket` stores that item's
 //! `body_digest` from `grimble graph show --json`. A record without it is outside every WINDOW, so a
 //! missing `grimble`, a repository without a model or an unreadable graph only leaves the field
 //! empty; it never fails the capture.
@@ -28,9 +28,9 @@ pub fn locate_grimble() -> Option<PathBuf> {
 // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 /// The digests of every item in a `grimble graph show --json` envelope whose `frob:ticket` directive names `ticket`.
 pub fn bound_digests(graph: &Value, ticket: &str) -> Vec<DesignDigest> {
-    let entities = graph["data"]["entities"]
+    let entities = graph["data"]["items"]
         .as_array()
-        .or_else(|| graph["entities"].as_array());
+        .or_else(|| graph["items"].as_array());
     let mut out = Vec::new();
     for e in entities.into_iter().flatten() {
         let names_ticket = e["directives"].as_array().is_some_and(|ds| {
@@ -117,7 +117,7 @@ fn model_mentions(dir: &Path, needle: &str) -> bool {
     false
 }
 
-/// Store on `record` the `body_digest` of each design entity bound to `ticket`, when `grimble` is available.
+/// Store on `record` the `body_digest` of each design item bound to `ticket`, when `grimble` is available.
 pub fn stamp(ws: &Workspace, ticket: TicketId, record: &mut EvidenceRecord) {
     if !model_mentions(&ws.root, &ticket.to_string()) {
         tracing::debug!(ticket = %ticket, "no .grmb model names the ticket; grimble not spawned");
@@ -160,7 +160,7 @@ mod tests {
                     "directives": [{"verb": "ticket", "args": "T1"}]})
             })
             .collect();
-        let graph = serde_json::json!({"data": {"entities": entities}});
+        let graph = serde_json::json!({"data": {"items": entities}});
         let list = serde_json::to_value(bound_digests(&graph, "T1")).expect("ser");
         let read: Vec<(&str, &str)> = list
             .as_array()

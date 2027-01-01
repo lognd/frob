@@ -1,7 +1,7 @@
 [package]
 name = "grimble-bind"
 version.workspace = true
-description = "The binding relation B (entity, role, identity, status, source) from the four ranked sources, ownership, and the SYS binding rules."
+description = "The binding relation B (item, role, identity, status, source) from the four ranked sources, ownership, and the SYS binding rules."
 edition.workspace = true
 license.workspace = true
 repository.workspace = true

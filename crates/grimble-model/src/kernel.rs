@@ -255,7 +255,7 @@ pub fn examined_flows(idx: &Index<'_>) -> Vec<String> {
         .collect()
 }
 
-/// Every kernel finding over the flows of `idx`, in entity order.
+/// Every kernel finding over the flows of `idx`, in item order.
 pub fn kernel_findings(idx: &Index<'_>) -> Vec<FlowFinding> {
     let mut out = Vec::new();
     for (at, rec) in idx.entities.iter().enumerate() {
@@ -301,12 +301,12 @@ pub struct VmodelFinding {
     pub message: String,
 }
 
-/// The canonical level of vmodel entity `e`, when it declares one.
+/// The canonical level of vmodel item `e`, when it declares one.
 fn level_of(e: &Entity) -> Option<&str> {
     e.vmodel_level().map(|l| canonical_level(&l.text))
 }
 
-/// Whether vmodel entity `e` is an `artifact` (not a decision or a test).
+/// Whether vmodel item `e` is an `artifact` (not a decision or a test).
 fn is_artifact(e: &Entity) -> bool {
     e.vmodel_kind() == Some("artifact")
 }

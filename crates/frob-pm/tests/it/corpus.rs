@@ -114,9 +114,9 @@ fn add_cycle(ledger: &Ledger, o: &BTreeMap<&str, &str>, closed: bool) -> frob_pm
 }
 
 /// The fixed design graph PM037 blocks run against: two declared impls, each with an unbound obligation.
-const PM037_GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":null,"name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"declared","status_hi":null,"name":"C"}],"obligations":[{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.b","detail":"d"},{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.c","detail":"d"}],"edges":[]}"#;
+const PM037_GRAPH: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":null,"name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"declared","status_hi":null,"name":"C"}],"obligations":[{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.b","detail":"d"},{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.c","detail":"d"}],"edges":[]}"#;
 
-const PM038_GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":"declared","name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"bound","status_hi":"bound","name":"C"}],"obligations":[],"edges":[]}"#;
+const PM038_GRAPH: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":"declared","name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"bound","status_hi":"bound","name":"C"}],"obligations":[],"edges":[]}"#;
 
 /// `PM036` over the ledger's cycles.
 fn pm036_findings(ledger: &Ledger) -> Vec<Finding> {

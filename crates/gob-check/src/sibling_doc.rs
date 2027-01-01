@@ -3,7 +3,7 @@
 //!
 //! The emitter-built parts ([`SiblingDocument`], [`FindingRow`], [`RuleRecord`], ...) serialize
 //! through these structs, so the schema and the document share one definition. The rows a product
-//! supplies as JSON (`entities`, `bindings`, `exceptions`, `fidelity`, `packs`) stay `Value` on the
+//! supplies as JSON (`items`, `bindings`, `exceptions`, `fidelity`, `packs`) stay `Value` on the
 //! emitting side and carry their typed row struct only for the schema (`schemars(with)`).
 //! Field order is the emission order: `serde_json` keeps insertion order, so reordering a field
 //! changes the bytes of every sibling document.
@@ -195,9 +195,9 @@ pub struct SiblingDocument {
     /// Every parsed exception, including those suppressing nothing.
     #[schemars(with = "Vec<ExceptionRecord>")]
     pub exceptions: Vec<Value>,
-    /// Model entities; empty for a product with no model.
+    /// Model items; empty for a product with no model.
     #[schemars(with = "Vec<Entity>")]
-    pub entities: Vec<Value>,
+    pub items: Vec<Value>,
     /// Rows of B; empty for a product with no model.
     #[schemars(with = "Vec<Binding>")]
     pub bindings: Vec<Value>,
@@ -399,7 +399,7 @@ pub struct ExceptionRecord {
     pub suppresses: u32,
 }
 
-/// Entity kind.
+/// Item kind.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum EntityKind {
@@ -433,7 +433,7 @@ pub enum EntityKind {
     Page,
 }
 
-/// Planning status of an entity (docs/design/grimble/planning-semantics.md section 12.8), ordered `declared < bound < covered`.
+/// Planning status of an item (docs/design/grimble/planning-semantics.md section 12.8), ordered `declared < bound < covered`.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum PlanStatus {
@@ -445,7 +445,7 @@ pub enum PlanStatus {
     Covered,
 }
 
-/// Rollup counts of planning statuses under one entity.
+/// Rollup counts of planning statuses under one item.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Rollup {
@@ -457,7 +457,7 @@ pub struct Rollup {
     pub covered: u32,
 }
 
-/// A frob directive attached to an entity by the position rule of grmb-spec 8.1.
+/// A frob directive attached to an item by the position rule of grmb-spec 8.1.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Directive {
@@ -474,7 +474,7 @@ pub struct Directive {
     pub range: Range,
 }
 
-/// A model entity with its span, facet digests and attached frob directives.
+/// A model item with its span, facet digests and attached frob directives.
 #[derive(Debug, Serialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 #[schemars(extend("required" = ["anchor", "kind", "name", "module", "file", "line", "range", "body_digest", "doc_digest", "digest_scheme", "renamed_from", "directives"]))]
@@ -482,7 +482,7 @@ pub struct Entity {
     /// `kind/full-name`, the `design:` link target.
     #[schemars(regex(pattern = "^[a-z]+/[A-Za-z0-9_.:/\\[\\]-]+$"))]
     pub anchor: String,
-    /// Entity kind.
+    /// Item kind.
     pub kind: EntityKind,
     /// Full name including namespace prefixes.
     pub name: String,
@@ -504,18 +504,18 @@ pub struct Entity {
     pub digest_scheme: u32,
     /// Transitional names (grmb-spec 4), so old `design:` links still resolve.
     pub renamed_from: Vec<String>,
-    /// frob directives attached to this entity.
+    /// frob directives attached to this item.
     pub directives: Vec<Directive>,
-    /// Planning status from the `lo` of selector answers; planning entities only.
+    /// Planning status from the `lo` of selector answers; planning items only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status: Option<PlanStatus>,
-    /// Planning status from the `hi` of selector answers; planning entities only.
+    /// Planning status from the `hi` of selector answers; planning items only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub status_hi: Option<PlanStatus>,
-    /// V-model level of the entity (docs/design/grimble/grmb-spec.md section 17.1), or null when it has none.
+    /// V-model level of the item (docs/design/grimble/grmb-spec.md section 17.1), or null when it has none.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub level: Option<String>,
-    /// Anchor of the owning system, for planning entities.
+    /// Anchor of the owning system, for planning items.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub system: Option<String>,
     /// Kind-specific planning payload (docs/design/grimble/grmb-spec.md section 17.1).
@@ -524,7 +524,7 @@ pub struct Entity {
     /// Rollup counts for goals, scenarios and systems.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rollup: Option<Rollup>,
-    /// Files the entity's `realization` and `verified_by` clauses name by a literal selector (frob seeds a ticket scope from them); planning entities only.
+    /// Files the item's `realization` and `verified_by` clauses name by a literal selector (frob seeds a ticket scope from them); planning items only.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub files: Option<Vec<String>>,
 }
@@ -650,9 +650,9 @@ pub struct Obligation {
 pub struct Edge {
     /// Edge kind.
     pub kind: EdgeKind,
-    /// Anchor of the source entity or file.
+    /// Anchor of the source item or file.
     pub from: String,
-    /// Anchor of the target entity or file.
+    /// Anchor of the target item or file.
     pub to: String,
     /// Clause anchor the edge was declared at.
     pub anchor: Option<String>,
@@ -680,8 +680,8 @@ pub struct GraphDocument {
     pub compute_digest: String,
     /// The model module name.
     pub module: String,
-    /// Same records as SiblingDocument.entities.
-    pub entities: Vec<Entity>,
+    /// Same records as SiblingDocument.items.
+    pub items: Vec<Entity>,
     /// Same records as SiblingDocument.bindings.
     pub bindings: Vec<Binding>,
     /// Model edges.

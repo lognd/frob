@@ -24,20 +24,20 @@ fn rule_id() -> RuleId {
     id_of::<Pm037>()
 }
 
-/// What `PM039` needs about one ticket closed `done`: the entities it implements and what its landed diff touched.
+/// What `PM039` needs about one ticket closed `done`: the items it implements and what its landed diff touched.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LandedDesign {
     /// The ticket handle for the message, such as `~5JKQ2BP`.
     pub ticket: String,
-    /// Each implemented entity anchor with the code identities (symrefs) bound to it.
+    /// Each implemented item anchor with the code identities (symrefs) bound to it.
     pub entities: Vec<(String, BTreeSet<String>)>,
     /// The code identities (symrefs) the landed diff touches.
     pub touched: BTreeSet<String>,
 }
 
-/// Flag every landed ticket whose diff touches none of the identities bound to the entities it implements.
+/// Flag every landed ticket whose diff touches none of the identities bound to the items it implements.
 ///
-/// A ticket whose implemented entities have no bound identity at all is skipped: there is nothing to compare against.
+/// A ticket whose implemented items have no bound identity at all is skipped: there is nothing to compare against.
 pub fn pm039(landed: &[LandedDesign]) -> Vec<Finding> {
     let mut out = Vec::new();
     for t in landed {
@@ -135,7 +135,7 @@ pub fn pm037_sorry_stories(
 }
 
 // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
-/// Flag every ticket closed `done` that implements an entity whose `status_hi` is still `declared`.
+/// Flag every ticket closed `done` that implements an item whose `status_hi` is still `declared`.
 ///
 /// The close guard `design_bound` refuses such a close up front; this rule is the audit of the
 /// ledger as it stands, which catches a ticket that reached `done` another way (a land, a manual
@@ -219,7 +219,7 @@ mod tests {
     use frob_ledger::design::TicketFacts;
     use frob_ledger::model::Category;
 
-    const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":null,"name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"declared","status_hi":null,"name":"C"}],"obligations":[{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.b","detail":"d"},{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.c","detail":"d"}],"edges":[]}"#;
+    const GRAPH: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":null,"name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"declared","status_hi":null,"name":"C"}],"obligations":[{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.b","detail":"d"},{"rule":"PLAN001","kind":"unbound_impl","anchor":"impl/a.c","detail":"d"}],"edges":[]}"#;
 
     // frob:tests crates/frob-pm/src/eval/design.rs::pm037
     #[test]
@@ -239,7 +239,7 @@ mod tests {
     #[test]
     fn a_sorry_scenario_needs_a_live_story() {
         let graph = DesignGraph::from_json(
-            r#"{"entities":[{"anchor":"scenario/a.s","kind":"scenario","name":"S","plan":{"sorries":[{"ticket":"~T"}]}}],"obligations":[],"edges":[]}"#,
+            r#"{"items":[{"anchor":"scenario/a.s","kind":"scenario","name":"S","plan":{"sorries":[{"ticket":"~T"}]}}],"obligations":[],"edges":[]}"#,
         )
         .expect("graph");
         let facts = TicketFacts {
@@ -256,7 +256,7 @@ mod tests {
         assert!(pm037_sorry_stories(&graph, &links, &stories).is_empty());
     }
 
-    const GRAPH_HI: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":"declared","name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"bound","status_hi":"bound","name":"C"}],"obligations":[],"edges":[]}"#;
+    const GRAPH_HI: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"impl/a.b","kind":"impl","status":"declared","status_hi":"declared","name":"B"},{"anchor":"impl/a.c","kind":"impl","status":"bound","status_hi":"bound","name":"C"}],"obligations":[],"edges":[]}"#;
 
     fn facts(outcome: Option<Outcome>) -> TicketFacts {
         TicketFacts {

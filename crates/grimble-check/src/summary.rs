@@ -1,6 +1,6 @@
 //! `grimble check --summary`: a compact digest of the `gob.sibling/1` document.
 //!
-//! A large model makes `check --json` megabytes of findings, entities and bindings, which is
+//! A large model makes `check --json` megabytes of findings, items and bindings, which is
 //! too big to commit as file evidence. [`summary_document`] folds that document into counts per
 //! rule and severity, the capability cells per node and two digests, so the summary stays under
 //! [`SUMMARY_BUDGET`] bytes whatever the model size. The bound comes from aggregation, never
@@ -9,7 +9,7 @@
 //!
 //! Capability cells are read from the CAP findings of the document: a CAP001 error is an
 //! `undeclared` cell, a CAP001 unresolved site an `unknown` cell and a CAP002 finding a
-//! `declared-unused` cell. A finding belongs to the node whose entity row has the same file and
+//! `declared-unused` cell. A finding belongs to the node whose item row has the same file and
 //! byte range. The matrix cells that raise no finding (`uses`, `denied`, `excused`) are not in
 //! the document, so [`summary_with_matrix`] adds the full matrix the binding recorded (every cell
 //! spelling, `denied` included) as `capabilities.matrix`.
@@ -38,7 +38,7 @@ const SEVERITIES: [&str; 4] = ["error", "warning", "advisory", "unresolved"];
 /// Capability cells that surface as findings, in report order.
 const CELLS: [&str; 3] = ["undeclared", "declared-unused", "unknown"];
 
-/// The `(file, start, end)` identity a finding and the entity it is about share.
+/// The `(file, start, end)` identity a finding and the item it is about share.
 type Site = (String, u64, u64);
 
 /// A node's cell counts in [`CELLS`] order.
@@ -93,7 +93,7 @@ fn by_rule(doc: &Value) -> Vec<Value> {
 fn node_cells(doc: &Value) -> (BTreeMap<String, Signature>, u64) {
     let mut nodes: BTreeMap<String, Signature> = BTreeMap::new();
     let mut by_site: BTreeMap<Site, String> = BTreeMap::new();
-    for e in doc["entities"].as_array().into_iter().flatten() {
+    for e in doc["items"].as_array().into_iter().flatten() {
         if str_of(e, "kind") == "node"
             && let Some(site) = site_of(e)
         {

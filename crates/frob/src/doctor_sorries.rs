@@ -11,7 +11,7 @@ use serde::Serialize;
 /// One sorry of a group.
 #[derive(Debug, Serialize, JsonSchema)]
 pub struct SorryItem {
-    /// The anchor of the entity carrying the sorry.
+    /// The anchor of the item carrying the sorry.
     pub anchor: String,
     /// Its `because=`, when written.
     pub because: Option<String>,
@@ -120,7 +120,7 @@ mod tests {
     #[test]
     fn sorries_are_grouped_by_ticket_with_the_unnamed_group_last() {
         let graph = DesignGraph::from_json(
-            r#"{"entities":[{"anchor":"scenario/a.s","kind":"scenario","name":"S","plan":{"sorries":[{"ticket":null},{"ticket":"~T","because":"b"},{"ticket":"~T"}]}}],"obligations":[],"edges":[]}"#,
+            r#"{"items":[{"anchor":"scenario/a.s","kind":"scenario","name":"S","plan":{"sorries":[{"ticket":null},{"ticket":"~T","because":"b"},{"ticket":"~T"}]}}],"obligations":[],"edges":[]}"#,
         )
         .expect("graph");
         let r = report(&graph, None);

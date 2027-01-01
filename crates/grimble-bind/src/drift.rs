@@ -44,7 +44,7 @@ pub struct DriftCx<'a> {
 /// The most rename candidates one SYS008 message names; the rest are summarized.
 const MAX_CANDIDATES: usize = 8;
 
-/// The rows of B grouped by entity and by identity, so a lookup per flow or per symbol does not
+/// The rows of B grouped by item and by identity, so a lookup per flow or per symbol does not
 /// rescan every row.
 pub(crate) struct RowIndex<'a> {
     by_entity: HashMap<&'a str, Vec<&'a Row>>,

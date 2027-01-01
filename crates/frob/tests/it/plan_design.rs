@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use crate::common;
 
-const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"goal/web","kind":"goal","status":"declared","status_hi":null,"name":"Web"},{"anchor":"impl/web.server","kind":"impl","status":"declared","status_hi":null,"name":"Server"}],"obligations":[],"edges":[{"from":"impl/web.server","to":"goal/web","kind":"serves"}]}"#;
+const GRAPH: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"goal/web","kind":"goal","status":"declared","status_hi":null,"name":"Web"},{"anchor":"impl/web.server","kind":"impl","status":"declared","status_hi":null,"name":"Server"}],"obligations":[],"edges":[{"from":"impl/web.server","to":"goal/web","kind":"serves"}]}"#;
 
 fn frob(dir: &Path, grimble: &Path, args: &[&str]) -> Output {
     common::frob_command()
@@ -106,7 +106,7 @@ fn a_second_apply_proposes_nothing_and_every_ticket_implements_an_anchor() {
     );
 }
 
-const GRAPH_REQ: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"goal/a","kind":"goal","status":"declared","status_hi":null,"name":"A"},{"anchor":"goal/b","kind":"goal","status":"declared","status_hi":null,"name":"B"},{"anchor":"impl/a.x","kind":"impl","status":"declared","status_hi":null,"name":"X","files":["src/x.rs"]},{"anchor":"step/odd","kind":"step","status":"declared","status_hi":null,"name":"Odd"}],"obligations":[{"rule":"PLAN001","kind":"unimplemented_step","anchor":"step/odd","detail":"d"}],"edges":[{"from":"goal/a","to":"goal/b","kind":"requires"},{"from":"impl/a.x","to":"goal/a","kind":"serves"}]}"#;
+const GRAPH_REQ: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"goal/a","kind":"goal","status":"declared","status_hi":null,"name":"A"},{"anchor":"goal/b","kind":"goal","status":"declared","status_hi":null,"name":"B"},{"anchor":"impl/a.x","kind":"impl","status":"declared","status_hi":null,"name":"X","files":["src/x.rs"]},{"anchor":"step/odd","kind":"step","status":"declared","status_hi":null,"name":"Odd"}],"obligations":[{"rule":"PLAN001","kind":"unimplemented_step","anchor":"step/odd","detail":"d"}],"edges":[{"from":"goal/a","to":"goal/b","kind":"requires"},{"from":"impl/a.x","to":"goal/a","kind":"serves"}]}"#;
 
 // frob:tests crates/frob/src/plan_cmd.rs::Plan.run
 #[test]

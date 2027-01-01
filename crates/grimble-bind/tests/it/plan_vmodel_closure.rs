@@ -1,4 +1,4 @@
-//! A model mixing vmodel and planning entities reports each root cause once, and the
+//! A model mixing vmodel and planning items reports each root cause once, and the
 //! `verified_by ... for` arm coverage names exactly the uncovered arms (grmb-spec 8.3, 13.3).
 
 // frob:ticket 01M4FDBERB4M7E9RG2HD4J3YZ2

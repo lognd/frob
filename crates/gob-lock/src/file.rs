@@ -191,7 +191,7 @@ pub struct FlowEnd {
     pub identity: String,
     /// Hex digest of its Contract facet (SYS006 compares the two ends of a flow over this).
     pub contract: String,
-    /// Hex digest of the Contract facet of the flow's contract entity shape at ack time, when
+    /// Hex digest of the Contract facet of the flow's contract item shape at ack time, when
     /// the flow names a contract whose one `shape` identity was Exact (binding.md 5.2 and 6.6).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape_contract: Option<String>,

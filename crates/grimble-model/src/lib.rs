@@ -4,7 +4,7 @@
 //! # Overview
 //!
 //! - [`lex`] and [`parse`]: a hand-written lexer and recursive-descent parser producing the
-//!   typed AST of [`ast`] for every entity and clause of grmb-spec 4. It is hand-written rather
+//!   typed AST of [`ast`] for every item and clause of grmb-spec 4. It is hand-written rather
 //!   than tree-sitter because a syntax error must become a `hole` that resynchronizes at the next
 //!   `;` or at the `}` closing the current block, with exact byte spans, and the rest of the file
 //!   must still parse; the grammar is small and LL(1).
@@ -13,7 +13,7 @@
 //!   grmb-spec 5. No I/O happens here: the caller hands over bytes in [`ModelFiles`].
 //! - [`fold`]: the U encoding of grmb-spec 9, one [`gob_ir::Term`] and scope graph per file;
 //!   selectors are parsed by `gob-walk` and become `apply(kind=select)`, exceptions become
-//!   `attr`, and directives in comments become `attr` nodes bound to their entity.
+//!   `attr`, and directives in comments become `attr` nodes bound to their item.
 //!   [`adapter`] implements the gob-symbols adapter trait at F4 on top of it.
 //! - [`fmt`]: `grimble fmt`, the alpha-normal printer; `parse(fmt(m))` equals `m` in U.
 //! - [`rules`]: `MDL000`-`MDL031`, one module per rule, and [`check::check_model`], the entry point of the

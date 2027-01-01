@@ -246,7 +246,7 @@ fn design_bound_refuses_done_on_a_declared_anchor(layout: Layout) {
     }
     let (_dir, ledger) = fixture(layout, RefMode::Trunk);
     let graph = DesignGraph::from_json(
-        r#"{"data":{"entities":[
+        r#"{"data":{"items":[
         {"anchor":"impl/w.a","kind":"impl","status":"declared","status_hi":"declared"},
         {"anchor":"impl/w.b","kind":"impl","status":"bound","status_hi":"verified"}]}}"#,
     )
@@ -2105,7 +2105,7 @@ fn a_passed_attestation_is_the_pass_verdict_of_a_manual_row(layout: Layout) {
     use frob_ledger::design::{DesignGraph, RowVerdict};
     let (_dir, ledger) = fixture(layout, RefMode::Trunk);
     let graph = DesignGraph::from_json(
-        r#"{"data":{"entities":[
+        r#"{"data":{"items":[
         {"anchor":"goal/w.g","kind":"goal","status":"declared","status_hi":"declared"},
         {"anchor":"impl/w.a","kind":"impl","status":"bound","status_hi":"bound","plan":{"manual_rows":[1]}}],
         "edges":[{"from":"impl/w.a","kind":"realizes","to":"goal/w.g"}]}}"#,
@@ -2167,7 +2167,7 @@ fn a_design_ancestor_ticket_passes_the_manual_row_and_an_unrelated_one_does_not(
     use frob_ledger::design::{DesignGraph, RowVerdict};
     let (_dir, ledger) = fixture(layout, RefMode::Trunk);
     let graph = DesignGraph::from_json(
-        r#"{"data":{"entities":[
+        r#"{"data":{"items":[
         {"anchor":"goal/w.g","kind":"goal","status":"declared","status_hi":"declared"},
         {"anchor":"impl/w.a","kind":"impl","status":"bound","status_hi":"bound","plan":{"manual_rows":[0]}}],
         "edges":[{"from":"impl/w.a","kind":"realizes","to":"goal/w.g"}]}}"#,

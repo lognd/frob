@@ -41,7 +41,7 @@ fn test_symrefs(file: &CodeFile) -> HashSet<String> {
 
 /// Mark on `result` the units of a `verified_by` clause that are tests, whether each counts, and whether its paths name a real case.
 ///
-/// Only the evidence clauses of planning entities are marked; every other clause is left as it was.
+/// Only the evidence clauses of planning items are marked; every other clause is left as it was.
 // frob:ticket 01MA0ZVHA532NBG78VBJF9B0DR
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
 // frob:ticket 01MB783XW4BFCTK0GFCN1678V2

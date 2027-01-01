@@ -1,10 +1,10 @@
 //! The binding relation B and the SYS binding rules (design: `binding.md`, ticket G11).
 //!
-//! B is `(entity, role, identity, status, source, provenance)`, built from four ranked sources:
+//! B is `(item, role, identity, status, source, provenance)`, built from four ranked sources:
 //!
 //! | Rank | Source | Module |
 //! |---|---|---|
-//! | 1 | `grimble:binds` directives, in code and inside `.grmb` entities | [`directives`], [`relation`] |
+//! | 1 | `grimble:binds` directives, in code and inside `.grmb` items | [`directives`], [`relation`] |
 //! | 2 | model selector clauses (`owns`, `producer`, `consumer`, `shape`, `evidence`, `ref`) | [`relation`] |
 //! | 3 | pack inference | a stub: packs do not load yet (G04); an `attr infer` request is `inference-unavailable` |
 //! | 4 | nothing: the hidden remainder, as rows with status `unknown` | [`relation`] |
@@ -140,7 +140,7 @@ pub struct Binding {
     pub rows: Vec<Row>,
     /// Findings of the SYS rules.
     pub findings: Vec<BindFinding>,
-    /// Subjects examined per rule; empty when the model has no entity.
+    /// Subjects examined per rule; empty when the model has no item.
     pub subjects: BTreeMap<&'static str, usize>,
     /// Ownership per identity.
     pub owners: owner::Owners,
@@ -156,7 +156,7 @@ pub struct Binding {
     pub grants: grant_ack::GrantState,
     /// Every selector and ref clause result, for `grimble status --view vmodel`.
     pub clauses: Vec<relation::ClauseResult>,
-    /// Design status, planning edges and PLAN obligations of the planning entities.
+    /// Design status, planning edges and PLAN obligations of the planning items.
     pub plan: plan::PlanReport,
     /// Where each node's `owns` clauses sit, for `grimble shrink` owns proposals.
     pub owns_sites: Vec<shrink::OwnsSite>,
@@ -421,7 +421,7 @@ fn grants_state(
 // frob:ticket 01M9N1MMYQ9B2SH1BY760HR8Z0
 /// Build B and evaluate the SYS rules for one snapshot.
 ///
-/// Returns an empty [`Binding`] when the model declares no entity: with nothing to bind there
+/// Returns an empty [`Binding`] when the model declares no item: with nothing to bind there
 /// is no subject, and every file reading as unowned would be noise.
 // frob:ticket 01M9TZGEY7ZJRXXGXZ6E5P92HT
 // frob:ticket 01MA13SGZD7RE6R7A38659JDHZ
@@ -446,7 +446,7 @@ fn parse_modeled(tokens: &[String]) -> Vec<Selector> {
 }
 
 // frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
-/// Flag each `owns` row whose unit the owner pass gave to a different entity.
+/// Flag each `owns` row whose unit the owner pass gave to a different item.
 fn mark_overridden(rel: &mut relation::Relation, owners: &owner::Owners) {
     for r in &mut rel.rows {
         if r.role == Role::Owns
@@ -459,7 +459,7 @@ fn mark_overridden(rel: &mut relation::Relation, owners: &owner::Owners) {
 }
 
 // frob:ticket 01MB7FXD23X3Y0JWCT44RHCGXS
-/// Put each planning entity's evidence items into the `plan` payload of its plan fields.
+/// Put each planning item's evidence items into the `plan` payload of its plan fields.
 fn attach_plan_evidence(
     plan: &mut plan::PlanReport,
     model: &model::Model,

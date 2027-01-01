@@ -6146,7 +6146,7 @@ mod cell_tests {
     }
 
     // frob:tests crates/grimble-bind/src/caps.rs::owner_key
-    /// Owners of different kinds or members never share a key, even over the same entity names.
+    /// Owners of different kinds or members never share a key, even over the same item names.
     #[test]
     fn the_owner_key_separates_kinds_and_members() {
         let keys = [

@@ -1,7 +1,7 @@
-//! The model-side facts of a run: entities, exceptions and file status, read from the `.grmb` files.
+//! The model-side facts of a run: items, exceptions and file status, read from the `.grmb` files.
 //!
 //! Everything here is derived from `grimble-model` and is deterministic: rows are sorted by
-//! anchor (entities) or by file and offset (exceptions), so two runs print equal documents.
+//! anchor (items) or by file and offset (exceptions), so two runs print equal documents.
 
 use std::collections::BTreeMap;
 
@@ -27,12 +27,12 @@ pub struct DirectiveRow {
     pub range: (usize, usize),
 }
 
-/// One declared model entity.
+/// One declared model item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EntityRow {
     /// `kind/full-name`, the target of a `design:` link.
     pub anchor: String,
-    /// Entity kind keyword.
+    /// Item kind keyword.
     pub kind: String,
     /// Declared name.
     pub name: String,
@@ -40,13 +40,13 @@ pub struct EntityRow {
     pub module: String,
     /// Repo-relative file.
     pub file: String,
-    /// 1-based line of the entity.
+    /// 1-based line of the item.
     pub line: u32,
     /// Byte range of the whole item.
     pub range: (usize, usize),
     /// Former names (`renamed_from`).
     pub renamed_from: Vec<String>,
-    /// `frob:` directives bound to the entity or one of its clauses.
+    /// `frob:` directives bound to the item or one of its clauses.
     pub directives: Vec<DirectiveRow>,
 }
 
@@ -59,7 +59,7 @@ pub struct ExceptionRow {
     pub kind: &'static str,
     /// The excepted rule id as written.
     pub rule: String,
-    /// The target: an entity anchor or the `on` path as written.
+    /// The target: an item anchor or the `on` path as written.
     pub on: String,
     /// File the exception is written in.
     pub file: String,
@@ -117,7 +117,7 @@ pub struct FileRow {
 pub struct ModelView {
     /// Number of `.grmb` files supplied.
     pub files: usize,
-    /// Entities sorted by anchor then file.
+    /// Items sorted by anchor then file.
     pub entities: Vec<EntityRow>,
     /// Exceptions sorted by file then line.
     pub exceptions: Vec<ExceptionRow>,
@@ -300,7 +300,7 @@ fn directives_of(root: &LoadedRoot) -> BTreeMap<(String, String), Vec<DirectiveR
     out
 }
 
-/// The anchor `kind/full` of the entity `p` names from `ctx`, when it has kind `kind`.
+/// The anchor `kind/full` of the item `p` names from `ctx`, when it has kind `kind`.
 fn anchor_of(
     idx: &Index<'_>,
     ctx: &[String],
@@ -339,7 +339,7 @@ fn flow_edges_of(idx: &Index<'_>) -> Vec<FlowEdge> {
 
 impl ModelView {
     // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
-    /// Read entities, exceptions and file status out of `files`.
+    /// Read items, exceptions and file status out of `files`.
     #[allow(
         clippy::too_many_lines,
         reason = "one pass over items, exceptions and template excuses per root"

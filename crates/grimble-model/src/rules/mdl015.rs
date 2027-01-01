@@ -1,4 +1,4 @@
-//! MDL015: A reference resolved to a nearer entity that shadows an outer one of the same name.
+//! MDL015: A reference resolved to a nearer item that shadows an outer one of the same name.
 
 // frob:ticket 01M48R04HAG82FJV1T77Z6YH8P
 
@@ -6,7 +6,7 @@ use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::MdlHost;
 
-/// A reference resolved to a nearer entity that shadows an outer one of the same name.
+/// A reference resolved to a nearer item that shadows an outer one of the same name.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "MDL015",

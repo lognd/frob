@@ -1,4 +1,4 @@
-//! The frob join with grimble planning entities (pm-and-releases.md section 10, grmb-spec.md 17).
+//! The frob join with grimble planning items (pm-and-releases.md section 10, grmb-spec.md 17).
 //!
 //! A ticket's `implements design:<anchor>` link is validated against `grimble graph show --json`
 //! (`grimble.graph/1`), and the ledger overlay (planned, in-progress, done, test verdict) is computed
@@ -31,7 +31,7 @@ pub enum DesignError {
         "`{0}` is not a design link; write `design:<kind>/<name>`, for example `design:impl/web_app.checkout.system.shows_total`"
     )]
     BadLink(String),
-    /// The anchor is well formed but names no entity of the graph.
+    /// The anchor is well formed but names no item of the graph.
     #[error("design anchor `{anchor}` is not in the grimble graph show{hint}")]
     UnknownAnchor {
         /// The refused anchor.
@@ -47,7 +47,7 @@ pub enum DesignError {
 /// A design status rung of grmb-spec 12.8, ordered `declared < bound < covered`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum DesignStatus {
-    /// Nothing binds the entity yet.
+    /// Nothing binds the item yet.
     Declared,
     /// A realization binds it.
     Bound,
@@ -78,35 +78,35 @@ impl DesignStatus {
     }
 }
 
-/// One planning entity of the graph.
+/// One planning item of the graph.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Entity {
-    /// The entity anchor such as `impl/web_app.checkout.system.shows_total`.
+    /// The item anchor such as `impl/web_app.checkout.system.shows_total`.
     pub anchor: String,
-    /// The entity kind (`goal`, `scenario`, `impl`, ...).
+    /// The item kind (`goal`, `scenario`, `impl`, ...).
     pub kind: String,
     /// Design status from `lo`; `None` for a non-planning kind.
     pub status: Option<DesignStatus>,
     /// Design status from `hi`.
     pub status_hi: Option<DesignStatus>,
-    /// The entity's doc summary or name, used as a ticket title.
+    /// The item's doc summary or name, used as a ticket title.
     pub name: String,
-    /// Realization and `verified_by` files the export names for the entity; seeds a ticket scope.
+    /// Realization and `verified_by` files the export names for the item; seeds a ticket scope.
     pub files: Vec<String>,
     /// A scenario's match and handle arm patterns in written order (the export's `plan.arms`); one acceptance line each.
     pub arms: Vec<String>,
     /// The `verified_by[i]` indices that are `manual` rows (the export's `plan.manual_rows`; empty when it has none or grimble predates it).
     pub manual_rows: Vec<usize>,
-    /// The written `sorry` holes of the entity (the export's `plan.sorries`); empty when none or grimble predates it.
+    /// The written `sorry` holes of the item (the export's `plan.sorries`); empty when none or grimble predates it.
     pub sorries: Vec<Sorry>,
-    /// Why the entity is critical (the export's `plan.critical`); `None` when it is not or grimble predates it.
+    /// Why the item is critical (the export's `plan.critical`); `None` when it is not or grimble predates it.
     pub critical: Option<String>,
-    /// The evidence items the entity cites (the export's `plan.evidence`); empty when none or grimble predates it.
+    /// The evidence items the item cites (the export's `plan.evidence`); empty when none or grimble predates it.
     pub evidence: Vec<EvidenceItem>,
 }
 
 // frob:ticket 01M9X0DSEJ3WPQASHJCPFDVV8E
-/// One evidence item of an entity: a cited test unit, or a non-stub case path.
+/// One evidence item of an item: a cited test unit, or a non-stub case path.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EvidenceItem {
     /// The cited unit's symref (`path::fn`); `None` for a case path, which names no single test.
@@ -118,7 +118,7 @@ pub struct EvidenceItem {
 }
 
 // frob:ticket 01MAG8DEG4B1JG4752900JWZB5
-/// One written `sorry` of a planning entity with its `ticket=` and `because=` keys.
+/// One written `sorry` of a planning item with its `ticket=` and `because=` keys.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Sorry {
     /// The `ticket=` value as written; `None` when the sorry names no ticket.
@@ -134,7 +134,7 @@ pub struct Obligation {
     pub rule: String,
     /// The obligation kind.
     pub kind: String,
-    /// The entity it is about.
+    /// The item it is about.
     pub anchor: String,
     /// The human detail.
     pub detail: String,
@@ -203,7 +203,7 @@ fn graph_spec(root: &Path, timeout: Duration) -> Spec {
     }
 }
 
-/// The parsed `grimble graph show --json` export: entities, obligations and the design ancestry edges.
+/// The parsed `grimble graph show --json` export: items, obligations and the design ancestry edges.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DesignGraph {
     entities: BTreeMap<String, Entity>,
@@ -215,7 +215,7 @@ pub struct DesignGraph {
 }
 
 // frob:ticket 01M9X0DSEJ3WPQASHJCPFDVV8E
-/// The `plan.evidence` items of one exported entity.
+/// The `plan.evidence` items of one exported item.
 fn evidence_of(e: &Value) -> Vec<EvidenceItem> {
     e["plan"]["evidence"]
         .as_array()
@@ -237,7 +237,7 @@ fn evidence_of(e: &Value) -> Vec<EvidenceItem> {
 }
 
 // frob:ticket 01MAG8DEG4B1JG4752900JWZB5
-/// The `plan.sorries` rows of one exported entity.
+/// The `plan.sorries` rows of one exported item.
 fn sorries_of(e: &Value) -> Vec<Sorry> {
     let text = |v: &Value, k: &str| v[k].as_str().map(str::to_owned);
     e["plan"]["sorries"]
@@ -278,7 +278,7 @@ pub fn link_of(anchor: &str) -> String {
 }
 
 impl DesignGraph {
-    /// Parse a `grimble graph show --json` envelope (the entities live under `data`, or at top level).
+    /// Parse a `grimble graph show --json` envelope (the items live under `data`, or at top level).
     ///
     /// # Errors
     ///
@@ -291,8 +291,8 @@ impl DesignGraph {
         } else {
             &doc
         };
-        let Some(entities) = data["entities"].as_array() else {
-            return Err(DesignError::Unavailable("no `entities` array".to_owned()));
+        let Some(entities) = data["items"].as_array() else {
+            return Err(DesignError::Unavailable("no `items` array".to_owned()));
         };
         let text = |v: &Value, k: &str| v[k].as_str().unwrap_or_default().to_owned();
         let mut graph = Self::default();
@@ -406,12 +406,12 @@ impl DesignGraph {
         Self::from_json(&out.stdout_raw)
     }
 
-    /// The entity at `anchor`, if the graph has it.
+    /// The item at `anchor`, if the graph has it.
     pub fn entity(&self, anchor: &str) -> Option<&Entity> {
         self.entities.get(anchor)
     }
 
-    /// Every entity, ordered by anchor.
+    /// Every item, ordered by anchor.
     pub fn entities(&self) -> impl Iterator<Item = &Entity> {
         self.entities.values()
     }
@@ -421,7 +421,7 @@ impl DesignGraph {
         &self.obligations
     }
 
-    /// Validate a `design:<anchor>` link against the graph and return its entity.
+    /// Validate a `design:<anchor>` link against the graph and return its item.
     ///
     /// # Errors
     ///
@@ -490,7 +490,7 @@ impl TicketFacts {
 /// The overlay state of one anchor (pm-and-releases.md 10.2).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Overlay {
-    /// No live ticket implements the entity.
+    /// No live ticket implements the item.
     Unplanned,
     /// A live ticket implements it and none has started.
     Planned,
@@ -521,7 +521,7 @@ pub struct AnchorOverlay {
     pub state: Overlay,
     /// The live tickets implementing it.
     pub tickets: Vec<TicketId>,
-    /// The graph's `status` for the entity: `covered` when its evidence selectors resolve (nothing says the tests ran).
+    /// The graph's `status` for the item: `covered` when its evidence selectors resolve (nothing says the tests ran).
     pub verdict: Option<DesignStatus>,
 }
 
@@ -589,7 +589,7 @@ pub enum RowVerdict {
 }
 
 // frob:ticket 01M6BYM5XMG4WD49JAQXZR3S4S
-/// Split a design clause anchor `KIND/NAME/verified_by[i]` into its entity anchor and clause index, or `None` when the shape is wrong.
+/// Split a design clause anchor `KIND/NAME/verified_by[i]` into its item anchor and clause index, or `None` when the shape is wrong.
 pub fn row_anchor_parts(row: &str) -> Option<(&str, usize)> {
     let (entity, clause) = row.rsplit_once('/')?;
     let index = clause
@@ -629,9 +629,9 @@ fn row_reached(
 
 // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 // frob:ticket 01M6BYM5XMG4WD49JAQXZR3S4S
-/// The verdict of the `manual` row `row`: `Pass` when a passed attestation carrying `row` sits on a live ticket implementing the entity or a design ancestor.
+/// The verdict of the `manual` row `row`: `Pass` when a passed attestation carrying `row` sits on a live ticket implementing the item or a design ancestor.
 ///
-/// `links` pairs each ticket with its `design:` link texts (as for [`overlay`]); `passed` pairs a ticket with the facts of each of its passed attestations. A row whose entity the graph lacks is `NotRun`.
+/// `links` pairs each ticket with its `design:` link texts (as for [`overlay`]); `passed` pairs a ticket with the facts of each of its passed attestations. A row whose item the graph lacks is `NotRun`.
 pub fn manual_row_verdict(
     graph: &DesignGraph,
     links: &[(TicketFacts, Vec<String>)],
@@ -682,7 +682,7 @@ pub fn manual_row_verdicts(
         .collect()
 }
 
-/// PM038: a task whose implemented entity is still `declared` at `status_hi` may not close as done.
+/// PM038: a task whose implemented item is still `declared` at `status_hi` may not close as done.
 #[derive(Debug, Clone)]
 pub struct DesignBoundGuard {
     root: std::path::PathBuf,
@@ -790,7 +790,7 @@ mod tests {
         );
     }
 
-    const GRAPH: &str = r#"{"data":{"entities":[
+    const GRAPH: &str = r#"{"data":{"items":[
       {"anchor":"goal/w.c.place","kind":"goal","name":"place","status":"declared","status_hi":"declared"},
       {"anchor":"scenario/w.checkout","kind":"scenario","name":"checkout","status":"declared","status_hi":"declared"},
       {"anchor":"impl/w.checkout.system.shows","kind":"impl","name":"shows","status":"declared","status_hi":"declared","plan":{"manual_rows":[0]}},

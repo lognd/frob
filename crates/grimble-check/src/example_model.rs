@@ -134,8 +134,8 @@ pub fn read_example_model(text: &str) -> Result<Vec<ModelNodeRow>, String> {
 /// The path the V-model reader loads an example `model` text under (a model root).
 const VMODEL_ROOT_PATH: &str = "design/model.grmb";
 
-/// The V-model rows of grmb `text`: each vmodel entity (artifact, decision or test) with its canonical
-/// level and the full names its `satisfies` links resolve to, in entity order. The version header and
+/// The V-model rows of grmb `text`: each vmodel item (artifact, decision or test) with its canonical
+/// level and the full names its `satisfies` links resolve to, in item order. The version header and
 /// module line are supplied unless the text has a header.
 ///
 /// # Errors

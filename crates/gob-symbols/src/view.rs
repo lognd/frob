@@ -57,7 +57,7 @@ pub(crate) enum Naming {
     Rust,
     /// `path#slug`.
     Markdown,
-    /// Model entities: `path::name`, kinds from the entity keyword.
+    /// Model items: `path::name`, kinds from the item keyword.
     Model,
     /// `path::Class.method`, nested functions as `outer.inner`.
     Python,
@@ -508,9 +508,9 @@ fn subtree_digests(view: &mut View) {
     }
 }
 
-/// The entity symbols of a model term for `path`, with their extras, in document order.
+/// The item symbols of a model term for `path`, with their extras, in document order.
 ///
-/// For adapters (grimble-model) whose units are model entities rather than code items.
+/// For adapters (grimble-model) whose units are model items rather than code items.
 pub fn model_symbols(term: &Term, path: &str) -> (Vec<SymbolRecord>, Vec<UnitExtras>) {
     let v = build(term, path, Naming::Model);
     tracing::debug!(path, symbols = v.symbols.len(), "model symbol view");

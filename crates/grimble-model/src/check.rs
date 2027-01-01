@@ -63,7 +63,7 @@ pub fn check_model(files: &ModelFiles) -> Vec<Finding> {
     check_model_facts(files).0
 }
 
-/// What the model checker decided about each proposition, by entity anchor (`claim/NAME`,
+/// What the model checker decided about each proposition, by item anchor (`claim/NAME`,
 /// `flow/NAME`, `boundary/NAME`). The findings of [`check_model`] carry no anchor, so a consumer
 /// that needs a verdict per proposition (`grimble status --view vmodel`) reads this instead.
 // frob:ticket 01MA5M8VXEHXEYQ8R45PZG4K9H
@@ -502,16 +502,16 @@ struct Checker<'a> {
     no_file: Vec<NoFile>,
     /// Index into `no_file` by selector text and exception scope.
     no_file_idx: BTreeMap<(String, Option<String>), usize>,
-    /// True when the model declares a `pack` entity (a pack may add node kinds).
+    /// True when the model declares a `pack` item (a pack may add node kinds).
     has_pack: bool,
-    /// The `ref` id of the first `pack` entity of each name (`None` when it writes none).
+    /// The `ref` id of the first `pack` item of each name (`None` when it writes none).
     pack_refs: BTreeMap<String, Option<String>>,
     /// The globs every `owns` of a node's declarations and extensions names, by full name; `None`
     /// when some `owns` is not a plain glob or union of globs (undecidable).
     owns_by_full: BTreeMap<String, Option<Vec<gob_walk::Glob>>>,
     /// Byte offset of each line start, by file index, built when a site needs a line number.
     line_starts: BTreeMap<usize, Vec<usize>>,
-    /// The planning graph, built the first time a V-model link target resolves to no entity.
+    /// The planning graph, built the first time a V-model link target resolves to no item.
     plan: Option<crate::plan_index::PlanModel>,
     /// The scenario path trees, built the first time a `bound` claim names a scenario.
     paths: Option<crate::plan_check::ScenarioPaths>,
@@ -672,7 +672,7 @@ impl<'a> Checker<'a> {
         self.flush_no_file();
     }
 
-    /// The scope an `accept` for MDL005 gives a selector: its entity or file, else none (groupable model-wide).
+    /// The scope an `accept` for MDL005 gives a selector: its item or file, else none (groupable model-wide).
     fn mdl005_scope(&self, rec: &EntityRec<'_>) -> Option<String> {
         let is_mdl005 = |x: &crate::ast::Exception| x.rule.text == "MDL005";
         if rec
@@ -1639,7 +1639,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// True when policy entity `from` (an index) reaches the policy named `full` through `use`.
+    /// True when policy item `from` (an index) reaches the policy named `full` through `use`.
     fn policy_reaches(&self, from: usize, full: &str) -> bool {
         let mut seen = BTreeSet::new();
         let mut stack = vec![from];
@@ -3531,7 +3531,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// True when `target`, read from inside `ctx`, names a planning entity (a goal, scenario, step,
+    /// True when `target`, read from inside `ctx`, names a planning item (a goal, scenario, step,
     /// impl or page): a V-model link may end there (grmb-items 4.5).
     // frob:ticket 01M9P4MZDB3YVBN0AA9TF34XYZ
     fn names_planning_entity(&mut self, ctx: &[String], target: &crate::ast::RefPath) -> bool {
@@ -3748,7 +3748,7 @@ fn satisfiable(n: &Node) -> bool {
     }
 }
 
-/// Why a link between two vmodel entities is ill-formed (grmb-spec 4.5), if it is.
+/// Why a link between two vmodel items is ill-formed (grmb-spec 4.5), if it is.
 fn link_error(link: LinkKind, kind: Option<&str>, tkind: Option<&str>) -> Option<String> {
     match link {
         LinkKind::Satisfies

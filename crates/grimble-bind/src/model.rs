@@ -1,4 +1,4 @@
-//! The model side of binding: entities with their binding clauses, read from `grimble-model`.
+//! The model side of binding: items with their binding clauses, read from `grimble-model`.
 //!
 //! Clause anchors are `kind/full/role[n]` (`node/cli/owns[0]`), the same spelling the sibling
 //! document uses for provenance (binding.md 2.2 item 5).
@@ -18,7 +18,7 @@ use grimble_model::{ModelFiles, span::Span};
 
 use crate::types::Role;
 
-/// One binding clause of an entity.
+/// One binding clause of an item.
 #[derive(Clone, Debug)]
 pub struct Clause {
     /// `kind/full/role[n]`.
@@ -522,7 +522,7 @@ pub struct CountBound {
     pub metric: String,
     /// The target as written.
     pub written: String,
-    /// The anchor of the entity the target resolves to, if it resolves.
+    /// The anchor of the item the target resolves to, if it resolves.
     pub target: Option<String>,
     /// The limit, when it is a whole count.
     pub limit: Option<u64>,
@@ -555,7 +555,7 @@ pub struct SurvivesClaim {
     pub text: String,
 }
 
-/// An entity of the model (binding.md 1.1, the set E).
+/// An item of the model (binding.md 1.1, the set E).
 #[expect(
     clippy::struct_excessive_bools,
     reason = "independent declared flags of one item (external, test, assumed, ...), each read on its own"
@@ -595,7 +595,7 @@ pub struct Entity {
     pub excuses: Vec<TemplateExcuse>,
     /// True when the claim is `assumed`.
     pub assumed: bool,
-    /// True when the entity asked for pack inference (`attr infer`).
+    /// True when the item asked for pack inference (`attr infer`).
     pub infer_requested: bool,
     /// For a flow: the anchors of the contracts its `sends` and `returns` clauses name, when they resolve.
     pub contracts: Vec<String>,
@@ -766,7 +766,7 @@ pub struct FlowContract {
     pub current: Option<String>,
 }
 
-/// The source text of the `surface` and `only` operands of an entity (flow messages print them).
+/// The source text of the `surface` and `only` operands of an item (flow messages print them).
 #[derive(Debug, Clone, Default)]
 pub struct SeamText {
     /// `surface` operands, in order.
@@ -787,7 +787,7 @@ impl Entity {
     }
 }
 
-/// A planning entity with its `realization` and `verified_by` clauses ready to bind.
+/// A planning item with its `realization` and `verified_by` clauses ready to bind.
 #[derive(Clone, Debug)]
 pub struct PlanEntity {
     /// The resolved planning node.
@@ -801,13 +801,13 @@ pub struct PlanEntity {
 /// Everything binding reads from the model files.
 #[derive(Clone, Debug, Default)]
 pub struct Model {
-    /// Planning entities (grmb-spec 11) in anchor order within each root.
+    /// Planning items (grmb-spec 11) in anchor order within each root.
     pub plan: Vec<PlanEntity>,
     /// The edges of the planning graph.
     pub plan_edges: Vec<PlanEdge>,
-    /// Entities by anchor.
+    /// Items by anchor.
     pub entities: BTreeMap<String, Entity>,
-    /// `grimble:binds` directives written inside .grmb entities (rank 1, model side).
+    /// `grimble:binds` directives written inside .grmb items (rank 1, model side).
     pub explicit: Vec<ExplicitBind>,
     /// The trust-level capability ceilings declared by `ceiling LEVEL forbids ATOM;` items.
     pub ceilings: Vec<CeilingDecl>,
@@ -1218,7 +1218,7 @@ fn add_clause(ent: &mut Entity, file: &str, c: &grimble_model::ast::Clause) {
 /// FLOW011. Run after the flow approvals, so a flow judged as absent grants nothing.
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 impl Model {
-    /// Merge each flow's grants into the entity of its subject node (idempotent per call site: run once).
+    /// Merge each flow's grants into the item of its subject node (idempotent per call site: run once).
     pub fn merge_flow_grants(&mut self) {
         let mut moved: Vec<(String, Vec<Grant>)> = Vec::new();
         for e in self.entities.values() {
@@ -1647,7 +1647,7 @@ fn collect_plan(root: &LoadedRoot, idx: &Index<'_>, out: &mut Model) {
     out.plan_edges.extend(plan.edges);
 }
 
-/// Load every model of `files` and collect its entities and binding clauses.
+/// Load every model of `files` and collect its items and binding clauses.
 pub fn load(files: &ModelFiles) -> Model {
     let mut out = Model::default();
     for root in load_roots(files) {

@@ -14,7 +14,7 @@ use gob_directives::{all_directives, is_full_ulid, is_v1_alias, looks_like_ticke
 use crate::lex::{Comment, CommentKind};
 use crate::span::Span;
 
-/// Namespaces whose directives bind to .grmb entities.
+/// Namespaces whose directives bind to .grmb items.
 pub const NAMESPACES: [&str; 2] = ["frob", "grimble"];
 
 /// The `frob:` verbs a .grmb file accepts beyond the registered ones (grmb-spec 8.2).

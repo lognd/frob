@@ -1,4 +1,4 @@
-//! `PM047`: a ticket closed `done` while an entity it implements still owes evidence.
+//! `PM047`: a ticket closed `done` while an item it implements still owes evidence.
 
 // frob:ticket 01MAGTVDHNBF76ZZZDVXCTTEHR
 
@@ -7,7 +7,7 @@ use gob_text::FileInterner;
 
 use crate::host::{PmHost, relay_pm};
 
-/// A ticket closed done while an entity it implements has an open evidence obligation or a written sorry.
+/// A ticket closed done while an item it implements has an open evidence obligation or a written sorry.
 ///
 /// Release gate only: the closeout of vmodel-v2.md 3.2, audited over the ledger as it stands.
 #[derive(Debug, Clone, Copy, Default)]

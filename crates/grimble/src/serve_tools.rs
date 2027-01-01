@@ -1,7 +1,7 @@
 //! `grimble serve`: grimble's design queries as read-only MCP tools on [`gob_serve`].
 //!
 //! Three tools are offered, `check` (the `gob.sibling/1` document of a model check), `graph`
-//! (the model entities as nodes and the binding relation as edges) and `explore` (one node with
+//! (the model items as nodes and the binding relation as edges) and `explore` (one node with
 //! its neighbours). All only read the
 //! repository. [`launch`] serves a stdio session a harness started: when the harness chose a
 //! token (`GOB_SERVE_TOKEN`) every request must present it, otherwise none is asked for,
@@ -54,9 +54,9 @@ fn no_arguments() -> Value {
 }
 
 // frob:ticket 01M91GG3CHPK89R67Y53WH24AR
-/// The `explore` payload: the entity anchored at `id`, its binding rows and its neighbours.
+/// The `explore` payload: the item anchored at `id`, its binding rows and its neighbours.
 ///
-/// Neighbours are the entities joined to `id` by a planning edge in either direction.
+/// Neighbours are the items joined to `id` by a planning edge in either direction.
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
@@ -83,7 +83,7 @@ fn explore(run: &GrimbleRun, id: &str) -> Result<Value, String> {
     }))
 }
 
-/// The first entity per anchor, so every lookup is one map probe.
+/// The first item per anchor, so every lookup is one map probe.
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn anchor_index(entities: &[Value]) -> HashMap<&str, &Value> {
     let mut by_anchor: HashMap<&str, &Value> = HashMap::new();
@@ -95,7 +95,7 @@ fn anchor_index(entities: &[Value]) -> HashMap<&str, &Value> {
     by_anchor
 }
 
-/// The entities at the other end of `edges` from `id`, once each, in edge order.
+/// The items at the other end of `edges` from `id`, once each, in edge order.
 // frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn neighbours_of(id: &str, edges: &[&Value], by_anchor: &HashMap<&str, &Value>) -> Vec<Value> {
     let mut neighbours: Vec<Value> = Vec::new();

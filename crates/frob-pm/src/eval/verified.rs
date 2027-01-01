@@ -1,4 +1,4 @@
-//! `PM047`: a ticket closed `done` while an entity it implements still owes evidence (vmodel-v2.md 3.2).
+//! `PM047`: a ticket closed `done` while an item it implements still owes evidence (vmodel-v2.md 3.2).
 //!
 //! Closeout is a gate of its own in the design: a node the ticket implements must be at least `bound`
 //! (its own evidence in place) before the work is called done. The planning graph carries that as an
@@ -17,7 +17,7 @@ use gob_rules::{Finding, Severity};
 use crate::eval::id_of;
 use crate::rules::pm047::Pm047;
 
-/// The obligation rules that say an entity still owes its own evidence.
+/// The obligation rules that say an item still owes its own evidence.
 const OWES: [&str; 2] = ["PLAN005", "PLAN006"];
 
 /// What still keeps `anchor` below `bound`: open evidence obligations and written sorries, as words.
@@ -39,7 +39,7 @@ fn owed(graph: &DesignGraph, anchor: &str) -> Vec<String> {
 
 // frob:ticket 01MAN76Q831WS83T6ERGAEYPR2
 // frob:ticket 01MAGTVDHNBF76ZZZDVXCTTEHR
-/// Flag every ticket closed `done` that implements an entity still owing evidence; one finding per ticket and anchor.
+/// Flag every ticket closed `done` that implements an item still owing evidence; one finding per ticket and anchor.
 ///
 /// A link the graph cannot resolve is the guard's and `PM040`'s concern, so it is skipped here.
 pub fn pm047(
@@ -97,7 +97,7 @@ mod tests {
     use frob_ledger::design::TicketFacts;
     use frob_ledger::model::Category;
 
-    const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"scenario/a.s","kind":"scenario","name":"S"},{"anchor":"scenario/a.t","kind":"scenario","name":"T","plan":{"sorries":[{"ticket":"~T"}]}},{"anchor":"scenario/a.u","kind":"scenario","name":"U"}],"obligations":[{"rule":"PLAN005","kind":"unverified","anchor":"scenario/a.s","detail":"d"},{"rule":"PLAN001","kind":"unrealized","anchor":"scenario/a.u","detail":"d"}],"edges":[]}"#;
+    const GRAPH: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"scenario/a.s","kind":"scenario","name":"S"},{"anchor":"scenario/a.t","kind":"scenario","name":"T","plan":{"sorries":[{"ticket":"~T"}]}},{"anchor":"scenario/a.u","kind":"scenario","name":"U"}],"obligations":[{"rule":"PLAN005","kind":"unverified","anchor":"scenario/a.s","detail":"d"},{"rule":"PLAN001","kind":"unrealized","anchor":"scenario/a.u","detail":"d"}],"edges":[]}"#;
 
     fn facts(outcome: Option<Outcome>) -> TicketFacts {
         TicketFacts {

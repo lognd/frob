@@ -187,14 +187,14 @@
     },
     "grimble:binds": {
       "additionalProperties": false,
-      "description": "Bind the unit this comment attaches to: to a model entity (`design:node/N`) or to a symref.",
+      "description": "Bind the unit this comment attaches to: to a model item (`design:node/N`) or to a symref.",
       "properties": {
         "role": {
           "description": "For a flow: `producer` or `consumer`; for a vmodel: `runnable` or `ref`.",
           "type": "string"
         },
         "target": {
-          "description": "The entity (`design:node/cli`) or symref (`crates/a/src/lib.rs::f`) bound to.",
+          "description": "The item (`design:node/cli`) or symref (`crates/a/src/lib.rs::f`) bound to.",
           "type": "string"
         },
         "via": {

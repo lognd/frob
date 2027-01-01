@@ -245,7 +245,7 @@ fn resolve_cached(code: &Code, cache: &UnitCache, text: &str) -> Resolution {
 /// What one selector or ref clause matched, for the clause rules (SYS003 to SYS011).
 #[derive(Clone, Debug)]
 pub struct ClauseResult {
-    /// Anchor of the entity.
+    /// Anchor of the item.
     pub entity: String,
     /// The clause.
     pub clause: Clause,
@@ -909,7 +909,7 @@ fn model_directives(model: &Model, code: &Code, cache: &UnitCache, rel: &mut Rel
 }
 
 /// Rank 3: pack inference. Packs do not load yet (G04), so no rule runs and no row is added;
-/// an entity that asked for inference (`attr infer`) is reported through
+/// an item that asked for inference (`attr infer`) is reported through
 /// `Entity::infer_requested`, which the rules read as `inference-unavailable`.
 fn infer(model: &Model, _code: &Code, _rel: &mut Relation) {
     let asked = model

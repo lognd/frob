@@ -4,7 +4,7 @@
 //!
 //! This crate supplies what is grimble-specific as the [`Grimble`] product:
 //!
-//! - inputs: the `.grmb` model files found by the walk ([`GrimbleInputs`]) and the entities,
+//! - inputs: the `.grmb` model files found by the walk ([`GrimbleInputs`]) and the items,
 //!   exceptions and file status derived from them ([`ModelView`]);
 //! - rules: the MDL family through one repo group, SYS001-005 and SYS009-011 through another
 //!   (`grimble-bind`, which also fills the document's `bindings`); CAP, CYCLE/LARGE/DEAD, PACK, GPOL, NEAT,
@@ -19,7 +19,7 @@
 //!
 //! | Field | Why | Filled by |
 //! |---|---|---|
-//! | entity `body_digest`, `doc_digest` | the U facet digests are not yet joined to model entities | G11 |
+//! | item `body_digest`, `doc_digest` | the U facet digests are not yet joined to model items | G11 |
 //! | finding `anchor`, `entity`, `remedy` | `check_model` returns findings without them | a `grimble-model` change |
 //! | `fidelity[].not_applicable_rules` | lists only the SYS rules the model gives nothing to (the `grmb` row); no CAP rule exists | the CAP rules |
 //! | `packs` | packs are accepted in `grimble.toml` but not loaded (packs-and-plugins.md 3) | G14 |
@@ -115,7 +115,7 @@ pub struct GrimbleRun {
     pub root: PathBuf,
     /// The pipeline report.
     pub report: CheckReport,
-    /// Entities, exceptions and file status of the model.
+    /// Items, exceptions and file status of the model.
     pub view: Arc<ModelView>,
     /// Finding key to the id of the exception that suppressed it.
     pub parks: BTreeMap<String, String>,
@@ -137,7 +137,7 @@ pub struct GrimbleRun {
     pub base: Option<String>,
     /// The rows of the binding relation B, as sibling `bindings` items.
     pub bindings: Vec<serde_json::Value>,
-    /// Design status, planning edges and obligations of the planning entities.
+    /// Design status, planning edges and obligations of the planning items.
     pub plan: grimble_bind::plan::PlanReport,
     /// True when the binding result came from the cache instead of being rebuilt.
     pub bind_cached: bool,

@@ -332,7 +332,7 @@ pub(crate) fn evaluate(cx: &Cx<'_>, lock: Result<&LockFile, &str>, out: &mut Out
     }
 }
 
-/// The verdict on one contract entity.
+/// The verdict on one contract item.
 fn verdict(cx: &Cx<'_>, lock: Result<&LockFile, &str>, c: &Entity, compat: &str) -> Verdict {
     let lock = match lock {
         Ok(l) => l,

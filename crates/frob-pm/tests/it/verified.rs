@@ -1,4 +1,4 @@
-//! `PM047` over a real ledger: a `done` ticket implementing an entity that still owes evidence.
+//! `PM047` over a real ledger: a `done` ticket implementing an item that still owes evidence.
 // frob:ticket 01MA3WD0MYGQ7GS70DPXHY6MP9
 
 use frob_ledger::design::DesignGraph;
@@ -8,7 +8,7 @@ use frob_ledger::{Ledger, LedgerConfig};
 use frob_pm::eval::verified::evaluate_pm047;
 use gob_git::{CommitOptions, RelPath, Repo};
 
-const GRAPH: &str = r#"{"schema":"grimble.graph/1","entities":[{"anchor":"scenario/a.s","kind":"scenario","name":"S"},{"anchor":"scenario/a.u","kind":"scenario","name":"U"}],"obligations":[{"rule":"PLAN005","kind":"unverified","anchor":"scenario/a.s","detail":"d"},{"rule":"PLAN001","kind":"unrealized","anchor":"scenario/a.u","detail":"d"}],"edges":[]}"#;
+const GRAPH: &str = r#"{"schema":"grimble.graph/1","items":[{"anchor":"scenario/a.s","kind":"scenario","name":"S"},{"anchor":"scenario/a.u","kind":"scenario","name":"U"}],"obligations":[{"rule":"PLAN005","kind":"unverified","anchor":"scenario/a.s","detail":"d"},{"rule":"PLAN001","kind":"unrealized","anchor":"scenario/a.u","detail":"d"}],"edges":[]}"#;
 
 /// A fresh repo at `dir` whose `HEAD` is `main` and whose config carries a committer identity.
 // frob:ticket 01MAHEQABBWTM486XE73VNX4FP

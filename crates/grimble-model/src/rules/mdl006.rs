@@ -1,4 +1,4 @@
-//! MDL006: A reference resolves to no entity, or to an entity of the wrong kind.
+//! MDL006: A reference resolves to no item, or to an item of the wrong kind.
 
 // frob:ticket 01M48R04HAG82FJV1T77Z6YH8P
 
@@ -6,7 +6,7 @@ use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::MdlHost;
 
-/// A reference resolves to no entity, or to an entity of the wrong kind.
+/// A reference resolves to no item, or to an item of the wrong kind.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "MDL006",

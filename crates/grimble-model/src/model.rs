@@ -124,7 +124,7 @@ pub struct ModelFiles {
     pub declared_roots: bool,
     /// Every repo-relative path of the walk, for MDL005; `None` skips MDL005.
     pub walk: Option<Vec<String>>,
-    /// Enabled packs by pack id (the `ref` of a `pack` entity).
+    /// Enabled packs by pack id (the `ref` of a `pack` item).
     pub packs: BTreeMap<String, PackPin>,
     /// Why an enabled pack could not be loaded, by pack id (a missing or malformed pack file).
     pub pack_problems: BTreeMap<String, String>,
@@ -620,7 +620,7 @@ pub fn load_roots(input: &ModelFiles) -> Vec<LoadedRoot> {
         .collect()
 }
 
-/// How a name reaches an entity.
+/// How a name reaches an item.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Via {
     /// The declared name.
@@ -631,7 +631,7 @@ pub enum Via {
     Renamed,
 }
 
-/// A declared entity or extension with its context.
+/// A declared item or extension with its context.
 #[derive(Clone, Debug)]
 pub struct EntityRec<'a> {
     /// Index of the file in [`LoadedRoot::files`].
@@ -655,10 +655,10 @@ pub struct TopExcRec<'a> {
     pub ctx: Vec<String>,
 }
 
-/// One claim on a name: an entity, an alias or a `renamed_from`.
+/// One claim on a name: an item, an alias or a `renamed_from`.
 #[derive(Clone, Debug)]
 pub struct NameDecl {
-    /// Index into [`Index::entities`] of the owning (non-extension) entity.
+    /// Index into [`Index::entities`] of the owning (non-extension) item.
     pub rec: usize,
     /// How the name reaches it.
     pub via: Via,
@@ -675,7 +675,7 @@ pub struct Resolved {
     pub rec: usize,
     /// How the name reached it.
     pub via: Via,
-    /// A different entity of the same spelling at an outer level (MDL015).
+    /// A different item of the same spelling at an outer level (MDL015).
     pub shadows: Option<usize>,
 }
 
@@ -684,7 +684,7 @@ pub struct Resolved {
 pub struct Index<'a> {
     /// The loaded model.
     pub root: &'a LoadedRoot,
-    /// Declared (non-extension) entities in canonical (path, byte) order.
+    /// Declared (non-extension) items in canonical (path, byte) order.
     pub entities: Vec<EntityRec<'a>>,
     /// Extensions in canonical order.
     pub extensions: Vec<EntityRec<'a>>,
@@ -855,7 +855,7 @@ impl<'a> Index<'a> {
         first.map(|(rec, via)| Resolved { rec, via, shadows })
     }
 
-    /// The entity kind of record `rec`.
+    /// The item kind of record `rec`.
     pub fn kind(&self, rec: usize) -> EntityKind {
         self.entities[rec].entity.kind
     }

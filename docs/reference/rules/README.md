@@ -406,12 +406,12 @@
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
 | [MDL000](MDL000.md) | mdl-syntax | error | manual | P+ | false | Lexical or syntax error, bad encoding, or a forbidden construct. |
-| [MDL001](MDL001.md) | mdl-duplicate-entity | error | manual | P+ | false | Two declarations of one full name. |
+| [MDL001](MDL001.md) | mdl-duplicate-item | error | manual | P+ | false | Two declarations of one full name. |
 | [MDL002](MDL002.md) | mdl-unresolved-include | error | manual | P+ | false | An include names a missing file, matches nothing, escapes the repository or is not readable. |
 | [MDL003](MDL003.md) | mdl-include-cycle | error | manual | P+ | false | The include graph has a cycle. |
 | [MDL004](MDL004.md) | mdl-unknown-pack | error | manual | P+ | false | A pack is not enabled, not under `packs/`, or its version or digest differs from the pin. |
 | [MDL005](MDL005.md) | mdl-selector-no-file | error | manual | P+ | false | A selector's path matches no file in the walk. |
-| [MDL006](MDL006.md) | mdl-unresolved-ref | error | manual | P+ | false | A reference resolves to no entity, or to an entity of the wrong kind. |
+| [MDL006](MDL006.md) | mdl-unresolved-ref | error | manual | P+ | false | A reference resolves to no item, or to an item of the wrong kind. |
 | [MDL007](MDL007.md) | mdl-version | error | manual | P+ | false | Missing version header, unsupported major, or files of one model with different majors. |
 | [MDL008](MDL008.md) | mdl-field | error | manual | P+ | false | A required field is missing, a scalar clause appears twice, or an `extend` sets a scalar. |
 | [MDL009](MDL009.md) | mdl-type | error | manual | P+ | false | An ill-typed value. |
@@ -420,7 +420,7 @@
 | [MDL012](MDL012.md) | mdl-deprecated-name | error | manual | P+ | false | A reference uses a `renamed_from` name, or a source uses a pre-cycle-1 spelling that the parser still reads. |
 | [MDL013](MDL013.md) | mdl-exception | error | manual | P+ | false | A malformed exception clause. |
 | [MDL014](MDL014.md) | mdl-vmodel | error | manual | P+ | false | A V-model construction error. |
-| [MDL015](MDL015.md) | mdl-shadow | error | manual | P+ | false | A reference resolved to a nearer entity that shadows an outer one of the same name. |
+| [MDL015](MDL015.md) | mdl-shadow | error | manual | P+ | false | A reference resolved to a nearer item that shadows an outer one of the same name. |
 | [MDL016](MDL016.md) | mdl-unknown-atom | error | manual | P+ | false | A capability atom is in no registry and no enabled pack. |
 | [MDL017](MDL017.md) | mdl-duplicate-clause | error | manual | P+ | false | A list clause repeated with identical content. |
 | [MDL019](MDL019.md) | mdl-orphan-file | error | manual | P+ | false | A .grmb file in the walk is reachable from no model root. |
@@ -545,10 +545,10 @@
 | [PM034](PM034.md) | milestone-member-outside-epics | error | manual | P- | false | A ticket claims a milestone that its epic ancestry does not reach. |
 | [PM036](PM036.md) | cycle-overdue | error | manual | P- | false | An active cycle is past its end date and has not been closed. |
 | [PM037](PM037.md) | obligation-unplanned | error | manual | P- | false | A design obligation has no live implementing ticket. |
-| [PM038](PM038.md) | implements-declared | error | manual | P- | false | A ticket closed done while an entity it implements is still declared at `status_hi`. |
+| [PM038](PM038.md) | implements-declared | error | manual | P- | false | A ticket closed done while an item it implements is still declared at `status_hi`. |
 | [PM039](PM039.md) | done-untouched | error | manual | P- | false | A ticket closed done without touching anything bound to the design it implements. |
 | [PM040](PM040.md) | sorry-ticket | error | manual | P- | false | A `sorry` names no open work ticket, or names a closed or unknown one. |
-| [PM047](PM047.md) | implements-unverified | error | manual | P- | false | A ticket closed done while an entity it implements still owes its own evidence. |
+| [PM047](PM047.md) | implements-unverified | error | manual | P- | false | A ticket closed done while an item it implements still owes its own evidence. |
 | [PM051](PM051.md) | critical-not-verified | error | manual | P- | false | A critical obligation counts a test, and frob has no passing recorded run of that test at the release commit. |
 | [PM052](PM052.md) | landed-share | error | manual | P- | false | More than the allowed share of the recent leased closes rest on `landed` evidence alone. |
 | [PM053](PM053.md) | waived-share | error | manual | P- | false | More than the allowed share of the recent leased closes were closed on a waiver. |
@@ -685,7 +685,7 @@
 | [SYS001](SYS001.md) | sys-unowned | error | manual | P- | false | An artifact in the walk that no node owns. |
 | [SYS002](SYS002.md) | sys-ambiguous-owner | error | manual | P+ | false | Two nodes own one identity at the same specificity. |
 | [SYS003](SYS003.md) | sys-binding-conflict | error | manual | P+ | false | Bindings contradict each other or an operand does not resolve. |
-| [SYS004](SYS004.md) | sys-entity-without-code | error | manual | P- | false | A binding clause matches no code. |
+| [SYS004](SYS004.md) | sys-item-without-code | error | manual | P- | false | A binding clause matches no code. |
 | [SYS005](SYS005.md) | sys-unmodeled | error | manual | P+ | true | A public unit in a modeled selector that no node owns. |
 | [SYS007](SYS007.md) | sys-changed-since-ack | error | manual | P0 | true | An acked identity changed since its ack. |
 | [SYS008](SYS008.md) | sys-renamed | error | manual | P0 | false | An acked identity vanished and its Body appears under a new name. |

@@ -110,7 +110,7 @@ fn only_the_declared_roots_tree_is_the_model_and_an_orphan_warns() {
     let doc = sibling_document(&r);
     let rules = rules_of(&doc);
     assert!(rules.contains(&"MDL019".to_owned()), "{rules:?}");
-    let names: Vec<String> = doc["entities"]
+    let names: Vec<String> = doc["items"]
         .as_array()
         .unwrap()
         .iter()

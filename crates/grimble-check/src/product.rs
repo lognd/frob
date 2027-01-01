@@ -48,7 +48,7 @@ pub struct GrimbleShared {
 pub struct GrimbleInputs {
     /// The raw model files handed to `grimble-model`.
     pub model: ModelFiles,
-    /// Entities, exceptions and file status derived from them.
+    /// Items, exceptions and file status derived from them.
     pub view: Arc<ModelView>,
     /// The rows of B, the SYS findings and subject counts (grimble-bind), possibly from the cache.
     pub binding: BindSummary,
@@ -97,7 +97,7 @@ pub(crate) struct Trace {
     pub parks: BTreeMap<String, String>,
     /// The rows of B as sibling `bindings` items.
     pub bindings: Vec<serde_json::Value>,
-    /// Design status, planning edges and obligations of the planning entities.
+    /// Design status, planning edges and obligations of the planning items.
     pub plan: grimble_bind::plan::PlanReport,
     /// True when the binding result was read from the cache.
     pub bind_cached: bool,

@@ -10,7 +10,7 @@ use std::fmt;
 use crate::selector::{Leaves, Row, Selector, Tri};
 use crate::specificity::Specificity;
 
-/// The name of an entity that can own code (a node of the model).
+/// The name of an item that can own code (a node of the model).
 #[derive(Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub struct EntityName(String);
 
@@ -59,10 +59,10 @@ impl MatchStatus {
     }
 }
 
-/// One `owns` row: an entity whose selector matches the item at a specificity.
+/// One `owns` row: an item whose selector matches the item at a specificity.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Candidate {
-    /// The owning entity.
+    /// The owning item.
     pub entity: EntityName,
     /// The specificity of the matching branch.
     pub spec: Specificity,
@@ -73,11 +73,11 @@ pub struct Candidate {
 /// The answer of the owner function.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Owner {
-    /// Exactly this entity owns the item.
+    /// Exactly this item owns the item.
     Must(EntityName),
     /// The owner is one of these (or, see [`Ownership`], possibly nobody).
     May(BTreeSet<EntityName>),
-    /// No owner can be named: a tie at the top specificity (the tied entities are listed, and
+    /// No owner can be named: a tie at the top specificity (the tied items are listed, and
     /// SYS002 fires when two are Must) or an item whose file hides units (empty set).
     Unknown(BTreeSet<EntityName>),
     /// No selector claims the item and nothing is hidden.
@@ -89,7 +89,7 @@ pub enum Owner {
 pub struct Ownership {
     /// The answer.
     pub owner: Owner,
-    /// Every candidate row considered, sorted by entity then specificity.
+    /// Every candidate row considered, sorted by item then specificity.
     pub candidates: Vec<Candidate>,
     /// For [`Owner::May`]: no Must candidate exists, so the item may be foreign.
     pub maybe_foreign: bool,
@@ -181,7 +181,7 @@ fn pick_with_must(cands: &[Candidate], m: Specificity) -> Owner {
     live_may(cands)
 }
 
-/// `May` over the candidates no strictly more specific `Must` candidate of another entity beats.
+/// `May` over the candidates no strictly more specific `Must` candidate of another item beats.
 fn live_may(cands: &[Candidate]) -> Owner {
     let live = |c: &&Candidate| {
         !cands

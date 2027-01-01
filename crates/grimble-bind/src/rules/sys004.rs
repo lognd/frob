@@ -10,7 +10,7 @@ use crate::host::BindHost;
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "SYS004",
-    slug = "sys-entity-without-code",
+    slug = "sys-item-without-code",
     severity = Error,
     polarity = Pminus,
     must_measure = false,

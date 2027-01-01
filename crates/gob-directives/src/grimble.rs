@@ -10,16 +10,16 @@ use gob_symbols::Symref;
 
 use crate::effects::EffectSet;
 
-/// Bind the unit this comment attaches to: to a model entity (`design:node/N`) or to a symref.
+/// Bind the unit this comment attaches to: to a model item (`design:node/N`) or to a symref.
 ///
 /// The operand is `design:<kind>/<full name>` (the unit becomes an `owns`, producer, consumer,
-/// shape, runnable, ref or evidence row of that entity, `role=` choosing for flows and vmodels)
+/// shape, runnable, ref or evidence row of that item, `role=` choosing for flows and vmodels)
 /// or a symref (a code-to-code `binds` edge, `via=` names the mechanism and defaults to
 /// `manual`). The operand is resolved by grimble, never by this scanner.
 #[derive(Debug, Clone, PartialEq, Eq, Directive)]
 #[directive(namespace = "grimble", verb = "binds")]
 pub struct Binds {
-    /// The entity (`design:node/cli`) or symref (`crates/a/src/lib.rs::f`) bound to.
+    /// The item (`design:node/cli`) or symref (`crates/a/src/lib.rs::f`) bound to.
     #[arg(positional)]
     pub target: String,
     /// For a flow: `producer` or `consumer`; for a vmodel: `runnable` or `ref`.

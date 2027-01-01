@@ -1,4 +1,4 @@
-//! The vmodel v2 slice 1 report: node states over the v1 levels and the planning entities, the
+//! The vmodel v2 slice 1 report: node states over the v1 levels and the planning items, the
 //! coverage rows per need, and the Advisory VMOD001 and VMOD004 findings (vmodel-v2.md 2.3, 5.1, 9.2).
 //!
 //! Read only. Evidence resolution comes from the binding's clause results, which are computed over
@@ -108,7 +108,7 @@ impl From<&grimble_model::claim::Verdict> for PropVerdict {
     }
 }
 
-/// The verdicts of the propositions, keyed by entity anchor (`claim/NAME`, `flow/NAME`,
+/// The verdicts of the propositions, keyed by item anchor (`claim/NAME`, `flow/NAME`,
 /// `boundary/NAME`, the full dotted name).
 pub type Verdicts = BTreeMap<String, PropVerdict>;
 
@@ -121,7 +121,7 @@ pub fn record_verdict(verdicts: &mut Verdicts, anchor: &str, verdict: PropVerdic
     verdicts.insert(anchor.to_owned(), next);
 }
 
-/// The `kind/name` entity anchor a finding anchor belongs to (`claim/c/never` and `claim/c|e1` are
+/// The `kind/name` item anchor a finding anchor belongs to (`claim/c/never` and `claim/c|e1` are
 /// `claim/c`).
 fn entity_anchor(anchor: &str) -> String {
     let head = anchor.split('|').next().unwrap_or(anchor);
@@ -633,7 +633,7 @@ impl Builder<'_> {
     }
 
     /// The evidence of `entity` in `roles` whose clause anchor `keep` accepts: an impl and its
-    /// waypoints share one bound entity, and each owner reads only its own clauses.
+    /// waypoints share one bound item, and each owner reads only its own clauses.
     // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
     // frob:ticket 01MB783XW4BFCTK0GFCN1678V2
     fn evidence_where(
@@ -926,7 +926,7 @@ fn planning_node(
     }
 }
 
-/// The report kind and the owed level of a planning node; `None` for an entity that owns nothing.
+/// The report kind and the owed level of a planning node; `None` for an item that owns nothing.
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 fn planning_owner(n: &grimble_model::plan_index::PlanNode) -> Option<(Kind, Owed)> {
     let kind = match n.kind {

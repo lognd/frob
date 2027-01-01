@@ -67,8 +67,8 @@ pub struct SiblingInput<'a> {
     pub exception_of: &'a dyn Fn(&Finding) -> String,
     /// The `exceptions` array.
     pub exceptions: Vec<Value>,
-    /// The `entities` array.
-    pub entities: Vec<Value>,
+    /// The `items` array.
+    pub items: Vec<Value>,
     /// The `bindings` array.
     pub bindings: Vec<Value>,
     /// The optional pack keys.
@@ -220,7 +220,7 @@ pub fn document(input: &SiblingInput<'_>) -> Value {
         findings,
         suppressed,
         exceptions: input.exceptions.clone(),
-        entities: input.entities.clone(),
+        items: input.items.clone(),
         bindings: input.bindings.clone(),
         timing: Timing {
             elapsed_ms: input.elapsed_ms,

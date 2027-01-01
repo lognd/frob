@@ -64,7 +64,7 @@ fn graph_document_lists_the_entities_of_the_model() {
     let dir = repo();
     let r = run(dir.path(), &CheckOptions::default()).unwrap();
     let doc = graph_document(&r);
-    let entities = doc["entities"].as_array().unwrap();
+    let entities = doc["items"].as_array().unwrap();
     assert!(
         entities.iter().any(|e| e["name"].to_string().contains('a')),
         "{entities:?}"

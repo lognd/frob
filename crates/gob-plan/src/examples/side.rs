@@ -100,7 +100,7 @@ const REQUIREMENT_LEVEL: &str = "requirements";
 
 /// The `model.artifacts`, `model.requirements` and `model.traces` tables of an example's grmb `model`
 /// text: every artifact as (name, level), the requirement-level ones as (name, empty text), and each
-/// resolving `satisfies` link of any V-model entity as (from, to).
+/// resolving `satisfies` link of any V-model item as (from, to).
 ///
 /// # Errors
 /// [`RunError::Model`] when the installed reader refuses the text.

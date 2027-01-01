@@ -7,7 +7,7 @@ use gob_rules::{Finding, RequiredReason, RuleId, Severity, UnresolvedReason};
 use gob_text::{FileInterner, Span, TextRange, TextSize};
 use serde_json::{Value, json};
 
-/// How an entity binds to code (binding.md 1.2).
+/// How an item binds to code (binding.md 1.2).
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Debug)]
 pub enum Role {
     /// A node owns identities (a function: each identity has at most one owner).
@@ -20,7 +20,7 @@ pub enum Role {
     Evidence,
     /// The code an impl or page is realized by (grmb-spec 11.7).
     Realization,
-    /// The tests or checks that verify a planning entity (grmb-spec 13.2).
+    /// The tests or checks that verify a planning item (grmb-spec 13.2).
     VerifiedBy,
 }
 
@@ -96,7 +96,7 @@ impl Source {
 /// One row of B with its provenance (binding.md 1.3).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct Row {
-    /// Anchor of the entity (`node/cli`).
+    /// Anchor of the item (`node/cli`).
     pub entity: String,
     /// The role.
     pub role: Role,
@@ -270,7 +270,7 @@ pub struct BindFinding {
     pub reason: Option<Reason>,
     /// True when an Unresolved finding gates the run (exit non-zero) rather than only reporting.
     pub required: bool,
-    /// The anchor the fingerprint is computed from (an entity, clause or path).
+    /// The anchor the fingerprint is computed from (an item, clause or path).
     pub anchor: String,
 }
 

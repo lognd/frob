@@ -10,14 +10,14 @@ use crate::fold::fold_file;
 use crate::model::{Index, LoadedRoot};
 use crate::span::Span;
 
-/// An explicit rank-1 binding: `grimble:binds SYMREF` on an entity (grmb-spec 8.2).
+/// An explicit rank-1 binding: `grimble:binds SYMREF` on an item (grmb-spec 8.2).
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct ExplicitBind {
     /// The anchor of the bound item (`node/cli`, or `flow/f/producer[0]` for a flow end).
     pub anchor: String,
-    /// The entity part of the anchor (`node/cli`).
+    /// The item part of the anchor (`node/cli`).
     pub entity: String,
-    /// The symref text the entity is bound to.
+    /// The symref text the item is bound to.
     pub symref: String,
     /// True when written `via="manual"` (the only accepted source).
     pub manual: bool,
@@ -46,7 +46,7 @@ pub fn owner_inputs(root: &LoadedRoot) -> Vec<(EntityName, Selector)> {
     out
 }
 
-/// Every `grimble:binds` directive of the model bound to an entity or clause.
+/// Every `grimble:binds` directive of the model bound to an item or clause.
 pub fn explicit_binds(root: &LoadedRoot) -> Vec<ExplicitBind> {
     let mut out = Vec::new();
     for f in &root.files {

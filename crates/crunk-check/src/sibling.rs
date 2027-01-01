@@ -46,7 +46,7 @@ pub fn sibling_document(run: &CrunkRun) -> Value {
         reason: &fidelity_reason,
         exception_of: &|_| String::new(),
         exceptions: Vec::new(),
-        entities: Vec::new(),
+        items: Vec::new(),
         bindings: Vec::new(),
         packs: None,
         template_excuses: None,

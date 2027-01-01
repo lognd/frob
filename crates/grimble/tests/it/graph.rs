@@ -105,7 +105,7 @@ fn the_web_example_graph_carries_status_level_and_the_documented_obligations() {
     let planning = [
         "system", "actor", "goal", "scenario", "step", "page", "impl",
     ];
-    let rows: Vec<&Value> = doc["entities"]
+    let rows: Vec<&Value> = doc["items"]
         .as_array()
         .unwrap()
         .iter()
@@ -524,7 +524,7 @@ fn graph_statuses(evidence: &str) -> (Value, Value) {
     let (code, env, err) = grimble(dir.path(), &["graph", "show", "--json"]);
     assert_eq!(code, 0, "{env} {err}");
     let row = |kind: &str| {
-        env["data"]["entities"]
+        env["data"]["items"]
             .as_array()
             .unwrap()
             .iter()

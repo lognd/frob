@@ -1,7 +1,7 @@
 //! Design status and planning obligations (grmb-spec 12.8, 16.2): what the graph JSON adds.
 //!
 //! [`report`] reads the planning nodes of the model and the selector answers of the relation and
-//! returns, per planning entity, the `status`, `status_hi`, `level`, `plan` and `rollup` keys of the
+//! returns, per planning item, the `status`, `status_hi`, `level`, `plan` and `rollup` keys of the
 //! sibling document, the planning edges, and the PLAN obligations. Nothing here runs tests: `covered`
 //! means an evidence selector resolves, never that the evidence passed.
 
@@ -26,7 +26,7 @@ use gob_ir::error_flow::{ErrorFacts, OutcomeMapClaim};
 use gob_rules::Severity;
 use grimble_model::ast::EntityKind;
 
-/// The design status of an entity, ordered `declared < bound < covered`.
+/// The design status of an item, ordered `declared < bound < covered`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum St {
     Declared,
@@ -428,7 +428,7 @@ fn owes_own_evidence(n: &PlanNode) -> bool {
 }
 
 /// The V-model level a planning owner reads as (evidence-strength.md 2.1, planning-binding 13.3);
-/// `None` for an entity that owns no obligation (system, actor, step).
+/// `None` for an item that owns no obligation (system, actor, step).
 // frob:ticket 01MA11WZHFXF06BCZYZ96J0W3N
 pub(crate) fn planning_level(n: &PlanNode) -> Option<&'static str> {
     match n.kind {
@@ -1051,7 +1051,7 @@ fn retry_reason(name: &str, writes: Writes) -> Option<String> {
     }
 }
 
-/// The file and span of a boundary entity, for a finding anchored on it.
+/// The file and span of a boundary item, for a finding anchored on it.
 fn boundary_site<'m>(model: &'m Model, anchor: &str) -> Option<(&'m str, (usize, usize))> {
     let e = model.entities.get(anchor)?;
     Some((e.file.as_str(), (e.span.start, e.span.end)))
@@ -1059,7 +1059,7 @@ fn boundary_site<'m>(model: &'m Model, anchor: &str) -> Option<(&'m str, (usize,
 
 /// VMOD014 for each `verified_by` clause of `n` that resolves, surely, to nothing that is a test.
 ///
-/// A handler, a helper under `tests/` or any other non-test unit is not evidence; the entity keeps
+/// A handler, a helper under `tests/` or any other non-test unit is not evidence; the item keeps
 /// PLAN005 because the clause does not count.
 // frob:ticket 01M9WXZ80AX255ZB5S864DVW47
 // frob:ticket 01M9YKBZ23H73AS8SB548JJXAF
@@ -2253,7 +2253,7 @@ fn edge_json(e: &PlanEdge) -> Value {
     v
 }
 
-/// The evidence items of every planning entity for the plan graph (evidence-strength.md 5.1, slice 3).
+/// The evidence items of every planning item for the plan graph (evidence-strength.md 5.1, slice 3).
 ///
 /// Per anchor, one object per cited test unit of each `verified_by` clause: `{clause, for, unit, kind,
 /// asserts, assertion_sites, via_helper, counts, why}`; a clause that cites only non-stub cases gives one

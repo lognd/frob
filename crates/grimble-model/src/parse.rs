@@ -1983,7 +1983,7 @@ impl AttachIndex {
     }
 
     /// Rules 1 and 3 of grmb-spec 8.1: the outermost item starting at the next token, or the
-    /// entity whose closing `}` is the next token.
+    /// item whose closing `}` is the next token.
     fn leading(&self, next: &Token) -> Option<usize> {
         let at = next.span.start;
         self.by_start.get(&at).map(|&(_, id)| id).or_else(|| {

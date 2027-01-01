@@ -1,4 +1,4 @@
-//! Design-entity digests stored on evidence records (grmb-spec 12.8, D207).
+//! Design-item digests stored on evidence records (grmb-spec 12.8, D207).
 
 use frob_evidence::design::bound_digests;
 use frob_evidence::{DesignDigest, EvidenceRecord};
@@ -7,7 +7,7 @@ use serde_json::json;
 const TICKET: &str = "01M6BYM60R2RRMEKJ5ZVJ5RP7R";
 
 fn graph() -> serde_json::Value {
-    json!({"data": {"entities": [
+    json!({"data": {"items": [
         {"anchor": "a.md#one", "body_digest": "blake3:aa",
          "directives": [{"namespace": "frob", "verb": "ticket", "args": TICKET}]},
         {"anchor": "a.md#two", "body_digest": "blake3:bb",

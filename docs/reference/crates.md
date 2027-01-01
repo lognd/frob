@@ -75,7 +75,7 @@ Every workspace crate with its path and a one-line description.
 | `gob-walk` | `crates/gob-walk` | Ignore-aware parallel repository walk with blake3 digests for the frob goblins. |
 | `grimble` | `crates/grimble` | The grimble binary: check, init, doctor, fmt and exceptions list over the shared goblin CLI root. |
 | `grimble-arch` | `crates/grimble-arch` | The architecture rules CYCLE, LARGE and DEAD over the symbol graph: import cycles, oversized units and unreferenced private units. |
-| `grimble-bind` | `crates/grimble-bind` | The binding relation B (entity, role, identity, status, source) from the four ranked sources, ownership, and the SYS binding rules. |
+| `grimble-bind` | `crates/grimble-bind` | The binding relation B (item, role, identity, status, source) from the four ranked sources, ownership, and the SYS binding rules. |
 | `grimble-capabilities` | `crates/grimble-capabilities` | The capability matrix (`docs/design/grimble/binding.md` section 7): per-node, per-atom cells and the one-Unresolved-per-node summary. |
 | `grimble-check` | `crates/grimble-check` | grimble check: the Grimble product over the shared check pipeline, the gob.sibling/1 document and grimble.toml tables. |
 | `grimble-ci` | `crates/grimble-ci` | The CI and DK rule families: owned policy and consistency rules over GitHub Actions workflows and Dockerfiles. |

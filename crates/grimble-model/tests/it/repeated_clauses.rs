@@ -1,4 +1,4 @@
-//! Clause checks over entities with thousands of clauses stay exact (audit 47): duplicate, provider
+//! Clause checks over items with thousands of clauses stay exact (audit 47): duplicate, provider
 //! and selector-site findings are the same ones a small model gets.
 
 // frob:ticket 01M8ZHE7TABREK8G87Q3R90XTE

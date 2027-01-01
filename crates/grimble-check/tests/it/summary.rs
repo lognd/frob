@@ -31,7 +31,7 @@ fn document(nodes: usize) -> Value {
     }
     json!({"product": "grimble", "product_version": "0", "schema_version": "gob.sibling/1",
            "compute_digest": "blake3:abc", "timing": {"elapsed_ms": 1},
-           "entities": entities, "findings": findings, "suppressed": []})
+           "items": entities, "findings": findings, "suppressed": []})
 }
 
 // frob:tests crates/grimble-check/src/summary.rs::summary_document

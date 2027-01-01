@@ -78,14 +78,14 @@ impl GroupOrder {
 /// The thirteen universal operators with their parameters.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Universal {
-    /// A nameable entity; `role` distinguishes parts of one identity.
+    /// A nameable item; `role` distinguishes parts of one identity.
     Unit {
         /// Module, function, type, cell, ...
         kind: String,
         /// Signature, equation, implementation, ...
         role: String,
     },
-    /// An entity with no source name.
+    /// An item with no source name.
     Anon {
         /// Lambda, train, block, ...
         kind: String,

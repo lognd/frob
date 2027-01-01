@@ -10,7 +10,7 @@ use crate::host::MdlHost;
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "MDL001",
-    slug = "mdl-duplicate-entity",
+    slug = "mdl-duplicate-item",
     severity = Error,
     polarity = Pplus,
     must_measure = false,

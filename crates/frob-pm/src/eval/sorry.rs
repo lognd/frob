@@ -31,7 +31,7 @@ pub enum TicketState {
 /// One written `sorry` with the state of its ticket.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SorryRow {
-    /// The anchor of the entity carrying the sorry.
+    /// The anchor of the item carrying the sorry.
     pub anchor: String,
     /// The `ticket=` as written.
     pub ticket: Option<String>,
@@ -171,7 +171,7 @@ pub fn evaluate(ledger: &Ledger, graph: &DesignGraph) -> Result<Vec<Finding>, St
 mod tests {
     use super::*;
 
-    const GRAPH: &str = r#"{"entities":[{"anchor":"scenario/a.s","kind":"scenario","name":"S","plan":{"sorries":[{"ticket":"~OPEN","because":"x"},{"ticket":null,"because":"y"},{"ticket":"~DEAD"},{"ticket":"~GONE"},{"ticket":"~OPEN"}]}}],"obligations":[],"edges":[]}"#;
+    const GRAPH: &str = r#"{"items":[{"anchor":"scenario/a.s","kind":"scenario","name":"S","plan":{"sorries":[{"ticket":"~OPEN","because":"x"},{"ticket":null,"because":"y"},{"ticket":"~DEAD"},{"ticket":"~GONE"},{"ticket":"~OPEN"}]}}],"obligations":[],"edges":[]}"#;
 
     fn state(t: &str) -> TicketState {
         match t {

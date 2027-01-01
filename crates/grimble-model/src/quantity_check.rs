@@ -1,6 +1,6 @@
 //! The unit judgement of one written quantity against a metric slot (UNIT001-UNIT004).
 //!
-//! Both the entity checker (`check.rs`: `age`, `bound`, `attr`) and the planning pass
+//! Both the item checker (`check.rs`: `age`, `bound`, `attr`) and the planning pass
 //! (`plan_check.rs`: `within`, `retry within`) judge a quantity the same way, so the judgement is
 //! a pure function of the quantity and the slot; each caller raises the finding in its own way.
 

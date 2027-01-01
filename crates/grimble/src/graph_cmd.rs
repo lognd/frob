@@ -1,7 +1,7 @@
-//! `graph show`: the model graph export (entities, bindings, planning edges and obligations).
+//! `graph show`: the model graph export (items, bindings, planning edges and obligations).
 //!
 //! The payload is the `GraphDocument` of the strict sibling schema (`grimble.graph/1`); planning
-//! entities carry `status`, `status_hi` and `level`, and `obligations` lists the PLAN backlog.
+//! items carry `status`, `status_hi` and `level`, and `obligations` lists the PLAN backlog.
 //! With `--mermaid` the payload is instead `{"mermaid": "..."}`: a sequence and an activity
 //! diagram per scenario and a use-case diagram per system (grmb-spec 17.7).
 
@@ -81,11 +81,11 @@ impl Graph {
         let count = |k: &str| doc[k].as_array().map_or(0, Vec::len);
         let text = format!(
             "{} items, {} edges, {} obligations",
-            count("entities"),
+            count("items"),
             count("edges"),
             count("obligations")
         );
-        tracing::info!(entities = count("entities"), "graph exported");
+        tracing::info!(entities = count("items"), "graph exported");
         Ok(Payload::new(doc).with_rendered(vec![text]))
     }
 }

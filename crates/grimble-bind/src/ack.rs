@@ -226,7 +226,7 @@ fn resolve(cx: &AckCx<'_>, t: &str, cur: &mut Current) -> Result<Vec<String>, Ac
 }
 
 /// The remedy for a `flow/NAME` or `contract/NAME` target that no code is bound to: such an
-/// entity has no row, so an ack has nothing to attest. `None` for any other target.
+/// item has no row, so an ack has nothing to attest. `None` for any other target.
 // frob:ticket 01M9N1MGN20CJMNKNHJX5PW3D0
 pub fn unbound_entity_hint(target: &str) -> Option<String> {
     let (kind, name) = target.split_once('/')?;

@@ -54,10 +54,10 @@ pub fn name_matches(name: &str, unit: &str) -> bool {
 }
 
 // frob:ticket 01M9X0DSEJ3WPQASHJCPFDVV8E
-/// One finding per critical entity whose counting evidence has no passing recorded run at the release commit.
+/// One finding per critical item whose counting evidence has no passing recorded run at the release commit.
 ///
-/// `runs` is `None` when the host cannot read the evidence store: every critical entity with counting evidence is
-/// then Unresolved, never silently passing. A critical entity that cites no counting evidence is owned by the
+/// `runs` is `None` when the host cannot read the evidence store: every critical item with counting evidence is
+/// then Unresolved, never silently passing. A critical item that cites no counting evidence is owned by the
 /// grimble rules (PLAN005, PLAN006, VMOD021) and is silent here.
 pub fn pm051(graph: &DesignGraph, runs: Option<&PassingRuns>) -> Vec<Finding> {
     let mut out = Vec::new();
@@ -147,7 +147,7 @@ fn short(head: &str) -> &str {
 mod tests {
     use super::*;
 
-    const GRAPH: &str = r#"{"entities":[
+    const GRAPH: &str = r#"{"items":[
 {"anchor":"impl/a.pay","kind":"impl","name":"pay","plan":{"critical":"retry","evidence":[{"clause":"c","unit":"crates/x/tests/it/pay.rs::charges_once","kind":"test","counts":"yes"}]}},
 {"anchor":"impl/a.lone","kind":"impl","name":"lone","plan":{"evidence":[{"clause":"c","unit":"crates/x/tests/it/lone.rs::t","counts":"yes"}]}},
 {"anchor":"impl/a.nocount","kind":"impl","name":"n","plan":{"critical":"retry","evidence":[{"clause":"c","unit":"crates/x/tests/it/n.rs::t","counts":"no"}]}},

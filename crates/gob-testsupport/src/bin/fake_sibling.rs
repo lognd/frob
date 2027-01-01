@@ -78,7 +78,7 @@ fn valid(ticket: &Value, args: &str) -> Value {
         "exceptions": [{"id": "ex1", "kind": "defer", "rule": "SYS006", "on": "node/x", "file": "model/a.grmb",
                         "line": 1, "because": "waiting on the split", "until": null, "ticket": ticket,
                         "exit_state": "unresolved_exit", "status": null, "suppresses": 1}],
-        "entities": [], "bindings": [], "timing": {"elapsed_ms": 1},
+        "items": [], "bindings": [], "timing": {"elapsed_ms": 1},
     })
 }
 

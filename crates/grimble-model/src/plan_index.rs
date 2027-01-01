@@ -158,7 +158,7 @@ impl SorryDebt {
     }
 }
 
-/// One planning entity with the facts of its kind filled in.
+/// One planning item with the facts of its kind filled in.
 #[derive(Clone, Debug, Default)]
 #[allow(clippy::struct_excessive_bools)] // one flag per planning fact of the entity kinds
 pub struct PlanNode {
@@ -166,7 +166,7 @@ pub struct PlanNode {
     pub anchor: String,
     /// `system`, `actor`, `goal`, `step`, `scenario`, `impl` or `page`.
     pub kind: &'static str,
-    /// The entity name as the sibling document shows it.
+    /// The item name as the sibling document shows it.
     pub name: String,
     /// Index of the file in the root.
     pub file: usize,
@@ -183,7 +183,7 @@ pub struct PlanNode {
     pub planned_rows: Vec<PlanClause>,
     /// A whole-body `sorry` stands for the body (scenario: a main chain of one `sorry`; impl, page: a `sorry` clause); PLAN015 reports it instead of PLAN004 and PLAN005 (grmb-spec 15.3).
     pub whole_sorry: bool,
-    /// Every written `sorry` of the entity (whole-body, or a chain tail of a scenario) with its debt keys.
+    /// Every written `sorry` of the item (whole-body, or a chain tail of a scenario) with its debt keys.
     pub sorries: Vec<SorryDebt>,
     /// Actor kind word.
     pub actor_kind: Option<String>,

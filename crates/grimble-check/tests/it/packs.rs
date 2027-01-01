@@ -3,7 +3,7 @@
     reason = "a test reads fixtures and outputs, not a walked snapshot"
 )]
 //! Repository packs (tier 1, atoms only): `packs/NAME.toml` enabled by `local/NAME` supplies
-//! atoms and satisfies the `pack` entity. Repro 03 of the logand adoption run.
+//! atoms and satisfies the `pack` item. Repro 03 of the logand adoption run.
 
 // frob:ticket 01M4FGXVQTN5NJ0JBGWAMVHK82
 // frob:ticket 01M4H4WTSTB7X4A6STFEF8K8S3

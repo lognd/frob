@@ -179,7 +179,7 @@
     },
     "Directive": {
       "additionalProperties": false,
-      "description": "A frob directive attached to an entity by the position rule of grmb-spec 8.1.",
+      "description": "A frob directive attached to an item by the position rule of grmb-spec 8.1.",
       "properties": {
         "args": {
           "description": "Raw argument text after the verb, for frob's own directive parser.",
@@ -235,7 +235,7 @@
           ]
         },
         "from": {
-          "description": "Anchor of the source entity or file.",
+          "description": "Anchor of the source item or file.",
           "type": "string"
         },
         "kind": {
@@ -250,7 +250,7 @@
           ]
         },
         "to": {
-          "description": "Anchor of the target entity or file.",
+          "description": "Anchor of the target item or file.",
           "type": "string"
         }
       },
@@ -379,7 +379,7 @@
     },
     "Entity": {
       "additionalProperties": false,
-      "description": "A model entity with its span, facet digests and attached frob directives.",
+      "description": "A model item with its span, facet digests and attached frob directives.",
       "properties": {
         "anchor": {
           "description": "`kind/full-name`, the `design:` link target.",
@@ -401,7 +401,7 @@
           "type": "integer"
         },
         "directives": {
-          "description": "frob directives attached to this entity.",
+          "description": "frob directives attached to this item.",
           "items": {
             "$ref": "#/$defs/Directive"
           },
@@ -420,7 +420,7 @@
           "type": "string"
         },
         "files": {
-          "description": "Files the entity's `realization` and `verified_by` clauses name by a literal selector (frob seeds a ticket scope from them); planning entities only.",
+          "description": "Files the item's `realization` and `verified_by` clauses name by a literal selector (frob seeds a ticket scope from them); planning items only.",
           "items": {
             "type": "string"
           },
@@ -431,10 +431,10 @@
         },
         "kind": {
           "$ref": "#/$defs/EntityKind",
-          "description": "Entity kind."
+          "description": "Item kind."
         },
         "level": {
-          "description": "V-model level of the entity (docs/design/grimble/grmb-spec.md section 17.1), or null when it has none.",
+          "description": "V-model level of the item (docs/design/grimble/grmb-spec.md section 17.1), or null when it has none.",
           "type": [
             "string",
             "null"
@@ -493,7 +493,7 @@
               "type": "null"
             }
           ],
-          "description": "Planning status from the `lo` of selector answers; planning entities only."
+          "description": "Planning status from the `lo` of selector answers; planning items only."
         },
         "status_hi": {
           "anyOf": [
@@ -504,10 +504,10 @@
               "type": "null"
             }
           ],
-          "description": "Planning status from the `hi` of selector answers; planning entities only."
+          "description": "Planning status from the `hi` of selector answers; planning items only."
         },
         "system": {
-          "description": "Anchor of the owning system, for planning entities.",
+          "description": "Anchor of the owning system, for planning items.",
           "type": [
             "string",
             "null"
@@ -531,7 +531,7 @@
       "type": "object"
     },
     "EntityKind": {
-      "description": "Entity kind.",
+      "description": "Item kind.",
       "oneOf": [
         {
           "const": "node",
@@ -1100,8 +1100,8 @@
           },
           "type": "array"
         },
-        "entities": {
-          "description": "Same records as SiblingDocument.entities.",
+        "items": {
+          "description": "Same records as SiblingDocument.items.",
           "items": {
             "$ref": "#/$defs/Entity"
           },
@@ -1142,7 +1142,7 @@
         "product_version",
         "compute_digest",
         "module",
-        "entities",
+        "items",
         "bindings",
         "edges"
       ],
@@ -1373,7 +1373,7 @@
       "type": "object"
     },
     "PlanStatus": {
-      "description": "Planning status of an entity (docs/design/grimble/planning-semantics.md section 12.8), ordered `declared < bound < covered`.",
+      "description": "Planning status of an item (docs/design/grimble/planning-semantics.md section 12.8), ordered `declared < bound < covered`.",
       "oneOf": [
         {
           "const": "declared",
@@ -1698,7 +1698,7 @@
     },
     "Rollup": {
       "additionalProperties": false,
-      "description": "Rollup counts of planning statuses under one entity.",
+      "description": "Rollup counts of planning statuses under one item.",
       "properties": {
         "bound": {
           "description": "Count at `bound`.",
@@ -1808,13 +1808,6 @@
           "pattern": "^blake3:[0-9a-f]{64}$",
           "type": "string"
         },
-        "entities": {
-          "description": "Model entities; empty for a product with no model.",
-          "items": {
-            "$ref": "#/$defs/Entity"
-          },
-          "type": "array"
-        },
         "exceptions": {
           "description": "Every parsed exception, including those suppressing nothing.",
           "items": {
@@ -1839,6 +1832,13 @@
         "invocation": {
           "$ref": "#/$defs/Invocation",
           "description": "Echo of the arguments the product honoured."
+        },
+        "items": {
+          "description": "Model items; empty for a product with no model.",
+          "items": {
+            "$ref": "#/$defs/Entity"
+          },
+          "type": "array"
         },
         "not_run": {
           "anyOf": [
@@ -1937,7 +1937,7 @@
         "findings",
         "suppressed",
         "exceptions",
-        "entities",
+        "items",
         "bindings",
         "timing"
       ],
