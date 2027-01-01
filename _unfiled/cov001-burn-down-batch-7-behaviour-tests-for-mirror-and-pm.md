@@ -2,12 +2,13 @@
 id = "01MB88TM8CFQR2MGHK2ZGZ375X"
 title = "COV001 burn-down batch 7: behaviour tests for mirror and pm public fns"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T09:20:51Z"
-updated = "2027-01-01T14:01:00Z"
+updated = "2027-01-01T14:06:35Z"
 labels = ["no-story", "standalone"]
 scope = ["crates/frob-mirror/src/**", "crates/frob-pm/src/**"]
 
