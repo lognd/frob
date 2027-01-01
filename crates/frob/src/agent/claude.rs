@@ -139,6 +139,7 @@ pub(super) fn load_settings(path: &Path) -> Result<Value, AgentError> {
 }
 
 /// Write settings (pretty, trailing newline) atomically with a backup; false when bytes are unchanged.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
 pub(super) fn write_settings(
     path: &Path,
     settings: &Value,
@@ -149,7 +150,7 @@ pub(super) fn write_settings(
         source,
     })?;
     text.push('\n');
-    if read_opt(path)?.as_deref() == Some(text.as_bytes()) {
+    if is_current(read_opt(path)?.as_deref(), &text) {
         return Ok(false);
     }
     if !dry_run {
@@ -158,6 +159,12 @@ pub(super) fn write_settings(
     }
     tracing::info!(path = %Shown::of(path), dry_run, "settings updated");
     Ok(true)
+}
+
+/// Whether the file bytes on disk (`None` when absent) already equal `text`.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn is_current(on_disk: Option<&[u8]>, text: &str) -> bool {
+    on_disk == Some(text.as_bytes())
 }
 
 fn groups_mut<'a>(settings: &'a mut Value, event: &str) -> Option<&'a mut Vec<Value>> {
@@ -271,4 +278,23 @@ fn uninstall_hooks(settings: &mut Value, regs: &[Reg]) -> usize {
         settings.as_object_mut().map(|o| o.remove("hooks"));
     }
     removed
+}
+
+#[cfg(test)]
+mod split_helper_tests {
+    use super::*;
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/agent/claude.rs::is_current
+    #[test]
+    fn equal_bytes_are_current() {
+        assert!(is_current(Some(b"{}\n"), "{}\n"));
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/agent/claude.rs::is_current
+    #[test]
+    fn an_absent_file_is_not_current() {
+        assert!(!is_current(None, "{}\n"));
+    }
 }

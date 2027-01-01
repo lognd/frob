@@ -397,16 +397,23 @@ fn baseline_snapshot(root: &Path) -> (PathBuf, Option<String>) {
 }
 
 // frob:ticket 01MAKF7SQZ942CJ6HB7281TSBF
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
 /// Put the baseline file back to the snapshot when it changed since.
 fn restore_baseline(snap: &(PathBuf, Option<String>)) {
     let now = gob_fs::read_optional(&snap.0).ok().flatten();
-    if now == snap.1 {
+    if !changed_since(now.as_deref(), snap.1.as_deref()) {
         return;
     }
     let _ = match &snap.1 {
         Some(text) => std::fs::write(&snap.0, text),
         None => std::fs::remove_file(&snap.0),
     };
+}
+
+/// Whether the baseline text `now` differs from the `snapshot` text (`None` is an absent file).
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn changed_since(now: Option<&str>, snapshot: Option<&str>) -> bool {
+    now != snapshot
 }
 
 /// What one symbol of the plan contributes.
@@ -689,5 +696,24 @@ mod tests {
         assert!(overlaps("a.rs::T.f", "a.rs::T"));
         assert!(!overlaps("a.rs::T", "a.rs::Tx"));
         assert!(!overlaps("a.rs::T.f", "a.rs::T.g"));
+    }
+}
+
+#[cfg(test)]
+mod split_helper_tests {
+    use super::*;
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/refactor_move_symbol.rs::changed_since
+    #[test]
+    fn an_absent_file_that_appeared_counts_as_changed() {
+        assert!(changed_since(Some("x"), None));
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/refactor_move_symbol.rs::changed_since
+    #[test]
+    fn identical_text_is_not_changed() {
+        assert!(!changed_since(Some("x"), Some("x")));
     }
 }

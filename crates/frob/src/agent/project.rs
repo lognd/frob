@@ -12,7 +12,7 @@
 // frob:ticket 01M4CTV1F6JTX89DKB1QKDYH7A
 // frob:ticket 01MA5Z129ZF2BHS4ZK0YDMQKKC
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use serde_json::{Value, json};
 
@@ -103,11 +103,18 @@ fn merge(path: &Path, settings: &mut Value, servers: &[McpServer]) -> Result<boo
     Ok(changed)
 }
 
-/// Remove the `.frob-bak` copy beside `path` unless `dry_run`; true when one was there.
-fn drop_backup(path: &Path, dry_run: bool) -> Result<bool, AgentError> {
+/// The `.frob-bak` copy path beside `path`.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn backup_path(path: &Path) -> PathBuf {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
     name.push(BACKUP_SUFFIX);
-    let bak = path.with_file_name(name);
+    path.with_file_name(name)
+}
+
+/// Remove the `.frob-bak` copy beside `path` unless `dry_run`; true when one was there.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn drop_backup(path: &Path, dry_run: bool) -> Result<bool, AgentError> {
+    let bak = backup_path(path);
     if !bak.is_file() {
         return Ok(false);
     }
@@ -373,5 +380,19 @@ mod tests {
         write(dir.path(), "  \n");
         assert!(configure(dir.path(), "frob", false).unwrap());
         assert_eq!(allow(&read(dir.path())), READ_ALLOWLIST);
+    }
+}
+
+#[cfg(test)]
+mod split_helper_tests {
+    use super::*;
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/agent/project.rs::backup_path
+    #[test]
+    fn the_backup_sits_beside_the_file_with_the_suffix() {
+        let bak = backup_path(Path::new("dir/settings.json"));
+        assert_eq!(bak.parent(), Some(Path::new("dir")));
+        assert!(bak.to_string_lossy().ends_with(BACKUP_SUFFIX));
     }
 }

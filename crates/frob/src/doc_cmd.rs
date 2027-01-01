@@ -99,6 +99,17 @@ fn guard_refusal(e: &RemapError) -> CliError {
         .into()
 }
 
+/// Refuse to write through a link a checkout planted at a rewritten path.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn refuse_irregular(path: &str, blocked: bool) -> Result<(), CliError> {
+    if blocked {
+        return Err(CliError::internal(format!(
+            "doc remap refuses to rewrite `{path}`: it is not a regular file"
+        )));
+    }
+    Ok(())
+}
+
 impl Command for DocRemap {
     type Data = DocRemapData;
 
@@ -111,6 +122,7 @@ impl Command for DocRemap {
         Ok(Self)
     }
 
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
     fn run(&self, ctx: &Context) -> Outcome<DocRemapData> {
         let (repo, root) = Located::discover(&ctx.cwd).into_repo()?;
         let path = root.join(MOVED_PATH);
@@ -123,13 +135,8 @@ impl Command for DocRemap {
         if !ctx.dry_run {
             for change in &plan.changes {
                 let target = root.join(&change.path);
-                // never write through a link a checkout planted at a rewritten path
-                if std::fs::symlink_metadata(&target).is_ok_and(|m| !m.is_file()) {
-                    return Err(CliError::internal(format!(
-                        "doc remap refuses to rewrite `{}`: it is not a regular file",
-                        change.path
-                    )));
-                }
+                let blocked = std::fs::symlink_metadata(&target).is_ok_and(|m| !m.is_file());
+                refuse_irregular(&change.path, blocked)?;
                 gob_fs::write_atomic(&target, change.new_text.as_bytes())
                     .map_err(CliError::internal)?;
                 tracing::info!(path = %Shown::of(&target), "doc remap wrote file");
@@ -153,5 +160,25 @@ impl Command for DocRemap {
             written: !ctx.dry_run,
         })
         .with_pretty(rows))
+    }
+}
+
+#[cfg(test)]
+mod split_helper_tests {
+    use super::*;
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/doc_cmd.rs::refuse_irregular
+    #[test]
+    fn a_blocked_path_is_refused_naming_it() {
+        let err = refuse_irregular("docs/a.md", true).unwrap_err();
+        assert!(err.to_string().contains("docs/a.md"));
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/doc_cmd.rs::refuse_irregular
+    #[test]
+    fn a_regular_path_is_not_refused() {
+        assert!(refuse_irregular("docs/a.md", false).is_ok());
     }
 }

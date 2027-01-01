@@ -164,6 +164,7 @@ pub fn run(
 }
 
 /// Prepend `section` to CHANGELOG.md (adopting a hand-written one) and delete the fragments.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
 fn write_section(
     root: &Path,
     dir: &Path,
@@ -173,7 +174,22 @@ fn write_section(
     opts: &Options,
 ) -> Result<(), ReleaseError> {
     let log = root.join("CHANGELOG.md");
-    let (header, rest) = match existing {
+    let has_v1_log = root.join("CHANGELOG-v1.md").is_file();
+    let (header, rest) = head_and_rest(existing, has_v1_log);
+    let new_text = format!("{header}{section}\n{rest}");
+    write_atomic(&log, &new_text)?;
+    tracing::info!(version = %opts.version, count = fragments.len(), "wrote CHANGELOG.md");
+    for f in fragments {
+        let p: PathBuf = dir.join(&f.file);
+        fs::remove_file(&p).map_err(|e| io("remove", &p, &e))?;
+    }
+    Ok(())
+}
+
+/// The header kept above the new section and the older sections kept below it, from the existing CHANGELOG.md.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn head_and_rest(existing: Option<&str>, has_v1_log: bool) -> (String, String) {
+    match existing {
         Some(t) if changelog::is_generated(t) => {
             let (h, s) = changelog::split(t);
             (h.to_owned(), s.concat())
@@ -183,19 +199,8 @@ fn write_section(
             let (above, rest) = changelog::split_adopted(t);
             (spaced(above), rest.to_owned())
         }
-        None => (
-            changelog::initial_header(root.join("CHANGELOG-v1.md").is_file()),
-            String::new(),
-        ),
-    };
-    let new_text = format!("{header}{section}\n{rest}");
-    write_atomic(&log, &new_text)?;
-    tracing::info!(version = %opts.version, count = fragments.len(), "wrote CHANGELOG.md");
-    for f in fragments {
-        let p: PathBuf = dir.join(&f.file);
-        fs::remove_file(&p).map_err(|e| io("remove", &p, &e))?;
+        None => (changelog::initial_header(has_v1_log), String::new()),
     }
-    Ok(())
 }
 
 /// Reject a version or date that is not well formed.
@@ -221,4 +226,27 @@ fn spaced(above: &str) -> String {
 /// Write `text` to `path` through a sibling temp file and a rename, so a failure leaves the old file.
 fn write_atomic(path: &Path, text: &str) -> Result<(), ReleaseError> {
     gob_fs::write_atomic(path, text.as_bytes()).map_err(|e| io("write", path, &e))
+}
+
+#[cfg(test)]
+mod split_helper_tests {
+    use super::*;
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob-release/src/lib.rs::head_and_rest
+    #[test]
+    fn a_missing_changelog_starts_with_the_initial_header_and_no_older_sections() {
+        let (header, rest) = head_and_rest(None, false);
+        assert_eq!(header, changelog::initial_header(false));
+        assert!(rest.is_empty());
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob-release/src/lib.rs::head_and_rest
+    #[test]
+    fn a_hand_written_changelog_is_adopted_below_the_new_section() {
+        let (header, rest) = head_and_rest(Some("# Log\nold entry\n"), false);
+        assert!(!header.is_empty());
+        assert!(rest.contains("old entry") || header.contains("old entry"));
+    }
 }

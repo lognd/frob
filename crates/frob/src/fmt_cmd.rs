@@ -84,6 +84,7 @@ impl Command for Fmt {
     }
 
     // frob:ticket 01MA2PVMK91FM637R8GGMSNXNZ
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
     fn run(&self, ctx: &Context) -> Outcome<FmtData> {
         let (_repo, root) = Located::discover(&ctx.cwd).into_repo()?;
         let mut data = FmtData {
@@ -97,15 +98,9 @@ impl Command for Fmt {
                 continue;
             };
             data.files += 1;
-            let Ok(text) = String::from_utf8(bytes) else {
-                tracing::warn!(name, "fmt skipped a file that is not UTF-8");
+            let Some(formatted) = reformatted(name, bytes) else {
                 continue;
             };
-            let formatted = canonical(&text);
-            if formatted == text {
-                tracing::debug!(name, "already formatted");
-                continue;
-            }
             if !self.check {
                 std::fs::write(&path, &formatted)
                     .map_err(|e| CliError::internal(format!("cannot write {name}: {e}")))?;
@@ -130,6 +125,21 @@ impl Command for Fmt {
     }
 }
 
+/// The canonical text of file `name` when it differs from `bytes`; `None` for a file that is not UTF-8 or is already formatted.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn reformatted(name: &str, bytes: Vec<u8>) -> Option<String> {
+    let Ok(text) = String::from_utf8(bytes) else {
+        tracing::warn!(name, "fmt skipped a file that is not UTF-8");
+        return None;
+    };
+    let formatted = canonical(&text);
+    if formatted == text {
+        tracing::debug!(name, "already formatted");
+        return None;
+    }
+    Some(formatted)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -143,5 +153,34 @@ mod tests {
         assert_eq!(canonical(&once), once);
         assert_eq!(canonical("[a]\r\nx = 1  \r\n"), "[a]\r\nx = 1\r\n");
         assert_eq!(canonical("   \n"), "");
+    }
+}
+
+#[cfg(test)]
+mod split_helper_tests {
+    use super::*;
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/fmt_cmd.rs::reformatted
+    #[test]
+    fn an_unformatted_file_yields_its_canonical_text() {
+        assert_eq!(
+            reformatted("a", b"x  \n\n\n".to_vec()),
+            Some("x\n".to_owned())
+        );
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/fmt_cmd.rs::reformatted
+    #[test]
+    fn an_already_formatted_file_yields_nothing() {
+        assert_eq!(reformatted("a", b"x\n".to_vec()), None);
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/fmt_cmd.rs::reformatted
+    #[test]
+    fn a_file_that_is_not_utf8_yields_nothing() {
+        assert_eq!(reformatted("a", vec![0xff, 0xfe]), None);
     }
 }

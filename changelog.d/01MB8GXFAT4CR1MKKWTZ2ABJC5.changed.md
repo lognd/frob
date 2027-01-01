@@ -1,0 +1,1 @@
+Internal: the release changelog head, doc remap path refusal, fmt rewrite, init tool stage append, agent block, settings and backup handling, and the symbol-move baseline restore have their pure decisions split from their effects (COH002); behaviour is unchanged.

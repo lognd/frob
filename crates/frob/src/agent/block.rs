@@ -80,25 +80,32 @@ fn appended(text: &str, block: &str) -> String {
 /// # Errors
 /// [`AgentError::Io`] on a read or write failure, [`AgentError::Shape`] for a file that is not UTF-8
 /// or whose begin marker has no end marker; such a file is left untouched.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
 pub fn write(root: &Path, file: &str, dry_run: bool) -> Result<bool, AgentError> {
     let path = root.join(file);
     let old = read_opt(&path)?.unwrap_or_default();
-    let shape = |detail: &str| AgentError::Shape {
-        path: path.clone(),
-        detail: detail.to_owned(),
-    };
-    let text = String::from_utf8(old).map_err(|_| shape("not UTF-8 text"))?;
-    let new = splice(&text, &block())
-        .ok_or_else(|| shape(&format!("`{BEGIN}` has no `{END}` after it")))?;
-    if new == text {
+    let Some(new) = updated_text(&path, old)? else {
         tracing::debug!(file, "agent block already current");
         return Ok(false);
-    }
+    };
     if !dry_run {
         write_atomic(&path, new.as_bytes(), false)?;
     }
     tracing::info!(file, dry_run, "agent block written");
     Ok(true)
+}
+
+/// The file text with the agent block spliced in; `None` when it already holds the current block.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn updated_text(path: &Path, old: Vec<u8>) -> Result<Option<String>, AgentError> {
+    let shape = |detail: &str| AgentError::Shape {
+        path: path.to_path_buf(),
+        detail: detail.to_owned(),
+    };
+    let text = String::from_utf8(old).map_err(|_| shape("not UTF-8 text"))?;
+    let new = splice(&text, &block())
+        .ok_or_else(|| shape(&format!("`{BEGIN}` has no `{END}` after it")))?;
+    Ok((new != text).then_some(new))
 }
 
 #[cfg(test)]
@@ -179,5 +186,41 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         assert!(write(dir.path(), "AGENTS.md", true).unwrap());
         assert!(!dir.path().join("AGENTS.md").exists());
+    }
+}
+
+#[cfg(test)]
+mod split_helper_tests {
+    use super::*;
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/agent/block.rs::updated_text
+    #[test]
+    fn a_file_without_the_block_gets_it_spliced_in() {
+        assert!(
+            updated_text(Path::new("A.md"), b"hello\n".to_vec())
+                .unwrap()
+                .is_some()
+        );
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/agent/block.rs::updated_text
+    #[test]
+    fn a_file_holding_the_current_block_yields_nothing() {
+        let once = updated_text(Path::new("A.md"), Vec::new())
+            .unwrap()
+            .unwrap();
+        assert_eq!(
+            updated_text(Path::new("A.md"), once.into_bytes()).unwrap(),
+            None
+        );
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/agent/block.rs::updated_text
+    #[test]
+    fn a_file_that_is_not_utf8_is_a_shape_error() {
+        assert!(updated_text(Path::new("A.md"), vec![0xff]).is_err());
     }
 }

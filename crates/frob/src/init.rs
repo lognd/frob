@@ -378,6 +378,7 @@ fn owner_attesters(repo: &Repo) -> Option<toml::Value> {
 }
 
 // frob:ticket 01M4D94X9ESER47HCP4DTW2X7C
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
 /// Append `stages` to `frob.toml` unless a tool stage whose name starts with `prefix` exists; returns whether it changed.
 fn append_tool_stages(
     root: &Path,
@@ -405,16 +406,22 @@ fn append_tool_stages(
         return Ok(false);
     }
     if !dry_run {
-        let mut text = existing;
-        if !text.is_empty() && !text.ends_with('\n') {
-            text.push('\n');
-        }
-        text.push_str(stages);
+        let text = with_stages(existing, stages);
         std::fs::write(&path, text)
             .map_err(|e| CliError::internal(format!("cannot write {}: {e}", Shown::of(&path))))?;
     }
     tracing::info!(path = %Shown::of(&path), dry_run, prefix, "tool stages added");
     Ok(true)
+}
+
+/// `existing` followed by `stages`, starting on a new line.
+// frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+fn with_stages(mut existing: String, stages: &str) -> String {
+    if !existing.is_empty() && !existing.ends_with('\n') {
+        existing.push('\n');
+    }
+    existing.push_str(stages);
+    existing
 }
 
 // frob:ticket 01M4D90ZDHTSR1JX06Z17FNR3C
@@ -1361,5 +1368,24 @@ base = \"main\"
             Some("C:/Program Files/frob/frob.exe")
         );
         assert!(driver_command_for("/opt/50%/frob").contains("50%%"));
+    }
+}
+
+#[cfg(test)]
+mod split_helper_tests {
+    use super::*;
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/init.rs::with_stages
+    #[test]
+    fn stages_start_on_a_new_line_after_unterminated_text() {
+        assert_eq!(with_stages("a = 1".to_owned(), "[x]\n"), "a = 1\n[x]\n");
+    }
+
+    // frob:ticket 01MB8GXFAT4CR1MKKWTZ2ABJC5
+    // frob:tests crates/frob/src/init.rs::with_stages
+    #[test]
+    fn stages_follow_terminated_text_directly() {
+        assert_eq!(with_stages("a = 1\n".to_owned(), "[x]\n"), "a = 1\n[x]\n");
     }
 }
