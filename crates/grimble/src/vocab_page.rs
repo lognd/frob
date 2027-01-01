@@ -4,6 +4,7 @@
 
 // frob:ticket 01MAEZ6AQG13BEXVSP0YMH3XW7
 // frob:ticket 01MAFZ4E1R8GHF1WN3K9WVJV9T
+// frob:ticket 01MB97MFT6E1XYDH2TDV4JNB26
 
 /// The generated vocabulary cheat sheet, embedded at build time.
 const VOCABULARY: &str = include_str!("../embedded/docs/reference/vocabulary.md");
@@ -98,6 +99,20 @@ pub fn page(word: &str) -> Option<(&'static str, String)> {
     Some((first.word, out))
 }
 
+/// A before and after example of a removed form whose fix is more than a respelling.
+// frob:ticket 01MB97MFT6E1XYDH2TDV4JNB26
+fn removed_example(word: &str) -> Option<&'static str> {
+    match word {
+        "namespace" => Some(
+            "Before (refused, MDL000):\n\n```\nnamespace api {\n  node gateway : trusted { clearance Secret; }\n}\n```\n\nAfter:\n\n```\nsystem api {\n  node gateway : trusted { clearance Secret; }\n}\n```\n\nThe word `namespace` is free as a name.\n",
+        ),
+        "when" => Some(
+            "Before (refused, MDL000):\n\n```\nboundary b1 endorse f : foreign -> trusted when \"checked\";\n```\n\nAfter:\n\n```\n/// Endorsed once the payload is checked.\nboundary b1 endorse f : foreign -> trusted;\n```\n\nThe word `when` is free as a name.\n",
+        ),
+        _ => None,
+    }
+}
+
 /// The section of one row: its facts, what to write instead, and its neighbours.
 // frob:ticket 01MA3PAPGRH6EQNK7BRRW6N5KR
 fn section(found: &Word, all: &[Word]) -> String {
@@ -116,6 +131,10 @@ fn section(found: &Word, all: &[Word]) -> String {
         out.push_str("\n## What to write instead\n\n");
         out.push_str(&text);
         out.push('\n');
+        if let Some(example) = removed_example(found.word) {
+            out.push_str("\n## Example\n\n");
+            out.push_str(example);
+        }
     } else if found.status == "planned" {
         out.push_str(
             "\n## What to do\n\nThe word is designed but not built; do not write it yet.\n",
@@ -174,5 +193,17 @@ mod tests {
         assert!(text.contains("Status: removed"), "{text}");
         assert!(text.contains("on_fault"), "{text}");
         assert!(page("no-such-word").is_none());
+    }
+
+    // frob:tests crates/grimble/src/vocab_page.rs::removed_example
+    #[test]
+    fn namespace_and_when_pages_show_what_to_write_and_an_example() {
+        for (word, fix) in [("namespace", "system"), ("when", "///")] {
+            let (_, text) = page(word).expect("removed word has a page");
+            assert!(text.contains("Status: removed"), "{text}");
+            assert!(text.contains("## What to write instead"), "{text}");
+            assert!(text.contains("## Example"), "{text}");
+            assert!(text.contains(fix), "{text}");
+        }
     }
 }
