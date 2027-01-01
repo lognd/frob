@@ -2,7 +2,8 @@
 id = "01MB6XR1CY45F3J3QVPH31F3HD"
 title = "frob next warm median 5.2 s exceeds the 3 s budget in the CI profile job"
 type = "chore"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 5
 reporter = "lognd"
