@@ -1,0 +1,34 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-01T03:59:09Z"
+digest = "4a28ca3097304af9704df7b045a541583a443570f1e37942625ee0c084859f12"
+exit_code = 0
+head = "adcbb48495b0ca1ad00513d6f12832675daa7939"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 1.61s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 6d6ee2e3-ccc8-47b5-8b06-b922b20862d9 with nextest profile: default
+    Starting 10 tests across 9 binaries (1534 tests skipped)
+        PASS [   0.080s] frob-cli refactor_rekey:[REDACTED]
+        PASS [   0.101s] frob-cli refactor_rekey:[REDACTED]
+        PASS [   0.921s] frob-check::it check::a_changed_side_input_misses_the_cache
+        PASS [   1.321s] frob-ack::it ack::evaluate_matches_check_and_is_served_from_cache_on_repeat
+        PASS [   1.979s] frob-check::it check::bare_marker_fires_and_second_run_hits_the_cache_with_identical_output
+        PASS [   2.960s] frob-cli::it agent_digest::stores_output_and_summarises
+        PASS [   3.427s] frob-cli::it refactor_move::the_dry_run_lists_the_lock_rekeys_and_writes_nothing
+        PASS [   4.062s] frob-check::it check::the_ticket_cone_includes_cross_crate_callers_and_leaves_unrelated_crates_out
+        PASS [   7.450s] frob-cli::it refactor_move::a_directory_move_rekeys_every_row_under_it
+        PASS [   7.455s] frob-cli::it refactor_move::a_pure_move_rekeys_the_lock_rows_and_keeps_their_digests_and_attester
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   7.470s] 10 tests run: 10 passed, 1534 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-ack -p frob-check -p frob-cli -E 'test(evaluate_matches_check_and_is_served_from_cache_on_repeat)|test(bare_marker_fires_and_second_run_hits_the_cache)|test(a_changed_side_input_misses_the_cache)|test(the_ticket_cone_includes_cross_crate_callers)|test(stores_output_and_summarises)|test(a_pure_move_rekeys_the_lock_rows_and_keeps_their_digests)|test(the_dry_run_lists_the_lock_rekeys_and_writes_nothing)|test(a_directory_move_rekeys_every_row_under_it)|test(a_baseline_key_follows_its_finding)|test(a_rekey_keeps_every_digest_and_the_original_attester)'"
+size = 1415
+status = "measured"
+test_count = 9
+tests_digest = "7e887436be1463630a1b08bc6a98b96a0963e81f7e28fd5b04ad310061de95d5"
+at = "2027-01-01T03:59:09Z"
+actor = "lognd"
+rev = 1

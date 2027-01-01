@@ -7,12 +7,12 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2026-12-31T22:49:18Z"
-updated = "2027-01-01T03:36:25Z"
+updated = "2027-01-01T03:59:09Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Decisions in the touched functions return data and the effect is done by a small helper; behaviour unchanged"
-bound = false
+bound = true
 +++
 
 Standalone: refactor batch under the COH burn-down
