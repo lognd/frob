@@ -8,7 +8,7 @@ points = 2
 parent = "01MA2YSA6PYY0V0R1XPFAEP0MK"
 reporter = "lognd"
 created = "2026-12-23T10:04:11Z"
-updated = "2027-01-01T02:00:40Z"
+updated = "2027-01-01T12:45:52Z"
 
 [[acceptance]]
 text = "doctor --plan reports WORK012 for an open ticket named by a built plan item"
