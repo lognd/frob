@@ -1,0 +1,17 @@
+kind = "create"
+title = "verb cohesion 8.1: ticket usage becomes ticket usage add (second word is an act)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
+labels = ["no-story"]
+scope = ["crates/frob/src/ticket/usage_cmd.rs", "crates/frob/src/groups.rs", "docs/design/shared/cli-contract.md", "crates/gob-dev/profile.toml"]
+acceptance = ["Given a recorded ticket, When I run frob ticket usage add TICKET --input 1 --output 1, Then a usage event is appended and the ticket shows it", "Given the old spelling, When I run frob ticket usage TICKET --input 1 --output 1, Then it is refused with a remedy naming ticket usage add"]
+body = """
+## Start here
+
+verb-cohesion.md section 8.1 row 'ticket usage' -> 'ticket usage add' (D2: no alias). Edit crates/frob/src/ticket/usage_cmd.rs (verb path), add a GroupDoc for 'ticket usage' in crates/frob/src/groups.rs for the breadcrumb, update cli-contract.md row, profile.toml scenario, less-common-verbs.md, then cargo dev gen all."""
+at = "2027-01-01T14:19:43Z"
+actor = "lognd"
+rev = 1
