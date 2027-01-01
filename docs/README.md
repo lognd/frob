@@ -282,6 +282,7 @@ The older plain form, one `Key: value` line per key, is still read.
 
 | Document | Title | Status | Owner |
 |---|---|---|---|
+| [reference/check-pipeline.md](reference/check-pipeline.md) | Check pipeline stages | current | frob |
 | [reference/cli/any.md](reference/cli/any.md) | `any` commands | generated | - |
 | [reference/cli/crunk.md](reference/cli/crunk.md) | `crunk` commands | generated | - |
 | [reference/cli/frob.md](reference/cli/frob.md) | `frob` commands | generated | - |
