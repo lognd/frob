@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Triage 2026-12-31: criterion 1 is met by fd7597764a3 (crates/gob-dev/src/pages.rs, docs/design/pages.toml; tests in pages.rs: unregistered_missing_mismatch_and_audit_are_reported, clean_register_has_no_findings, duplicate_ids_and_unknown_keys_are_refused, report_reads_the_register_and_the_pages_from_disk). A commit evidence record is attached. Not closed: criterion 2 names WORK021, which pages.rs says has nothing to read yet and which review-2026-12 decision N48 drops; and closeout refuses with E-DONE-CRITERIA-UNBOUND (both criteria are free-form, no nextest/attested evidence bound). Missing: decide criterion 2 (drop WORK021 from it) and bind criterion 1 to a measured or attested record."
+at = "2027-01-01T02:00:39Z"
+actor = "lognd"
+rev = 1
