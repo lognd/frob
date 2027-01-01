@@ -1,0 +1,6 @@
+kind = "field"
+field = "scope"
+new = ["crates/frob-land/src/land.rs"]
+at = "2027-01-01T02:30:52Z"
+actor = "lognd"
+rev = 1
