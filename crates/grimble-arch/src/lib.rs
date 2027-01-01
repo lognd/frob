@@ -9,6 +9,8 @@
 //! |---|---|---|---|
 //! | `CYCLE001` | Pc | a cycle of Must dependency edges (import, call, reference) between crates (files outside any crate) | a cycle that needs a May edge |
 //! | `STAB001` | Pn | a crate that depends on a crate less stable than itself by more than `max(0.10, 1 / (Ca + Ce))` (Martin's instability `Ce / (Ca + Ce)` over the Cargo manifests) | never (a manifest edge is exact) |
+//! | `HIST001` | Pn | two nodes that changed together in git history (support 10, confidence 0.30, lift 2.0) with no flow, `depends on` or code path and no `never` claim between them | a shallow clone with too little history (non-required) |
+//! | `HIST002` | Pn | two nodes under a `never A depends on B` or `never A flows to B` claim that changed together anyway (lift 1.5) | as `HIST001` |
 //! | `LARGE001` | Pn | a function, method or type longer than `large_lines` | never (a size is exact) |
 //! | `DEAD001` | P- | a private function or method no edge reaches | only May edges reach it, or an Unknown edge spells its name |
 //! | `VIS001` | P- | a `pub` Rust free function outside the public API that no other package reaches | only a May edge reaches it from outside, or an Unknown edge from another package spells its name |
@@ -41,6 +43,7 @@
 
 // frob:ticket 01M3Z7141TW2H3HXJRK1QBHP7T
 
+mod cochange;
 mod cycle;
 mod dead;
 mod dup;
@@ -57,6 +60,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use gob_symbols::SymbolGraph;
 
+pub use cochange::{
+    ClaimPair, CochangeFacts, HistTx, History, analyze_history, history_unavailable,
+};
 pub use stab::{CrateEdges, manifest_edges};
 
 pub use grimble_verdict::Verdict;
@@ -70,6 +76,14 @@ pub const DEAD: &str = "DEAD001";
 
 /// Rule id of the unstable dependency rule (a crate depends on a less stable crate).
 pub const STAB: &str = "STAB001";
+
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+/// Rule id of the hidden co-change rule (nodes that change together with no declared relation).
+pub const HIST_HIDDEN: &str = "HIST001";
+
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+/// Rule id of the co-change against a claim rule.
+pub const HIST_CLAIM: &str = "HIST002";
 
 /// Rule id of the visibility wider than its uses rule.
 pub const VIS: &str = "VIS001";

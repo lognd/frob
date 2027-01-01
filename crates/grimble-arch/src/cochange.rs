@@ -1,0 +1,510 @@
+//! HIST001 and HIST002: pairs of model nodes that change together in git history against what the model says.
+//!
+//! The decisions here are pure. The product reads the git window, maps paths to nodes through `owns`, and hands
+//! over [`CochangeFacts`]; nothing in this module touches git or the file system. The measures follow
+//! `docs/design/shared/smell-litmus-research.md` section 3.0: `s` transactions touching both nodes, `c(A to B) =
+//! s / n_A` and lift `L = s * N / (n_A * n_B)`, all compared as integer ratios so no float decides a finding.
+
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+
+use gob_rules::{Severity, UnresolvedReason};
+
+use crate::{ArchReport, HIST_CLAIM, HIST_HIDDEN, Verdict};
+
+/// A node needs this many transactions before any pair with it is judged (section 5.5: rarely seen nodes are noise).
+pub const MIN_NODE_TRANSACTIONS: u64 = 20;
+
+/// Transactions two nodes must share.
+pub const MIN_SHARED: u64 = 10;
+
+/// One grouped transaction of the window: its key and the nodes it touched.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HistTx {
+    /// The ticket id or commit id that groups the transaction.
+    pub key: String,
+    /// The model nodes whose `owns` globs cover a changed path.
+    pub nodes: BTreeSet<String>,
+}
+
+/// The window of transactions, or why there is none.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum History {
+    /// Newest-first transactions.
+    Window(Vec<HistTx>),
+    /// The history cannot be judged; the stable reason code (`history-shallow`).
+    Unresolved(String),
+}
+
+/// A `never A depends on B` or `never A flows to B` claim between two nodes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ClaimPair {
+    /// The claim's full name.
+    pub claim: String,
+    /// The claim as written, for the message (`never grimble depends on frob`).
+    pub stated: String,
+    /// The node the claim is about.
+    pub from: String,
+    /// The node it keeps apart from `from`.
+    pub to: String,
+    /// The model file that holds the claim.
+    pub file: String,
+}
+
+/// Everything HIST001 and HIST002 read.
+#[derive(Debug, Clone)]
+pub struct CochangeFacts {
+    /// The history window.
+    pub history: History,
+    /// Model nodes that own files, each with the model file that declares it.
+    pub nodes: BTreeMap<String, String>,
+    /// Declared directed relations between nodes: flows, `depends on` and code edges (subject to object).
+    pub edges: BTreeSet<(String, String)>,
+    /// Ordered `(inner, outer)` pairs where every file the inner node owns the outer node owns too (a test node).
+    pub contained: BTreeSet<(String, String)>,
+    /// The negative claims between two nodes.
+    pub claims: Vec<ClaimPair>,
+}
+
+/// The counts behind one pair.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+struct Measure {
+    /// Transactions touching both.
+    s: u64,
+    /// Transactions touching the first.
+    na: u64,
+    /// Transactions touching the second.
+    nb: u64,
+    /// Transactions in the window.
+    total: u64,
+}
+
+impl Measure {
+    /// `s >= MIN_SHARED`, both nodes seen enough, the larger confidence at least 0.30, and lift at least `num / den`.
+    fn passes(self, (num, den): (u64, u64)) -> bool {
+        self.na >= MIN_NODE_TRANSACTIONS
+            && self.nb >= MIN_NODE_TRANSACTIONS
+            && self.s >= MIN_SHARED
+            && self.s * 10 >= 3 * self.na.min(self.nb)
+            && self.s * self.total * den >= num * self.na * self.nb
+    }
+
+    /// The counts as the message prints them: shared of the smaller node's transactions, percent, and lift to one decimal.
+    fn describe(self) -> String {
+        let small = self.na.min(self.nb).max(1);
+        let pct = self.s * 100 / small;
+        let lift10 = self.s * self.total * 10 / (self.na * self.nb).max(1);
+        format!(
+            "{} of {} transactions of the smaller node ({pct} percent; {}.{} times chance)",
+            self.s,
+            small,
+            lift10 / 10,
+            lift10 % 10
+        )
+    }
+}
+
+/// Per-node and per-pair transaction counts of a window.
+struct Counts<'a> {
+    window: &'a [HistTx],
+    node: BTreeMap<&'a str, u64>,
+    pair: BTreeMap<(&'a str, &'a str), u64>,
+}
+
+impl<'a> Counts<'a> {
+    /// Count every node once per transaction and every unordered pair once per transaction.
+    fn of(window: &'a [HistTx]) -> Self {
+        let mut node: BTreeMap<&str, u64> = BTreeMap::new();
+        let mut pair: BTreeMap<(&str, &str), u64> = BTreeMap::new();
+        for tx in window {
+            let ns: Vec<&str> = tx.nodes.iter().map(String::as_str).collect();
+            for (i, a) in ns.iter().enumerate() {
+                *node.entry(a).or_default() += 1;
+                for b in &ns[i + 1..] {
+                    *pair.entry((a, b)).or_default() += 1;
+                }
+            }
+        }
+        Self { window, node, pair }
+    }
+
+    /// The measure of the unordered pair `(a, b)`.
+    fn measure(&self, a: &str, b: &str) -> Measure {
+        let key = if a <= b { (a, b) } else { (b, a) };
+        Measure {
+            s: self.pair.get(&key).copied().unwrap_or(0),
+            na: self.node.get(a).copied().unwrap_or(0),
+            nb: self.node.get(b).copied().unwrap_or(0),
+            total: self.window.len() as u64,
+        }
+    }
+
+    /// The keys of the newest `n` transactions that touched both nodes.
+    fn recent(&self, a: &str, b: &str, n: usize) -> Vec<&'a str> {
+        self.window
+            .iter()
+            .filter(|t| t.nodes.contains(a) && t.nodes.contains(b))
+            .take(n)
+            .map(|t| t.key.as_str())
+            .collect()
+    }
+}
+
+/// True when a directed path of declared relations leads from `from` to `to`.
+fn reaches(edges: &BTreeSet<(String, String)>, from: &str, to: &str) -> bool {
+    let mut seen: BTreeSet<&str> = BTreeSet::from([from]);
+    let mut queue = VecDeque::from([from]);
+    while let Some(n) = queue.pop_front() {
+        for (_, next) in edges.iter().filter(|(a, _)| a == n) {
+            if next == to {
+                return true;
+            }
+            if seen.insert(next) {
+                queue.push_back(next);
+            }
+        }
+    }
+    false
+}
+
+/// The unordered key of a pair of node names.
+fn unordered<'a>(a: &'a str, b: &'a str) -> (&'a str, &'a str) {
+    if a <= b { (a, b) } else { (b, a) }
+}
+
+/// True when one node of the pair is contained in the other.
+fn is_contained(facts: &CochangeFacts, a: &str, b: &str) -> bool {
+    facts.contained.contains(&(a.to_owned(), b.to_owned()))
+        || facts.contained.contains(&(b.to_owned(), a.to_owned()))
+}
+
+/// The fetch-depth remedy text of the shallow Unresolved.
+fn shallow_message(reason: &str) -> String {
+    format!(
+        "the git history cannot be judged ({reason}): this is a shallow clone with fewer transactions than the window; fetch full history (`fetch-depth: 0` in CI, or `git fetch --unshallow`) and history findings return"
+    )
+}
+
+/// The `HIST001` findings: pairs that change together with no declared path, claim or containment between them.
+fn hidden(facts: &CochangeFacts, counts: &Counts<'_>) -> (Vec<Verdict>, usize) {
+    let claimed: BTreeSet<(&str, &str)> = facts
+        .claims
+        .iter()
+        .map(|c| unordered(&c.from, &c.to))
+        .collect();
+    let mut out = Vec::new();
+    let mut seen = 0;
+    for &(a, b) in counts.pair.keys() {
+        if !facts.nodes.contains_key(a) || !facts.nodes.contains_key(b) {
+            continue;
+        }
+        seen += 1;
+        let m = counts.measure(a, b);
+        if !m.passes((2, 1))
+            || claimed.contains(&(a, b))
+            || is_contained(facts, a, b)
+            || reaches(&facts.edges, a, b)
+            || reaches(&facts.edges, b, a)
+        {
+            continue;
+        }
+        let shared = counts.recent(a, b, 5).join(", ");
+        out.push(Verdict::fire(
+            HIST_HIDDEN,
+            Severity::Error,
+            (&facts.nodes[a], (0, 0)),
+            format!(
+                "`{a}` and `{b}` changed together in {} and the model declares no relation between them; last shared: {shared}",
+                m.describe()
+            ),
+            format!("hist/{a}~{b}"),
+        ));
+    }
+    (out, seen)
+}
+
+/// The `HIST002` findings: pairs under a negative claim that change together anyway.
+fn against_claim(facts: &CochangeFacts, counts: &Counts<'_>) -> Vec<Verdict> {
+    let mut out = Vec::new();
+    for c in &facts.claims {
+        let m = counts.measure(&c.from, &c.to);
+        if !m.passes((3, 2)) || is_contained(facts, &c.from, &c.to) {
+            continue;
+        }
+        let shared = counts.recent(&c.from, &c.to, 5).join(", ");
+        out.push(Verdict::fire(
+            HIST_CLAIM,
+            Severity::Error,
+            (&c.file, (0, 0)),
+            format!(
+                "the claim `{}` says `{}`, yet `{}` and `{}` changed together in {}. The code respects the claim; the changes do not. Look for knowledge both sides encode; last shared: {shared}",
+                c.claim,
+                c.stated,
+                c.from,
+                c.to,
+                m.describe()
+            ),
+            format!("hist/{}", c.claim),
+        ));
+    }
+    out
+}
+
+/// Run `HIST001` and `HIST002` over `facts`, recording subjects and what does not apply into `report`.
+///
+/// A shallow clone (or any history that cannot be judged) gives one non-required Unresolved per applicable rule.
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
+    let hidden_applies = facts.nodes.len() >= 2;
+    if !hidden_applies {
+        report.not_applicable.insert(
+            HIST_HIDDEN,
+            "the model declares fewer than two nodes that own files".to_owned(),
+        );
+    }
+    if facts.claims.is_empty() {
+        report.not_applicable.insert(
+            HIST_CLAIM,
+            "the model states no `never A depends on B` or `never A flows to B` claim between two nodes"
+                .to_owned(),
+        );
+    }
+    let window = match &facts.history {
+        History::Window(w) => w,
+        History::Unresolved(reason) => {
+            let unresolved = |rule, file: &str, anchor: String| {
+                Verdict::unresolved(
+                    rule,
+                    UnresolvedReason::Opaque(reason.clone()),
+                    (file, (0, 0)),
+                    shallow_message(reason),
+                    anchor,
+                )
+            };
+            if hidden_applies && let Some(file) = facts.nodes.values().next() {
+                report
+                    .findings
+                    .push(unresolved(HIST_HIDDEN, file, "hist/history".to_owned()));
+            }
+            if let Some(c) = facts.claims.first() {
+                report
+                    .findings
+                    .push(unresolved(HIST_CLAIM, &c.file, "hist/history".to_owned()));
+            }
+            return;
+        }
+    };
+    let counts = Counts::of(window);
+    let (found, seen) = hidden(facts, &counts);
+    if hidden_applies {
+        report.subjects.insert(HIST_HIDDEN, seen);
+        report.findings.extend(found);
+    }
+    if !facts.claims.is_empty() {
+        report.subjects.insert(HIST_CLAIM, facts.claims.len());
+        report.findings.extend(against_claim(facts, &counts));
+    }
+    tracing::debug!(
+        window = window.len(),
+        findings = report.findings.len(),
+        "HIST001 and HIST002 evaluated"
+    );
+}
+
+/// Record that no git history can be read here, so both rules are not applicable.
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+pub fn history_unavailable(why: &str, report: &mut ArchReport) {
+    for rule in [HIST_HIDDEN, HIST_CLAIM] {
+        report.not_applicable.insert(rule, why.to_owned());
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn tx(i: usize, nodes: &[&str]) -> HistTx {
+        HistTx {
+            key: format!("T{i}"),
+            nodes: nodes.iter().map(|n| (*n).to_owned()).collect(),
+        }
+    }
+
+    /// 12 shared transactions of `a` and `b`, 10 more of each alone, 200 of `z` alone: s 12, n 22 each, N 222.
+    fn window() -> Vec<HistTx> {
+        let mut w = Vec::new();
+        for i in 0..12 {
+            w.push(tx(i, &["a", "b"]));
+        }
+        for i in 12..22 {
+            w.push(tx(i, &["a"]));
+            w.push(tx(i + 100, &["b"]));
+        }
+        for i in 0..200 {
+            w.push(tx(i + 200, &["z"]));
+        }
+        w
+    }
+
+    fn facts(history: History) -> CochangeFacts {
+        CochangeFacts {
+            history,
+            nodes: ["a", "b", "z"]
+                .iter()
+                .map(|n| ((*n).to_owned(), "m.grmb".to_owned()))
+                .collect(),
+            edges: BTreeSet::new(),
+            contained: BTreeSet::new(),
+            claims: Vec::new(),
+        }
+    }
+
+    fn run(f: &CochangeFacts) -> ArchReport {
+        let mut r = ArchReport::default();
+        analyze_history(f, &mut r);
+        r
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::analyze_history
+    #[test]
+    fn a_hidden_pair_fires_hist001_with_counts_and_recent_transactions() {
+        let r = run(&facts(History::Window(window())));
+        let hits: Vec<_> = r
+            .findings
+            .iter()
+            .filter(|v| v.rule == HIST_HIDDEN)
+            .collect();
+        assert_eq!(hits.len(), 1, "{:?}", r.findings);
+        assert_eq!(hits[0].anchor, "hist/a~b");
+        assert!(hits[0].message.contains("12 of 22"), "{}", hits[0].message);
+        assert!(hits[0].message.contains("T0, T1"), "{}", hits[0].message);
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::hidden
+    #[test]
+    fn a_declared_path_in_either_direction_keeps_hist001_silent() {
+        let mut f = facts(History::Window(window()));
+        f.edges.insert(("b".into(), "z".into()));
+        f.edges.insert(("z".into(), "a".into()));
+        assert!(run(&f).findings.is_empty(), "transitive path is ripple");
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::is_contained
+    #[test]
+    fn a_contained_test_node_is_not_a_hidden_pair() {
+        let mut f = facts(History::Window(window()));
+        f.contained.insert(("b".into(), "a".into()));
+        assert!(run(&f).findings.is_empty());
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::against_claim
+    #[test]
+    fn a_claim_pair_fires_hist002_and_not_hist001() {
+        let mut f = facts(History::Window(window()));
+        f.claims.push(ClaimPair {
+            claim: "a_apart_from_b".into(),
+            stated: "never a depends on b".into(),
+            from: "a".into(),
+            to: "b".into(),
+            file: "claims.grmb".into(),
+        });
+        let r = run(&f);
+        assert_eq!(r.findings.len(), 1, "{:?}", r.findings);
+        assert_eq!(r.findings[0].rule, HIST_CLAIM);
+        assert_eq!(r.findings[0].file, "claims.grmb");
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::Measure::passes
+    #[test]
+    fn few_shared_or_low_lift_pairs_are_silent() {
+        // 9 shared is under the support floor.
+        let m = Measure {
+            s: 9,
+            na: 22,
+            nb: 22,
+            total: 222,
+        };
+        assert!(!m.passes((2, 1)));
+        // Lift 1.2 (a hub pair): 30 shared of 50 and 50 in a window of 100 is 1.2 times chance.
+        let hub = Measure {
+            s: 30,
+            na: 50,
+            nb: 50,
+            total: 100,
+        };
+        assert!(!hub.passes((2, 1)));
+        assert!(hub.passes((1, 1)));
+        // HIST002's looser lift 1.5 lets a 1.6 pair through that HIST001 refuses.
+        let mid = Measure {
+            s: 16,
+            na: 50,
+            nb: 50,
+            total: 250,
+        };
+        assert!(mid.passes((3, 2)) && !mid.passes((2, 1)));
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::analyze_history
+    #[test]
+    fn a_shallow_history_is_unresolved_with_the_remedy() {
+        let mut f = facts(History::Unresolved("history-shallow".into()));
+        f.claims.push(ClaimPair {
+            claim: "c".into(),
+            stated: "never a depends on b".into(),
+            from: "a".into(),
+            to: "b".into(),
+            file: "m.grmb".into(),
+        });
+        let r = run(&f);
+        assert_eq!(r.findings.len(), 2);
+        for v in &r.findings {
+            assert_eq!(v.severity, Severity::Unresolved);
+            assert!(v.message.contains("fetch-depth: 0"), "{}", v.message);
+        }
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::analyze_history
+    #[test]
+    fn a_model_without_pairs_or_claims_makes_the_rules_not_applicable() {
+        let mut f = facts(History::Window(Vec::new()));
+        f.nodes.retain(|n, _| n == "a");
+        let r = run(&f);
+        assert!(r.not_applicable.contains_key(HIST_HIDDEN));
+        assert!(r.not_applicable.contains_key(HIST_CLAIM));
+    }
+
+    // frob:tests crates/grimble-arch/src/cochange.rs::analyze_history
+    #[test]
+    fn one_model_fires_hidden_and_claim_pairs_and_spares_the_test_node() {
+        let mut w = Vec::new();
+        for (i, pair) in [["a", "b"], ["c", "d"], ["e", "f"]].iter().enumerate() {
+            for k in 0..12 {
+                w.push(tx(i * 1000 + k, pair));
+            }
+            for k in 12..22 {
+                w.push(tx(i * 1000 + k, &[pair[0]]));
+                w.push(tx(i * 1000 + k + 500, &[pair[1]]));
+            }
+        }
+        for i in 0..200 {
+            w.push(tx(9000 + i, &["z"]));
+        }
+        let mut f = facts(History::Window(w));
+        f.nodes = ["a", "b", "c", "d", "e", "f"]
+            .iter()
+            .map(|n| ((*n).to_owned(), "m.grmb".to_owned()))
+            .collect();
+        f.contained.insert(("f".into(), "e".into()));
+        f.claims.push(ClaimPair {
+            claim: "c_apart_d".into(),
+            stated: "never c depends on d".into(),
+            from: "c".into(),
+            to: "d".into(),
+            file: "m.grmb".into(),
+        });
+        let r = run(&f);
+        let anchors: Vec<_> = r.findings.iter().map(|v| v.anchor.as_str()).collect();
+        assert_eq!(anchors, ["hist/a~b", "hist/c_apart_d"], "{:?}", r.findings);
+    }
+}

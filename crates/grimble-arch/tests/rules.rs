@@ -193,6 +193,11 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-arch/src/rules/dup006.rs::Dup006
     // frob:tests crates/grimble-arch/src/rules/dup005.rs::Dup005
     // frob:tests crates/grimble-arch/src/rules/stab001.rs::Stab001
+    // frob:tests crates/grimble-arch/src/rules/hist001.rs::Hist001
+    // frob:tests crates/grimble-arch/src/rules/hist002.rs::Hist002
+    if case.rule.as_str().starts_with("HIST") {
+        return hist_runner(case);
+    }
     let dir = tempfile::tempdir().expect("tempdir");
     let root = dir.path();
     let words = case.config.as_deref().unwrap_or("");
@@ -220,6 +225,80 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // DUP004 is scoped to changed files: the example's own file is the changed one.
     let changed = BTreeSet::from([case.file_name.clone()]);
     run_owned(root, limit, 50, 3, &changed, true, &owners)
+        .into_iter()
+        .filter(|f| f.rule == case.rule.as_str())
+        .filter_map(|f| f.into_finding(&mut files))
+        .collect()
+}
+
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+/// The history a HIST example describes, as transactions of the nodes `app` and `billing` in a busy window.
+///
+/// `hidden` and `claim` give 12 shared transactions (and 10 alone each), `quiet` none; `related` declares a flow,
+/// `tests` makes `billing` part of `app`, `shallow` makes the history unreadable.
+fn hist_facts(words: &str) -> grimble_arch::CochangeFacts {
+    let has = |w: &str| words.split_whitespace().any(|x| x == w);
+    let tx = |i: usize, nodes: &[&str]| grimble_arch::HistTx {
+        key: format!("T{i}"),
+        nodes: nodes.iter().map(|n| (*n).to_owned()).collect(),
+    };
+    let mut window = Vec::new();
+    let shared = if has("quiet") { 0 } else { 12 };
+    let alone = if has("quiet") { 22 } else { 10 };
+    for i in 0..shared {
+        window.push(tx(i, &["app", "billing"]));
+    }
+    for i in 0..alone {
+        window.push(tx(100 + i, &["app"]));
+        window.push(tx(200 + i, &["billing"]));
+    }
+    for i in 0..200 {
+        window.push(tx(300 + i, &["elsewhere"]));
+    }
+    let file = "design/model.grmb";
+    grimble_arch::CochangeFacts {
+        history: if has("shallow") {
+            grimble_arch::History::Unresolved("history-shallow".to_owned())
+        } else {
+            grimble_arch::History::Window(window)
+        },
+        nodes: ["app", "billing"]
+            .iter()
+            .map(|n| ((*n).to_owned(), file.to_owned()))
+            .collect(),
+        edges: if has("related") {
+            BTreeSet::from([("app".to_owned(), "billing".to_owned())])
+        } else {
+            BTreeSet::new()
+        },
+        contained: if has("tests") {
+            BTreeSet::from([("billing".to_owned(), "app".to_owned())])
+        } else {
+            BTreeSet::new()
+        },
+        claims: if has("claim") {
+            vec![grimble_arch::ClaimPair {
+                claim: "apart".to_owned(),
+                stated: "never app depends on billing".to_owned(),
+                from: "app".to_owned(),
+                to: "billing".to_owned(),
+                file: file.to_owned(),
+            }]
+        } else {
+            Vec::new()
+        },
+    }
+}
+
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+/// Run one HIST example: the page's words describe the history, so no git repository is needed.
+fn hist_runner(case: &gob_mdtest::Case) -> Vec<Finding> {
+    let facts = hist_facts(case.config.as_deref().unwrap_or(""));
+    let mut report = grimble_arch::ArchReport::default();
+    grimble_arch::analyze_history(&facts, &mut report);
+    let mut files = FileInterner::new();
+    report
+        .findings
         .into_iter()
         .filter(|f| f.rule == case.rule.as_str())
         .filter_map(|f| f.into_finding(&mut files))
@@ -362,7 +441,7 @@ fn host_binds_and_converts() {
     // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
     // frob:tests crates/grimble-arch/src/host.rs::ArchHost.arch_subjects_of
     // frob:tests crates/grimble-verdict/src/lib.rs::Verdict.into_finding
-    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 11);
+    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 13);
     assert_eq!(
         grimble_arch::host::ArchHost::arch_subjects_of(&Fixed, "DEAD001"),
         7

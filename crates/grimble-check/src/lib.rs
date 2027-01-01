@@ -47,6 +47,7 @@ pub mod coh_pass;
 pub mod config;
 pub mod example_model;
 pub mod fidelity;
+mod hist_facts;
 mod host;
 pub mod layers;
 pub mod log;

@@ -403,6 +403,24 @@ fn inapplicable(_: &Grimble, snap: &Snapshot<Grimble>, def: &'static RuleDef) ->
 }
 
 // frob:ticket 01M4P0SXFYYD9TE4F53NQ5SB96
+/// Judge HIST001 and HIST002 from the model and the git history and fold the result into `arch`.
+///
+/// The history is read here, never inside the cached architecture report, because it moves with the base.
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+fn attach_history(
+    cx: &CollectCx<'_>,
+    model: &ModelFiles,
+    base: Option<&str>,
+    arch: &mut ArchReport,
+) {
+    let paths: Vec<&str> = cx.core.entries.iter().map(|e| e.path.as_str()).collect();
+    match crate::hist_facts::cochange_facts(&cx.core.root, &paths, model, base) {
+        Ok(Some(facts)) => grimble_arch::analyze_history(&facts, arch),
+        Ok(None) => {}
+        Err(why) => grimble_arch::history_unavailable(&why, arch),
+    }
+}
+
 /// The repo-relative files changed between the merge-base of `base` and `HEAD` and the work tree; empty without a `base` or when git cannot say.
 fn changed_files(root: &std::path::Path, base: Option<&str>) -> BTreeSet<String> {
     let Some(base) = base else {
@@ -1265,8 +1283,9 @@ impl Product for Grimble {
         };
         let changed = changed_files(&cx.core.root, self.base.as_deref());
         let path_opts = PathTable::load(&cx.core.root)?.options();
-        let (arch, path, time, pair, err, res, typing, unity, coh) =
+        let (mut arch, path, time, pair, err, res, typing, unity, coh) =
             reports(cx, &digest, &table, &coh_opts, &path_opts, &changed);
+        attach_history(cx, &model, self.base.as_deref(), &mut arch);
         let log_table = LogTable::load(&cx.core.root)?;
         let log_opts = crate::log::pass::LogOptions {
             modules: log_table.modules,

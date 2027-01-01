@@ -2,6 +2,7 @@
 
 // frob:ticket 01M3ZX7ZD77ZW385N5B992NX3A
 // frob:ticket 01MAEZ6AQG13BEXVSP0YMH3XW7
+// frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
 
 use gob_cli::clap::{ArgMatches, Command as ClapCommand};
 use gob_cli::{CliError, Command, Context, ExplainData, Outcome, Page};
@@ -96,6 +97,8 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "DUP005",
     "DUP006",
     "STAB001",
+    "HIST001",
+    "HIST002",
     "ERR001",
     "ERR002",
     "ERR003",
