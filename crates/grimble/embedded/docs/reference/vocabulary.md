@@ -237,7 +237,6 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `node` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `owns` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `surface` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
-| `when` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 
 ## planned
 
@@ -349,6 +348,7 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `transport` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `utilization` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `waive` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
+| `when` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `works` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 
 ## structure and identity

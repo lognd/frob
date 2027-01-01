@@ -96,7 +96,7 @@ Classes are those of [grmb-lexical 2.6](grmb-lexical.md): reserved (every positi
 ### 3.1 Reserved words
 
 <!-- gen:keywords:start -->
-Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `link`, `may`, `module`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `use`, `version`, `versioning`, `via`, `when`.
+Reserved words (53 in `KEYWORDS`, generated; edit `keywords.rs`, not this list): `accept`, `age`, `alias`, `artifact`, `as`, `assumed`, `at`, `attr`, `bound`, `boundary`, `claim`, `clearance`, `contract`, `decides`, `decision`, `declassify`, `digest`, `double`, `endorse`, `evidence`, `exempt`, `extend`, `flow`, `for`, `include`, `kind`, `latency`, `link`, `may`, `module`, `never`, `node`, `of`, `offers`, `on`, `owns`, `pack`, `part`, `policy`, `rate`, `ref`, `renamed_from`, `satisfies`, `shape`, `size`, `supersedes`, `surface`, `template`, `tests`, `use`, `version`, `versioning`, `via`.
 <!-- gen:keywords:end -->
 
 | Word | Meaning | Status | Litmus | Rationale |
@@ -131,7 +131,7 @@ Reserved words (54 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `artifact`, `decision` | V-model item heads (`artifact NAME : LEVEL`, `decision NAME`) | adopted (replace `vmodel`; reserved words, so a name equal to one is MDL000) | pass | [ES 3](evidence-strength.md) |
 | `supersedes` | decision edge | adopted; `verifies` removed (MDL000, ES 3) | - | [V2 2.2](vmodel-v2.md) |
 | `boundary`, `endorse`, `declassify` | the only legal trust or label change, on one flow | adopted | B pass; R `gate`, `promote` | [BD 1](boundaries.md) |
-| `when` | boundary predicate text | adopted; removed by ruling B (still parsed) | B wrong, R fail | [BD 1](boundaries.md) |
+| `when` | boundary predicate text | not a keyword: removed pre-v1 (N07, ticket 01MB96J9FHX1171H98636V9TEN); refused with MDL000 naming the `///` line above the boundary, and the word is free as a name | B wrong, R fail | [BD 1](boundaries.md) |
 | `accept` | a true finding stands until a date | adopted | B pass; R `waiver` | [DF 1](debt-forms.md) |
 | `defer` | a finding parked on a ticket | not a keyword: removed pre-v1; refused with MDL000 naming `accept` (`accept ticket=`) | B could not tell it from `hotfix` | [DF 4.2](debt-forms.md) |
 | `namespace` | a prefix group for items | not a keyword: removed pre-v1 (N07, ticket 01MAN76VDAR02EM75NCR67PVHD); refused with MDL000, and the word is free as a name. Name the item in full, or nest it in a `system NAME { ... }` | - | [grmb-grammar-scoping 4.9](grmb-grammar-scoping.md) |
@@ -277,7 +277,7 @@ Per [boundaries.md](boundaries.md), after owner rulings A, B, C and E. Built tod
 |---|---|---|
 | Head `boundary NAME (endorse or declassify) FLOW : A -> B` is kept; flow, direction and levels are always written | adopted (ruling A) | [BD 1](boundaries.md) |
 | The `///` sentence is required (MDL008 without it) and is a facet of the fingerprint | planned (ruling B) | [BD 6.3](boundaries.md) |
-| `when "..."` is removed (MDL000 naming `///`); no `ensures` | planned (ruling B); still parsed | [BD 1](boundaries.md) |
+| `when "..."` is removed (MDL000 naming `///`); no `ensures` | built (ruling B, ticket 01MB96J9FHX1171H98636V9TEN) | [BD 1](boundaries.md) |
 | The enforcer is checked by entry port, enforcer shapes G1 to G3 | planned (ruling C) | [BD 3](boundaries.md) |
 | `via SEL {, SEL}` is written only with zero or several candidates | planned; a written list of several is open (BD 14 item 2) | [BD 4](boundaries.md) |
 | Obligations `sealed` (renamed from `routed`, then interim `guarded`, LA 10.1) and `enforced` (litmus pass); `verified_by` is always written; one negative item is owed | planned | [BD 6](boundaries.md) |
@@ -436,7 +436,7 @@ Pre-v1 there are no aliases: the old word is MDL000 and the message names the ne
 | `defer RULE ticket=` | `accept RULE ticket= owner= until= because=` | done (removed pre-v1, MDL000 names `accept`) | [DF 5](debt-forms.md) |
 | `hotfix RULE ticket=` | the same `accept`, written by `frob land --hotfix` | deleted (the keyword; the flag stays) | [DF 5](debt-forms.md) |
 | `attests "S" on N;` + `assumed ...;` | `assumed "S" on N because= owner= until=;` | planned | [DF 5](debt-forms.md) |
-| `when "TEXT"` on a boundary | the `///` sentence above the boundary | planned (ruling B) | [BD 1](boundaries.md) |
+| `when "TEXT"` on a boundary | the `///` sentence above the boundary | built (ruling B, ticket 01MB96J9FHX1171H98636V9TEN) | [BD 1](boundaries.md) |
 | `provides secret.declassify via SEL` | a `declassify` boundary with `via SEL` | planned | [BD 8](boundaries.md) |
 | `vmodel NAME { kind K; level L; }` | `artifact NAME : LEVEL`, `decision NAME` | adopted (MDL000 names the new form) | [ES 3](evidence-strength.md) |
 | `proof L1..L5`, `[grimble] default_proof` | the two tiers, normal and critical | removed (4a); the tiers are planned | [ES 8](evidence-strength.md) |

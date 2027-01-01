@@ -57,7 +57,6 @@ pub const KEYWORDS: &[&str] = &[
     "version",
     "versioning",
     "via",
-    "when",
 ];
 
 // frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
@@ -308,11 +307,15 @@ pub fn renamed_text(word: &str) -> Option<String> {
 
 /// The MDL000 text of an item form removed because no model used it (N07).
 // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+// frob:ticket 01MB96J9FHX1171H98636V9TEN
 fn removed_form_text(word: &str) -> Option<String> {
     match word {
         "namespace" => Some(
             "`namespace` was removed; a model file is one module, so write the item with its full name and split by `module` or `system NAME { ... }`"
                 .to_owned(),
+        ),
+        "when" => Some(
+            "`when` was removed; write the sentence as a `///` line above the boundary".to_owned(),
         ),
         _ => None,
     }

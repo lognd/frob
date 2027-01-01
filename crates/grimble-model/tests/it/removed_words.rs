@@ -105,3 +105,27 @@ fn namespace_is_free_as_a_name() {
         rules("grimble = \"2\";\nmodule m;\nnode namespace : trusted { clearance Secret; }\n");
     assert!(found.iter().all(|(r, _)| r != "MDL000"), "{found:?}");
 }
+
+// frob:ticket 01MB96J9FHX1171H98636V9TEN
+// frob:tests crates/grimble-model/src/parse.rs::Parser.header_of
+#[test]
+fn a_boundary_when_is_refused_with_the_replacement() {
+    let found = rules(
+        "grimble = \"2\";\nmodule m;\nnode a : foreign { clearance Public; }\nnode b : trusted { clearance Public; }\nflow f : a writes b { sends Public; }\nboundary b1 endorse f : foreign -> trusted when \"checked\";\n",
+    );
+    assert!(
+        found
+            .iter()
+            .any(|(r, m)| r == "MDL000" && m.contains("`when` was removed") && m.contains("`///`")),
+        "{found:?}"
+    );
+}
+
+// frob:ticket 01MB96J9FHX1171H98636V9TEN
+// frob:tests crates/grimble-model/src/keywords.rs::KEYWORDS
+#[test]
+fn when_is_not_reserved_and_is_free_as_a_name() {
+    assert!(!is_keyword("when"));
+    let found = rules("grimble = \"2\";\nmodule m;\nnode when : trusted { clearance Secret; }\n");
+    assert!(found.iter().all(|(r, _)| r != "MDL000"), "{found:?}");
+}

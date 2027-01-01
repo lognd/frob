@@ -1196,6 +1196,7 @@ impl Parser<'_> {
     }
 
     // frob:ticket 01MAJ03C38V4WJJQPXNN8GG3Y7
+    // frob:ticket 01MB96J9FHX1171H98636V9TEN
     fn header_of(&mut self, kind: EntityKind) -> PResult<Header> {
         match kind {
             EntityKind::Link => {
@@ -1253,7 +1254,7 @@ impl Parser<'_> {
                 if self.at_kw("when") {
                     return fail(
                         self.peek().span,
-                        "`when` is gone: write the sentence as a `///` line above the boundary",
+                        crate::keywords::renamed_message("when").unwrap_or_default(),
                     );
                 }
                 let mut via = Vec::new();

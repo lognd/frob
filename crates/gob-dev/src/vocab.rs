@@ -191,7 +191,6 @@ fn keyword_group(word: &str) -> &'static str {
                 "boundary",
                 "endorse",
                 "declassify",
-                "when",
                 "surface",
             ],
         ),
