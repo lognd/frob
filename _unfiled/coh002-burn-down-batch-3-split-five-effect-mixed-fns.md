@@ -2,12 +2,13 @@
 id = "01MB79KA3WANBYJYTD2G6TADQ0"
 title = "COH002 burn-down batch 3: split five effect-mixed fns"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T00:15:06Z"
-updated = "2027-01-01T03:30:40Z"
+updated = "2027-01-01T03:36:20Z"
 labels = ["standalone"]
 
 [[acceptance]]

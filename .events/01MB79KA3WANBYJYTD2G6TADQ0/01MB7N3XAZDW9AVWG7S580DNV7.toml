@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "retroactive closeout: COH002 batch 3 landed on staging in 81d3d7cb49d; measured by the full test suites of the touched crates"
+at = "2027-01-01T03:36:20Z"
+actor = "lognd"
+rev = 1
