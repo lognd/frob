@@ -8,14 +8,10 @@ points = 5
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-25T14:39:34Z"
-updated = "2026-12-31T15:44:11Z"
+updated = "2027-01-01T09:35:45Z"
 idempotency_key = "open-2026-12-F42"
 labels = ["no-story", "design:open-points-2026-12"]
 scope = ["crates/frob-ack/**", "crates/gob-review/**", "crates/gob-lock/**", "frob.reviews/**", "frob.lock"]
-
-[[links]]
-kind = "blocked-by"
-target = "01MAPT8PBAGJBZ1NB17R2Z5V4R"
 
 [[acceptance]]
 text = "The 47 files that a row names get their subject, their fingerprint and their new name; the check has the same findings before and after"
