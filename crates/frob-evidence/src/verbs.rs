@@ -1081,7 +1081,18 @@ impl EvidenceWaive {
         let ws = Workspace::open(&ctx.cwd, ctx.clock.clone()).map_err(EvidenceError::into_cli)?;
         frob_lease::heartbeat(&ctx.cwd, ctx.clock.clone());
         let id = resolve(&ws, &self.ticket)?;
-        let handle = ws.ledger.show(id).map_err(cli)?.summary.handle;
+        // frob:ticket 01MB73H8MHV7X514ZFS0AFV3R8
+        // Only the handle is needed: the summary row, not `show`'s links, children and incoming scans (slow on a ticket with many children).
+        let handle = ws
+            .ledger
+            .summaries_of(&[id])
+            .map_err(cli)?
+            .remove(&id)
+            .ok_or_else(|| frob_ledger::LedgerError::NotFound {
+                input: id.to_string(),
+            })
+            .map_err(cli)?
+            .handle;
         let ask = crate::waiver::Ask {
             handle: &handle,
             claim: &self.claim,

@@ -89,6 +89,22 @@ impl NamedBy {
     }
 }
 
+// frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
+/// Stdout of `git <args>` in `cwd` through `runner`, which (unlike a [`Repo`]) can be shared across threads.
+fn git_out(runner: &gob_exec::Runner, cwd: &Path, args: &[&str]) -> Result<String> {
+    let opts = gob_git::GitOpts::with_timeout(std::time::Duration::from_secs(60));
+    let run = gob_git::run_git(runner, cwd, args, &opts)?;
+    if run.ok() {
+        Ok(run.stdout)
+    } else {
+        Err(EvidenceError::BadReference(format!(
+            "git {} failed: {}",
+            args.join(" "),
+            run.text.trim()
+        )))
+    }
+}
+
 /// `git` reads against one repository.
 struct Probe<'a> {
     repo: &'a Repo,
@@ -99,17 +115,7 @@ impl Probe<'_> {
     // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
     /// Stdout of `git <args>`; a non-zero exit is an error carrying git's text.
     fn out(&self, args: &[&str]) -> Result<String> {
-        let opts = gob_git::GitOpts::with_timeout(std::time::Duration::from_secs(60));
-        let run = self.repo.git(self.cwd, args, &opts)?;
-        if run.ok() {
-            Ok(run.stdout)
-        } else {
-            Err(EvidenceError::BadReference(format!(
-                "git {} failed: {}",
-                args.join(" "),
-                run.text.trim()
-            )))
-        }
+        git_out(self.repo.runner(), self.cwd, args)
     }
 
     // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
@@ -155,7 +161,8 @@ impl Probe<'_> {
 // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
 /// Whether `message` names `ulid` by a `Frob-Ticket:` trailer, by a message mention, or not at all.
 fn named_in_message(message: &str, ulid: &str) -> Option<NamedBy> {
-    if !ids_in_message(message).iter().any(|id| id == ulid) {
+    // Ids are whole-word substrings of the message, so a message without the ULID names nothing: skip the word scan.
+    if !message.contains(ulid) || !ids_in_message(message).iter().any(|id| id == ulid) {
         return None;
     }
     let trailer = message.lines().any(|l| {
@@ -223,18 +230,47 @@ impl Ctx<'_> {
 
     // frob:ticket 01MAMTBGK3DYJY0179CC5P70VP
     // frob:ticket 01MB73H8MHV7X514ZFS0AFV3R8
-    /// The base commits naming the ticket, newest first, each with how it names it: two bulk logs, never one git call per commit.
+    /// The base commits naming the ticket, newest first, each with how it names it: two bulk logs run side by side, never one git call per commit.
     fn named_on_base(&self) -> Result<Vec<(String, NamedBy)>> {
+        let (runner, cwd, base) = (self.probe.repo.runner(), self.probe.cwd, self.base.as_str());
+        let (messages, added) = std::thread::scope(|scope| {
+            let fragments = scope.spawn(|| {
+                git_out(
+                    runner,
+                    cwd,
+                    &[
+                        "log",
+                        "--no-color",
+                        HISTORY_LIMIT,
+                        "--no-renames",
+                        "--diff-filter=A",
+                        "--name-only",
+                        "--format=%x1e%H",
+                        base,
+                        "--",
+                        "changelog.d",
+                    ],
+                )
+            });
+            let messages = self.probe.out(&[
+                "log",
+                "--no-color",
+                HISTORY_LIMIT,
+                "--format=%x1e%H%n%B",
+                &self.base,
+            ]);
+            // A panic in the fragment log is a bug, not an answer: fail closed instead of reading it as "none".
+            let added = fragments.join().unwrap_or_else(|_| {
+                Err(EvidenceError::BadReference(
+                    "the changelog.d history read panicked".to_owned(),
+                ))
+            });
+            (messages, added)
+        });
+        let (messages, added) = (messages?, added?);
         let mut by_sha = std::collections::BTreeMap::new();
         // The same records, newest first, are the order the result is returned in: no third `git log`.
         let mut order: Vec<String> = Vec::new();
-        let messages = self.probe.out(&[
-            "log",
-            "--no-color",
-            HISTORY_LIMIT,
-            "--format=%x1e%H%n%B",
-            &self.base,
-        ])?;
         for record in messages.split(RECORD_SEP) {
             if let Some((sha, body)) = record.split_once('\n') {
                 order.push(sha.trim().to_owned());
@@ -243,24 +279,17 @@ impl Ctx<'_> {
                 }
             }
         }
-        let added = self.probe.out(&[
-            "log",
-            "--no-color",
-            HISTORY_LIMIT,
-            "--no-renames",
-            "--diff-filter=A",
-            "--name-only",
-            "--format=%x1e%H",
-            &self.base,
-            "--",
-            "changelog.d",
-        ])?;
         for record in added.split(RECORD_SEP) {
             let mut lines = record.lines();
             let Some(sha) = lines.next().map(str::trim).filter(|s| !s.is_empty()) else {
                 continue;
             };
-            if lines.filter_map(fragment_id).any(|id| id == self.ulid) {
+            // A fragment path names the ticket only by its whole ULID, so a line without it cannot.
+            if lines
+                .filter(|l| l.contains(self.ulid.as_str()))
+                .filter_map(fragment_id)
+                .any(|id| id == self.ulid)
+            {
                 by_sha.entry(sha.to_owned()).or_insert(NamedBy::Fragment);
             }
         }
