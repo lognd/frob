@@ -204,12 +204,17 @@
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
 |---|---|---|---|---|---|---|
+| [DECL001](DECL001.md) | name-unknown | error | manual | P+ | false | A call names a fn that is not declared. |
 | [DECL002](DECL002.md) | attr-undeclared | error | manual | P+ | false | An attr key is written that no `declare attr` names. |
 | [DECL003](DECL003.md) | attr-type | error | manual | P+ | false | An attr value is not of the type its key was declared with. |
 | [DECL004](DECL004.md) | attr-constraint | error | manual | P+ | false | An attr value has the right type but breaks the constraint of its declaration. |
+| [DECL005](DECL005.md) | fn-arity | error | manual | P+ | false | A call gives a fn a different number of arguments than its signature declares. |
 | [DECL006](DECL006.md) | expr-type | error | manual | P+ | false | A `where` condition whose types do not fit. |
-| [DECL007](DECL007.md) | interface-cycle | error | manual | P+ | false | Interfaces extend each other in a cycle. |
+| [DECL007](DECL007.md) | cycle | error | manual | P+ | false | Interfaces extend each other, or fns call each other, in a cycle. |
+| [DECL008](DECL008.md) | not-hermetic | error | manual | P+ | false | A word would read the clock, files, the network, the environment or randomness. |
+| [DECL009](DECL009.md) | bound-unsatisfied | error | manual | P+ | false | An argument does not meet its parameter's declared type, interface or `key<T>` bound. |
 | [DECL010](DECL010.md) | interface-member-missing | error | manual | P+ | false | A node implements an interface but does not set every member. |
+| [DECL012](DECL012.md) | name-shadows | error | manual | P+ | false | A fn parameter has the same name as a node. |
 | [DECL013](DECL013.md) | interface-key-outside | error | manual | P+ | false | An item sets an interface key but does not implement the interface. |
 | [DECL014](DECL014.md) | attr-declared-twice | error | manual | P+ | false | A key has two `declare attr` rows. |
 | [DECL015](DECL015.md) | variable-unbound | error | manual | P+ | false | A quantified claim variable is not bound to an interface. |
