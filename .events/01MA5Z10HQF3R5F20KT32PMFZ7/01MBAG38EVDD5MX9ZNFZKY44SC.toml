@@ -1,0 +1,26 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-02T06:06:19Z"
+digest = "d9fe9894a7fbfda010112323e8336d5e4f45aca18d1531255e2b99f276977431"
+exit_code = 0
+head = "68c3a46e8575ace6e00c51c946fef606712f28d5"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.77s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 96d77dd7-5298-4287-85d5-b574c522e531 with nextest profile: default
+    Starting 2 tests across 4 binaries (1145 tests skipped)
+        PASS [   0.029s] frob-cli::it explain::explain_of_a_verb_prints_its_breadcrumbs_and_ends_in_its_example
+        PASS [   0.030s] frob-cli::it explain::explain_of_an_error_code_names_frob_init_as_the_next_step
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.034s] 2 tests run: 2 passed, 1145 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-cli explain_of_an_error_code_names_frob_init_as_the_next_step explain_of_a_verb_prints_its_breadcrumbs_and_ends_in_its_example"
+size = 676
+status = "measured"
+test_count = 2
+tests_digest = "807c7eb7d7dd925beb314d430768ed48103d5445101ca33712ac481e72bb56bd"
+at = "2027-01-02T06:06:19Z"
+actor = "lognd"
+rev = 1

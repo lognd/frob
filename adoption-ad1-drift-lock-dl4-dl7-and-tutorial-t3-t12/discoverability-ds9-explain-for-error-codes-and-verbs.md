@@ -8,12 +8,12 @@ points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
 reporter = "lognd"
 created = "2026-12-19T01:35:24Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2027-01-02T06:06:19Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "frob explain E-NO-CONFIG and frob explain land work"
-bound = false
+bound = true
 +++
 
 Standalone: Discoverability slice from docs/design/shared/discoverability.md
