@@ -3580,16 +3580,33 @@ impl<'a> Checker<'a> {
                 "MDL009",
                 "`[X, Y]` names a member of a `where` claim, and this item is not one; see `grimble explain where`".to_owned(),
             ),
-            AcceptTarget::Parent(all) => (
-                "MDL009",
-                format!(
-                    "accept-names-member: an accept on a `where` claim would silence pairs that break later; name one member, `accept {} on {}[X, Y] ...` (members: {}; `grimble explain claim {}` lists the refuted ones)",
-                    x.rule.text,
-                    x.on.as_ref().map(RefPath::written).unwrap_or_default(),
-                    list_head(&all),
-                    x.on.as_ref().map(RefPath::written).unwrap_or_default()
-                ),
-            ),
+            AcceptTarget::Parent(all) => {
+                // frob:ticket 01MB9N5JXSFWQY6R0W4C93J93F
+                // the entities ran first, so `facts.verdicts` holds every member's verdict
+                let refuted: Vec<String> = all
+                    .iter()
+                    .filter(|n| {
+                        self.facts.verdicts.iter().any(|(a, v)| {
+                            matches!(v, Verdict::Refuted(_))
+                                && a.strip_prefix("claim/") == Some(n.as_str())
+                        })
+                    })
+                    .cloned()
+                    .collect();
+                let written = x.on.as_ref().map(RefPath::written).unwrap_or_default();
+                let which = if refuted.is_empty() {
+                    format!("no member is refuted now; members: {}", list_head(&all))
+                } else {
+                    format!("refuted members: {}", list_head(&refuted))
+                };
+                (
+                    "MDL009",
+                    format!(
+                        "accept-names-member: an accept on a `where` claim would silence pairs that break later; name one member, `accept {} on {written}[X, Y] ...` ({which}; `grimble explain claim {written}` lists every member)",
+                        x.rule.text,
+                    ),
+                )
+            }
             AcceptTarget::NoMember(all) => (
                 "MDL006",
                 format!(

@@ -20,8 +20,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::eval::Output;
 use crate::flow_approval::{Judge, Kind, Pending, row_live};
 use crate::model::{Entity, Model, SurvivesClaim};
+use crate::types::Reason;
+use gob_rules::Severity;
 
 /// The subject prefix of a claim.
 pub const PREFIX: &str = "claim:";
@@ -241,6 +244,98 @@ fn restore_members(model: &mut Model, base: &Model, pending: &[Pending]) {
                 tracing::info!(%anchor, "member removal is unapproved; the base member stays");
                 model.entities.insert(anchor.clone(), (*e).clone());
             }
+        }
+    }
+}
+
+/// The `(X, Y)` nodes of a member anchor `claim/C[X, Y]`.
+fn member_ends(anchor: &str) -> Option<(String, String)> {
+    let inner = anchor.strip_suffix(']')?.rsplit_once('[')?.1;
+    let (x, y) = inner.split_once(", ")?;
+    Some((x.to_owned(), y.to_owned()))
+}
+
+/// A removed member and what the declared flows say of it.
+#[derive(Clone, Debug)]
+pub struct Removed {
+    /// The member anchor `claim/C[X, Y]`.
+    pub anchor: String,
+    /// The verdict on the declared flows of the head.
+    pub verdict: grimble_model::claim::Verdict,
+    /// Where the base member sits.
+    pub site: (String, (usize, usize)),
+}
+
+/// Judge the members an unapproved edit removed against the base member set (claim-compaction.md S5): the model check has
+/// no base, so it never sees them. `model` is the model after [`apply`], which put the members back.
+// frob:ticket 01MB9N5JXSFWQY6R0W4C93J93F
+#[must_use]
+pub fn removed_verdicts(
+    files: &grimble_model::ModelFiles,
+    model: &Model,
+    pending: &[Pending],
+) -> Vec<Removed> {
+    let mut members = Vec::new();
+    for anchor in pending
+        .iter()
+        .filter(|p| is_claim(&p.subject))
+        .flat_map(|p| &p.flows)
+    {
+        let (Some(e), Some(ends)) = (model.entities.get(anchor), member_ends(anchor)) else {
+            continue;
+        };
+        if e.dep.is_none() && e.noflow.is_none() {
+            continue;
+        }
+        members.push((
+            grimble_model::RemovedMember {
+                anchor: anchor.clone(),
+                ends,
+                depends: e.dep.is_some(),
+            },
+            (e.file.clone(), (e.span.start, e.span.end)),
+        ));
+    }
+    let wanted: Vec<_> = members.iter().map(|(m, _)| m.clone()).collect();
+    grimble_model::judge_removed(files, &wanted)
+        .into_iter()
+        .zip(members)
+        .map(|((anchor, verdict), (_, site))| Removed {
+            anchor,
+            verdict,
+            site,
+        })
+        .collect()
+}
+
+/// Raise the findings of [`removed_verdicts`]: CLAIM001 when refuted, CLAIM003 when undecided.
+// frob:ticket 01MB9N5JXSFWQY6R0W4C93J93F
+pub(crate) fn judge_removed(
+    files: &grimble_model::ModelFiles,
+    model: &Model,
+    pending: &[Pending],
+    out: &mut Output,
+) {
+    use grimble_model::claim::Verdict;
+    let said = "this member was removed by an edit nobody approved, so the base member stays in force; a reviewer approves the removal with `grimble approve flows`";
+    for r in removed_verdicts(files, model, pending) {
+        let site = Some((r.site.0.as_str(), r.site.1));
+        match r.verdict {
+            Verdict::Satisfied => {}
+            Verdict::Refuted(m) => out.fire(
+                "CLAIM001",
+                Severity::Error,
+                format!("{m} ({said})"),
+                &r.anchor,
+                site,
+            ),
+            Verdict::Unresolved(m) => out.unresolved(
+                "CLAIM003",
+                Reason::UnresolvedEdge,
+                &format!("{m} ({said})"),
+                &r.anchor,
+                site,
+            ),
         }
     }
 }

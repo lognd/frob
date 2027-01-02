@@ -53,6 +53,7 @@ pub mod plan_index;
 pub mod proof;
 pub mod quantity_check;
 pub mod refspec;
+mod removed_members;
 pub mod rules;
 pub mod span;
 pub mod text;
@@ -60,6 +61,7 @@ pub mod unit_alias;
 pub mod unit_expr;
 pub mod units;
 mod where_claim;
+pub use removed_members::{RemovedMember, judge_removed};
 pub use where_claim::{
     AcceptTarget, accept_member_anchor, accept_target, member_pairs, member_parent,
 };

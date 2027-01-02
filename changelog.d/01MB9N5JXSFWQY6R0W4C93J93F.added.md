@@ -1,0 +1,1 @@
+A `where` claim member that an unapproved edit removed is still judged against the declared flows of the head (claim-compaction.md S5): a refuted one is CLAIM001 and an undecided one CLAIM003 at the base member, until a reviewer approves the removal. The MDL009 `accept-names-member` fix line lists only the refuted members.

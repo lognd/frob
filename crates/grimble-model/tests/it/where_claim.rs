@@ -417,3 +417,27 @@ fn a_member_accept_formats_and_reparses() {
     let again = format_file(&parse_file("design/m.grmb", once.as_bytes())).expect("formats");
     assert_eq!(once, again);
 }
+
+// frob:ticket 01MB9N5JXSFWQY6R0W4C93J93F
+// frob:tests crates/grimble-model/src/check.rs::accept_member
+#[test]
+fn the_parent_accept_fix_line_lists_only_the_refuted_members() {
+    let m = model(
+        NODES,
+        &[("b", "c")],
+        &format!("claim fence {{\n  {FENCE}\n}}\naccept CLAIM001 on fence {ACC};\n"),
+    );
+    let all = findings(&m, "MDL009");
+    assert_eq!(all.len(), 1, "{all:?}");
+    let msg = &all[0].2;
+    assert!(msg.contains("refuted members: fence[b, c]"), "{msg}");
+    assert!(!msg.contains("fence[a, b]"), "{msg}");
+    // nothing refuted: the line says so and lists the members
+    let calm = model(
+        NODES,
+        &[],
+        &format!("claim fence {{\n  {FENCE}\n}}\naccept CLAIM001 on fence {ACC};\n"),
+    );
+    let msg = &findings(&calm, "MDL009")[0].2;
+    assert!(msg.contains("no member is refuted now"), "{msg}");
+}

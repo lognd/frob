@@ -614,6 +614,8 @@ pub fn bind_with_error_facts(
     };
     let not_applicable = inapplicable_verdicts(input.root, &model, &rel, &graph, &lock);
     let mut out = timed("evaluate", || eval::evaluate(&cx));
+    // frob:ticket 01MB9N5JXSFWQY6R0W4C93J93F
+    claim_approval::judge_removed(input.model, &model, &flows, &mut out);
     // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
     let outage_rows = if outage::has_claims(&model) {
         timed("outage", || {

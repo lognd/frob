@@ -339,3 +339,38 @@ fn an_unapproved_member_removal_puts_the_base_members_back() {
     assert!(now.entities.contains_key("claim/fence[a, c]"));
     assert!(now.entities.contains_key("claim/fence[b, c]"));
 }
+
+const C_UNRANKED: &str = "node c : trusted {\n  kind component;\n  owns \"c/**\";\n}\n";
+const A_TO_C: &str = "flow f0 : a writes c {\n  sends Public;\n}\n";
+
+// frob:ticket 01MB9N5JXSFWQY6R0W4C93J93F
+// frob:tests crates/grimble-bind/src/claim_approval.rs::removed_verdicts
+#[test]
+fn a_removed_member_is_judged_against_the_base_member_set() {
+    let base = format!("{}{A_TO_C}", fence(&[("a", 1), ("b", 2), ("c", 3)]));
+    // c loses its layer: (a, c) and (b, c) leave the claim, and a depends on c
+    let head = format!("{}{C_UNRANKED}{A_TO_C}", fence(&[("a", 1), ("b", 2)]));
+    let (b, mut now) = (load(&base), load(&head));
+    let files = ModelFiles::new().with_file("design/m.grmb", head.as_bytes().to_vec());
+    let got = claim_approval::pending(&now, Some(&b), &[], &Judge::default());
+    claim_approval::apply(&mut now, Some(&b), &got);
+    let judged = claim_approval::removed_verdicts(&files, &now, &got);
+    let refuted: Vec<_> = judged
+        .iter()
+        .filter(|r| matches!(r.verdict, grimble_model::claim::Verdict::Refuted(_)))
+        .map(|r| r.anchor.as_str())
+        .collect();
+    assert_eq!(refuted, ["claim/fence[a, c]"], "{judged:?}");
+    assert_eq!(judged.len(), 2, "{judged:?}");
+}
+
+// frob:ticket 01MB9N5JXSFWQY6R0W4C93J93F
+// frob:tests crates/grimble-bind/src/claim_approval.rs::removed_verdicts
+#[test]
+fn an_approved_or_unchanged_member_set_judges_nothing() {
+    let base = format!("{}{A_TO_C}", fence(&[("a", 1), ("b", 2), ("c", 3)]));
+    let files = ModelFiles::new().with_file("design/m.grmb", base.as_bytes().to_vec());
+    let now = load(&base);
+    let got = claim_approval::pending(&now, Some(&load(&base)), &[], &Judge::default());
+    assert!(claim_approval::removed_verdicts(&files, &now, &got).is_empty());
+}
