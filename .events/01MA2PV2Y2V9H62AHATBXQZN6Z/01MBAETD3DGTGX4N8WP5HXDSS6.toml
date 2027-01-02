@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Hygiene 2027-01-02: left open on purpose. Built and measured: seam.rs 8 pass, crossing.rs 5 pass, budget.rs 6 pass (working a0543967038); SYS014 route line (the_route_line_names_the_surface_unit_that_reaches_the_target), FLOW008 slack and FLOW009 covered. NOT met: (a) 'binding this repository at most 5% slower' is not measured (language-v2.md L5 row says so); (b) 'replacing a call edge by a gap never yields linked' depends on the data-class link half (LK K1, ticket 01MAJ03C38V4WJJQPXNN8GG3Y7), not built, no test mentions linked; (c) 'FV bank row 1 (snapshot)' is covered by assertion tests, not a snapshot file. A task for (a) is filed, (b) belongs to 01MAJ03C38V4WJJQPXNN8GG3Y7."
+at = "2027-01-02T05:44:04Z"
+actor = "lognd"
+rev = 1
