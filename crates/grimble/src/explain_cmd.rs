@@ -227,6 +227,12 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "DECL003",
     "DECL004",
     "DECL014",
+    "DECL007",
+    "DECL010",
+    "DECL013",
+    "DECL016",
+    "DECL018",
+    "DECL019",
 ];
 
 /// When a finding, error code, verb or word is unclear: print its page offline (a rule page, an error code's or verb's when, next step, topic and example, or a language or GRL word's group, status, doc anchor and neighbours); an unknown id exits 2 with the closest ids.
