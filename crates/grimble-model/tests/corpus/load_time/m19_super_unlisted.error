@@ -1,0 +1,7 @@
+code: DECL016
+file: design/model.grmb
+at: 4:3
+says: node `regolith.hash` implements regolith_crate, which extends crate_node, but does not say `implements crate_node;`
+here: 4:3 26
+why: every interface a node implements is written on the node, so searching for `implements crate_node` finds all of them
+fix: add `implements crate_node;` to regolith.hash

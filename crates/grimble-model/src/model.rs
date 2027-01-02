@@ -697,6 +697,7 @@ pub struct Index<'a> {
 }
 
 // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 fn walk_items<'a>(
     file: usize,
     items: &'a [Item],
@@ -740,6 +741,7 @@ fn walk_items<'a>(
             }
             Item::Include(_)
             | Item::Declare(_)
+            | Item::Interface(_)
             | Item::Unit(_)
             | Item::Ceiling(_)
             | Item::Hole { .. } => {}

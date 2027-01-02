@@ -367,6 +367,7 @@ impl Lexer<'_> {
     /// The bracketed unit of a declared type (`declare attr delay: [s];`, `list<[s]>`): lexed as a
     /// quantity token with an empty number, as the alias unit is. False when this `[` is not in the
     /// type of a `declare` statement, so a `[` anywhere else stays punctuation.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn declare_unit(&mut self) -> bool {
         let t = &self.out.tokens;
         if !matches!(
@@ -379,7 +380,9 @@ impl Lexer<'_> {
             .iter()
             .rposition(|x| matches!(x.tok, Tok::P(Punct::Semi | Punct::LBrace | Punct::RBrace)))
             .map_or(0, |i| i + 1);
-        if !matches!(t.get(from).map(|x| &x.tok), Some(Tok::Ident(w)) if w == "declare") {
+        if !matches!(t.get(from).map(|x| &x.tok), Some(Tok::Ident(w)) if matches!(w.as_str(), "declare" | "optional"))
+            && !self.interface_member(from)
+        {
             return false;
         }
         let start = self.pos;
@@ -395,6 +398,27 @@ impl Lexer<'_> {
             start,
         );
         true
+    }
+
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    /// True when the statement starting at token `from` is `attr KEY: TYPE` inside an `interface` body: the
+    /// nearest open `{` before it follows `interface NAME [: SUPERS]`.
+    fn interface_member(&self, from: usize) -> bool {
+        let t = &self.out.tokens;
+        if !matches!(t.get(from).map(|x| &x.tok), Some(Tok::Ident(w)) if w == "attr") {
+            return false;
+        }
+        let Some(open) = t[..from]
+            .iter()
+            .rposition(|x| matches!(x.tok, Tok::P(Punct::LBrace)))
+        else {
+            return false;
+        };
+        let head = t[..open]
+            .iter()
+            .rposition(|x| matches!(x.tok, Tok::P(Punct::Semi | Punct::LBrace | Punct::RBrace)))
+            .map_or(0, |i| i + 1);
+        matches!(t.get(head).map(|x| &x.tok), Some(Tok::Ident(w)) if w == "interface")
     }
 
     // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q

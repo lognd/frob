@@ -326,6 +326,7 @@ fn parse_day(s: &str) -> Option<gob_time::Day> {
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 fn allowed(kind: EntityKind, key: &str) -> bool {
     if matches!(key, "alias" | "renamed_from" | "attr" | "accept" | "exempt") {
         return true;
@@ -334,6 +335,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
         EntityKind::Node => matches!(
             key,
             "kind"
+                | "implements"
                 | "clearance"
                 | "owns"
                 | "may"
@@ -388,6 +390,7 @@ fn allowed(kind: EntityKind, key: &str) -> bool {
 }
 
 /// List clauses may repeat and be added by `extend`; everything else is scalar.
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 fn is_list(key: &str) -> bool {
     matches!(
         key,
@@ -401,6 +404,7 @@ fn is_list(key: &str) -> bool {
             | "surface"
             | "config"
             | "ships"
+            | "implements"
             | "only"
             | "evidence"
             | "alias"
@@ -494,7 +498,9 @@ fn alias_table(root: &LoadedRoot) -> (crate::units::UnitTable, Vec<crate::unit_a
 }
 
 mod decl;
+mod interface;
 pub use decl::attrs_page;
+pub use interface::interface_page;
 
 struct Checker<'a> {
     input: &'a ModelFiles,
@@ -532,9 +538,13 @@ struct Checker<'a> {
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
     /// The declared attr types: the std pack's keys, then every `declare attr` of the model.
     decls: decl::DeclTable,
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    /// The `interface` items of the model by name.
+    ifaces: interface::IfaceTable,
 }
 
 impl<'a> Checker<'a> {
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn new(input: &'a ModelFiles, root: &'a LoadedRoot, ids: &'a mut FileInterner) -> Self {
         // frob:ticket 01M48R04HAG82FJV1T77Z6YH8P
         let mut known_rules: BTreeSet<String> =
@@ -579,6 +589,7 @@ impl<'a> Checker<'a> {
             alias_issues,
             member: None,
             decls,
+            ifaces: interface::IfaceTable::new(),
         }
     }
 
@@ -636,9 +647,11 @@ impl<'a> Checker<'a> {
         });
     }
 
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn run(&mut self) {
         self.file_level();
         self.collect_declarations();
+        self.check_implements();
         self.plan_claims();
         self.plan_header_claims();
         self.alias_findings();
@@ -2336,6 +2349,7 @@ impl<'a> Checker<'a> {
     }
 
     // frob:ticket 01MA4K30RQS3DA18KHFX5Q859P
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn clauses(&mut self, rec: &EntityRec<'_>, anchor: &str, extension: bool) {
         let e = rec.entity;
         let mut seen: BTreeMap<(&str, String), Span> = BTreeMap::new();
@@ -2415,6 +2429,7 @@ impl<'a> Checker<'a> {
                 }
             }
             if is_list(key)
+                && key != "implements"
                 && !matches!(c.kind, ClauseKind::Link(_))
                 && let Some(first) = seen.get(&(key, canon.clone()))
             {

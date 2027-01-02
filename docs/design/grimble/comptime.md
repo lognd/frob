@@ -1,6 +1,6 @@
 # Load-time evaluation: Zig-style comptime, declared attr types and interfaces for grimble
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** D1 to D18 argued and decided here (section 9); section 13 is open | **Audience:** contributor | **Implementation:** partial (CT0 and CT1 built; CT2 to CT10 planned; section 11)
+> **Status:** draft | **Owner:** grimble | **Decisions:** D1 to D18 argued and decided here (section 9); section 13 is open | **Audience:** contributor | **Implementation:** partial (CT0, CT1 and CT2 built; CT3 to CT10 planned; section 11)
 
 One purpose: answer the owner's four questions about [claim-compaction.md](claim-compaction.md), each with evidence:
 
@@ -436,7 +436,7 @@ The codes this page reserves (allocated by CT0 in `grimble-model/src/load_time/c
 | DECL011 | `name-ambiguous` | a short name that resolves to two entities |
 | DECL012 | `name-shadows` | a parameter or variable with the name of a node |
 | DECL013 | `attr-outside-interface` | a node that sets a key an interface declares without implementing that interface |
-| DECL014 | `attr-declared-twice` | a second declaration of a key |
+| DECL014 | `attr-declared-twice` | a second declaration of a key, or of an interface name |
 | DECL015 | `variable-unbound` | a quantified claim variable not bound to an interface |
 | DECL016 | `super-unlisted` | a node that implements an interface but not one of its supers |
 | DECL017 | `optional-unguarded` | a read of an optional or top-level key with no `has` guard |
@@ -1037,7 +1037,7 @@ Each slice lands with its tests, its golden messages and its doc rows, and is us
 |---|---|---|---|
 | CT0 | **Renderer and golden harness.** (**built**, ticket 01MBAGMJFXEEH3M4B271Y49SF0) The labelled-line format of 6.3, `blocks` folding (R6), chain limit 3 with `--verbose` (R4), JSON fields; a golden runner over `tests/corpus/load_time/*.error` (with `X.grmb` as the quoted source) with expected text | `grimble-model/src/load_time.rs` and `load_time/{codes,render,json}.rs`, `grimble-model/tests/it/load_time.rs` and `load_time_golden.rs` | the harness renders one fixture error byte-for-byte; a change in spacing fails the test |
 | CT1 | **Declarations.** (**built**, ticket 01MBAH824487KEMWJR9PFTD2RV) `declare attr`, the types of 3.2, ranges and string sets; every value checked (DECL002, DECL003, DECL004, DECL014, UNIT002 with the declaration); the std pack declares every key the std checker reads; `explain attrs [--suggest]`; this repository's tracked `.grmb` files migrated in the same commit | `parse.rs`, `ast.rs`, `fmt.rs`, `keywords.rs`, a new `decl.rs`, `check.rs`, the std pack | goldens M1, M3, M9, M15, M17; U2, U3, U4, U5, U6 each have a test that now fails loudly; `grimble fmt --check` round-trips; the repository's own models load with no DECL error |
-| CT2 | **Interfaces.** `interface`, supers, `optional`, `implements` in nodes and `extend node`; I1 to I7 (DECL010, DECL013, DECL016, DECL018, DECL019); `explain interface` | `parse.rs`, `decl.rs`, `check.rs`, `explain_view.rs` | goldens M2, M14, M19; a node that implements and lacks a member fails with every missing member listed; U1 has a test that fails loudly |
+| CT2 | **Interfaces.** (**built**, ticket 01MBAK7H2PZJG9H7VS5H9TF1R7) `interface`, supers, `optional`, `implements` in nodes and `extend node`; I1 to I7 (DECL010, DECL013, DECL016, DECL018, DECL019); `explain interface` | `parse.rs`, `decl.rs`, `check.rs`, `explain_view.rs` | goldens M2, M14, M19; a node that implements and lacks a member fails with every missing member listed; U1 has a test that fails loudly |
 | CT3 | **Interface-bound claims.** `never A: I rel B: J where <CC's one comparison>`; domain = implementers; DECL015 for the unbound form; CC's property test (Q1 to Q6) re-run with interfaces; this repository's and lithos's claims migrated | `where_claim.rs`, `fold.rs` | golden M16; the CC equivalence property holds with domain = implementers; lithos's member count stays 557 |
 | CT4 | **Expressions in `where`.** `and`, `or`, `not`, constants, `in`, several keys, reflection, `has` (DECL006, DECL017) | a new `expr.rs`, `where_claim.rs` | golden M12; property test: members equal the pairs for which a reference evaluator of the expression holds, over random models |
 | CT5 | **One-variable and fixed-end families.** `never A: I uses ATOM [where]`, `never A: I depends on REF`; members `C[X]`; `accept ... on C[X]` | `where_claim.rs`, `claim_fold.rs`, `grimble-bind` (names only) | each member equals its hand-written `never X uses ATOM` twin (the Q1 to Q5 analogue); the fold groups `C[X]` members |
@@ -1075,6 +1075,18 @@ Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then 
 - **Migration.** The corpus `.grmb` files and tests that wrote undeclared attrs gained `declare attr` lines. `stateful` is now a flag, so `attr stateful = false;` is DECL003.
 - **Not verified here.** `gen` (rule pages, embedded docs, README) is owed and was not run; no repository-wide `grimble check` was run for lack of memory.
 
+### 11.3 CT2 as built, and the choices it made
+
+- **What is built.** `interface NAME [: SUPER, ...] { [optional] attr KEY: TYPE [in RANGE]; }` (top level or inside a system), `implements I;` in a node and in `extend node` (a node's lines and attrs are the union across its parts), I1 to I7, and `explain interface [NAME]`. DECL007 (cycle), DECL010, DECL013, DECL016, DECL018 and DECL019 go through the CT0 renderer; an unknown interface is MDL006 (reused, with the closest interface). The code is `grimble-model/src/check/interface.rs` and `parse/interface.rs`; the rule structs are `rules/decl007.rs`, `decl010.rs`, `decl013.rs`, `decl016.rs`, `decl018.rs` and `decl019.rs`. Goldens: M2 (from CT0), M14 (`m14_non_implementer`) and M19 (`m19_super_unlisted`), each also asserted against the checker's own text in `tests/it/interface.rs`. U1 is `u1_an_implementer_with_no_members_fails_loudly`.
+- **Contextual words.** `interface`, `implements` and `optional` are contextual, like `declare`. For: no model that uses them as names breaks. Against: reserved words read better. Chosen: contextual; each has a row in LANGUAGE.md and the drift test checks it.
+- **Interface keys are declarations.** A member becomes a declared key whose origin is the interface, so the CT1 judgement (type, range, DECL002 closest key, `explain attrs`) applies unchanged and a key in two interfaces, or in an interface and a `declare attr`, is DECL014 (I5). A duplicate interface name is DECL014 too. For: one code for one meaning, "a name declared twice". Against: a new code for a name clash would be findable by its own page. Chosen: reuse, and the 6.1 row says so.
+- **No defaults.** `attr K: T = V;` in an interface is a parse error citing D6. For: a default makes a missing member read as a value, which is the silent case this slice removes. Against: a default saves a line per node. Chosen: refuse; `optional` plus a `has` guard is the honest form.
+- **`blocks` is deferred to CT3.** The M2 sample ends with `blocks  claim crate_fence (not checked for regolith.hash)`. No claim can be bound to an interface until CT3 (D18), so there is nothing to name. For: printing nothing is true; a guess at a claim would not be. Against: the sample shows the line. Chosen: CT3 adds it; the renderer already folds the label.
+- **DECL019 is a pack file.** Packs carry atoms only today, so the one foreign writer is a file under `packs/`. Such a line is refused and still counted as implemented, so it does not also produce a DECL010 cascade. For: a pack cannot move nodes into a claim. Against: when packs carry items, the test widens to the owning model. Chosen: the path test now, revisited with pack items.
+- **DECL013 and DECL016 do not overlap.** A node that lists J but sets a key of J's super I gets DECL016 (list I), not DECL013 too; DECL013 applies when no listed interface has the key's interface as an ancestor. Non-node items (flows, plan items) that set an interface key are DECL013 as well.
+- **DECL010 judges the listed interface's own members.** The members of its supers are judged when the node lists the super (DECL016 forces it), so each missing member is reported once, under the interface that declares it.
+- **Owed.** `gen` for the six new rule pages, the embedded docs and the rules README. No repository-wide `frob check` was run for this slice.
+
 ## 12. Non-goals
 
 - No types as values, user-defined types, type aliases or type parameters (D1). `key<T>` and interface-bound variables are the only genericity.
@@ -1102,7 +1114,7 @@ Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then 
 
 ## 14. Edits owed to other pages
 
-Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages, the embedded docs and the rules README, for the four DECL rule structs CT1 added (11.2).
+Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages, the embedded docs and the rules README, for the four DECL rule structs CT1 added (11.2) and the six CT2 added (11.3).
 
 | Page | Edit |
 |---|---|

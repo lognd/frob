@@ -46,7 +46,8 @@ impl Parser<'_> {
     }
 
     /// One type; `top` is false inside `list<...>`, where a list or a string set is refused.
-    fn attr_type(&mut self, top: bool) -> PResult<AttrType> {
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn attr_type(&mut self, top: bool) -> PResult<AttrType> {
         let t = self.peek().clone();
         match t.tok {
             Tok::Quantity { number, unit } if number.is_empty() => {
@@ -107,7 +108,8 @@ impl Parser<'_> {
     }
 
     /// `LO..=HI`, `LO..HI` (ints only), `..=HI` or `LO..`, checked against the declared type.
-    fn attr_range(&mut self, ty: &AttrType, at: Span) -> PResult<AttrRange> {
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn attr_range(&mut self, ty: &AttrType, at: Span) -> PResult<AttrRange> {
         let kind = match ty {
             AttrType::Int => End::Int,
             AttrType::Number => End::Number,

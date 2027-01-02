@@ -185,11 +185,13 @@ fn is_bare_atom(a: &str) -> bool {
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 pub fn clause_key(k: &ClauseKind) -> &'static str {
     match k {
         ClauseKind::Alias(_) => "alias",
         ClauseKind::RenamedFrom(_) => "renamed_from",
         ClauseKind::Attr { .. } => "attr",
+        ClauseKind::Implements(_) => "implements",
         ClauseKind::Exception(e) => e.kind.keyword(),
         ClauseKind::Kind(_) => "kind",
         ClauseKind::Clearance(_) => "clearance",
@@ -258,10 +260,11 @@ pub fn clause_written_key(k: &ClauseKind) -> &'static str {
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 pub fn clause_rank(k: &ClauseKind) -> u8 {
     match k {
         ClauseKind::Kind(_) => 0,
-        ClauseKind::Clearance(_) => 1,
+        ClauseKind::Clearance(_) | ClauseKind::Implements(_) => 1,
         ClauseKind::Owns(_) => 2,
         ClauseKind::May(_)
         | ClauseKind::Callback(_)
@@ -398,6 +401,7 @@ fn provides_text(p: &crate::ast::Provides) -> String {
 // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 pub fn clause_text(k: &ClauseKind) -> String {
     match k {
         ClauseKind::Alias(i) => format!("alias {}", i.written()),
@@ -408,6 +412,7 @@ pub fn clause_text(k: &ClauseKind) -> String {
         },
         ClauseKind::Exception(e) => exception_text(e),
         ClauseKind::Kind(i) => format!("kind {}", i.written()),
+        ClauseKind::Implements(i) => format!("implements {}", i.written()),
         ClauseKind::Clearance(i) => format!("clearance {}", i.written()),
         ClauseKind::Owns(s) => format!("owns {}", selector_text(s)),
         ClauseKind::Surface(s) => format!("surface {}", selector_text(s)),

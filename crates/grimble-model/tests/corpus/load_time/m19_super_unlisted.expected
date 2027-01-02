@@ -1,0 +1,6 @@
+DECL016 error design/model.grmb:4:3: node `regolith.hash` implements regolith_crate, which extends crate_node, but does not say `implements crate_node;`
+  here    implements regolith_crate;
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  why     every interface a node implements is written on the node, so searching for `implements crate_node` finds all of them
+  fix     add `implements crate_node;` to regolith.hash
+  see     frob explain DECL016

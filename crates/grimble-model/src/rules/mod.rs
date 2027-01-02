@@ -25,8 +25,20 @@ pub mod decl002;
 pub mod decl003;
 /// Rule `DECL004`.
 pub mod decl004;
+/// Rule `DECL007`.
+pub mod decl007;
+/// Rule `DECL010`.
+pub mod decl010;
+/// Rule `DECL013`.
+pub mod decl013;
 /// Rule `DECL014`.
 pub mod decl014;
+/// Rule `DECL016`.
+pub mod decl016;
+/// Rule `DECL018`.
+pub mod decl018;
+/// Rule `DECL019`.
+pub mod decl019;
 /// Rule `FLOW001`.
 pub mod flow001;
 /// Rule `FLOW002`.
@@ -173,7 +185,13 @@ gob_rules::rule_set! {
     decl002 Decl002 Repo,
     decl003 Decl003 Repo,
     decl004 Decl004 Repo,
+    decl007 Decl007 Repo,
+    decl010 Decl010 Repo,
+    decl013 Decl013 Repo,
     decl014 Decl014 Repo,
+    decl016 Decl016 Repo,
+    decl018 Decl018 Repo,
+    decl019 Decl019 Repo,
     flow001 Flow001 Repo,
     flow002 Flow002 Repo,
     flow003 Flow003 Repo,

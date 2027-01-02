@@ -1,0 +1,15 @@
+{
+  "anchor": "design/model.grmb:4:3",
+  "code": "DECL016",
+  "column": 3,
+  "file": "design/model.grmb",
+  "fix": [
+    "add `implements crate_node;` to regolith.hash"
+  ],
+  "here": "implements regolith_crate;",
+  "line": 4,
+  "message": "node `regolith.hash` implements regolith_crate, which extends crate_node, but does not say `implements crate_node;`",
+  "see": "frob explain DECL016",
+  "severity": "error",
+  "why": "every interface a node implements is written on the node, so searching for `implements crate_node` finds all of them"
+}

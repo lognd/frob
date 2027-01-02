@@ -253,7 +253,7 @@ pub struct Explain {
 struct Args {
     #[arg(
         value_name = "RULE",
-        help = "A rule id (CAP002), an error code (E-USAGE), a verb path (vet refresh) or a language or GRL word (ambient, node, is pure); or `links`, `layers`, `attrs`, `flow NAME`, `claim NAME`, `outage NODE`, `rest LABEL`"
+        help = "A rule id (CAP002), an error code (E-USAGE), a verb path (vet refresh) or a language or GRL word (ambient, node, is pure); or `links`, `layers`, `attrs`, `interface [NAME]`, `flow NAME`, `claim NAME`, `outage NODE`, `rest LABEL`"
     )]
     rule: String,
     #[arg(
@@ -315,6 +315,12 @@ impl Explain {
                 let files = grimble_check::read_repo_models(&root())
                     .map_err(crate::workspace::check_error)?;
                 grimble_model::explain_view::attrs(&files, self.suggest)
+            }
+            // `explain interface [NAME]`: the interfaces of the model (comptime.md 4.4).
+            "interface" => {
+                let files = grimble_check::read_repo_models(&root())
+                    .map_err(crate::workspace::check_error)?;
+                grimble_model::explain_view::interface(&files, self.name.as_deref())
             }
             "links" => crate::links_cmd::lines(&root())?,
             "outage" => self.outage_rows(&root())?,

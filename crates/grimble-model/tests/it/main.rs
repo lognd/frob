@@ -23,6 +23,7 @@ mod for_idempotent;
 mod forbid;
 mod glued_literals;
 mod inline;
+mod interface;
 mod kernel;
 mod keywords;
 mod lang_v3;

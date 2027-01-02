@@ -577,6 +577,9 @@ pub enum ClauseKind {
     Alias(Ident),
     /// `renamed_from NAME;`
     RenamedFrom(Ident),
+    /// `implements INTERFACE;` on a node: the node opts in to the interface (comptime.md 4.1).
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    Implements(Ident),
     /// `attr KEY [= VALUE];`
     Attr {
         /// The key.
@@ -1127,9 +1130,75 @@ impl DeclareAttr {
     }
 }
 
+/// One member of an interface: `attr KEY: TYPE [in RANGE];` or `optional attr KEY: TYPE [in RANGE];`.
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct InterfaceMember {
+    /// The key.
+    pub key: Ident,
+    /// The declared type.
+    pub ty: AttrType,
+    /// The declared range, when written.
+    pub range: Option<AttrRange>,
+    /// True for `optional attr`: an implementer may leave the key out.
+    pub optional: bool,
+    /// The member's span.
+    pub span: Span,
+}
+
+impl InterfaceMember {
+    /// The canonical spelling: `attr layer: int in 0..=8;`.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    #[must_use]
+    pub fn written(&self) -> String {
+        let lead = if self.optional { "optional " } else { "" };
+        let mut out = format!("{lead}attr {}: {}", self.key.written(), self.ty.written());
+        if let Some(r) = &self.range {
+            out.push_str(" in ");
+            out.push_str(&r.written());
+        }
+        out.push(';');
+        out
+    }
+}
+
+/// `interface NAME [: SUPER {, SUPER}] { member* }` (comptime.md 4.1).
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct InterfaceDecl {
+    /// Unique id within the file.
+    pub id: usize,
+    /// The interface name.
+    pub name: Ident,
+    /// The interfaces it extends, as written.
+    pub supers: Vec<Ident>,
+    /// Its members, in source order.
+    pub members: Vec<InterfaceMember>,
+    /// Whole item span.
+    pub span: Span,
+}
+
+impl InterfaceDecl {
+    /// The head line: `interface regolith_crate : crate_node {`.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    #[must_use]
+    pub fn head(&self) -> String {
+        let mut out = format!("interface {}", self.name.written());
+        if !self.supers.is_empty() {
+            let s: Vec<String> = self.supers.iter().map(Ident::written).collect();
+            out.push_str(" : ");
+            out.push_str(&s.join(", "));
+        }
+        out.push_str(" {");
+        out
+    }
+}
+
 /// A file-level item.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Item {
+    /// `interface NAME [: SUPERS] { members }`
+    Interface(InterfaceDecl),
     /// `declare attr KEY: TYPE [in RANGE];`
     Declare(DeclareAttr),
     /// `unit NAME = [NUMBER] UNIT;`
@@ -1159,6 +1228,7 @@ impl Item {
     /// The item's whole span.
     pub fn span(&self) -> Span {
         match self {
+            Self::Interface(i) => i.span,
             Self::Declare(d) => d.span,
             Self::Unit(u) => u.span,
             Self::Include(i) => i.span,
@@ -1173,6 +1243,7 @@ impl Item {
     /// The comment-attachment id.
     pub fn id(&self) -> usize {
         match self {
+            Self::Interface(i) => i.id,
             Self::Declare(d) => d.id,
             Self::Unit(u) => u.id,
             Self::Include(i) => i.id,

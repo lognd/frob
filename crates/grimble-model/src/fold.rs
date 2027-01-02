@@ -538,6 +538,7 @@ impl Folder<'_> {
     }
 
     // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn items(&mut self, items: &[Item], ns: &[String], out: &mut Vec<T>, extra: &mut Vec<T>) {
         for item in items {
             match item {
@@ -569,6 +570,18 @@ impl Folder<'_> {
                         .insert(t.id, format!("exception/{}", t.exception.rule.text));
                     a.children.extend(self.attachments(Some(t.id)));
                     extra.push(a);
+                }
+                Item::Interface(i) => {
+                    self.anchors
+                        .insert(i.id, format!("interface/{}", i.name.text));
+                    let rhs = lit("interface", &i.head(), i.span);
+                    let mut kids = vec![rhs];
+                    kids.extend(
+                        i.members
+                            .iter()
+                            .map(|m| lit("member", &m.written(), m.span)),
+                    );
+                    out.push(attr("interface", i.span, kids).tagged(i.id));
                 }
                 Item::Declare(d) => {
                     self.anchors.insert(d.id, format!("declare/{}", d.key.text));
@@ -745,6 +758,7 @@ impl Folder<'_> {
     // frob:ticket 01MA2PV2Y2V9H62AHATBXQZN6Z
     // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
     // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn clause(entity: EntityKind, c: &Clause) -> (T, Place) {
         let sp = c.span;
         let sel_attr =
@@ -882,6 +896,10 @@ impl Folder<'_> {
             }
             ClauseKind::Use(i) => (
                 attr("use", sp, vec![reference(&i.text, i.span)]),
+                Place::Body,
+            ),
+            ClauseKind::Implements(i) => (
+                attr("implements", sp, vec![reference(&i.text, i.span)]),
                 Place::Body,
             ),
             ClauseKind::ShipsWith(v) => (

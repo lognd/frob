@@ -324,6 +324,7 @@ impl Printer<'_> {
     }
 
     // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn item(&mut self, item: &Item, indent: usize) {
         match item {
             Item::Include(inc) => {
@@ -347,6 +348,14 @@ impl Printer<'_> {
             Item::Exception(t) => {
                 self.comments(self.f.attachments.of(t.id), indent);
                 self.line(indent, &format!("{};", exception_text(&t.exception)));
+            }
+            Item::Interface(i) => {
+                self.comments(self.f.attachments.of(i.id), indent);
+                self.line(indent, &i.head());
+                for m in &i.members {
+                    self.line(indent + 2, &m.written());
+                }
+                self.line(indent, "}");
             }
             Item::Declare(d) => {
                 self.comments(self.f.attachments.of(d.id), indent);

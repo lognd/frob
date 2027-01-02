@@ -345,6 +345,14 @@ pub fn attrs(files: &ModelFiles, suggest: bool) -> Vec<String> {
     crate::check::attrs_page(files, suggest)
 }
 
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+/// `grimble explain interface [NAME]`: every interface, or one with its members, implementers and the nodes that
+/// set one of its keys without implementing it (comptime.md 4.4). Pure.
+#[must_use]
+pub fn interface(files: &ModelFiles, name: Option<&str>) -> Vec<String> {
+    crate::check::interface_page(files, name)
+}
+
 // frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
 /// `grimble explain claim NAME`: the domain table with derived ranks, the member count, the refuted members folded by
 /// root and the undecided members folded by reason, and the approval state; `None` when no `where` claim has that name.

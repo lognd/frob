@@ -14,6 +14,7 @@ mod sec {
     pub const PACK: u8 = 1;
     pub const UNIT: u8 = 3;
     pub const DECLARE: u8 = 4;
+    pub const INTERFACE: u8 = 5;
     pub const NEED: u8 = 10;
     pub const REQ_SPEC: u8 = 11;
     pub const SYS_SPEC: u8 = 12;
@@ -245,6 +246,7 @@ fn artifact_chains(items: &[&Item]) -> BTreeMap<usize, Vec<String>> {
 
 /// Section, shape and extension flag of one item.
 // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 fn place(item: &Item, chain: Option<&Vec<String>>) -> (u8, Shape, bool) {
     let alpha = |a: String, t: String| Shape::Alpha(a, t);
     match item {
@@ -259,6 +261,7 @@ fn place(item: &Item, chain: Option<&Vec<String>>) -> (u8, Shape, bool) {
             ),
             false,
         ),
+        Item::Interface(i) => (sec::INTERFACE, alpha(i.name.text.clone(), i.head()), false),
         Item::Declare(d) => (sec::DECLARE, alpha(d.key.text.clone(), d.written()), false),
         Item::Unit(u) => (sec::UNIT, alpha(u.name.text.clone(), u.written()), false),
         Item::Entity(e) => entity_place(e, chain),

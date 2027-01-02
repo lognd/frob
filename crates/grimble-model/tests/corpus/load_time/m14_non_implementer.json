@@ -1,0 +1,18 @@
+{
+  "anchor": "design/model.grmb:4:3",
+  "code": "DECL013",
+  "column": 3,
+  "file": "design/model.grmb",
+  "fix": [
+    "if repo_support is a crate: add `implements crate_node;` and also set attr crate and attr task (the rest of crate_node)"
+  ],
+  "here": "attr layer = 0;",
+  "line": 4,
+  "message": "node `sim.repo_support` sets `attr layer`, but only nodes that implement crate_node may",
+  "or": [
+    "if it is not a crate: delete `attr layer = 0;`"
+  ],
+  "see": "frob explain DECL013",
+  "severity": "error",
+  "why": "attr layer is declared in interface crate_node (design/model.grmb:12:3); a node outside it would silently fall outside every claim over crate_node"
+}

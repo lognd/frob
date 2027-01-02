@@ -7,7 +7,7 @@
 
 // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ast::{
     AttrRange, AttrType, Clause, ClauseKind, Item, Quantity, RangeEnd, Spanned, Value,
@@ -31,6 +31,18 @@ pub(super) enum Origin {
         file: usize,
         /// The whole item.
         span: Span,
+    },
+    /// A member of an `interface` (comptime.md 4.1).
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    Interface {
+        /// The interface's name.
+        name: String,
+        /// Index of the file in the loaded root.
+        file: usize,
+        /// The member.
+        span: Span,
+        /// True for `optional attr`.
+        optional: bool,
     },
 }
 
@@ -370,6 +382,7 @@ fn accepts_bare(decl: &Decl, table: &UnitTable) -> bool {
 }
 
 /// The range judgement of a value of the right type.
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 fn constraint(decl: &Decl, v: &Value, table: &UnitTable) -> Verdict {
     let Some(range) = &decl.range else {
         return Verdict::Fits;
@@ -381,7 +394,7 @@ fn constraint(decl: &Decl, v: &Value, table: &UnitTable) -> Verdict {
     let int = decl.ty == AttrType::Int;
     let at = match &decl.origin {
         Origin::Std => "the std pack".to_owned(),
-        Origin::Model { .. } => "its declaration".to_owned(),
+        Origin::Model { .. } | Origin::Interface { .. } => "its declaration".to_owned(),
     };
     let _ = side;
     Verdict::Constraint {
@@ -432,7 +445,8 @@ struct PlanSite<'x> {
 impl Checker<'_> {
     /// The `line:column` (1-based, in characters) of byte `at` of `file`.
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
-    fn place(&mut self, file: usize, at: usize) -> (usize, usize) {
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn place(&mut self, file: usize, at: usize) -> (usize, usize) {
         let line = self.line_of(file, at);
         let text = &self.root.files[file].parsed.text;
         let at = at.min(text.len());
@@ -442,19 +456,35 @@ impl Checker<'_> {
     }
 
     /// `file:line:column` of a model declaration, for a `wants` or `first` line.
-    fn where_declared(&mut self, d: &Decl) -> String {
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn where_declared(&mut self, d: &Decl) -> String {
         match &d.origin {
             Origin::Std => "the std pack".to_owned(),
-            Origin::Model { file, span } => {
+            Origin::Model { file, span } | Origin::Interface { file, span, .. } => {
                 let (l, c) = self.place(*file, span.start);
                 format!("{}:{l}:{c}", self.root.files[*file].parsed.path)
             }
         }
     }
 
-    /// The declaration as written: `declare attr layer: int in 0..=8;`.
-    fn declared_text(d: &Decl) -> String {
-        let mut out = format!("declare attr {}: {}", d.key, d.ty.written());
+    /// `   (interface crate_node)` for an interface member, empty for any other declaration.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn origin_note(d: &Decl) -> String {
+        match &d.origin {
+            Origin::Interface { name, .. } => format!("   (interface {name})"),
+            _ => String::new(),
+        }
+    }
+
+    /// The declaration as written: `declare attr layer: int in 0..=8;`, or the member `attr layer: int;`.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn declared_text(d: &Decl) -> String {
+        let lead = match &d.origin {
+            Origin::Interface { optional: true, .. } => "optional attr".to_owned(),
+            Origin::Interface { .. } => "attr".to_owned(),
+            _ => "declare attr".to_owned(),
+        };
+        let mut out = format!("{lead} {}: {}", d.key, d.ty.written());
         if let Some(r) = &d.range {
             out.push_str(" in ");
             out.push_str(&r.written());
@@ -464,6 +494,7 @@ impl Checker<'_> {
     }
 
     /// The `wants` text: `int in 0..=8, declared at FILE:L:C`.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn wants_text(&mut self, d: &Decl) -> String {
         let mut ty = d.ty.written();
         if let Some(r) = &d.range {
@@ -479,11 +510,16 @@ impl Checker<'_> {
                 let at = self.where_declared(d);
                 format!("{ty}, declared at {at}")
             }
+            Origin::Interface { name, .. } => {
+                let at = self.where_declared(d);
+                format!("{ty}, declared at {at} (interface {name})")
+            }
         }
     }
 
     /// Quote the source line of `span` on `here`.
-    fn quote(&mut self, e: LoadTimeError, file: usize, span: Span) -> LoadTimeError {
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn quote(&mut self, e: LoadTimeError, file: usize, span: Span) -> LoadTimeError {
         let (line, col) = self.place(file, span.start);
         let len = self.root.files[file]
             .parsed
@@ -495,7 +531,8 @@ impl Checker<'_> {
     }
 
     /// Start an error of `code` at `span` of `file`.
-    fn load_error(
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn load_error(
         &mut self,
         code: &str,
         file: usize,
@@ -508,7 +545,14 @@ impl Checker<'_> {
     }
 
     /// Raise a finished error as a finding.
-    fn raise_load(&mut self, e: Option<LoadTimeError>, file: usize, span: Span, anchor: &str) {
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn raise_load(
+        &mut self,
+        e: Option<LoadTimeError>,
+        file: usize,
+        span: Span,
+        anchor: &str,
+    ) {
         if let Some(e) = e {
             self.raise(e.code(), None, file, span, e.message(false), anchor);
         }
@@ -516,6 +560,7 @@ impl Checker<'_> {
 
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
     /// Collects every `declare attr` of the model into the table; a key declared a second time is DECL014.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     pub(super) fn collect_declarations(&mut self) {
         let root = self.root;
         let mut found: Vec<(usize, &crate::ast::DeclareAttr)> = Vec::new();
@@ -530,18 +575,45 @@ impl Checker<'_> {
                 origin: Origin::Model { file, span: d.span },
                 metric: None,
             };
-            self.declare_bounds(file, d);
-            if let Some(first) = self.decls.get(&decl.key).cloned() {
-                self.declared_twice(file, d, &first, &decl);
-            } else {
-                self.decls.by_key.insert(decl.key.clone(), decl);
-            }
+            self.declare_bounds(file, &d.key.text, &d.ty, d.range.as_ref());
+            self.declare_key(
+                file,
+                &d.key.text,
+                d.span,
+                decl,
+                &format!("declare/{}", d.key.text),
+            );
+        }
+        self.collect_interfaces();
+    }
+
+    /// Adds `decl` to the table, or raises DECL014 at `span` when its key is already declared.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn declare_key(
+        &mut self,
+        file: usize,
+        key: &str,
+        span: Span,
+        decl: Decl,
+        anchor: &str,
+    ) {
+        if let Some(first) = self.decls.get(key).cloned() {
+            self.declared_twice(file, key, span, &first, &decl, anchor);
+        } else {
+            self.decls.by_key.insert(key.to_owned(), decl);
         }
     }
 
     /// UNIT002 for a quantity bound of a range whose unit is not of the declared dimension.
-    fn declare_bounds(&mut self, file: usize, d: &crate::ast::DeclareAttr) {
-        let (AttrType::Unit(u), Some(range)) = (&d.ty, &d.range) else {
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    pub(super) fn declare_bounds(
+        &mut self,
+        file: usize,
+        key: &str,
+        ty: &AttrType,
+        range: Option<&AttrRange>,
+    ) {
+        let (AttrType::Unit(u), Some(range)) = (ty, range) else {
             return;
         };
         let table = self.table.clone();
@@ -557,9 +629,9 @@ impl Checker<'_> {
             }
             let says = format!(
                 "the range of attr `{}` has a bound of {}, but its declared type is {}",
-                d.key.text,
+                key,
                 table.class(&got.dim).to_lowercase(),
-                d.ty.written()
+                ty.written()
             );
             let e = self
                 .load_error("UNIT002", file, end.span, &says)
@@ -584,19 +656,21 @@ impl Checker<'_> {
                         ),
                     )
                 });
-            self.raise_load(e, file, end.span, &format!("declare/{}", d.key.text));
+            self.raise_load(e, file, end.span, &format!("declare/{key}"));
         }
     }
 
     /// DECL014 at the second declaration of a key.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn declared_twice(
         &mut self,
         file: usize,
-        d: &crate::ast::DeclareAttr,
+        key: &str,
+        span: Span,
         first: &Decl,
         second: &Decl,
+        anchor: &str,
     ) {
-        let key = &d.key.text;
         let same = first.ty == second.ty && first.range == second.range;
         let tys = |x: &Decl| {
             let mut t = x.ty.written();
@@ -616,10 +690,14 @@ impl Checker<'_> {
             )
         };
         let at = self.where_declared(first);
-        let first_line = format!("{at}: {}", Self::declared_text(first));
+        let first_line = format!(
+            "{at}: {}{}",
+            Self::declared_text(first),
+            Self::origin_note(first)
+        );
         let e = self
-            .load_error("DECL014", file, d.span, &says)
-            .map(|e| self.quote(e, file, d.span))
+            .load_error("DECL014", file, span, &says)
+            .map(|e| self.quote(e, file, span))
             .map(|e| {
                 e.with(Label::First, &first_line)
                     .with(
@@ -631,7 +709,7 @@ impl Checker<'_> {
                         &format!("remove this declaration, or rename one key (for example `{key}_2`)"),
                     )
             });
-        self.raise_load(e, file, d.span, &format!("declare/{key}"));
+        self.raise_load(e, file, span, anchor);
     }
 
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
@@ -711,6 +789,7 @@ impl Checker<'_> {
 
     /// UNIT002 with the declaration: the quantity is of another dimension than the declared type.
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn dimension_error(
         &mut self,
         file: usize,
@@ -749,7 +828,8 @@ impl Checker<'_> {
             "{want_noun}, declared {}: `{}`",
             match &decl.origin {
                 Origin::Std => "by the std pack".to_owned(),
-                Origin::Model { .. } => format!("at {}", self.where_declared(decl)),
+                Origin::Model { .. } | Origin::Interface { .. } =>
+                    format!("at {}", self.where_declared(decl)),
             },
             Self::declared_text(decl)
         );
@@ -784,6 +864,7 @@ impl Checker<'_> {
 
     /// DECL002: the key is not declared.
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn undeclared(
         &mut self,
         file: usize,
@@ -807,11 +888,18 @@ impl Checker<'_> {
         if let (Some(c), Some(x)) = (&close, if close.is_some() { e.take() } else { None }) {
             let at = match &c.origin {
                 Origin::Std => "by the std pack".to_owned(),
-                Origin::Model { .. } => format!("at {}", self.where_declared(c)),
+                Origin::Model { .. } | Origin::Interface { .. } => {
+                    format!("at {}", self.where_declared(c))
+                }
             };
             let mut x = x.with(
                 Label::Closest,
-                &format!("`{}` (declared {at}: `{}`)", c.key, Self::declared_text(c)),
+                &format!(
+                    "`{}` (declared {at}: `{}`{})",
+                    c.key,
+                    Self::declared_text(c),
+                    Self::origin_note(c).replace("   (", ", ").replace(')', "")
+                ),
             );
             x = x.with(Label::Fix, &replace_key(name, &c.key, value));
             e = Some(x.with(
@@ -829,6 +917,7 @@ impl Checker<'_> {
 
     /// Every `attr` clause of the planning items, judged like the clauses of an item.
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     pub(super) fn plan_attrs(&mut self) {
         let root = self.root;
         for (fi, f) in root.files.iter().enumerate() {
@@ -838,6 +927,8 @@ impl Checker<'_> {
                 if let ClauseKind::Attr { key, value } = &s.clause.kind {
                     let anchor = format!("plan/{}", s.owner.replace('`', ""));
                     self.declared_attr(fi, &s.owner, key, value.as_ref(), s.clause.span, &anchor);
+                    let none = BTreeSet::new();
+                    self.outside_interface(fi, &s.owner, key, s.clause, &none, &none, &anchor);
                 }
             }
         }
@@ -967,6 +1058,7 @@ struct Undeclared {
 /// line its first value suggests, so a model written before declarations migrates by pasting them.
 // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
 #[must_use]
+// frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 pub fn attrs_page(files: &crate::model::ModelFiles, suggest: bool) -> Vec<String> {
     let roots = crate::model::load_roots(files);
     let mut ids = super::file_table(files);
@@ -983,8 +1075,9 @@ pub fn attrs_page(files: &crate::model::ModelFiles, suggest: bool) -> Vec<String
                 ty.push_str(" in ");
                 ty.push_str(&r.written());
             }
+            let note = Checker::origin_note(&d);
             rows.entry(d.key.clone())
-                .or_insert_with(|| format!("{:<16}{:<28}{at}", d.key, ty));
+                .or_insert_with(|| format!("{:<16}{:<28}{at}{note}", d.key, ty));
         }
         let mut seen: Vec<(usize, crate::ast::Ident, Option<Spanned<Value>>)> = Vec::new();
         for rec in ck.idx.entities.iter().chain(ck.idx.extensions.iter()) {

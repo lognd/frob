@@ -122,6 +122,7 @@ pub const MAX_SELECTOR_NESTING: usize = 64;
 pub const SUPPORTED_MAJOR: &str = "2";
 
 mod declare;
+mod interface;
 mod plan;
 
 struct ParseErr {
@@ -835,6 +836,7 @@ impl Parser<'_> {
     }
 
     // frob:ticket 01MAN76VDAR02EM75NCR67PVHD
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn item(&mut self) -> Item {
         let start_pos = self.pos;
         let start = self.peek().span;
@@ -858,6 +860,7 @@ impl Parser<'_> {
             "ceiling" => self.ceiling().map(Item::Ceiling),
             "unit" => self.unit_alias().map(Item::Unit),
             "declare" => self.declare_attr().map(Item::Declare),
+            "interface" => self.interface_decl().map(Item::Interface),
             "baseline" => fail(
                 start,
                 "`baseline` is never written in a .grmb file; pools live in the ratchet lock",
@@ -1450,6 +1453,7 @@ impl Parser<'_> {
     // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
     // frob:ticket 01MA781YQY7G2FHJ3T72VK0NDP
     // frob:ticket 01MAD0CKDCFCNVZ7PWS0TD864E
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     fn clause_kind(&mut self, word: &str, start: Span) -> PResult<ClauseKind> {
         if let Some(kind) = LinkKind::ALL.into_iter().find(|k| k.keyword() == word) {
             self.bump();
@@ -1498,6 +1502,7 @@ impl Parser<'_> {
                 ClauseKind::Exception(self.exception()?)
             }
             "kind" => ClauseKind::Kind(self.any_ident("a kind")?),
+            "implements" => ClauseKind::Implements(self.any_ident("an interface name")?),
             "clearance" => ClauseKind::Clearance(self.any_ident("a label")?),
             "owns" => ClauseKind::Owns(self.selector()?),
             "surface" => ClauseKind::Surface(self.selector()?),
