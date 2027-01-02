@@ -160,7 +160,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "refactor"
-tokens = 598
+tokens = 599
 status = "built"
 
 [[topic]]

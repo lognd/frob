@@ -8,7 +8,7 @@
 //! | Rule | Polarity | Fires | Unresolved |
 //! |---|---|---|---|
 //! | `CYCLE001` | Pc | a cycle of Must dependency edges (import, call, reference) between crates (files outside any crate) | a cycle that needs a May edge |
-//! | `STAB001` | Pn | never (thresholds uncalibrated, so it never gates): a crate that depends on a crate less stable than itself by more than `max(0.10, 1 / (Ca + Ce))` (Martin's instability `Ce / (Ca + Ce)` over the Cargo manifests) is a non-required Unresolved | never (a manifest edge is exact) |
+//! | `STAB001` | Pn | never (thresholds uncalibrated, so it never gates): at crate level, a crate that depends on a crate less stable than itself by more than `max(0.10, 1 / (Ca + Ce))` (Martin's instability `Ce / (Ca + Ce)` over the Cargo manifests) is a non-required Unresolved; at node level the same test runs over the code-path edges between nodes | never (a manifest edge is exact) |
 //! | `HIST001` | Pn | never (history never gates): two nodes that changed together in git history (support 10, confidence 0.30, lift 2.0) with no flow, `depends on` or code path and no `never` claim between them are a non-required Unresolved | a shallow clone with too little history (non-required) |
 //! | `HIST002` | Pn | never (history never gates): two nodes under a `never A depends on B` or `never A flows to B` claim that changed together anyway (lift 1.5) are a non-required Unresolved | as `HIST001` |
 //! | `COH005` | Pn | never (reported, never gating): a unit with more than 5 distinct foreign members accessed, under one third of its accesses on its own type and at most 5 foreign modules is a non-required Unresolved (`feature-envy`) | accesses with an unresolved or external owner are excluded from the count and named in the message |

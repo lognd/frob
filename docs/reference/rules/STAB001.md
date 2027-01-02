@@ -66,7 +66,7 @@ core = { path = "../core" }
 
 ## Examples
 
-### STAB001 arch-unstable-dependency / Examples / Fires case 1 #1 (line 24) (fire)
+### STAB001 arch-unstable-dependency / Examples / Fires case 1 #1 (line 26) (fire)
 
 Config: `unstable`
 
@@ -80,7 +80,7 @@ edition = "2021"
 core = { path = "../core" }
 ```
 
-### STAB001 arch-unstable-dependency / Examples / Clean case 2 #2 (line 36) (clean)
+### STAB001 arch-unstable-dependency / Examples / Clean case 2 #2 (line 38) (clean)
 
 Config: `stable`
 
