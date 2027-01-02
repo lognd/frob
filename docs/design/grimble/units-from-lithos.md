@@ -190,6 +190,8 @@ Open: whether `rate` should be `count/time` or any `X/time`. Lithos answers the 
 
 ### Rank 6. Compound unit literal syntax: bracket form for anything beyond one `/`
 
+> **Planned, not built** ([comptime.md](comptime.md) D17, 3.2; [types-quartzite.md](types-quartzite.md) Q2 to Q5; tickets 01MBACM33QG0VES6135RPP9RAB and 01MBAEB9VSEAHMJ90SD19J3AR0): the quantity *type* form `[s]` (unit in brackets, dimension and kind only, no scale, so `[s]` and `[ms]` are one type), with at most one kind word (`[K]<delta>`). The literal spelling changes too: glued `5ms`, and a bracketed compound `100[req/s]`. This page's "one space before the unit" below is superseded there.
+
 Steal: `dec[unit_expr]` for compound units, with bare compound suffix refused (S32 line 17, `R10104 unit_compound_suffix`).
 
 Grimble today writes `5 req/s` bare. A single `/` of two table symbols is unambiguous in grimble's lexer, and writers already use it (`distributed-stacks.md` line 23). Keep it. Add the bracket form `5 [req/s]` and require it for any expression with `*`, `^` or more than one `/`, e.g. `3 [KiB/req/s]` is refused bare and written `3 [KiB/(req*s)]`. Reasoning: lithos's rule stops precedence surprises (`5 kg*m/s^2`). Grimble gets the same benefit at no cost.

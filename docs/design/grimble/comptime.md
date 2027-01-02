@@ -37,13 +37,13 @@ It refuses the rest of Zig, and section 2 gives the reason for each refusal:
 
 **Q2, type hints.** Yes, but grimble does not use the words "type hint", and the types are **required and enforced**. In the poll, readers took "type hint" to mean "optional advice the checker ignores" (5 of 5). That is also what the Python glossary says a hint is: "not enforced". The term that won is **declared type**, 5 of 5.
 
-- At the top level a declaration is written `declare attr layer: int in 0..8;`.
-- Inside an interface it is written `attr layer: int in 0..8;`.
+- At the top level a declaration is written `declare attr layer: int in 0..=8;`.
+- Inside an interface it is written `attr layer: int in 0..=8;`.
 - Every key must be declared. Every value is checked against its declaration when the model loads, and the check runs before any claim is evaluated.
 
 **Q3, errors.** The common cause of C++'s template errors is well documented. The body of a generic is checked only at instantiation, against whatever type arrives, so the error surfaces deep inside code the user did not write. Swift, Rust, Go, C++20 concepts and Carbon fix it the same way: they **check the body once, against a declared signature, before any use**, and then report each use against that signature at the call site. Grimble does the same. Section 6 states grimble's eleven rules (R1 to R11) and gives 19 sample messages. Poll readers named the right cause for all 95 reader-message pairs. The mean clarity was 4.81 of 5. Every message that scored under 4.5 was rewritten, and the rewrites scored 4.3 to 5.0.
 
-**Q4, interfaces.** Yes. `interface crate_node { attr layer: int in 0..8; ... }` declares the attrs, and each node opts in explicitly with `implements crate_node;`.
+**Q4, interfaces.** Yes. `interface crate_node { attr layer: int in 0..=8; ... }` declares the attrs, and each node opts in explicitly with `implements crate_node;`.
 
 - A node that opts in and lacks a member fails to load, with an error that names the node, the missing attrs and the interface.
 - A node that sets an interface's key without opting in also fails.
@@ -71,7 +71,7 @@ Today a node without `attr layer` **silently leaves** a `where` claim (section 1
 | D17 | type syntax follows GRL: `list<T>`, `key<T>`; a quantity type is written by a unit in brackets (`[s]`) |
 | D18 | a DECL or EVAL error blocks only the items that depend on the broken one, and each blocked item is reported once as "not checked"; there are no cascades and no silent passes |
 
-**Amended by [types-quartzite.md](types-quartzite.md)** (2027-01-02): D13 keeps its words but ranges are written `..=` (closed) and `..` (half-open, integers only), so `int in 0..8` becomes `int in 0..=8`; D17 keeps `[s]` and adds glued quantity literals (`5ms`, `100[req/s]`) and one kind word (`[K]<delta>`); open questions 2 and 8 are answered there (its section 6 lists every changed line).
+**Amended by [types-quartzite.md](types-quartzite.md)** (2027-01-02): D13 keeps its words but ranges are written `..=` (closed) and `..` (half-open, integers only), so the old `int in 0..8` (inclusive) is now `int in 0..=8`; D17 keeps `[s]` and adds glued quantity literals (`5ms`, `100[req/s]`) and one kind word (`[K]<delta>`); open questions 2 and 8 are answered there (its section 6 lists every changed line).
 
 The chosen words, with poll evidence (CP 3 and 4):
 
@@ -90,7 +90,7 @@ The message format (section 6.3), shown for the commonest mistake:
 DECL003 error design/model.grmb:118:18: attr `layer` of node `lithos.io` is a string, but its declared type is int
   here    attr layer = "3";
                        ^^^
-  wants   int in 0..8, declared at design/model.grmb:12:3 (interface crate_node)
+  wants   int in 0..=8, declared at design/model.grmb:12:3 (interface crate_node)
   got     "3" (a string)
   fix     attr layer = 3;
   see     frob explain DECL003
@@ -191,7 +191,7 @@ Other compile-time systems say the same (the sources are in CP 6.1):
 | Structural recursion with a checker (Lean 4 `termination_by`, Idris `total`, Agda) | a checker proves each recursive call shrinks; `partial` or a pragma opts out | a termination checker, proof obligations, and errors such as "failed to prove termination" or "possibly not terminating due to recursive path" | too much machinery for "is this crate below layer 5" |
 | Bounded loops with fuel (Zig quota, Nim, Clang, GCC) | a step budget | the language is general; only the budget stops it; a budget error is the only termination signal | the budget is kept as a cost bound, not as the termination argument |
 | No recursion and no general loops (Dhall: "Dhall does not provide language support for recursion"; Starlark: "The language does not allow recursion or unbounded loops", and values are frozen after a module loads) | by construction | expressiveness limited to finite folds; Gonzalez (Dhall's author) warns that totality "per se does not provide many safety guarantees", since an Ackermann function still takes longer than the age of the universe | **the termination argument adopted** |
-| Unification over a lattice (CUE) | evaluation order does not matter; constraints are values (`int & >=0 & <=8`) | a new evaluation model; required (`foo!`) and closed definitions are separate opt-ins | the constraint style (`int in 0..8`) and the required/closed discipline are borrowed (section 3) |
+| Unification over a lattice (CUE) | evaluation order does not matter; constraints are values (`int & >=0 & <=8`) | a new evaluation model; required (`foo!`) and closed definitions are separate opt-ins | the constraint style (`int in 0..=8`) and the required/closed discipline are borrowed (section 3) |
 | Contracts with blame (Nickel `:` static vs `|` contract) | not total (Nickel has recursion) | runtime-checked contracts | the blame idea is kept: an error names both the value and the declaration |
 | Datalog / GRL | finite Herbrand base: no function symbols, so evaluation "always terminates" (Datalog, secondary source) | no arithmetic or string building unless bounded | grimble's expressions are GRL's conditions (section 10), plus `++` on strings and `+ - *` on numbers, all bounded by the budget |
 
@@ -208,11 +208,15 @@ member     = [ "optional" ] "attr" KEY ":" type [ "in" range ] ";" ;
 clause    += "implements" NAME ";"                         (* in a node or an `extend node` *)
 param      = NAME ":" ( type | NAME ) ;                    (* NAME: an interface, i.e. a node implementing it *)
 type       = "bool" | "int" | "number" | "str" | "date" | "flag"
-           | "[" UNIT "]"                                  (* a quantity of that unit's dimension and kind *)
+           | "[" UNIT "]" [ "<" KIND ">" ]                   (* a quantity of that unit's dimension and kind; KIND is a kind word (types-quartzite.md Q5) *)
            | "list" "<" type ">" | "key" "<" type ">"      (* key<T>: the name of an attr declared with type T; parameters only *)
            | "node" | "contract" | "flow" | "claim"        (* a reference, resolved at load *)
            | STRING { "|" STRING } ;                       (* a closed set of strings *)
-range      = literal ".." [ literal ] ;                    (* inclusive; `1..` has no upper end *)
+range      = bound "..=" bound                             (* closed *)
+           | bound ".." bound                              (* half-open, integers only; on a quantity UNIT014 *)
+           | "..=" bound                                   (* at most *)
+           | bound ".."                                    (* at least; `1..` has no upper end *)
+bound      = INT | NUMBER | QUANTITY | DATE ;              (* a quantity bound carries its own unit: 0ms..=500ms *)
 
 what      += "never" binder rel ( binder | REF ) [ "where" expr ] ";"
            | "never" binder "uses" ATOM [ "where" expr ] ";"
@@ -253,7 +257,7 @@ declare attr owner_task: str;                 // a key any entity may carry
 
 interface crate_node {
   attr crate: str;
-  attr layer: int in 0..8;
+  attr layer: int in 0..=8;
   attr task: str;
   optional attr ships: str;
   optional attr ic: list<str>;
@@ -275,15 +279,15 @@ interface crate_node {
 | `str` | a quoted string | a bare identifier `web` (DECL003: "quote it, or declare a reference type"). This closes U3 |
 | `date` | a date lexeme | a duration (UNIT006, unchanged) |
 | `flag` | the marker form `attr idempotency_key;` with no value | a value (DECL003). A non-flag key written without a value is DECL003 too, which closes U2 |
-| `[s]`, `[B]`, `[req/s]` | a quantity whose dimension and kind equal the bracketed unit's | a wrong dimension: UNIT002, with the declaration added as the second location |
+| `[s]`, `[B]`, `[req/s]` | a quantity whose dimension and kind equal the bracketed unit's; the unit fixes no scale (`[s]` and `[ms]` are one type) | a wrong dimension: UNIT002, with the declaration added as the second location |
 | `list<T>` | a bracketed list whose every element is a `T` | an element of the wrong type: DECL003, naming the element's index |
 | `node`, `contract`, `flow`, `claim` | a name that resolves to one | an unknown name: MDL006, unchanged |
 | an interface name `I` | a node that implements `I` | a node that does not: DECL013 |
 | `"a" \| "b"` | one of the listed strings | any other: DECL004, listing the allowed values |
-| `... in LO..HI` | a value in the inclusive range | DECL004 with the range and the value |
+| `... in LO..=HI` | a value in the closed range; `LO..HI` is half-open and legal only on `int`; `..=HI` and `LO..` are one-sided; each quantity end carries its unit | DECL004 with the range and the value |
 
 - **Generic types.** `list<T>` and `key<T>` are the only ones, and both are built in. There are no user-defined types, aliases or type parameters (D1). `map` is refused: an attr is already one entry of the entity's map, so a map-valued attr would be a second way to say the same thing. Pkl's `typealias` and Nickel's record contracts show where the next step leads. It is left open (section 13) until a model needs it.
-- **Units.** A quantity type is written with the same bracket form a quantity literal already uses (`3 [KiB/(req*s)]`, UNIT005). The unit table decides dimension and kind (UL 1.4). So `declare attr delay: [s];` accepts `5 ms` and `2 min`, and refuses `5 MB` (UNIT002, M3) and `2026-12-31` (UNIT006, an instant, not a duration).
+- **Units.** A quantity type is written with the same bracket form a quantity literal already uses (`3[KiB/(req*s)]`, UNIT005). The unit table decides dimension and kind (UL 1.4). So `declare attr delay: [s];` accepts `5ms` and `2min`, and refuses `5MiB` (UNIT002, M3) and `2026-12-31` (UNIT006, an instant, not a duration).
 - **Inference.** The values of a model are never used to infer a declaration. Inside an expression the types are checked, not inferred: every `fn` declares its parameter and result types, so its body is checked once, against its signature, before any call (D1; Swift's "separately type checked" and Carbon's definition checking, section 5). Literal types are read off the literal.
 
 ### 3.3 Interpreted and inert attrs
@@ -300,7 +304,7 @@ The owner's phrase "interpreted attrs" names a real split. Some keys are **inter
 ```
 interface crate_node {
   attr crate: str;
-  attr layer: int in 0..8;
+  attr layer: int in 0..=8;
   attr task: str;
   optional attr ships: str;
 }
@@ -492,7 +496,7 @@ The E1 score is from 5 readers, and E2 from 3 new readers after a revision (CP 5
 DECL003 error design/model.grmb:118:18: attr `layer` of node `lithos.io` is a string, but its declared type is int
   here    attr layer = "3";
                        ^^^
-  wants   int in 0..8, declared at design/model.grmb:12:3 (interface crate_node)
+  wants   int in 0..=8, declared at design/model.grmb:12:3 (interface crate_node)
   got     "3" (a string)
   fix     attr layer = 3;
   see     frob explain DECL003
@@ -503,7 +507,7 @@ DECL003 error design/model.grmb:118:18: attr `layer` of node `lithos.io` is a st
 ```
 DECL010 error design/model.grmb:198:3: node `regolith.hash` implements crate_node but is missing 2 of its 5 attrs
   here    implements crate_node;
-  missing attr crate: str; attr layer: int in 0..8   (interface crate_node, design/model.grmb:11)
+  missing attr crate: str; attr layer: int in 0..=8   (interface crate_node, design/model.grmb:11)
   has     attr task, attr ships, attr ic
   note    nothing is assumed for a missing attr: it is never read as 0, "" or skipped
   fix     add to regolith.hash:  attr crate = "...";  attr layer = N;
@@ -515,11 +519,11 @@ DECL010 error design/model.grmb:198:3: node `regolith.hash` implements crate_nod
 
 ```
 UNIT002 error design/flows.grmb:44:16: attr `delay` of flow `cli_on_io` is a data size, but its declared type is a duration
-  here    attr delay = 5 MB;
+  here    attr delay = 5MiB;
                        ^^^^
   wants   a duration, declared by the std pack: `declare attr delay: [s];`
-  got     5 MB, a quantity of data (dimension bit), not of time (dimension s)
-  fix     write a time, e.g. `attr delay = 5 ms;`
+  got     5MiB, a quantity of data (dimension B), not of time (dimension s)
+  fix     write a time, e.g. `attr delay = 5ms;`
   see     frob explain UNIT002
 ```
 
@@ -585,10 +589,10 @@ EVAL003 error design/rules.grmb:22:1: fail rule says: "regolith crates must sit 
 **M9. Constraint not satisfied** (DECL004). E1 5.0.
 
 ```
-DECL004 error design/model.grmb:305:18: attr `layer` of node `cuprite.cuprite` is 9, outside its declared range 0..8
+DECL004 error design/model.grmb:305:18: attr `layer` of node `cuprite.cuprite` is 9, outside its declared range 0..=8
   here    attr layer = 9;
                        ^
-  wants   int in 0..8 (interface crate_node, design/model.grmb:12:3)
+  wants   int in 0..=8 (interface crate_node, design/model.grmb:12:3)
   got     9
   fix     use a value from 0 to 8, or widen the range at design/model.grmb:12:3
   see     frob explain DECL004
@@ -753,7 +757,7 @@ These are the changes on top of CC's rewrite (761 lines). All the lithos facts c
 /// The crate records of 14.2.2.
 interface crate_node {
   attr crate: str;
-  attr layer: int in 0..8;              // 14.2.1: the longest-path rank
+  attr layer: int in 0..=8;              // 14.2.1: the longest-path rank
   attr task: str;
   optional attr ships: str;             // 29 of 32 crate nodes
   optional attr ic: list<str>;          // 27 of 32
@@ -975,7 +979,9 @@ B's example failure, "a node that forgets `base_node` silently leaves its claims
 
 **Decision: `list<T>`.** `[ ]` already means a list literal and a unit in grimble (`[s]`), and a third meaning would be one too many.
 
-**Not polled.** The quantity form `[s]` and the `list<T>` form were not polled. Open question 2 polls both before CT1 lands.
+Type syntax follows GRL: `list<T>`, `key<T>`. A quantity type is a unit in brackets, `[s]`, with at most one kind word, `[K]<delta>`. It takes no representation. A quantity literal is glued (`5ms`), and a compound is bracketed (`100[req/s]`) (types-quartzite.md Q2 to Q5).
+
+**Polled.** types-quartzite.md section 8 polled `[s]` against `s`, `quantity<s>` and `duration`, and kept `[s]`. It did not re-poll `list<T>`.
 
 ### D18. Cascades
 
@@ -1062,15 +1068,17 @@ Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then 
 ## 13. Open questions
 
 1. **Positive quantified claims.** Should `A: product_crate depends on lithos.protocol;` (every product reaches the protocol) exist? Recommended: yes, with CC's member machinery, once a model asks. This is the "required flows" of the owner's interface question.
-2. **Type syntax polls.** `list<T>` against `list[T]`, and `[s]` against `duration` or `quantity<s>`, were not polled (D17). Run the forward, backward and head-to-head rounds before CT1 lands.
+2. **Type syntax polls.** Answered: types-quartzite.md section 8 polled `[s]` against `s`, `quantity<s>` and `duration` and kept `[s]`. `list<T>` against `list[T]` was not re-polled.
 3. **`fn` in GRL.** Should GRL accept `fn` as the spelling of `def`, so one word serves both languages (D11)? That is for grl-spec.md.
-4. **An ordered bound.** Should `key<ord>` accept any ordered type (int, number, a quantity), so one `below` serves `layer` and `delay`? Recommended: yes, if a second use appears.
+4. **An ordered bound.** Should `key<ord>` accept any ordered type (int, number, a quantity), so one `below` serves `layer` and `delay`? Recommended: yes, if a second use appears. types-quartzite.md Q12 fixes the quantity case: a `key<ord>` accepts any type with an order, quantities included, and a dimension parameter is refused.
 5. **Interface defaults** (D6's losing side), if repetition proves painful.
 6. **The `attr k` prefix parameter** (`fn f(attr k)`), which the backward poll proposed first 3 of 5. It was never polled head-to-head, and the one attr-word form that was (`k: attr`) was misread 5 of 5.
 7. **Interfaces on flows and contracts.** lithos's 16 contracts all carry `owner_task` and `spec`. An interface for them is the same mechanism. Recommended: wait for a second model.
-8. **Range inclusivity in GRL.** This page makes `0..8` inclusive at both ends. GRL's `in a..b` does not say, and should state the same.
+8. **Range inclusivity in GRL.** Answered: `..=` is closed and `..` is half-open (integers only), in grimble and in GRL (types-quartzite.md Q6). GRL's `in a..b` spelling is planned to follow; it is not built.
 
 ## 14. Edits owed to other pages
+
+Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages when DECL and EVAL are allocated (CT0).
 
 | Page | Edit |
 |---|---|

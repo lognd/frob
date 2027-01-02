@@ -267,7 +267,7 @@ atom       = term rel
            | term CMP term
            | term "~" ( REGEX | term )              (* regex match; a list means any *)
            | term "matches" term                    (* glob match; a list means any *)
-           | term "in" term                         (* membership; ranges a..b allowed; a side column
+           | term "in" term                         (* membership; ranges a..b allowed (planned: spelt `a..=b` closed and `a..b` half-open, integers only; section 17); a side column
                                                       (config.layers.value) tests the column's values;
                                                       text is compared to an integer cell by parsing *)
            | term "is" ( KIND | WORD )              (* kind test or boolean field: is public *)
@@ -1605,3 +1605,12 @@ parses, checks and runs. [grl-v2/08-migration.md](grl-v2/08-migration.md) is the
 parsed, checked and run by `crates/gob-plan/tests/it/migration_guide.rs`, so the guide cannot drift from the
 implementation. The checker codes that exist today are GRL021 to GRL026, GRL029 and GRL034 (the table in section 10);
 GRL020, GRL027, GRL028 and GRL030 to GRL033 are reserved and not yet emitted.
+
+## 17. Planned: parity with load-time declarations
+
+Planned, not built. These follow from [comptime.md](../grimble/comptime.md) 10.1 (ticket 01MBACM33QG0VES6135RPP9RAB) and [types-quartzite.md](../grimble/types-quartzite.md) Q6 (ticket 01MBAEB9VSEAHMJ90SD19J3AR0). None of it is in the grammar or the catalog above today.
+
+- **Side relations.** `model.implements(node, interface)` and `model.attr_decls(key, type, interface, optional)` are new side relations read with `reads model`, each with a parity test that its rows equal the model's `implements` clauses and declarations. `model.attrs` values are emitted in their declared type, so `model.attr_paths` cannot silently drop a value.
+- **Ranges.** `x in a..b` does not say today whether the upper end is inclusive. The planned spelling is the grimble one: `a..=b` is closed, `a..b` is half-open and legal only on integers, `..=b` and `a..` are one-sided, and a quantity end carries its unit. The current `a..b` reading stays until that lands.
+- **Open question (comptime.md 13, question 3).** Whether GRL accepts `fn` as a second spelling of `def`, so one word serves both languages. comptime.md D11 chose `fn` for grimble because a grimble `fn` returns any declared type, while a GRL `def` is a boolean condition. Undecided here; until then `def` is the only spelling.
+- **Lowering.** A grimble `where` expression lowers to a GRL `cond`, with each `fn` that returns `bool` as a `def` and other `fn`s inlined as terms. The generated rule pages need `gen` when any of this lands.

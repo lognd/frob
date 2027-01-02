@@ -10,7 +10,7 @@ Split from [grmb-spec.md](grmb-spec.md) (ticket 01M962VX1CWZTAKRDFXDBDATY2); the
 
 All rule tables of the language are here and nowhere else in the design set; the generated rule pages (`grimble explain`, docs/reference/rules/) are derived from the `Rule` derive. Prose elsewhere names the id where the semantics is defined.
 
-Implementation status: these ids named in the tables below have no code in any crate (planned, or retired where a row says so; PLAN043 is retired): PLAN017, PLAN019, PLAN021-PLAN026, PLAN030-PLAN034, PLAN040, PLAN050-PLAN056, PLAN058, PLAN059, PLAN099, PM040-PM049. Every other id has code. The kernel V-model closure implements VMOD001 and VMOD002 only.
+Implementation status: these ids named in the tables below have no code in any crate (planned, or retired where a row says so; PLAN043 is retired): PLAN017, PLAN019, PLAN021-PLAN026, PLAN030-PLAN034, PLAN040, PLAN050-PLAN056, PLAN058, PLAN059, PLAN099, PM040-PM049, and the DECL001-DECL020 and EVAL001 of 16.6. Every other id has code. The kernel V-model closure implements VMOD001 and VMOD002 only.
 
 
 ### 16.1 MDL: well-formedness (grimble-model)
@@ -213,6 +213,34 @@ Error and a project turns it off with `[rules.<id>]`.
 | PM047 | PM-DESIGN-VERIFIED | Error when enabled; DEFAULT OFF | opt-in close guard `design_verified`: a ticket reaches `done` only if every planning entity it implements is `verified` (12.8); Unresolved as 17.5 when the statuses differ or grimble is absent; until ~AMNDCCT lands an entity with a `manual` clause cannot pass (R2 PLAN-G05; was PLAN054) |
 | PM048 | PM-NONTEST-UNRECORDED | Advisory | a `manual` OWN EVIDENCE row that is `not-run`, or whose passing attestation's stored `body_digest` differs from the current one (12.8) (R2 PLAN-G06; was PLAN055) |
 | PM049 | PM-FLAKY-EVIDENCE | Advisory | a test OWN EVIDENCE row whose WINDOW records (12.8) are not all one verdict; its verdict is then `inconclusive`, so the entity is not `verified` (R2 PLAN-G10; was PLAN059; D205, D206) |
+
+### 16.6 DECL and EVAL: declared types, interfaces and load-time evaluation (planned, grimble-model)
+
+Planned, not built: these ids have no code (comptime.md, ticket 01MBACM33QG0VES6135RPP9RAB, slices CT0 to CT10; CT0 allocates them). They are all errors, and none can be waived with `accept` (comptime.md 7.5). The generated rule pages are owed by `gen` when the rules land. The unit errors UNIT010 to UNIT016 of types-quartzite.md (ticket 01MBAEB9VSEAHMJ90SD19J3AR0) are planned the same way.
+
+| Id | Alias | Severity | Condition |
+|---|---|---|---|
+| DECL001 | NAME-UNKNOWN | Error | a call or name that resolves to nothing declared (every builtin that does not exist included) |
+| DECL002 | ATTR-UNDECLARED | Error | an attr key with no declaration; the message names the nearest declared key |
+| DECL003 | ATTR-TYPE | Error | a value that is not of its key's declared type |
+| DECL004 | ATTR-CONSTRAINT | Error | a value outside its declared range or string set |
+| DECL005 | FN-ARITY | Error | a call with the wrong number of arguments |
+| DECL006 | EXPR-TYPE | Error | an expression of the wrong type where a type is required: a `where` that is not a bool, `<` on an unordered type, a claim with no proposition |
+| DECL007 | CYCLE | Error | `fn`s that call each other, or interfaces that extend each other |
+| DECL008 | NOT-HERMETIC | Error | a word that would read the clock, files, the network, the environment or randomness |
+| DECL009 | BOUND-UNSATISFIED | Error | an argument that does not meet its parameter's declared type or `key<T>` bound |
+| DECL010 | MEMBER-MISSING | Error | a node that implements an interface and lacks some of its members (all are listed) |
+| DECL011 | NAME-AMBIGUOUS | Error | a short name that resolves to two entities |
+| DECL012 | NAME-SHADOWS | Error | a parameter or variable with the name of a node |
+| DECL013 | ATTR-OUTSIDE-INTERFACE | Error | a node that sets a key an interface declares without implementing that interface |
+| DECL014 | ATTR-DECLARED-TWICE | Error | a second declaration of a key |
+| DECL015 | VARIABLE-UNBOUND | Error | a quantified claim variable not bound to an interface |
+| DECL016 | SUPER-UNLISTED | Error | a node that implements an interface but not one of its supers |
+| DECL017 | OPTIONAL-UNGUARDED | Error | a read of an optional or top-level key with no `has` guard |
+| DECL018 | IMPLEMENTS-TWICE | Error | a second `implements I;` on one node |
+| DECL019 | IMPLEMENTS-FOREIGN | Error | `implements` written outside the model that owns the node (for example by a pack) |
+| DECL020 | COMPUTED-PERMISSION | Error | an expression in a permission position (comptime.md D3) |
+| EVAL001 | BUDGET | Error | evaluation needed more than `[grimble] eval_steps` steps (comptime.md D12) |
 
 ## 17. Graph JSON, the frob join and renderings
 
