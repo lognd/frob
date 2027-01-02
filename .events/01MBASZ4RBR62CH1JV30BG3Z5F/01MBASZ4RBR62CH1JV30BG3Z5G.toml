@@ -1,0 +1,12 @@
+kind = "create"
+title = "Claims: dotted subject after never (never A.B flows to C) parses as a capability atom, MDL000"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 2
+labels = ["no-story", "standalone"]
+acceptance = ["Given a claim 'never A.B flows to C.D' outside a namespace when grimble parses it then it is read as a dotted subject (or fails with a here/wants/got/fix error naming the namespace form), never as a capability atom with MDL000 'expected uses'"]
+body = "Standalone: reported by lithos migration"
+at = "2027-01-02T08:58:54Z"
+actor = "lognd"
+rev = 1
