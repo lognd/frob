@@ -7,8 +7,9 @@ use gob_plan::exec::relations::{SideData, SideTable};
 use gob_plan::grl::parse;
 use gob_text::FileInterner;
 
-const RELATIONS: [&str; 8] = [
+const RELATIONS: [&str; 9] = [
     "model.artifacts",
+    "model.attrs",
     "model.evidence",
     "model.flow_paths",
     "model.flows",

@@ -66,18 +66,25 @@ fn ty_of(v: &Scalar) -> FieldType {
     }
 }
 
-/// The `model.nodes` and `model.selectors` tables of an example's grmb `model` text.
+/// The `model.nodes`, `model.selectors` and `model.attrs` tables of an example's grmb `model` text.
 ///
 /// # Errors
 /// [`RunError::Model`] when the installed reader refuses the text.
-fn model_tables(text: &str) -> Result<[(&'static str, SideTable); 2], RunError> {
+// frob:ticket 01MB9EGMQC22NJGYBDDV43T8E7
+fn model_tables(text: &str) -> Result<[(&'static str, SideTable); 3], RunError> {
     let rows = read_model(text)
         .map_err(|e| RunError::Model(format!("the example `model` does not parse: {e}")))?;
     let mut nodes = Vec::new();
     let mut selectors = Vec::new();
+    let mut attrs = Vec::new();
     for row in &rows {
         nodes.push(vec![s(&row.name), s(&row.kind), s(&row.path)]);
         selectors.extend(row.selectors.iter().map(|sel| vec![s(&row.name), s(sel)]));
+        attrs.extend(
+            row.attrs
+                .iter()
+                .map(|(k, v)| vec![s(&row.name), s(k), s(v)]),
+        );
     }
     tracing::debug!(
         nodes = nodes.len(),
@@ -90,7 +97,13 @@ fn model_tables(text: &str) -> Result<[(&'static str, SideTable); 2], RunError> 
         col("path", FieldType::Str),
     ];
     let sel_cols = vec![col("node", FieldType::Str), col("selector", FieldType::Str)];
+    let attr_cols = vec![
+        col("node", FieldType::Str),
+        col("key", FieldType::Str),
+        col("value", FieldType::Str),
+    ];
     Ok([
+        ("model.attrs", SideTable::new(attr_cols, attrs)),
         ("model.nodes", SideTable::new(node_cols, nodes)),
         ("model.selectors", SideTable::new(sel_cols, selectors)),
     ])

@@ -31,6 +31,16 @@ fn grant_in_force(m: &May, today: gob_time::Day, profile: &str) -> bool {
     window && scoped
 }
 
+/// The text of an attribute value: a string without its quotes, any other scalar as written, none as empty.
+// frob:ticket 01MB9EGMQC22NJGYBDDV43T8E7
+fn attr_text(value: Option<&Value>) -> String {
+    match value {
+        None => String::new(),
+        Some(Value::Str(s)) => s.clone(),
+        Some(v) => grimble_model::text::value_text(v),
+    }
+}
+
 /// Pushes the node rows of `items`, namespaces joined with `.`.
 fn model_items(items: &[Item], ns: &str, rows: &mut Vec<ModelNodeRow>) {
     let today = gob_time::Clock::today(&gob_time::SystemClock::pin());
@@ -92,6 +102,18 @@ fn model_items_on(
                     .collect();
                 // Node-level `excuses` is gone (debt-forms.md 5); the row keeps the field, always empty.
                 let excuses = Vec::new();
+                let mut attrs: Vec<(String, String)> = Vec::new();
+                for c in &e.clauses {
+                    if let ClauseKind::Attr { key, value } = &c.kind {
+                        let pair = (
+                            key.text.clone(),
+                            attr_text(value.as_ref().map(|v| &v.value)),
+                        );
+                        if !attrs.contains(&pair) {
+                            attrs.push(pair);
+                        }
+                    }
+                }
                 rows.push(ModelNodeRow {
                     name: format!("{ns}{}", e.name.text),
                     kind: kind.to_owned(),
@@ -99,6 +121,7 @@ fn model_items_on(
                     selectors,
                     grants,
                     scoped_grants,
+                    attrs,
                     excuses,
                 });
             }

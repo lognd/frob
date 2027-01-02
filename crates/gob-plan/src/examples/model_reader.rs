@@ -31,6 +31,9 @@ pub struct ModelNodeRow {
     pub grants: Vec<String>,
     /// The `may ATOM at SELECTOR` grants, each covering only what its selector names.
     pub scoped_grants: Vec<ScopedGrant>,
+    /// The `attr KEY [= VALUE];` clauses of the node as (key, value text), in declaration order with
+    /// an identical repeat dropped; a string value is unquoted and a bare `attr KEY;` has the empty value.
+    pub attrs: Vec<(String, String)>,
     /// Always empty: node-level `excuses` was removed (debt-forms.md 5); kept for the `excused` cell column.
     pub excuses: Vec<String>,
 }
