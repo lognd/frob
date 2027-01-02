@@ -8,7 +8,6 @@
 // frob:ticket 01M4MBJ35HGM0P2MH4B7YMB3EQ
 
 use gob_languages::Language;
-use gob_rules::{Severity, UnresolvedReason};
 use rayon::prelude::*;
 
 use crate::err::{self, Certainty, Kind, ScanError, Site};
@@ -50,16 +49,8 @@ fn describe(kind: Kind) -> &'static str {
 
 /// The verdict for one site of file `f`; `lines` are the file's lines.
 fn finding(f: &PathFile<'_>, lines: &[&str], site: &Site) -> PathFinding {
-    let range = (
-        u32::from(site.range.start()) as usize,
-        u32::from(site.range.end()) as usize,
-    );
-    let line = f.text[..range.0].bytes().filter(|b| *b == b'\n').count();
-    let line_text = lines.get(line).copied().unwrap_or("");
-    let (severity, reason) = match site.certainty {
-        Certainty::Certain => (Severity::Error, None),
-        Certainty::Unknown => (Severity::Unresolved, Some(UnresolvedReason::Fidelity)),
-    };
+    let (range, line_text) = crate::pass::locate(f, lines, site.range);
+    let (severity, reason) = crate::pass::verdict(site.certainty == Certainty::Certain);
     PathFinding {
         rule: site.kind.rule_id(),
         severity,
@@ -121,18 +112,13 @@ pub fn analyze(files: &[PathFile<'_>]) -> ErrReport {
             .extend(sites.iter().map(|s| finding(f, &lines, s)));
     }
     for (rule, count) in rules.into_iter().zip(examined) {
-        if count == 0 {
-            report.not_applicable.insert(
-                rule,
-                "no Rust, Python, TypeScript, JavaScript or C# files in the walk".to_owned(),
-            );
-        } else {
-            report.subjects.insert(rule, count);
-        }
+        report.tally(
+            rule,
+            count,
+            "no Rust, Python, TypeScript, JavaScript or C# files in the walk",
+        );
     }
-    report
-        .findings
-        .sort_by(|a, b| (&a.file, a.range, &a.anchor).cmp(&(&b.file, b.range, &b.anchor)));
+    crate::pass::sort_by_range(&mut report.findings);
     tracing::info!(
         findings = report.findings.len(),
         subjects = ?report.subjects,
@@ -143,6 +129,8 @@ pub fn analyze(files: &[PathFile<'_>]) -> ErrReport {
 
 #[cfg(test)]
 mod tests {
+    use gob_rules::Severity;
+
     use super::*;
 
     /// One file of `language`.

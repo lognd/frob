@@ -5,7 +5,7 @@
 
 use crunk_spec::{DesignSpec, FlowFile, parse_flow_file};
 
-use crate::file_problem::DesignFileProblem;
+use crate::file_problem::{DesignFileProblem, design_paths, has_suffix};
 use crate::sheets::site_path;
 
 /// The project directory holding the authored flow files, relative to the root.
@@ -34,18 +34,7 @@ impl FlowFacts {
     /// unreadable or invalid file becomes a [`DesignFileProblem`].
     pub fn load(spec: &DesignSpec) -> Self {
         let dir = spec.root.join(FLOWS_DIR);
-        let mut paths: Vec<_> = match std::fs::read_dir(&dir) {
-            Ok(entries) => entries
-                .filter_map(Result::ok)
-                .map(|e| e.path())
-                .filter(|p| {
-                    p.file_name()
-                        .is_some_and(|n| n.to_string_lossy().ends_with(FLOW_SUFFIX))
-                })
-                .collect(),
-            Err(_) => Vec::new(),
-        };
-        paths.sort();
+        let paths = design_paths(&dir, |p| has_suffix(p, FLOW_SUFFIX));
         let mut facts = Self::default();
         for path in paths {
             let rel = site_path(spec, &path);

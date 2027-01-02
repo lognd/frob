@@ -34,12 +34,7 @@ fn describe(site: &Site) -> String {
 
 /// The verdict for one site of file `f`; `lines` are the file's lines.
 fn finding(f: &PathFile<'_>, lines: &[&str], site: &Site) -> PathFinding {
-    let range = (
-        u32::from(site.range.start()) as usize,
-        u32::from(site.range.end()) as usize,
-    );
-    let line = f.text[..range.0].bytes().filter(|b| *b == b'\n').count();
-    let line_text = lines.get(line).copied().unwrap_or("");
+    let (range, line_text) = crate::pass::locate(f, lines, site.range);
     PathFinding {
         rule: TYPING004,
         severity: gob_rules::Severity::Error,
@@ -91,16 +86,8 @@ pub fn analyze(files: &[PathFile<'_>]) -> TypingReport {
             .findings
             .extend(sites.iter().map(|s| finding(f, &lines, s)));
     }
-    if examined == 0 {
-        report
-            .not_applicable
-            .insert(TYPING004, "no TypeScript files in the walk".to_owned());
-    } else {
-        report.subjects.insert(TYPING004, examined);
-    }
-    report
-        .findings
-        .sort_by(|a, b| (&a.file, a.range, &a.anchor).cmp(&(&b.file, b.range, &b.anchor)));
+    report.tally(TYPING004, examined, "no TypeScript files in the walk");
+    crate::pass::sort_by_range(&mut report.findings);
     tracing::info!(
         findings = report.findings.len(),
         subjects = ?report.subjects,

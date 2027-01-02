@@ -18,7 +18,8 @@ use gob_symbols::{SymbolKind, Symref};
 use crate::refactor_accept_rekey::{self as accept, Approvals};
 use crate::refactor_cmd::gather_with;
 use crate::refactor_move::{
-    PlanData, Planned, SCHEMA_ID, Step, SymbolMove, mark_applied, refusal, reverted, write_edits,
+    PlanData, Planned, SCHEMA_ID, Step, SymbolMove, mark_applied, refusal, rekey_failed, usage,
+    write_planned,
 };
 use crate::refactor_pins::Pin;
 use crate::refactor_rekey::{LockPlan, Rekey};
@@ -37,11 +38,6 @@ fn preview_all<'a>(froms: impl IntoIterator<Item = &'a str>, to_file: &str) -> R
             RemedyCommand::arg,
         )
         .arg(to_file)
-}
-
-/// A usage refusal that names the preview command.
-fn usage(code: &str, message: String, remedy: &str, next: RemedyCommand) -> CliError {
-    refusal(code, RefusalClass::UsageError, message, remedy, next)
 }
 
 // frob:ticket 01MAJWJH9NY23V3F13HVAKG1VN
@@ -333,40 +329,11 @@ fn apply(
     source_done: bool,
 ) -> Result<PlanData, CliError> {
     let (edits, ap, lock_rows) = carry;
-    write_edits(root, edits).map_err(|e| {
-        refusal(
-            "E-REFACTOR-PLAN-STALE",
-            RefusalClass::GuardNeedsAction,
-            format!("{e}; nothing was written"),
-            "print the plan again and review it",
-            again.clone(),
-        )
-    })?;
+    write_planned(root, edits, again.clone())?;
     let baseline = baseline_snapshot(root);
     let fail = |why: String, locks: Vec<gob_fs::Edit>| {
         restore_baseline(&baseline);
-        let lock_back = (!locks.is_empty()).then(|| {
-            locks
-                .iter()
-                .rev()
-                .all(|e| gob_fs::commit_atomic(&[accept::undone(e)]).is_ok())
-        });
-        let back = write_edits(root, &reverted(edits));
-        refusal(
-            "E-REKEY-FAILED",
-            RefusalClass::GuardNeedsAction,
-            format!(
-                "{why}; the text edits were {}{}",
-                if back.is_ok() { "undone" } else { "NOT undone" },
-                match lock_back {
-                    Some(true) => ", the approval rows too",
-                    Some(false) => ", the approval rows were NOT put back",
-                    None => "",
-                }
-            ),
-            "print the plan again and review it",
-            again.clone(),
-        )
+        rekey_failed(root, edits, &locks, &why, again.clone())
     };
     if source_done {
         let mut locks: Vec<gob_fs::Edit> = Vec::new();

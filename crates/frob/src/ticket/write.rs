@@ -967,6 +967,23 @@ pub struct Unlink {
     kind: KindArg,
 }
 
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+/// The ticket, target and kind a link or unlink verb was given.
+fn kind_fields(m: &ArgMatches) -> Result<(String, String, KindArg), CliError> {
+    let a = gob_cli::parse::<KindArgs>(m)?;
+    Ok((a.ticket.ticket, a.target, parse_kind(&a.kind)?))
+}
+
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+/// Both ticket references resolved against `ledger`.
+fn resolve_pair(
+    ledger: &frob_ledger::Ledger,
+    ticket: &str,
+    target: &str,
+) -> Result<(frob_ledger::TicketId, frob_ledger::TicketId), CliError> {
+    Ok((resolve(ledger, ticket)?, resolve(ledger, target)?))
+}
+
 fn parent_patch(parent: Option<String>) -> Patch {
     Patch {
         sets: vec![("parent".to_owned(), parent.map(toml::Value::String))],
@@ -982,20 +999,17 @@ impl Command for Link {
     }
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<KindArgs>(m)?;
+        let (ticket, target, kind) = kind_fields(m)?;
         Ok(Self {
-            ticket: a.ticket.ticket,
-            target: a.target,
-            kind: parse_kind(&a.kind)?,
+            ticket,
+            target,
+            kind,
         })
     }
 
     fn run(&self, ctx: &Context) -> CliOutcome<ChangeData> {
         let ledger = open(ctx)?;
-        let (id, target) = (
-            resolve(&ledger, &self.ticket)?,
-            resolve(&ledger, &self.target)?,
-        );
+        let (id, target) = resolve_pair(&ledger, &self.ticket, &self.target)?;
         let applied = match self.kind {
             KindArg::Table(k) => ledger.link(id, k, target),
             KindArg::Parent => ledger.update(id, &parent_patch(Some(target.to_string()))),
@@ -1015,20 +1029,17 @@ impl Command for Unlink {
     }
 
     fn from_matches(m: &ArgMatches) -> Result<Self, CliError> {
-        let a = gob_cli::parse::<KindArgs>(m)?;
+        let (ticket, target, kind) = kind_fields(m)?;
         Ok(Self {
-            ticket: a.ticket.ticket,
-            target: a.target,
-            kind: parse_kind(&a.kind)?,
+            ticket,
+            target,
+            kind,
         })
     }
 
     fn run(&self, ctx: &Context) -> CliOutcome<ChangeData> {
         let ledger = open(ctx)?;
-        let (id, target) = (
-            resolve(&ledger, &self.ticket)?,
-            resolve(&ledger, &self.target)?,
-        );
+        let (id, target) = resolve_pair(&ledger, &self.ticket, &self.target)?;
         let applied = match self.kind {
             KindArg::Table(k) => ledger.unlink(id, k, target),
             KindArg::Parent => unset_parent_if(&ledger, id, target),

@@ -47,18 +47,57 @@ pub fn line_offset(text: &str, matches: impl Fn(&str) -> bool) -> usize {
     0
 }
 
-/// A stable digest of `files` (path, text pairs) and `problems`, for the repo digest.
-pub fn fingerprint_files<'a>(
+/// Feed `files` (path, text pairs) into `hasher`.
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+pub fn hash_files<'a>(
+    hasher: &mut blake3::Hasher,
     files: impl Iterator<Item = (&'a str, &'a str)>,
-    problems: &[DesignFileProblem],
-) -> String {
-    let mut hasher = blake3::Hasher::new();
+) {
     for (path, text) in files {
         hasher.update(path.as_bytes());
         hasher.update(b"\0");
         hasher.update(text.as_bytes());
         hasher.update(b"\0");
     }
+}
+
+/// A stable digest of `files` (path, text pairs) and `problems`, for the repo digest.
+pub fn fingerprint_files<'a>(
+    files: impl Iterator<Item = (&'a str, &'a str)>,
+    problems: &[DesignFileProblem],
+) -> String {
+    let mut hasher = blake3::Hasher::new();
+    hash_files(&mut hasher, files);
     hash_problems(&mut hasher, problems);
     hasher.finalize().to_hex().to_string()
+}
+
+/// The entries of `dir` that satisfy `keep`, sorted; a missing or unreadable directory gives none.
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+pub fn design_paths(
+    dir: &std::path::Path,
+    keep: impl Fn(&std::path::Path) -> bool,
+) -> Vec<std::path::PathBuf> {
+    let mut paths: Vec<_> = std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|e| e.path())
+                .filter(|p| keep(p))
+                .collect()
+        })
+        .unwrap_or_default();
+    paths.sort();
+    paths
+}
+
+/// Whether `p` names a file ending in `suffix`.
+pub fn has_suffix(p: &std::path::Path, suffix: &str) -> bool {
+    p.file_name()
+        .is_some_and(|n| n.to_string_lossy().ends_with(suffix))
+}
+
+/// Whether `p` has the extension `ext`.
+pub fn has_ext(p: &std::path::Path, ext: &str) -> bool {
+    p.extension().is_some_and(|x| x == ext)
 }

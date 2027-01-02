@@ -13,6 +13,7 @@ use crunk_spec::DesignSpec;
 use crunk_tokens::TokenSet;
 use crunk_tokens::dialect::{self, DialectError};
 
+use crate::file_problem::{design_paths, fingerprint_files, has_ext};
 use crate::sheets::{is_tokens_sheet, site_path};
 
 /// The project directory holding the authored token files, relative to the root.
@@ -46,15 +47,7 @@ impl TokenFacts {
     /// unreadable file is skipped with a warning.
     pub fn load(spec: &DesignSpec) -> Self {
         let dir = spec.root.join(TOKENS_DIR);
-        let mut paths: Vec<_> = match std::fs::read_dir(&dir) {
-            Ok(entries) => entries
-                .filter_map(Result::ok)
-                .map(|e| e.path())
-                .filter(|p| p.extension().is_some_and(|x| x == "toml"))
-                .collect(),
-            Err(_) => Vec::new(),
-        };
-        paths.sort();
+        let paths = design_paths(&dir, |p| has_ext(p, "toml"));
         let files: Vec<TokenFile> = paths
             .into_iter()
             .filter_map(|path| {
@@ -92,14 +85,12 @@ impl TokenFacts {
 
     /// A stable digest of the files' paths and texts, for the repo digest.
     pub fn fingerprint(&self) -> String {
-        let mut hasher = blake3::Hasher::new();
-        for file in &self.files {
-            hasher.update(file.path.as_bytes());
-            hasher.update(b"\0");
-            hasher.update(file.text.as_bytes());
-            hasher.update(b"\0");
-        }
-        hasher.finalize().to_hex().to_string()
+        fingerprint_files(
+            self.files
+                .iter()
+                .map(|f| (f.path.as_str(), f.text.as_str())),
+            &[],
+        )
     }
 }
 

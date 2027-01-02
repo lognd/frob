@@ -11,7 +11,6 @@
 // frob:ticket 01M5K3RAZWM6Z4GWWQ716JGSGC
 
 use gob_languages::Language;
-use gob_rules::{Severity, UnresolvedReason};
 use rayon::prelude::*;
 
 use crate::effect::{self, Reason};
@@ -131,16 +130,8 @@ pub fn analyze(files: &[PathFile<'_>]) -> PairReport {
             f.text.lines().collect()
         };
         for site in &sites {
-            let range = (
-                u32::from(site.range.start()) as usize,
-                u32::from(site.range.end()) as usize,
-            );
-            let line = f.text[..range.0].bytes().filter(|b| *b == b'\n').count();
-            let line_text = lines.get(line).copied().unwrap_or("");
-            let (severity, reason) = match site.certainty {
-                Certainty::Certain => (Severity::Error, None),
-                Certainty::Unknown => (Severity::Unresolved, Some(UnresolvedReason::Fidelity)),
-            };
+            let (range, line_text) = crate::pass::locate(f, &lines, site.range);
+            let (severity, reason) = crate::pass::verdict(site.certainty == Certainty::Certain);
             report.findings.push(PairFinding {
                 rule: PAIR001,
                 severity,
@@ -152,17 +143,12 @@ pub fn analyze(files: &[PathFile<'_>]) -> PairReport {
             });
         }
     }
-    if examined == 0 {
-        report.not_applicable.insert(
-            PAIR001,
-            "no TypeScript, JavaScript or Unity C# files in the walk".to_owned(),
-        );
-    } else {
-        report.subjects.insert(PAIR001, examined);
-    }
-    report
-        .findings
-        .sort_by(|a, b| (&a.file, a.range, &a.anchor).cmp(&(&b.file, b.range, &b.anchor)));
+    report.tally(
+        PAIR001,
+        examined,
+        "no TypeScript, JavaScript or Unity C# files in the walk",
+    );
+    crate::pass::sort_by_range(&mut report.findings);
     tracing::info!(
         findings = report.findings.len(),
         subjects = ?report.subjects,

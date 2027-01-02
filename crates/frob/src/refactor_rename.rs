@@ -22,8 +22,8 @@ use crate::pretty::PrettyExt;
 use crate::refactor_accept_rekey::{self as accept, Approvals};
 use crate::refactor_cmd::gather;
 use crate::refactor_move::{
-    Planned, Step, TEXT_KINDS, deferred, mark_applied, prose_rewritten, refusal, reverted,
-    rewrite_lines, write_edits,
+    Planned, Step, TEXT_KINDS, deferred, mark_applied, prose_rewritten, refusal, rekey_failed,
+    rewrite_lines, usage, write_planned,
 };
 use crate::refactor_pins::{FOLLOWS, MANUAL, Pin, REAPPROVE, REWRITE};
 use crate::refactor_rekey::{BaselineMove, Rekey, baseline_moves, live_subjects, rekeyed_baseline};
@@ -119,11 +119,6 @@ fn preview(symref: &str, new: &str) -> RemedyCommand {
     RemedyCommand::new("frob", "refactor rename")
         .arg(symref)
         .arg(new)
-}
-
-/// A usage refusal that names the preview command.
-fn usage(code: &str, message: String, remedy: &str, next: RemedyCommand) -> CliError {
-    refusal(code, RefusalClass::UsageError, message, remedy, next)
 }
 
 // frob:ticket 01MAJWJGXCN5EK8F00SPNPKR4S
@@ -690,39 +685,9 @@ fn apply(
             data.new_symbol.rsplit(['.', ':']).next().unwrap_or(""),
         )
     };
-    write_edits(root, edits).map_err(|e| {
-        refusal(
-            "E-REFACTOR-PLAN-STALE",
-            RefusalClass::GuardNeedsAction,
-            format!("{e}; nothing was written"),
-            "print the plan again and review it",
-            again(),
-        )
-    })?;
-    let fail = |why: String, locks: Vec<gob_fs::Edit>| {
-        let lock_back = (!locks.is_empty()).then(|| {
-            locks
-                .iter()
-                .rev()
-                .all(|e| gob_fs::commit_atomic(&[accept::undone(e)]).is_ok())
-        });
-        let back = write_edits(root, &reverted(edits));
-        refusal(
-            "E-REKEY-FAILED",
-            RefusalClass::GuardNeedsAction,
-            format!(
-                "{why}; the text edits were {}{}",
-                if back.is_ok() { "undone" } else { "NOT undone" },
-                match lock_back {
-                    Some(true) => ", the approval rows too",
-                    Some(false) => ", the approval rows were NOT put back",
-                    None => "",
-                }
-            ),
-            "print the plan again and review it",
-            again(),
-        )
-    };
+    write_planned(root, edits, again())?;
+    let fail =
+        |why: String, locks: Vec<gob_fs::Edit>| rekey_failed(root, edits, &locks, &why, again());
     let mut locks: Vec<gob_fs::Edit> = Vec::new();
     if data.source || data.source_done {
         locks.extend(

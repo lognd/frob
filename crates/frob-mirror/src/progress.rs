@@ -170,35 +170,8 @@ impl<'a, S: ShardStore> ProgressWriter<'a, S> {
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
     use super::*;
-
-    #[derive(Default)]
-    struct Mem(HashMap<String, Vec<u8>>);
-
-    impl ShardStore for Mem {
-        fn get(&self, key: &str) -> Option<Vec<u8>> {
-            self.0.get(key).cloned()
-        }
-        fn put_if(
-            &mut self,
-            key: &str,
-            expected: Option<&str>,
-            bytes: Vec<u8>,
-        ) -> Result<(), MapError> {
-            let found = self.get(key).map(|b| content_hash(&b));
-            if found.as_deref() != expected {
-                return Err(MapError::Conflict {
-                    key: key.into(),
-                    expected: expected.map(String::from),
-                    found,
-                });
-            }
-            self.0.insert(key.into(), bytes);
-            Ok(())
-        }
-    }
+    use crate::mapfile::Mem;
 
     // frob:tests finish
     // frob:tests record

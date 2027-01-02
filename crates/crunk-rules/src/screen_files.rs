@@ -7,7 +7,9 @@ use crunk_spec::table::{ScreenConfig, ScreenKind};
 use crunk_spec::{DesignSpec, parse_screen_file};
 
 use crate::component_files::TokenLookup;
-use crate::file_problem::{DesignFileProblem, fingerprint_files, line_offset};
+use crate::file_problem::{
+    DesignFileProblem, design_paths, fingerprint_files, has_suffix, line_offset,
+};
 use crate::sheets::site_path;
 
 /// The project directory holding the authored screen files, relative to the root.
@@ -101,18 +103,7 @@ impl ScreenFacts {
     /// and an unreadable or invalid file becomes a [`DesignFileProblem`].
     pub fn load(spec: &DesignSpec) -> Self {
         let dir = spec.root.join(SCREENS_DIR);
-        let mut paths: Vec<_> = match std::fs::read_dir(&dir) {
-            Ok(entries) => entries
-                .filter_map(Result::ok)
-                .map(|e| e.path())
-                .filter(|p| {
-                    p.file_name()
-                        .is_some_and(|n| n.to_string_lossy().ends_with(SCREEN_SUFFIX))
-                })
-                .collect(),
-            Err(_) => Vec::new(),
-        };
-        paths.sort();
+        let paths = design_paths(&dir, |p| has_suffix(p, SCREEN_SUFFIX));
         let mut problems = Vec::new();
         let files: Vec<ScreenFile> = paths
             .into_iter()

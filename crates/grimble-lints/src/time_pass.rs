@@ -111,13 +111,7 @@ pub fn analyze(files: &[PathFile<'_>]) -> TimeReport {
         }
     }
     for id in [TIME001, TIME002] {
-        if examined == 0 {
-            report
-                .not_applicable
-                .insert(id, "no Rust or Python files in the walk".to_owned());
-        } else {
-            report.subjects.insert(id, examined);
-        }
+        report.tally(id, examined, "no Rust or Python files in the walk");
     }
     report
         .findings

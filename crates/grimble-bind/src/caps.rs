@@ -5350,15 +5350,7 @@ fn cap_inline_script(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
         .values()
         .filter(|e| e.kind == EntityKind::Node && !e.external && e.owns_code())
     {
-        let mut files: BTreeSet<&str> = BTreeSet::new();
-        for uo in cx.owners.units.values() {
-            let Owner::Must(n) = &uo.merged.owner else {
-                continue;
-            };
-            if n.as_str() == e.anchor {
-                files.insert(uo.file.as_str());
-            }
-        }
+        let (files, _) = owned_files(cx, &e.anchor);
         for path in files {
             let Some(f) = cx.code.file(path) else {
                 continue;
@@ -5404,15 +5396,7 @@ fn cap_unparsed(cx: &Cx<'_>, today: gob_time::Day, out: &mut Output) {
         .values()
         .filter(|e| e.kind == EntityKind::Node && !e.external && e.owns_code())
     {
-        let mut files: BTreeSet<&str> = BTreeSet::new();
-        for uo in cx.owners.units.values() {
-            let Owner::Must(n) = &uo.merged.owner else {
-                continue;
-            };
-            if n.as_str() == e.anchor {
-                files.insert(uo.file.as_str());
-            }
-        }
+        let (files, _) = owned_files(cx, &e.anchor);
         for path in files {
             let Some(f) = cx.code.file(path) else {
                 continue;
@@ -6192,21 +6176,56 @@ mod cell_tests {
         let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).unwrap();
         let files = grimble_model::ModelFiles::new()
             .with_file("design/model.grmb", text.as_bytes().to_vec());
-        let model = crate::model::load(&files);
-        let code = crate::code::Code::build(dir.path(), &walked.files);
+        let (model, code, rel, owners) = build_cx_parts(dir.path(), &walked, &files);
+        let graph = gob_symbols::SymbolGraph::default();
+        let cx = test_cx(&model, &code, &rel, &owners, &graph, &files);
+        let mut out = Output::default();
+        let cells = grant_cells(&cx, &mut out);
+        assert_eq!(cells.len(), 1, "{cells:?}");
+        assert_eq!(cells[0].atom, "net.connect");
+        assert!(cells[0].node.ends_with('a'), "{}", cells[0].node);
+        assert_eq!(out.subjects.get("CAP002"), Some(&1));
+    }
+
+    // frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+    /// The model, code index, relation and owners a test builds for the files walked under `dir`.
+    fn build_cx_parts(
+        dir: &std::path::Path,
+        walked: &gob_walk::WalkResult,
+        files: &grimble_model::ModelFiles,
+    ) -> (
+        crate::model::Model,
+        crate::code::Code,
+        crate::relation::Relation,
+        crate::owner::Owners,
+    ) {
+        let model = crate::model::load(files);
+        let code = crate::code::Code::build(dir, &walked.files);
         let directives = crate::directives::scan(&code);
         let rel = crate::relation::build(&model, &code, &directives);
         let expand = crate::expand_files(&rel, &[], &code);
         let owners = crate::owner::build(&model.owner_inputs(), &code, &rel, &expand);
-        let graph = gob_symbols::SymbolGraph::default();
-        let cx = Cx {
-            model: &model,
-            code: &code,
-            rel: &rel,
-            owners: &owners,
+        (model, code, rel, owners)
+    }
+
+    // frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+    /// A strict-off evaluation context over the given parts with no grants and no profile.
+    fn test_cx<'a>(
+        model: &'a crate::model::Model,
+        code: &'a crate::code::Code,
+        rel: &'a crate::relation::Relation,
+        owners: &'a crate::owner::Owners,
+        graph: &'a gob_symbols::SymbolGraph,
+        files: &'a grimble_model::ModelFiles,
+    ) -> Cx<'a> {
+        Cx {
+            model,
+            code,
+            rel,
+            owners,
             modeled: &[],
             strict: false,
-            graph: &graph,
+            graph,
             ledger_dir: "tickets",
             profile: None,
             packs: &files.packs,
@@ -6214,13 +6233,7 @@ mod cell_tests {
             grant_ledger: None,
             unknowns: files.unknowns,
             crossing: std::sync::OnceLock::new(),
-        };
-        let mut out = Output::default();
-        let cells = grant_cells(&cx, &mut out);
-        assert_eq!(cells.len(), 1, "{cells:?}");
-        assert_eq!(cells[0].atom, "net.connect");
-        assert!(cells[0].node.ends_with('a'), "{}", cells[0].node);
-        assert_eq!(out.subjects.get("CAP002"), Some(&1));
+        }
     }
 
     /// Runs CAP001 over one ungranted python file with the given `[packs.severity]` overrides.
@@ -6278,29 +6291,9 @@ mod cell_tests {
         let files = grimble_model::ModelFiles::new()
             .with_file("design/model.grmb", text.as_bytes().to_vec())
             .with_pack_severity(severity);
-        let model = crate::model::load(&files);
-        let code = crate::code::Code::build(dir.path(), &walked.files);
-        let directives = crate::directives::scan(&code);
-        let rel = crate::relation::build(&model, &code, &directives);
-        let expand = crate::expand_files(&rel, &[], &code);
-        let owners = crate::owner::build(&model.owner_inputs(), &code, &rel, &expand);
+        let (model, code, rel, owners) = build_cx_parts(dir.path(), &walked, &files);
         let graph = gob_symbols::SymbolGraph::default();
-        let cx = Cx {
-            model: &model,
-            code: &code,
-            rel: &rel,
-            owners: &owners,
-            modeled: &[],
-            strict: false,
-            graph: &graph,
-            ledger_dir: "tickets",
-            profile: None,
-            packs: &files.packs,
-            pack_severity: &files.pack_severity,
-            grant_ledger: None,
-            unknowns: files.unknowns,
-            crossing: std::sync::OnceLock::new(),
-        };
+        let cx = test_cx(&model, &code, &rel, &owners, &graph, &files);
         let mut out = Output::default();
         match today {
             Some(d) => evaluate_on(&cx, d.parse().unwrap(), &mut out),

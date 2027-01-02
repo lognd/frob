@@ -140,6 +140,36 @@ pub trait ShardStore {
     -> Result<(), MapError>;
 }
 
+/// An in-memory [`ShardStore`] for unit tests.
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+#[cfg(test)]
+#[derive(Default)]
+pub(crate) struct Mem(pub(crate) std::collections::HashMap<String, Vec<u8>>);
+
+#[cfg(test)]
+impl ShardStore for Mem {
+    fn get(&self, key: &str) -> Option<Vec<u8>> {
+        self.0.get(key).cloned()
+    }
+    fn put_if(
+        &mut self,
+        key: &str,
+        expected: Option<&str>,
+        bytes: Vec<u8>,
+    ) -> Result<(), MapError> {
+        let found = self.get(key).map(|b| content_hash(&b));
+        if found.as_deref() != expected {
+            return Err(MapError::Conflict {
+                key: key.into(),
+                expected: expected.map(String::from),
+                found,
+            });
+        }
+        self.0.insert(key.into(), bytes);
+        Ok(())
+    }
+}
+
 /// Reads and decodes the shard for `ulid`; `Ok(None)` when it is lost or never written.
 ///
 /// # Errors
@@ -224,35 +254,7 @@ pub fn resolve(cached: Option<Shard>, listing: &[ListedIssue], ulid: &str) -> Re
 
 #[cfg(test)]
 mod tests {
-    use std::collections::HashMap;
-
     use super::*;
-
-    #[derive(Default)]
-    struct Mem(HashMap<String, Vec<u8>>);
-
-    impl ShardStore for Mem {
-        fn get(&self, key: &str) -> Option<Vec<u8>> {
-            self.0.get(key).cloned()
-        }
-        fn put_if(
-            &mut self,
-            key: &str,
-            expected: Option<&str>,
-            bytes: Vec<u8>,
-        ) -> Result<(), MapError> {
-            let found = self.get(key).map(|b| content_hash(&b));
-            if found.as_deref() != expected {
-                return Err(MapError::Conflict {
-                    key: key.into(),
-                    expected: expected.map(String::from),
-                    found,
-                });
-            }
-            self.0.insert(key.into(), bytes);
-            Ok(())
-        }
-    }
 
     // frob:tests write_shard
     // frob:tests read_shard

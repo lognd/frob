@@ -9,7 +9,6 @@
 // frob:ticket 01M4MGE2XKGBNJEV1AECPBVHQF
 
 use gob_languages::Language;
-use gob_rules::{Severity, UnresolvedReason};
 use rayon::prelude::*;
 
 use crate::pass::{PathFile, PathFinding, PathReport};
@@ -44,16 +43,8 @@ fn describe(id: &str) -> String {
 
 /// The verdict for one site of file `f`; `lines` are the file's lines.
 fn finding(f: &PathFile<'_>, lines: &[&str], site: &Site) -> PathFinding {
-    let range = (
-        u32::from(site.range.start()) as usize,
-        u32::from(site.range.end()) as usize,
-    );
-    let line = f.text[..range.0].bytes().filter(|b| *b == b'\n').count();
-    let line_text = lines.get(line).copied().unwrap_or("");
-    let (severity, reason) = match site.certainty {
-        Certainty::Certain => (Severity::Error, None),
-        Certainty::Unknown => (Severity::Unresolved, Some(UnresolvedReason::Fidelity)),
-    };
+    let (range, line_text) = crate::pass::locate(f, lines, site.range);
+    let (severity, reason) = crate::pass::verdict(site.certainty == Certainty::Certain);
     PathFinding {
         rule: RES001,
         severity,
@@ -105,17 +96,12 @@ pub fn analyze(files: &[PathFile<'_>]) -> ResReport {
             .findings
             .extend(sites.iter().map(|s| finding(f, &lines, s)));
     }
-    if examined == 0 {
-        report.not_applicable.insert(
-            RES001,
-            "no TypeScript or JavaScript files in the walk".to_owned(),
-        );
-    } else {
-        report.subjects.insert(RES001, examined);
-    }
-    report
-        .findings
-        .sort_by(|a, b| (&a.file, a.range, &a.anchor).cmp(&(&b.file, b.range, &b.anchor)));
+    report.tally(
+        RES001,
+        examined,
+        "no TypeScript or JavaScript files in the walk",
+    );
+    crate::pass::sort_by_range(&mut report.findings);
     tracing::info!(
         findings = report.findings.len(),
         subjects = ?report.subjects,

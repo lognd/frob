@@ -1,0 +1,1 @@
+Duplicated test fixtures and loader boilerplate in several crates are folded into shared helpers, and the largest land test modules move to their own tests directories, keeping the DUP001 work budget under its ceiling.

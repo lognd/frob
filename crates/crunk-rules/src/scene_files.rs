@@ -11,6 +11,7 @@ use crunk_spec::DesignSpec;
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
+use crate::file_problem::{design_paths, fingerprint_files, has_suffix};
 use crate::sheets::site_path;
 
 /// The project directory holding the authored scene files, relative to the root.
@@ -96,18 +97,7 @@ impl SceneFacts {
     /// files, and an unreadable, unparsable or unsolvable file is skipped with a warning.
     pub fn load(spec: &DesignSpec) -> Self {
         let dir = spec.root.join(SCENES_DIR);
-        let mut paths: Vec<_> = match std::fs::read_dir(&dir) {
-            Ok(entries) => entries
-                .filter_map(Result::ok)
-                .map(|e| e.path())
-                .filter(|p| {
-                    p.file_name()
-                        .is_some_and(|n| n.to_string_lossy().ends_with(SCENE_SUFFIX))
-                })
-                .collect(),
-            Err(_) => Vec::new(),
-        };
-        paths.sort();
+        let paths = design_paths(&dir, |p| has_suffix(p, SCENE_SUFFIX));
         let files: Vec<SceneFile> = paths
             .into_iter()
             .filter_map(|path| {
@@ -132,14 +122,12 @@ impl SceneFacts {
 
     /// A stable digest of the files' paths and texts, for the repo digest.
     pub fn fingerprint(&self) -> String {
-        let mut hasher = blake3::Hasher::new();
-        for file in &self.files {
-            hasher.update(file.path.as_bytes());
-            hasher.update(b"\0");
-            hasher.update(file.text.as_bytes());
-            hasher.update(b"\0");
-        }
-        hasher.finalize().to_hex().to_string()
+        fingerprint_files(
+            self.files
+                .iter()
+                .map(|f| (f.path.as_str(), f.text.as_str())),
+            &[],
+        )
     }
 }
 

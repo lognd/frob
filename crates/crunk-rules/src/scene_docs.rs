@@ -6,6 +6,7 @@
 use crunk_ingest::scene::{SceneDocProblem, load_scene_docs};
 use std::sync::OnceLock;
 
+use crate::file_problem::hash_files;
 use crunk_layout::output::LayoutSolve;
 use crunk_layout::solve::solve_scene_html;
 use crunk_layout::style::TokenMap;
@@ -467,12 +468,12 @@ impl SceneDocFacts {
     /// A stable digest of the files' paths and texts, for the repo digest.
     pub fn fingerprint(&self) -> String {
         let mut hasher = blake3::Hasher::new();
-        for file in &self.files {
-            hasher.update(file.path.as_bytes());
-            hasher.update(b"\0");
-            hasher.update(file.text.as_bytes());
-            hasher.update(b"\0");
-        }
+        hash_files(
+            &mut hasher,
+            self.files
+                .iter()
+                .map(|f| (f.path.as_str(), f.text.as_str())),
+        );
         for problem in &self.problems {
             hasher.update(problem.path.as_bytes());
             hasher.update(b"\0");

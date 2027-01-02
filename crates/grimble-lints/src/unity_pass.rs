@@ -116,17 +116,9 @@ pub fn analyze(files: &[PathFile<'_>]) -> UnityReport {
         push_findings(&mut report, f, &found);
     }
     for rule in RULES {
-        if examined == 0 {
-            report
-                .not_applicable
-                .insert(rule, "no Unity C# files in the walk".to_owned());
-        } else {
-            report.subjects.insert(rule, examined);
-        }
+        report.tally(rule, examined, "no Unity C# files in the walk");
     }
-    report
-        .findings
-        .sort_by(|a, b| (&a.file, a.range, &a.anchor).cmp(&(&b.file, b.range, &b.anchor)));
+    crate::pass::sort_by_range(&mut report.findings);
     tracing::info!(
         findings = report.findings.len(),
         subjects = ?report.subjects,
@@ -253,15 +245,9 @@ pub fn analyze_project(files: &[PathFile<'_>], settings: &[SettingsFile<'_>]) ->
         .zip([input_examined, physics_examined])
         .zip(reasons)
     {
-        if examined == 0 {
-            report.not_applicable.insert(rule, why.to_owned());
-        } else {
-            report.subjects.insert(rule, examined);
-        }
+        report.tally(rule, examined, why);
     }
-    report
-        .findings
-        .sort_by(|a, b| (&a.file, a.range, &a.anchor).cmp(&(&b.file, b.range, &b.anchor)));
+    crate::pass::sort_by_range(&mut report.findings);
     tracing::info!(
         findings = report.findings.len(),
         subjects = ?report.subjects,
@@ -278,8 +264,6 @@ pub fn analyze_all(files: &[PathFile<'_>], settings: &[SettingsFile<'_>]) -> Uni
     report.findings.extend(project.findings);
     report.subjects.extend(project.subjects);
     report.not_applicable.extend(project.not_applicable);
-    report
-        .findings
-        .sort_by(|a, b| (&a.file, a.range, &a.anchor).cmp(&(&b.file, b.range, &b.anchor)));
+    crate::pass::sort_by_range(&mut report.findings);
     report
 }

@@ -75,6 +75,49 @@ pub struct PathReport {
     pub not_applicable: BTreeMap<&'static str, String>,
 }
 
+impl PathReport {
+    /// Record `examined` files judged for `rule`: the subject count, or `why` it does not apply when none.
+    // frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+    pub(crate) fn tally(&mut self, rule: &'static str, examined: usize, why: &str) {
+        if examined == 0 {
+            self.not_applicable.insert(rule, why.to_owned());
+        } else {
+            self.subjects.insert(rule, examined);
+        }
+    }
+}
+
+/// `f`'s byte range for `range`, and the trimmed text of the line it starts on (`lines` are the file's lines).
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+pub(crate) fn locate<'a>(
+    f: &PathFile<'_>,
+    lines: &[&'a str],
+    range: TextRange,
+) -> ((usize, usize), &'a str) {
+    let at = (
+        u32::from(range.start()) as usize,
+        u32::from(range.end()) as usize,
+    );
+    let line = f.text[..at.0].bytes().filter(|b| *b == b'\n').count();
+    (at, lines.get(line).copied().unwrap_or("").trim())
+}
+
+/// The severity and reason of a site: an Error when `certain`, else Unresolved for fidelity (never a guess).
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+pub(crate) fn verdict(certain: bool) -> (Severity, Option<UnresolvedReason>) {
+    if certain {
+        (Severity::Error, None)
+    } else {
+        (Severity::Unresolved, Some(UnresolvedReason::Fidelity))
+    }
+}
+
+/// Sort `findings` by file, range and anchor, so a report is deterministic.
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+pub(crate) fn sort_by_range(findings: &mut [PathFinding]) {
+    findings.sort_by(|a, b| (&a.file, a.range, &a.anchor).cmp(&(&b.file, b.range, &b.anchor)));
+}
+
 /// The message of a kind.
 fn describe(kind: Kind) -> &'static str {
     match kind {

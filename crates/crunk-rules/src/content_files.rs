@@ -11,7 +11,7 @@ use crunk_scene::ElementKind;
 use crunk_spec::voice_file::{VoiceRules, parse_voice_rules};
 use crunk_spec::{ContentFile, DesignSpec, parse_content_file};
 
-use crate::file_problem::{DesignFileProblem, hash_problems};
+use crate::file_problem::{DesignFileProblem, design_paths, has_ext, hash_files, hash_problems};
 use crate::scene_docs::{SCENE_DOC_SUFFIX, SceneDocFile};
 use crate::sheets::site_path;
 
@@ -139,16 +139,9 @@ impl ContentFacts {
     /// unreadable or invalid file becomes a [`DesignFileProblem`].
     pub fn load(spec: &DesignSpec) -> Self {
         let dir = spec.root.join(CONTENT_DIR);
-        let mut paths: Vec<_> = match std::fs::read_dir(&dir) {
-            Ok(entries) => entries
-                .filter_map(Result::ok)
-                .map(|e| e.path())
-                .filter(|p| p.extension().is_some_and(|x| x == "toml"))
-                .filter(|p| p.file_name().is_none_or(|n| n != VOICE_FILE))
-                .collect(),
-            Err(_) => Vec::new(),
-        };
-        paths.sort();
+        let paths = design_paths(&dir, |p| {
+            has_ext(p, "toml") && p.file_name().is_none_or(|n| n != VOICE_FILE)
+        });
         let mut problems = Vec::new();
         let files: Vec<ContentDocFile> = paths
             .into_iter()
@@ -210,12 +203,12 @@ impl ContentFacts {
     #[must_use]
     pub fn fingerprint(&self) -> String {
         let mut hasher = blake3::Hasher::new();
-        for file in &self.files {
-            hasher.update(file.path.as_bytes());
-            hasher.update(b"\0");
-            hasher.update(file.text.as_bytes());
-            hasher.update(b"\0");
-        }
+        hash_files(
+            &mut hasher,
+            self.files
+                .iter()
+                .map(|f| (f.path.as_str(), f.text.as_str())),
+        );
         hash_problems(&mut hasher, &self.problems);
         hasher.update(format!("voice:{:?}", self.voice).as_bytes());
         hasher.update(format!("{:?}", self.rules).as_bytes());

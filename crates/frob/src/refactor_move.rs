@@ -868,6 +868,63 @@ pub(crate) fn reverted(edits: &[Planned]) -> Vec<Planned> {
         .collect()
 }
 
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+/// A usage refusal that names the preview command.
+pub(crate) fn usage(code: &str, message: String, remedy: &str, next: RemedyCommand) -> CliError {
+    refusal(code, RefusalClass::UsageError, message, remedy, next)
+}
+
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+/// Write `edits`, or refuse that the plan went stale and nothing was written.
+pub(crate) fn write_planned(
+    root: &Path,
+    edits: &[Planned],
+    again: RemedyCommand,
+) -> Result<(), CliError> {
+    write_edits(root, edits).map_err(|e| {
+        refusal(
+            "E-REFACTOR-PLAN-STALE",
+            RefusalClass::GuardNeedsAction,
+            format!("{e}; nothing was written"),
+            "print the plan again and review it",
+            again,
+        )
+    })
+}
+
+// frob:ticket 01MBB3Q0MAEM6EM9QT4MXDN8DA
+/// Refuse a failed rekey after the text edits: put the text and the approval rows `locks` back and say which held.
+pub(crate) fn rekey_failed(
+    root: &Path,
+    edits: &[Planned],
+    locks: &[gob_fs::Edit],
+    why: &str,
+    again: RemedyCommand,
+) -> CliError {
+    let lock_back = (!locks.is_empty()).then(|| {
+        locks
+            .iter()
+            .rev()
+            .all(|e| gob_fs::commit_atomic(&[crate::refactor_accept_rekey::undone(e)]).is_ok())
+    });
+    let back = write_edits(root, &reverted(edits));
+    refusal(
+        "E-REKEY-FAILED",
+        RefusalClass::GuardNeedsAction,
+        format!(
+            "{why}; the text edits were {}{}",
+            if back.is_ok() { "undone" } else { "NOT undone" },
+            match lock_back {
+                Some(true) => ", the approval rows too",
+                Some(false) => ", the approval rows were NOT put back",
+                None => "",
+            }
+        ),
+        "print the plan again and review it",
+        again,
+    )
+}
+
 // frob:ticket 01MAE6WB9Q2NH6E6AWH8634YZV
 /// Refuse a rekey: put the text edits and the move back, then name why nothing was written.
 fn refuse_rekey(job: &Job<'_>, edits: &[Planned], why: &StageError) -> CliError {
