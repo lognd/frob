@@ -104,6 +104,22 @@ fn settle(path: &Path, got: &str, problems: &mut Vec<String>) {
     }
 }
 
+/// `v` with every object's keys in sorted order, whatever the `preserve_order` feature of a sibling
+/// crate in the build does to `serde_json::Map`.
+// frob:ticket 01MBAGMJFXEEH3M4B271Y49SF0
+fn sorted(v: serde_json::Value) -> serde_json::Value {
+    use serde_json::Value;
+    match v {
+        Value::Object(m) => {
+            let mut pairs: Vec<(String, Value)> = m.into_iter().collect();
+            pairs.sort_by(|a, b| a.0.cmp(&b.0));
+            Value::Object(pairs.into_iter().map(|(k, v)| (k, sorted(v))).collect())
+        }
+        Value::Array(a) => Value::Array(a.into_iter().map(sorted).collect()),
+        other => other,
+    }
+}
+
 /// Every golden of one case.
 fn run_case(stem: &Path, problems: &mut Vec<String>) {
     let desc = std::fs::read_to_string(stem.with_extension("error")).expect("error");
@@ -118,7 +134,7 @@ fn run_case(stem: &Path, problems: &mut Vec<String>) {
     if verbose.exists() || std::env::var_os("GRMB_BLESS_VERBOSE").is_some() {
         settle(&verbose, &format!("{}\n", e.render(true)), problems);
     }
-    let json = serde_json::to_string_pretty(&e.to_json()).expect("json");
+    let json = serde_json::to_string_pretty(&sorted(e.to_json())).expect("json");
     settle(&stem.with_extension("json"), &format!("{json}\n"), problems);
 }
 
