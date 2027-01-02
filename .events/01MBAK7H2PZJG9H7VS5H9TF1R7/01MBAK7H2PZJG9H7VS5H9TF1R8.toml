@@ -1,0 +1,13 @@
+kind = "create"
+title = "grimble: CT2 interfaces: interface, optional, implements, DECL007/010/013/016/018/019, explain interface (comptime.md 4, 11)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+parent = "01MBACM33QG0VES6135RPP9RAB"
+labels = ["comptime"]
+acceptance = ["Given a node that writes implements I and lacks members of I, when it loads, then DECL010 lists every missing member with its type, and the members it has", "Given a node that sets a key an interface declares without implementing it, when it loads, then DECL013 quotes the attr and gives one fix for each answer", "Given a node that implements an interface but not one of its supers, when it loads, then DECL016 names the super and the fix", "Given implements I written twice on one node (declaration and extend node count together), when it loads, then DECL018 names the first place", "Given implements written in a pack file, when it loads, then DECL019 says the model that owns the node must write it", "Given interfaces that extend each other in a cycle, when it loads, then DECL007 shows the cycle", "Given an unknown interface in implements or in supers, when it loads, then MDL006 names the closest interface", "Given interface and implements, when grimble fmt --check runs, then they round-trip", "Given grimble explain interface [NAME], when run, then it lists members, implementers and any node that sets a member key without implementing"]
+body = "Slice CT2 of docs/design/grimble/comptime.md section 11. Rule pages for DECL007/010/013/016/018/019 are sources only; gen owed."
+at = "2027-01-02T07:01:09Z"
+actor = "lognd"
+rev = 1
