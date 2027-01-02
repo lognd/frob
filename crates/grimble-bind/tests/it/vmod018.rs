@@ -237,3 +237,53 @@ fn a_computed_monkeypatch_target_is_patch_opaque_and_a_literal_other_is_clean() 
     let honest = "import os\nfrom work import run\n\n\ndef test_run(monkeypatch):\n    monkeypatch.setattr(os, \"getcwd\", lambda: \"/\")\n    assert run() == 1\n";
     assert!(hits(&bind("test_run", honest, true, &[])).is_empty());
 }
+
+/// A system and a scenario `on_fault` citing `fault`; the impl cites `test_run`, which reaches its unit.
+fn bind_fault(fault: &str, on: bool) -> Binding {
+    let src = format!(
+        "grimble = \"2\";\nmodule m;\n\nsystem s {{\n  on_fault propagate {{ verified_by \"{fault}\"; }}\n  actor customer : human;\n  goal customer {{ attr dimension = action; buy; }}\n  step customer.lands;\n  scenario sc satisfies customer.buy {{\n    customer.lands -> end ok;\n    verified_by \"tests/test_w.py::test_run\";\n    on_fault terminate {{ verified_by \"{fault}\"; }}\n  }}\n  impl customer.lands for sc {{ handler \"work.py::run\"; verified_by \"tests/test_w.py::test_run\"; }}\n}}\n"
+    );
+    let dir = tempfile::tempdir().expect("tempdir");
+    for (rel, text) in [WORK, ("tests/test_w.py", CALLS)] {
+        let p = dir.path().join(rel);
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        std::fs::write(p, text).expect("write");
+    }
+    let walked = gob_walk::walk(dir.path(), &gob_walk::WalkConfig::default()).expect("walk");
+    let model = ModelFiles::new()
+        .with_component_reach(on)
+        .with_file("model.grmb", src.into_bytes());
+    grimble_bind::bind(&BindInput {
+        root: dir.path(),
+        entries: &walked.files,
+        model: &model,
+        modeled: &[],
+        strict: false,
+        rename_min_tokens: 12,
+        ledger_dir: "tickets",
+    })
+}
+
+fn count_rule(b: &Binding, rule: &str) -> usize {
+    b.findings.iter().filter(|f| f.rule == rule).count()
+}
+
+// frob:ticket 01MBAJKG7HPPP5FAC672WRCETM
+// frob:tests crates/grimble-bind/src/plan.rs::component_obs
+#[test]
+fn a_test_cited_only_in_an_on_fault_body_that_reaches_nothing_is_not_vmod018() {
+    for on in [true, false] {
+        let b = bind_fault("tests/test_w.py::test_other", on);
+        assert_eq!(count_rule(&b, "VMOD018"), 0, "reach={on}: {:?}", b.findings);
+        assert_eq!(count_rule(&b, "VMOD014"), 0, "reach={on}: {:?}", b.findings);
+    }
+}
+
+// frob:ticket 01MBAJKG7HPPP5FAC672WRCETM
+// frob:tests crates/grimble-bind/src/plan.rs::not_evidence_obs
+#[test]
+fn a_non_test_cited_in_an_on_fault_body_is_vmod014_and_still_not_vmod018() {
+    let b = bind_fault("work.py::run", true);
+    assert_eq!(count_rule(&b, "VMOD014"), 2, "{:?}", b.findings);
+    assert_eq!(count_rule(&b, "VMOD018"), 0, "{:?}", b.findings);
+}
