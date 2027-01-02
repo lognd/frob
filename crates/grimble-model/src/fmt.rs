@@ -348,6 +348,10 @@ impl Printer<'_> {
                 self.comments(self.f.attachments.of(t.id), indent);
                 self.line(indent, &format!("{};", exception_text(&t.exception)));
             }
+            Item::Declare(d) => {
+                self.comments(self.f.attachments.of(d.id), indent);
+                self.line(indent, &d.written());
+            }
             Item::Unit(u) => {
                 self.comments(self.f.attachments.of(u.id), indent);
                 self.line(indent, &u.written());

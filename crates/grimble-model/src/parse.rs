@@ -121,6 +121,7 @@ pub const MAX_SELECTOR_NESTING: usize = 64;
 /// The only language major this crate reads (grmb-spec 3.4).
 pub const SUPPORTED_MAJOR: &str = "2";
 
+mod declare;
 mod plan;
 
 struct ParseErr {
@@ -856,6 +857,7 @@ impl Parser<'_> {
             ),
             "ceiling" => self.ceiling().map(Item::Ceiling),
             "unit" => self.unit_alias().map(Item::Unit),
+            "declare" => self.declare_attr().map(Item::Declare),
             "baseline" => fail(
                 start,
                 "`baseline` is never written in a .grmb file; pools live in the ratchet lock",

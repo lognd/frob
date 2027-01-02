@@ -570,6 +570,11 @@ impl Folder<'_> {
                     a.children.extend(self.attachments(Some(t.id)));
                     extra.push(a);
                 }
+                Item::Declare(d) => {
+                    self.anchors.insert(d.id, format!("declare/{}", d.key.text));
+                    let rhs = lit("declare", &d.written(), d.span);
+                    out.push(attr("declare", d.span, vec![rhs]).tagged(d.id));
+                }
                 Item::Unit(u) => {
                     self.anchors.insert(u.id, format!("unit/{}", u.name.text));
                     let rhs = lit("unit", &u.written(), u.span);

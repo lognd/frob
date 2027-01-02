@@ -493,6 +493,9 @@ fn alias_table(root: &LoadedRoot) -> (crate::units::UnitTable, Vec<crate::unit_a
     crate::unit_alias::extend(crate::units::builtin(), &decls)
 }
 
+mod decl;
+pub use decl::attrs_page;
+
 struct Checker<'a> {
     input: &'a ModelFiles,
     root: &'a LoadedRoot,
@@ -526,6 +529,9 @@ struct Checker<'a> {
     // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
     /// While a member of a `where` claim is judged: the claim's anchor and the root edge of a refuted member.
     member: Option<(String, String, Option<String>)>,
+    // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    /// The declared attr types: the std pack's keys, then every `declare attr` of the model.
+    decls: decl::DeclTable,
 }
 
 impl<'a> Checker<'a> {
@@ -552,6 +558,7 @@ impl<'a> Checker<'a> {
         }
         let owns_by_full = owned_globs(&idx);
         let (table, alias_issues) = alias_table(root);
+        let decls = decl::DeclTable::std(&table);
         Self {
             input,
             root,
@@ -571,6 +578,7 @@ impl<'a> Checker<'a> {
             table,
             alias_issues,
             member: None,
+            decls,
         }
     }
 
@@ -630,6 +638,7 @@ impl<'a> Checker<'a> {
 
     fn run(&mut self) {
         self.file_level();
+        self.collect_declarations();
         self.plan_claims();
         self.plan_header_claims();
         self.alias_findings();
@@ -668,6 +677,7 @@ impl<'a> Checker<'a> {
             let sev = f.unresolved.then_some(Severity::Unresolved);
             self.raise(f.rule, sev, f.file, f.span, f.message, &f.anchor);
         }
+        self.plan_attrs();
         self.planned_landed();
         for rec in self.idx.extensions.clone() {
             self.extension(&rec);
@@ -1084,6 +1094,10 @@ impl<'a> Checker<'a> {
             return;
         }
         if let Some(i) = crate::quantity_check::quantity_issue(q, metric, what, &self.table) {
+            // UNIT002 of an attr is raised with its declaration by the declared-type pass.
+            if i.rule == "UNIT002" && what.starts_with("`attr ") {
+                return;
+            }
             self.raise(i.rule, None, rec.file, i.span, i.message, anchor);
         }
     }
@@ -2421,6 +2435,7 @@ impl<'a> Checker<'a> {
     // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
     fn clause(&mut self, rec: &EntityRec<'_>, c: &Clause, anchor: &str) {
         let e = rec.entity;
+        self.entity_attr(rec, c, anchor);
         match &c.kind {
             ClauseKind::Owns(s)
             | ClauseKind::Surface(s)

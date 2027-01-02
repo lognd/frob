@@ -1,38 +1,40 @@
 === facets.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..208 symref=facets.grmb
+decl:unit kind=module role=declaration @0..235 symref=facets.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..208
-    decl:unit kind=node role=declaration name=n @40..207 anchor=node/n symref=facets.grmb::n
-      decl:attr name=trust @49..56 facet=sig
-        use:ref "trusted" @49..56
-      exp:group unordered @40..207
-        decl:attr name=clearance @59..76 anchor=node/n/clearance[0]
-          use:ref "Secret" @69..75
-        decl:attr name=kind @79..94 anchor=node/n/kind[0]
-          exp:lit kind=ident "component" @84..93
-        decl:attr name=owns @97..116 anchor=node/n/owns[0]
-          exp:apply kind=select @102..115
-            exp:lit kind=glob "crates/a/**" @102..115
-      decl:attr name=attr:timeout @119..139 anchor=node/n/attr[0]
-        exp:lit kind=quantity "30 s" @134..138
-      decl:attr name=accept @142..205 anchor=node/n/accept[0]
-        exp:group unordered @142..205
-          decl:attr name=because @185..204
-            exp:lit kind=string "by design" @193..204
-          decl:attr name=owner @156..167
-            exp:lit kind=ident "lognd" @162..167
-          decl:attr name=until @168..184
-            exp:lit kind=date "2999-01-01" @174..184
-          use:ref "SYS004" @149..155
-      decl:attr name=doc @26..39
-        exp:lit kind=prose "Doc text." @26..39
+  exp:group unordered @0..235
+    decl:attr name=declare @25..51
+      exp:lit kind=declare "declare attr timeout: [s];" @25..51
+    decl:unit kind=node role=declaration name=n @67..234 anchor=node/n symref=facets.grmb::n
+      decl:attr name=trust @76..83 facet=sig
+        use:ref "trusted" @76..83
+      exp:group unordered @67..234
+        decl:attr name=clearance @86..103 anchor=node/n/clearance[0]
+          use:ref "Secret" @96..102
+        decl:attr name=kind @106..121 anchor=node/n/kind[0]
+          exp:lit kind=ident "component" @111..120
+        decl:attr name=owns @124..143 anchor=node/n/owns[0]
+          exp:apply kind=select @129..142
+            exp:lit kind=glob "crates/a/**" @129..142
+      decl:attr name=attr:timeout @146..166 anchor=node/n/attr[0]
+        exp:lit kind=quantity "30 s" @161..165
+      decl:attr name=accept @169..232 anchor=node/n/accept[0]
+        exp:group unordered @169..232
+          decl:attr name=because @212..231
+            exp:lit kind=string "by design" @220..231
+          decl:attr name=owner @183..194
+            exp:lit kind=ident "lognd" @189..194
+          decl:attr name=until @195..211
+            exp:lit kind=date "2999-01-01" @201..211
+          use:ref "SYS004" @176..182
+      decl:attr name=doc @53..66
+        exp:lit kind=prose "Doc text." @53..66
 --- refs
-ref "trusted" @49 -> Must trusted
-ref "Secret" @69 -> Must Secret
-ref "SYS004" @149 -> Unknown
+ref "trusted" @76 -> Must trusted
+ref "Secret" @96 -> Must Secret
+ref "SYS004" @176 -> Unknown
 --- directives
 

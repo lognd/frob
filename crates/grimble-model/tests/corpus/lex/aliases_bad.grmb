@@ -1,5 +1,6 @@
 grimble = "2";
 module m;
+declare attr t: [req/s];
 
 unit s = 14 d;
 unit ms = 2 s;

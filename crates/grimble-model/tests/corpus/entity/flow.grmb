@@ -1,5 +1,6 @@
 grimble = "2";
 module m;
+declare attr utility: flag;
 node a : trusted { clearance Secret;
 }
 node b : trusted { clearance Secret;

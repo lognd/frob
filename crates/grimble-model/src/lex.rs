@@ -346,6 +346,7 @@ impl Lexer<'_> {
                 b'/' if self.peek(1) == Some(b'/') => self.line_comment(),
                 b'/' if self.peek(1) == Some(b'*') => self.block_comment(),
                 b'"' => self.string(),
+                b'[' if self.declare_unit() => {}
                 b'[' | b'%' | b'a'..=b'z' | b'A'..=b'Z' if self.alias_unit() => {}
                 b if b.is_ascii_digit() => self.number(),
                 b'r' if self.peek(1) == Some(b'#') && self.peek(2).is_some_and(is_ident_start) => {
@@ -360,6 +361,40 @@ impl Lexer<'_> {
             tok: Tok::Eof,
             span: Span::new(end, end),
         });
+    }
+
+    // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    /// The bracketed unit of a declared type (`declare attr delay: [s];`, `list<[s]>`): lexed as a
+    /// quantity token with an empty number, as the alias unit is. False when this `[` is not in the
+    /// type of a `declare` statement, so a `[` anywhere else stays punctuation.
+    fn declare_unit(&mut self) -> bool {
+        let t = &self.out.tokens;
+        if !matches!(
+            t.last().map(|x| &x.tok),
+            Some(Tok::P(Punct::Colon | Punct::Lt))
+        ) {
+            return false;
+        }
+        let from = t
+            .iter()
+            .rposition(|x| matches!(x.tok, Tok::P(Punct::Semi | Punct::LBrace | Punct::RBrace)))
+            .map_or(0, |i| i + 1);
+        if !matches!(t.get(from).map(|x| &x.tok), Some(Tok::Ident(w)) if w == "declare") {
+            return false;
+        }
+        let start = self.pos;
+        let Some((end, unit)) = self.bracket_unit(start) else {
+            return false;
+        };
+        self.pos = end;
+        self.push(
+            Tok::Quantity {
+                number: String::new(),
+                unit,
+            },
+            start,
+        );
+        true
     }
 
     // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q

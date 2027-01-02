@@ -19,6 +19,14 @@ pub mod amb009;
 pub mod claim001;
 /// Rule `CLAIM003`.
 pub mod claim003;
+/// Rule `DECL002`.
+pub mod decl002;
+/// Rule `DECL003`.
+pub mod decl003;
+/// Rule `DECL004`.
+pub mod decl004;
+/// Rule `DECL014`.
+pub mod decl014;
 /// Rule `FLOW001`.
 pub mod flow001;
 /// Rule `FLOW002`.
@@ -160,6 +168,10 @@ gob_rules::rule_set! {
     amb009 Amb009 Repo,
     claim001 Claim001 Repo,
     claim003 Claim003 Repo,
+    decl002 Decl002 Repo,
+    decl003 Decl003 Repo,
+    decl004 Decl004 Repo,
+    decl014 Decl014 Repo,
     flow001 Flow001 Repo,
     flow002 Flow002 Repo,
     flow003 Flow003 Repo,

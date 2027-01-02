@@ -37,6 +37,7 @@ const OWNERS: &[(&str, &str)] = &[
     ("CRAFT", "crunk-rules"),
     ("CYCLE", "grimble-arch"),
     ("DEAD", "grimble-arch"),
+    ("DECL", "grimble-model"),
     ("DK", "grimble-ci"),
     ("DOC", "frob-obligations"),
     ("DRIFT", "frob-ack"),

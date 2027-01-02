@@ -1,5 +1,6 @@
 grimble = "2";
 module m;
+declare attr timeout: [s];
 
 /// Doc text.
 node n : trusted { clearance Secret;

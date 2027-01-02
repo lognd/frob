@@ -1,5 +1,8 @@
 grimble = "2";
 module m;
+declare attr t1: [req/s];
+declare attr t2: [req/s];
+declare attr t3: [s];
 
 unit rps = req/s;
 unit krps = 1000 req/s;

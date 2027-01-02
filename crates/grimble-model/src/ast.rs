@@ -1002,9 +1002,137 @@ impl UnitAlias {
     }
 }
 
+/// The declared type of an attr key (comptime.md 3.2).
+// frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum AttrType {
+    /// `bool`: `true` or `false`.
+    Bool,
+    /// `int`: a whole number.
+    Int,
+    /// `number`: an exact decimal.
+    Number,
+    /// `str`: a quoted string.
+    Str,
+    /// `date`: a calendar date.
+    Date,
+    /// `flag`: the marker form with no value.
+    Flag,
+    /// `[UNIT]`: a quantity of that unit's dimension; the text keeps its brackets (`[s]`).
+    Unit(String),
+    /// `list<T>`.
+    List(Box<AttrType>),
+    /// `node`, `contract`, `flow` or `claim`: a reference that resolves to one.
+    Ref(&'static str),
+    /// `"a" | "b"`: a closed set of strings.
+    OneOf(Vec<String>),
+}
+
+impl AttrType {
+    /// The canonical spelling, as written in a `declare attr`.
+    // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    #[must_use]
+    pub fn written(&self) -> String {
+        match self {
+            Self::Bool => "bool".to_owned(),
+            Self::Int => "int".to_owned(),
+            Self::Number => "number".to_owned(),
+            Self::Str => "str".to_owned(),
+            Self::Date => "date".to_owned(),
+            Self::Flag => "flag".to_owned(),
+            Self::Unit(u) => u.clone(),
+            Self::List(t) => format!("list<{}>", t.written()),
+            Self::Ref(w) => (*w).to_owned(),
+            Self::OneOf(v) => v
+                .iter()
+                .map(|s| format!("\"{s}\""))
+                .collect::<Vec<_>>()
+                .join(" | "),
+        }
+    }
+}
+
+/// One end of a declared range: a number, a date or a quantity, as written.
+// frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct RangeEnd {
+    /// The number or date text.
+    pub text: String,
+    /// The unit text of a quantity end (`ms`, `[req/s]`), empty for a plain number or date.
+    pub unit: String,
+    /// Where the end is written.
+    pub span: Span,
+}
+
+impl RangeEnd {
+    /// The canonical spelling: a quantity is written with its unit glued on (`500ms`).
+    // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    #[must_use]
+    pub fn written(&self) -> String {
+        format!("{}{}", self.text, self.unit)
+    }
+}
+
+/// A declared range (`in 0..=8`, `in 1..`, `in ..=100`, `in 0..8`).
+// frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct AttrRange {
+    /// The lower end, when written.
+    pub lo: Option<RangeEnd>,
+    /// The upper end, when written.
+    pub hi: Option<RangeEnd>,
+    /// True for `..=` (the upper end is inside); false for `..` (half-open, or no upper end).
+    pub closed: bool,
+}
+
+impl AttrRange {
+    /// The canonical spelling, for example `0..=8`.
+    // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    #[must_use]
+    pub fn written(&self) -> String {
+        let lo = self.lo.as_ref().map(RangeEnd::written).unwrap_or_default();
+        let hi = self.hi.as_ref().map(RangeEnd::written).unwrap_or_default();
+        let dots = if self.closed { "..=" } else { ".." };
+        format!("{lo}{dots}{hi}")
+    }
+}
+
+/// A declared attr key (`declare attr layer: int in 0..=8;`): its type, and its range when one is written.
+// frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct DeclareAttr {
+    /// Unique id within the file.
+    pub id: usize,
+    /// The key.
+    pub key: Ident,
+    /// The declared type.
+    pub ty: AttrType,
+    /// The declared range, when written.
+    pub range: Option<AttrRange>,
+    /// Whole item span.
+    pub span: Span,
+}
+
+impl DeclareAttr {
+    /// The canonical spelling: `declare attr layer: int in 0..=8;`.
+    // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    #[must_use]
+    pub fn written(&self) -> String {
+        let mut out = format!("declare attr {}: {}", self.key.written(), self.ty.written());
+        if let Some(r) = &self.range {
+            out.push_str(" in ");
+            out.push_str(&r.written());
+        }
+        out.push(';');
+        out
+    }
+}
+
 /// A file-level item.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Item {
+    /// `declare attr KEY: TYPE [in RANGE];`
+    Declare(DeclareAttr),
     /// `unit NAME = [NUMBER] UNIT;`
     Unit(UnitAlias),
     /// `include "p" [as P] [outside];`
@@ -1032,6 +1160,7 @@ impl Item {
     /// The item's whole span.
     pub fn span(&self) -> Span {
         match self {
+            Self::Declare(d) => d.span,
             Self::Unit(u) => u.span,
             Self::Include(i) => i.span,
             Self::Entity(e) => e.span,
@@ -1045,6 +1174,7 @@ impl Item {
     /// The comment-attachment id.
     pub fn id(&self) -> usize {
         match self {
+            Self::Declare(d) => d.id,
             Self::Unit(u) => u.id,
             Self::Include(i) => i.id,
             Self::Entity(e) => e.id,

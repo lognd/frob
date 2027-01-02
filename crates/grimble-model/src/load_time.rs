@@ -192,6 +192,21 @@ impl LoadTimeError {
         render::text(self, verbose)
     }
 
+    // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    /// The text view without the `CODE error file:line:col:` prefix: the statement, the labelled lines and
+    /// `see`. A checker that reports through a `Finding` uses this as the message, because the finding
+    /// already carries the code and the place, so the CLI prints the same bytes as the golden text.
+    #[must_use]
+    pub fn message(&self, verbose: bool) -> String {
+        let full = self.render(verbose);
+        let prefix = format!(
+            "{} error {}:{}:{}: ",
+            self.code, self.file, self.line, self.column
+        );
+        full.strip_prefix(&prefix)
+            .map_or(full.clone(), str::to_owned)
+    }
+
     /// The same fields as a JSON object: `code`, `severity`, `file`, `line`, `column`, `anchor`, `message`,
     /// then one key per label. `fix`, `or`, `and`, `blocks` and `frames` (every `in` and `via`, innermost
     /// first, never folded) are arrays; the rest are strings. A repeated single-valued label is joined with

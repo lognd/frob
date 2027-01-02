@@ -1,6 +1,6 @@
 # Load-time evaluation: Zig-style comptime, declared attr types and interfaces for grimble
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** D1 to D18 argued and decided here (section 9); section 13 is open | **Audience:** contributor | **Implementation:** partial (CT0 built; CT1 to CT10 planned; section 11)
+> **Status:** draft | **Owner:** grimble | **Decisions:** D1 to D18 argued and decided here (section 9); section 13 is open | **Audience:** contributor | **Implementation:** partial (CT0 and CT1 built; CT2 to CT10 planned; section 11)
 
 One purpose: answer the owner's four questions about [claim-compaction.md](claim-compaction.md), each with evidence:
 
@@ -1036,7 +1036,7 @@ Each slice lands with its tests, its golden messages and its doc rows, and is us
 | # | Slice | Files (expected) | Acceptance |
 |---|---|---|---|
 | CT0 | **Renderer and golden harness.** (**built**, ticket 01MBAGMJFXEEH3M4B271Y49SF0) The labelled-line format of 6.3, `blocks` folding (R6), chain limit 3 with `--verbose` (R4), JSON fields; a golden runner over `tests/corpus/load_time/*.error` (with `X.grmb` as the quoted source) with expected text | `grimble-model/src/load_time.rs` and `load_time/{codes,render,json}.rs`, `grimble-model/tests/it/load_time.rs` and `load_time_golden.rs` | the harness renders one fixture error byte-for-byte; a change in spacing fails the test |
-| CT1 | **Declarations.** `declare attr`, the types of 3.2, ranges and string sets; every value checked (DECL002, DECL003, DECL004, DECL014, UNIT002 with the declaration); the std pack declares every key the std checker reads; `explain attrs [--suggest]`; this repository's tracked `.grmb` files migrated in the same commit | `parse.rs`, `ast.rs`, `fmt.rs`, `keywords.rs`, a new `decl.rs`, `check.rs`, the std pack | goldens M1, M3, M9, M15, M17; U2, U3, U4, U5, U6 each have a test that now fails loudly; `grimble fmt --check` round-trips; the repository's own models load with no DECL error |
+| CT1 | **Declarations.** (**built**, ticket 01MBAH824487KEMWJR9PFTD2RV) `declare attr`, the types of 3.2, ranges and string sets; every value checked (DECL002, DECL003, DECL004, DECL014, UNIT002 with the declaration); the std pack declares every key the std checker reads; `explain attrs [--suggest]`; this repository's tracked `.grmb` files migrated in the same commit | `parse.rs`, `ast.rs`, `fmt.rs`, `keywords.rs`, a new `decl.rs`, `check.rs`, the std pack | goldens M1, M3, M9, M15, M17; U2, U3, U4, U5, U6 each have a test that now fails loudly; `grimble fmt --check` round-trips; the repository's own models load with no DECL error |
 | CT2 | **Interfaces.** `interface`, supers, `optional`, `implements` in nodes and `extend node`; I1 to I7 (DECL010, DECL013, DECL016, DECL018, DECL019); `explain interface` | `parse.rs`, `decl.rs`, `check.rs`, `explain_view.rs` | goldens M2, M14, M19; a node that implements and lacks a member fails with every missing member listed; U1 has a test that fails loudly |
 | CT3 | **Interface-bound claims.** `never A: I rel B: J where <CC's one comparison>`; domain = implementers; DECL015 for the unbound form; CC's property test (Q1 to Q6) re-run with interfaces; this repository's and lithos's claims migrated | `where_claim.rs`, `fold.rs` | golden M16; the CC equivalence property holds with domain = implementers; lithos's member count stays 557 |
 | CT4 | **Expressions in `where`.** `and`, `or`, `not`, constants, `in`, several keys, reflection, `has` (DECL006, DECL017) | a new `expr.rs`, `where_claim.rs` | golden M12; property test: members equal the pairs for which a reference evaluator of the expression holds, over random models |
@@ -1061,6 +1061,19 @@ Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then 
 - **JSON** has `code`, `severity` (always `error`), `file`, `line`, `column`, `anchor` (`file:line:col`), `message`, one key per label used (`fix`, `or`, `and` and `blocks` are arrays, the rest strings), `frames` (every `in` and `via`, innermost first, never folded) and `see`. The `status: "blocked"` finding rows of 7.5 belong to the slice that blocks items (CT2).
 - **Fixtures.** `X.error` describes the error (`key: value` lines), `X.grmb` is the source the `here` and `and` lines quote (line, column, length; length 0 prints no caret), and `X.expected`, `X.verbose` (optional) and `X.json` are the goldens. `GRMB_BLESS=1` rewrites them. Seeds: M1, M2, M6, M18 and two fold cases; the other samples are added by the slice that raises their code.
 
+
+### 11.2 CT1 as built, and the choices it made
+
+- **What is built.** `declare attr KEY: TYPE [in RANGE];` (top level or inside a system), the types of 3.2 except `key<T>` (CT6; refused with a message naming CT6), ranges and string sets, DECL002, DECL003, DECL004, DECL014, UNIT002 rendered with its declaration, and `explain attrs [--suggest]`. Every error goes through the CT0 renderer. The code is `grimble-model/src/check/decl.rs`, `parse/declare.rs`, and the rule structs `rules/decl002.rs` to `decl014.rs`.
+- **The std set is a code table, not a pack file.** It is built from the unit table's metric keys (`latency` is the key `delay`, `age` is `period`) plus the flags `stateful` and `infer`. For: the std checker and the declaration can not drift, since both read the same table. Against: a pack cannot yet add keys. Chosen: the table, and pack-declared keys wait for CT2 with interfaces. `layer` is not std-declared, because lithos's interface owns it (CT2) and a std row would give DECL014.
+- **UNIT002 on an attr is owned by the declared pass.** For: the error then names the declaration, as M3 shows. Against: two paths raise UNIT rules. Chosen: the old path keeps UNIT001, 003, 004, 005 and 006 (units that do not resolve are not about declarations), and skips UNIT002 for `attr` only.
+- **`declare` is a contextual word.** For: no existing model that uses `declare` as a name breaks. Against: a reserved word reads better in the keyword list. Chosen: contextual, recognised only as the first token of a statement followed by `attr`.
+- **Lexing `[s]`.** A quantity unit in brackets lexes as a unit only after `:` or `<` in a `declare` statement, so list syntax elsewhere is unchanged.
+- **Range checks at parse time.** A half-open `..` is int only, an int range takes whole numbers, an empty range is refused, a quantity bound needs a unit. For: the mistake is reported at the declaration, not at the first use. Against: the parser grows a few semantic checks. Chosen: parse time, since each is a property of the text alone.
+- **Reference types check shape only.** `node`, `contract`, `flow` and `claim` values must be an identifier in CT1. Resolution needs the bound model (CT2 and later). A value's date for a std time key is left to UNIT006.
+- **Samples differ slightly from section 6.** M1, M9 and M17 say `declared at FILE:L:C` where the doc says `(interface crate_node)`, because interfaces are CT2, and M17 has separate `fix` and `or` lines. The format is the same.
+- **Migration.** The corpus `.grmb` files and tests that wrote undeclared attrs gained `declare attr` lines. `stateful` is now a flag, so `attr stateful = false;` is DECL003.
+- **Not verified here.** `gen` (rule pages, embedded docs, README) is owed and was not run; no repository-wide `grimble check` was run for lack of memory.
 
 ## 12. Non-goals
 
@@ -1089,7 +1102,7 @@ Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then 
 
 ## 14. Edits owed to other pages
 
-Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages, when CT1 declares the first DECL rules (CT0 allocated the codes as a table only; 11.1).
+Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages, the embedded docs and the rules README, for the four DECL rule structs CT1 added (11.2).
 
 | Page | Edit |
 |---|---|

@@ -1,5 +1,8 @@
 grimble = "2";
 module m;
+declare attr timeout: [s];
+declare attr idempotency_key: flag;
+declare attr tags: list<str>;
 
 /// The command line.
 node cli : trusted {

@@ -239,6 +239,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
 pub struct Explain {
     rule: String,
     name: Option<String>,
+    suggest: bool,
 }
 
 /// `explain` arguments: a rule id, or `layers`, `links`, `flow NAME`, `outage NODE`, or `rest LABEL`.
@@ -247,7 +248,7 @@ pub struct Explain {
 struct Args {
     #[arg(
         value_name = "RULE",
-        help = "A rule id (CAP002), an error code (E-USAGE), a verb path (vet refresh) or a language or GRL word (ambient, node, is pure); or `links`, `layers`, `flow NAME`, `claim NAME`, `outage NODE`, `rest LABEL`"
+        help = "A rule id (CAP002), an error code (E-USAGE), a verb path (vet refresh) or a language or GRL word (ambient, node, is pure); or `links`, `layers`, `attrs`, `flow NAME`, `claim NAME`, `outage NODE`, `rest LABEL`"
     )]
     rule: String,
     #[arg(
@@ -255,6 +256,11 @@ struct Args {
         help = "The flow, node or label to explain, after `flow`, `claim`, `outage` or `rest`; the second word of a verb path"
     )]
     name: Option<String>,
+    #[arg(
+        long,
+        help = "With `attrs`: print a `declare attr KEY: TYPE;` line for each attr key written but not declared"
+    )]
+    suggest: bool,
 }
 
 impl Command for Explain {
@@ -269,6 +275,7 @@ impl Command for Explain {
         Ok(Self {
             rule: a.rule,
             name: a.name,
+            suggest: a.suggest,
         })
     }
 
@@ -298,6 +305,12 @@ impl Explain {
         let root = || crate::workspace::locate_root(&ctx.cwd);
         let rows = match word.as_str() {
             // `explain links` is a view of the repository, not a rule page (links.md 4.4).
+            // `explain attrs [--suggest]`: the declared attr keys and the ones written but not declared (comptime.md 3).
+            "attrs" => {
+                let files = grimble_check::read_repo_models(&root())
+                    .map_err(crate::workspace::check_error)?;
+                grimble_model::explain_view::attrs(&files, self.suggest)
+            }
             "links" => crate::links_cmd::lines(&root())?,
             "outage" => self.outage_rows(&root())?,
             "rest" => self.rest_rows(&root())?,

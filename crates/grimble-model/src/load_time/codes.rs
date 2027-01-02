@@ -29,6 +29,11 @@ pub const CODES: &[(&str, &str)] = &[
     ("EVAL003", "fail"),
 ];
 
+/// Codes of other families that render in this format because a load-time check raises them
+/// (comptime.md 6.1 reuses `UNIT002`). They are not in [`CODES`] and have no slug here.
+// frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+const REUSED: &[&str] = &["UNIT002"];
+
 /// A code the registry does not list, with the listed code nearest to it.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
@@ -53,6 +58,7 @@ pub(super) fn find(code: &str) -> Result<&'static str, UnknownCode> {
         .iter()
         .find(|(c, _)| *c == code)
         .map(|(c, _)| *c)
+        .or_else(|| REUSED.iter().find(|c| **c == code).copied())
         .ok_or_else(|| UnknownCode {
             given: code.to_owned(),
             closest: nearest(code),

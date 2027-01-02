@@ -1,5 +1,6 @@
 grimble = "2";
 module m;
+declare attr note: str;
 node a : foreign { clearance Secret;
 }
 node b : trusted { clearance Secret;

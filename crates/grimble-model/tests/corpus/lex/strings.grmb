@@ -1,5 +1,8 @@
 grimble = "2";
 module m;
+declare attr s1: str;
+declare attr s2: str;
+declare attr s3: str;
 
 node a : trusted { clearance Secret;
   attr s1 = "plain";

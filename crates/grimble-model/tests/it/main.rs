@@ -13,6 +13,7 @@ mod cycle1_decls;
 mod cycle1_spellings;
 mod dated_grant;
 mod debt_forms;
+mod decl;
 mod deleted_words;
 mod double;
 mod explain_view;

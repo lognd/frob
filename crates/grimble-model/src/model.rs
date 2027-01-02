@@ -738,7 +738,11 @@ fn walk_items<'a>(
                     ctx.pop();
                 }
             }
-            Item::Include(_) | Item::Unit(_) | Item::Ceiling(_) | Item::Hole { .. } => {}
+            Item::Include(_)
+            | Item::Declare(_)
+            | Item::Unit(_)
+            | Item::Ceiling(_)
+            | Item::Hole { .. } => {}
         }
     }
 }

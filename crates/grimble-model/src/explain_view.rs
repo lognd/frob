@@ -337,6 +337,14 @@ fn verdict_lines(total: usize, verdicts: &[MemberVerdict]) -> Vec<String> {
     out
 }
 
+// frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+/// `grimble explain attrs [--suggest]`: every declared attr key with its type, then the keys the model writes
+/// that no `declare attr` names (comptime.md 3.4). Pure.
+#[must_use]
+pub fn attrs(files: &ModelFiles, suggest: bool) -> Vec<String> {
+    crate::check::attrs_page(files, suggest)
+}
+
 // frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
 /// `grimble explain claim NAME`: the domain table with derived ranks, the member count, the refuted members folded by
 /// root and the undecided members folded by reason, and the approval state; `None` when no `where` claim has that name.

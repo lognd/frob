@@ -1,5 +1,7 @@
 grimble = "2";
 module m;
+declare attr t1: [B/(req*s)];
+declare attr t2: [req*s];
 
 node a : trusted { clearance Secret;
   attr t1 = 3 KiB/req/s;

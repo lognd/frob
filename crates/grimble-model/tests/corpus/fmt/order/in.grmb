@@ -1,5 +1,7 @@
 grimble = "2";
 module m;
+declare attr z: int;
+declare attr a: int;
 
 claim c { never a flows to b; }
 artifact v : requirements { ref "d.md#r"; }

@@ -1,5 +1,6 @@
 grimble = "2";
 module m;
+declare attr other: [B];
 
 node a : trusted { clearance Secret;
   attr period = 5 KiB;

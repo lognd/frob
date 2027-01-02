@@ -66,6 +66,7 @@ pub const KEYWORDS: &[&str] = &[
 /// from here.
 pub const CONTEXTUAL_WORDS: &[&str] = &[
     "ceiling",
+    "declare",
     "key",
     "lang",
     "outside",
