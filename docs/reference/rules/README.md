@@ -845,6 +845,7 @@
 | [UNIT012](UNIT012.md) | unit-prefix-case-confusable | error | manual | P+ | false | Two ends of one range name units that differ only in the case of a prefix. |
 | [UNIT013](UNIT013.md) | unit-detached | error | manual | P+ | false | A space separates a number from its unit. |
 | [UNIT014](UNIT014.md) | unit-interval-half-open | error | manual | P+ | false | A half-open range is written on a quantity. |
+| [UNIT016](UNIT016.md) | unit-representation | error | manual | P+ | false | A quantity type takes no representation. |
 
 ## UNITY
 
