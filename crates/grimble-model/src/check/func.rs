@@ -45,7 +45,10 @@ fn rename(e: &mut WhereExpr, from: &str, to: &str) {
         }
     };
     match &mut e.kind {
-        ExprKind::Or(l, r) | ExprKind::And(l, r) | ExprKind::Cmp(_, l, r) => {
+        ExprKind::Or(l, r)
+        | ExprKind::And(l, r)
+        | ExprKind::Cmp(_, l, r)
+        | ExprKind::Arith(_, l, r) => {
             rename(l, from, to);
             rename(r, from, to);
         }
