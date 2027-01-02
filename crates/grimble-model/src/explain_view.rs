@@ -342,7 +342,7 @@ fn verdict_lines(total: usize, verdicts: &[MemberVerdict]) -> Vec<String> {
 }
 
 // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
-/// `grimble explain attrs [--suggest]`: every declared attr key with its type, then the keys the model writes
+/// `grimble explain attrs [suggest]`: every declared attr key with its type, then the keys the model writes
 /// that no `declare attr` names (comptime.md 3.4). Pure.
 #[must_use]
 pub fn attrs(files: &ModelFiles, suggest: bool) -> Vec<String> {

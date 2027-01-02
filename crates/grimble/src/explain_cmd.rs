@@ -251,7 +251,6 @@ static PAGES: &[Page] = gob_cli::rule_pages![
 pub struct Explain {
     rule: String,
     name: Option<String>,
-    suggest: bool,
 }
 
 /// `explain` arguments: a rule id, or `layers`, `links`, `flow NAME`, `outage NODE`, or `rest LABEL`.
@@ -265,14 +264,9 @@ struct Args {
     rule: String,
     #[arg(
         value_name = "NAME",
-        help = "The flow, node or label to explain, after `flow`, `claim`, `outage` or `rest`; the second word of a verb path"
+        help = "The flow, node or label to explain, after `flow`, `claim`, `outage` or `rest`; `suggest` after `attrs` prints a `declare attr KEY: TYPE;` line for each attr key written but not declared; the second word of a verb path"
     )]
     name: Option<String>,
-    #[arg(
-        long,
-        help = "With `attrs`: print a `declare attr KEY: TYPE;` line for each attr key written but not declared"
-    )]
-    suggest: bool,
 }
 
 impl Command for Explain {
@@ -287,7 +281,6 @@ impl Command for Explain {
         Ok(Self {
             rule: a.rule,
             name: a.name,
-            suggest: a.suggest,
         })
     }
 
@@ -317,11 +310,11 @@ impl Explain {
         let root = || crate::workspace::locate_root(&ctx.cwd);
         let rows = match word.as_str() {
             // `explain links` is a view of the repository, not a rule page (links.md 4.4).
-            // `explain attrs [--suggest]`: the declared attr keys and the ones written but not declared (comptime.md 3).
+            // `explain attrs [suggest]`: the declared attr keys and the ones written but not declared (comptime.md 3).
             "attrs" => {
                 let files = grimble_check::read_repo_models(&root())
                     .map_err(crate::workspace::check_error)?;
-                grimble_model::explain_view::attrs(&files, self.suggest)
+                grimble_model::explain_view::attrs(&files, self.name.as_deref() == Some("suggest"))
             }
             // `explain interface [NAME]`: the interfaces of the model (comptime.md 4.4).
             "interface" => {

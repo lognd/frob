@@ -1053,7 +1053,7 @@ struct Undeclared {
     ty: String,
 }
 
-/// The page of `explain attrs [--suggest]`: every declared key with its type and where it was declared, then
+/// The page of `explain attrs [suggest]`: every declared key with its type and where it was declared, then
 /// the keys the model writes that no declaration names. With `suggest`, each of those gets the `declare attr`
 /// line its first value suggests, so a model written before declarations migrates by pasting them.
 // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
@@ -1139,7 +1139,7 @@ pub fn attrs_page(files: &crate::model::ModelFiles, suggest: bool) -> Vec<String
         }
         if !suggest {
             out.push(
-                "next: `grimble explain attrs --suggest` prints a `declare attr` line for each"
+                "next: `grimble explain attrs suggest` prints a `declare attr` line for each"
                     .to_owned(),
             );
         }

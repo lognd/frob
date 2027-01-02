@@ -77,7 +77,6 @@ Flags a verb declares itself:
 | `config diff` | `--base <REF>` | The ref whose policy is the baseline |
 | `config diff` | `--head <REF>` | The ref to compare (default: the working copy) |
 | `config show` | `--for <FILE>` | File to explain, relative to the current directory |
-| `explain` | `--suggest` | With `attrs`: print a `declare attr KEY: TYPE;` line for each attr key written but not declared |
 | `fmt` | `--check` | Report unformatted files and exit 1 instead of rewriting them |
 | `graph show` | `--mermaid` | Print mermaid sequence, activity and use-case diagrams of the planning model |
 | `next` | `--all` | List every step, not only the first three |
