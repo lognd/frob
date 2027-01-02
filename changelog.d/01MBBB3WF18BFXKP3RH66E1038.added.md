@@ -1,0 +1,1 @@
+Grimble conditions can now use `>` and `>=` and unary minus (`-attr wait of A < -20d`), written back as written and evaluated exactly, and a `some` or `no` variable named like a node is DECL012 with the quantifier rewritten under a fresh name (comptime.md CT8a, 11.8).

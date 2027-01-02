@@ -151,6 +151,33 @@ pub(crate) fn evaluate(
     })
 }
 
+// frob:ticket 01MBBB3WF18BFXKP3RH66E1038
+/// `-value` as a carrier named `written`: a number or a quantity keeps its kind, a date has no negative.
+pub(crate) fn negate(value: &Carrier, written: &str) -> Result<Carrier, String> {
+    let minus_one = Exact {
+        value: Rational::new(-1, 1).ok_or("a value that does not fit exact arithmetic")?,
+        dim: crate::units::Dimension::zero(builtin().bases().len()),
+    };
+    let one = Carrier {
+        full: "-1".to_owned(),
+        printed: "-1".to_owned(),
+        number: None,
+        measure: Measure::Exact(minus_one, None),
+    };
+    if date_seconds(&value.printed).is_some() && matches!(value.measure, Measure::Other) {
+        return Err(report(
+            &format!("attr-undecided: `{written}` cannot be computed"),
+            &format!("`{written}`"),
+            (
+                "a number or a quantity after `-`",
+                &format!("`{}` is a date, a point in time", value.printed),
+                "take the difference of two dates: `A - B`",
+            ),
+        ));
+    }
+    evaluate(ArithOp::Mul, (&one, value), written)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -16,6 +16,20 @@ use crate::span::Span;
 
 mod arith;
 
+/// The first attr key read through the variable `var` in `e`.
+fn body_key(e: &WhereExpr, var: &str) -> Option<String> {
+    let mut found = None;
+    e.visit(&mut |x| {
+        if let ExprKind::Attr(k, v) = &x.kind
+            && v.text == var
+            && found.is_none()
+        {
+            found = Some(k.text.clone());
+        }
+    });
+    found
+}
+
 /// What a term is, as far as the comparisons care.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Ty {
@@ -130,14 +144,17 @@ impl Scope<'_> {
 }
 
 impl Checker<'_> {
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
     /// `some V: I where E` and `no V: I where E`: `I` must be an interface and `E` a bool with `V` bound to it.
     fn quant_type(
         &mut self,
         sc: &Scope<'_>,
+        expr: &WhereExpr,
         (quant, var, iface): (Quant, &Ident, &Ident),
         body: &WhereExpr,
     ) -> Ty {
+        self.shadowed_variable(sc, expr, var);
         if !self.ifaces.contains_key(&iface.text) {
             let says = format!(
                 "{} quantifies over `{}`, which is not an interface",
@@ -148,6 +165,40 @@ impl Checker<'_> {
         }
         self.expect_bool(&sc.inside(var, iface), body, quant.word());
         Ty::Bool
+    }
+
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
+    /// DECL012: a quantifier variable with the name of a node makes `attr K of V` ambiguous.
+    fn shadowed_variable(&mut self, sc: &Scope<'_>, expr: &WhereExpr, var: &Ident) {
+        let Some(node) = self.node_named(&var.text) else {
+            return;
+        };
+        let used: BTreeSet<&str> = sc.bound.iter().map(|(n, _)| *n).collect();
+        let fresh = self.fresh_name(&used);
+        let mut renamed = expr.clone();
+        super::func::rename(&mut renamed, &var.text, fresh);
+        let read = body_key(expr, &var.text).map_or_else(
+            || "a read".to_owned(),
+            |k| format!("`attr {k} of {}`", var.text),
+        );
+        let e = self
+            .load_error(
+                "DECL012",
+                sc.file,
+                var.span,
+                &format!(
+                    "variable `{}` has the same name as node `{node}`, so {read} is ambiguous",
+                    var.text
+                ),
+            )
+            .map(|e| self.quote(e, sc.file, var.span))
+            .map(|e| {
+                e.with(
+                    Label::Fix,
+                    &format!("rename the variable: `{}`", renamed.written()),
+                )
+            });
+        self.raise_load(e, sc.file, var.span, sc.anchor);
     }
 
     // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
@@ -307,6 +358,7 @@ impl Checker<'_> {
         self.raise_load(err, sc.file, at, sc.anchor);
     }
 
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     /// The type of `e`, raising DECL006, DECL002 and MDL006 on the way.
     pub(super) fn type_of(&mut self, sc: &Scope<'_>, e: &WhereExpr) -> Ty {
         match &e.kind {
@@ -326,7 +378,7 @@ impl Checker<'_> {
             },
             ExprKind::Call(name, args) => self.call_type(sc, e, name, args),
             ExprKind::Quant(quant, var, iface, body) => {
-                self.quant_type(sc, (*quant, var, iface), body)
+                self.quant_type(sc, e, (*quant, var, iface), body)
             }
             ExprKind::Ref(p) => {
                 if self.ambiguous_name(sc, p) {
@@ -364,6 +416,10 @@ impl Checker<'_> {
                 self.expect_bool(sc, x, "not");
                 Ty::Bool
             }
+            ExprKind::Neg(x) => {
+                let t = self.type_of(sc, x);
+                self.neg_type(sc, e, &t)
+            }
             ExprKind::And(l, r) | ExprKind::Or(l, r) => {
                 let op = if matches!(e.kind, ExprKind::And(..)) {
                     "and"
@@ -383,31 +439,35 @@ impl Checker<'_> {
                 self.check_cmp(sc, e.span, *op, (&lt, &rt), (l, r));
                 Ty::Bool
             }
-            ExprKind::In(t, items) => {
-                let tt = self.type_of(sc, t);
-                for i in items {
-                    let it = self.type_of(sc, i);
-                    if !tt.comparable(&it) {
-                        self.mismatch(
-                            sc,
-                            i.span,
-                            &format!(
-                                "{} tests {} against {} with `in`",
-                                sc.what,
-                                article(&tt.name()),
-                                article(&it.name())
-                            ),
-                            (
-                                &format!("every item of the list to be {}", article(&tt.name())),
-                                &format!("`{}` is {}", i.written(), article(&it.name())),
-                                "write items of the type the left side has",
-                            ),
-                        );
-                    }
-                }
-                Ty::Bool
+            ExprKind::In(t, items) => self.in_type(sc, t, items),
+        }
+    }
+
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
+    /// `T in [A, B, ...]`: every item must be comparable with `T`.
+    fn in_type(&mut self, sc: &Scope<'_>, t: &WhereExpr, items: &[WhereExpr]) -> Ty {
+        let tt = self.type_of(sc, t);
+        for i in items {
+            let it = self.type_of(sc, i);
+            if !tt.comparable(&it) {
+                self.mismatch(
+                    sc,
+                    i.span,
+                    &format!(
+                        "{} tests {} against {} with `in`",
+                        sc.what,
+                        article(&tt.name()),
+                        article(&it.name())
+                    ),
+                    (
+                        &format!("every item of the list to be {}", article(&tt.name())),
+                        &format!("`{}` is {}", i.written(), article(&it.name())),
+                        "write items of the type the left side has",
+                    ),
+                );
             }
         }
+        Ty::Bool
     }
 
     /// `and`, `or` and `not` take bools.
@@ -431,6 +491,7 @@ impl Checker<'_> {
         }
     }
 
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     fn check_cmp(
         &mut self,
         sc: &Scope<'_>,
@@ -440,7 +501,9 @@ impl Checker<'_> {
         (l, r): (&WhereExpr, &WhereExpr),
     ) {
         let shown = format!("{} {} {}", l.written(), op.text(), r.written());
-        if matches!(op, CmpOp::Lt | CmpOp::Le) && !(lt.ordered() && rt.ordered()) {
+        if matches!(op, CmpOp::Lt | CmpOp::Le | CmpOp::Gt | CmpOp::Ge)
+            && !(lt.ordered() && rt.ordered())
+        {
             let bad = if lt.ordered() { (r, rt) } else { (l, lt) };
             self.mismatch(
                 sc,

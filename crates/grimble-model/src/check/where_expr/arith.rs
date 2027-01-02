@@ -71,6 +71,34 @@ struct Finding<'a> {
 }
 
 impl Checker<'_> {
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
+    /// The type of `-E`: an int, a number or a quantity keeps its type; anything else is DECL006 (a date has no negative).
+    pub(super) fn neg_type(&mut self, sc: &Scope<'_>, expr: &WhereExpr, t: &Ty) -> Ty {
+        let crate::ast::ExprKind::Neg(inner) = &expr.kind else {
+            return Ty::Broken;
+        };
+        if *t == Ty::Broken || t.is_scalar() || matches!(t, Ty::Unit(..)) {
+            return t.clone();
+        }
+        let says = format!(
+            "claim `{}` computes `{}`, and {} has no negative",
+            sc.claim,
+            expr.written(),
+            super::article(&t.name())
+        );
+        self.mismatch(
+            sc,
+            expr.span,
+            &says,
+            (
+                "an int, number or quantity after `-`",
+                &format!("`{}` is {}", inner.written(), super::article(&t.name())),
+                "negate a number or a quantity, or take the difference of two dates: `A - B`",
+            ),
+        );
+        Ty::Broken
+    }
+
     // frob:ticket 01MBB4N4VCXQ86QY72GREHKBSY
     /// The type of `L op R`, raising the findings the operands earn (and `Ty::Broken` after one).
     pub(super) fn arith_type(

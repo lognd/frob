@@ -43,12 +43,14 @@ impl WhereExpr {
         }
     }
 
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     fn show(&self, outer: u8) -> String {
         let me = self.strength();
         let text = match &self.kind {
             ExprKind::Or(l, r) => format!("{} or {}", l.show(1), r.show(2)),
             ExprKind::And(l, r) => format!("{} and {}", l.show(2), r.show(3)),
             ExprKind::Not(e) => format!("not {}", e.show(3)),
+            ExprKind::Neg(e) => format!("-{}", e.show(7)),
             ExprKind::Cmp(op, l, r) => format!("{} {} {}", l.show(5), op.text(), r.show(5)),
             ExprKind::Arith(op, l, r) => {
                 let own = if op.is_product() { 6 } else { 5 };
@@ -92,6 +94,7 @@ impl WhereExpr {
         }
     }
 
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     /// Calls `f` on this expression and every expression inside it, outside in.
     pub fn visit<'a>(&'a self, f: &mut impl FnMut(&'a WhereExpr)) {
         f(self);
@@ -103,7 +106,7 @@ impl WhereExpr {
                 l.visit(f);
                 r.visit(f);
             }
-            ExprKind::Not(e) | ExprKind::Quant(_, _, _, e) => e.visit(f),
+            ExprKind::Not(e) | ExprKind::Neg(e) | ExprKind::Quant(_, _, _, e) => e.visit(f),
             ExprKind::In(t, items) => {
                 t.visit(f);
                 for i in items {
@@ -401,6 +404,7 @@ impl<'i> Eval<'i> {
         Self::carrier(full, value_text(&Value::Str(s.to_owned())), Measure::Other)
     }
 
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     /// The value of a term as a carrier, or why it is missing.
     fn value(&self, e: &WhereExpr, pair: (&str, &str)) -> Result<Carrier, String> {
         let written = e.written();
@@ -457,6 +461,7 @@ impl<'i> Eval<'i> {
                 Self::carrier(&written, full, Measure::Other)
             }
             ExprKind::Lit(val) => Self::carrier(&written, value_text(val), measure_of(val)),
+            ExprKind::Neg(x) => crate::expr_arith::negate(&self.value(x, pair)?, &written)?,
             ExprKind::Arith(op, l, r) => crate::expr_arith::evaluate(
                 *op,
                 (&self.value(l, pair)?, &self.value(r, pair)?),

@@ -8,6 +8,7 @@ mod claim;
 mod config_clause;
 mod corpus;
 mod critical;
+mod ct8a;
 mod cycle1_chains;
 mod cycle1_decls;
 mod cycle1_spellings;

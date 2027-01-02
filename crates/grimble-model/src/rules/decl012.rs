@@ -1,4 +1,4 @@
-//! DECL012: A fn parameter has the same name as a node.
+//! DECL012: A fn parameter or quantifier variable has the same name as a node.
 
 // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
 
@@ -6,7 +6,7 @@ use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::MdlHost;
 
-/// A fn parameter has the same name as a node.
+/// A fn parameter or quantifier variable has the same name as a node.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "DECL012",

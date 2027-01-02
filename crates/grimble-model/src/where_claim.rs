@@ -228,6 +228,7 @@ pub(crate) fn problem(file: usize, span: Span, m: &str) -> Problem {
     }
 }
 
+// frob:ticket 01MBBB3WF18BFXKP3RH66E1038
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
 /// The carrier a node gives a `where` claim, or `None` when it has no such attribute; its problems go to `problems`.
 fn carrier(
@@ -236,7 +237,7 @@ fn carrier(
     problems: &mut Vec<Problem>,
     bound: bool,
 ) -> Option<Carrier> {
-    let numeric = matches!(spec.cmp, CmpOp::Lt | CmpOp::Le);
+    let numeric = matches!(spec.cmp, CmpOp::Lt | CmpOp::Le | CmpOp::Gt | CmpOp::Ge);
     let mut measure = Measure::Other;
     let Some((span, value)) = rec.entity.clauses.iter().find_map(|c| match &c.kind {
         ClauseKind::Attr { key, value } if key.text == spec.key => Some((c.span, value)),
@@ -504,6 +505,7 @@ fn all_nodes(idx: &Index<'_>) -> BTreeSet<String> {
     implementers(idx, "node")
 }
 
+// frob:ticket 01MBBB3WF18BFXKP3RH66E1038
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 /// Whether the comparison holds between the left and right values. Two measures compare exactly after scaling, and only
 /// within one dimension and kind; anything else is a `Clash`, never `false`. `=` and `!=` on values that are not numbers
@@ -526,11 +528,14 @@ pub(crate) fn compare(cmp: CmpOp, l: &Carrier, r: &Carrier) -> Result<bool, Clas
         _ => match cmp {
             CmpOp::Eq => Ok(l.printed == r.printed),
             CmpOp::Ne => Ok(l.printed != r.printed),
-            CmpOp::Lt | CmpOp::Le => Err(Clash::NotNumber(matches!(l.measure, Measure::Other))),
+            CmpOp::Lt | CmpOp::Le | CmpOp::Gt | CmpOp::Ge => {
+                Err(Clash::NotNumber(matches!(l.measure, Measure::Other)))
+            }
         },
     }
 }
 
+// frob:ticket 01MBBB3WF18BFXKP3RH66E1038
 /// Whether `cmp` holds for the order of the left value against the right.
 fn holds(cmp: CmpOp, ord: std::cmp::Ordering) -> bool {
     match cmp {
@@ -538,6 +543,8 @@ fn holds(cmp: CmpOp, ord: std::cmp::Ordering) -> bool {
         CmpOp::Le => ord.is_le(),
         CmpOp::Eq => ord.is_eq(),
         CmpOp::Ne => ord.is_ne(),
+        CmpOp::Gt => ord.is_gt(),
+        CmpOp::Ge => ord.is_ge(),
     }
 }
 

@@ -1744,6 +1744,7 @@ impl Parser<'_> {
         })
     }
 
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
     /// `where attr K of V1 CMP attr K of V2` after `never A depends on B` / `never A flows to B`
     /// (claim-compaction.md 4.1). The variables and the shared key are checked where the model is
@@ -1771,6 +1772,7 @@ impl Parser<'_> {
         if let ExprKind::Cmp(cmp, l, r) = &expr.kind
             && let (ExprKind::Attr(lk, lv), ExprKind::Attr(rk, rv)) = (&l.kind, &r.kind)
             && lk.text == rk.text
+            && !matches!(cmp, CmpOp::Gt | CmpOp::Ge)
         {
             return Ok(ClaimWhat::Where {
                 depends,
@@ -1830,8 +1832,9 @@ impl Parser<'_> {
         Ok(Some(self.name("an interface name")?))
     }
 
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
-    /// The comparison of a `where` claim: `<`, `<=`, `=` or `!=`; `>` and `>=` name the swapped form.
+    /// The comparison of a `where` claim: `<`, `<=`, `=`, `!=`, `>` or `>=`.
     fn where_cmp(&mut self) -> PResult<CmpOp> {
         let t = self.peek().clone();
         let op = match t.tok {
@@ -1839,20 +1842,9 @@ impl Parser<'_> {
             Tok::P(Punct::Le) => CmpOp::Le,
             Tok::P(Punct::Eq) => CmpOp::Eq,
             Tok::P(Punct::Ne) => CmpOp::Ne,
-            Tok::P(Punct::Gt | Punct::Ge) => {
-                let (from, to) = if t.tok == Tok::P(Punct::Gt) {
-                    (">", "<")
-                } else {
-                    (">=", "<=")
-                };
-                return fail(
-                    t.span,
-                    format!(
-                        "`{from}` is not a `where` comparison; swap the operands and write `{to}`, for example `attr layer of B {to} attr layer of A`; see `grimble explain where`"
-                    ),
-                );
-            }
-            _ => return self.unexpected("`<`, `<=`, `=` or `!=`"),
+            Tok::P(Punct::Gt) => CmpOp::Gt,
+            Tok::P(Punct::Ge) => CmpOp::Ge,
+            _ => return self.unexpected("`<`, `<=`, `=`, `!=`, `>` or `>=`"),
         };
         self.bump();
         Ok(op)

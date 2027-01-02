@@ -36,9 +36,10 @@ fn calls_of(f: &FnDecl) -> Vec<(String, Span)> {
     out
 }
 
+// frob:ticket 01MBBB3WF18BFXKP3RH66E1038
 /// `e` with every mention of the name `from` written `to`.
 // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
-fn rename(e: &mut WhereExpr, from: &str, to: &str) {
+pub(super) fn rename(e: &mut WhereExpr, from: &str, to: &str) {
     let fix = |i: &mut Ident| {
         if i.text == from {
             to.clone_into(&mut i.text);
@@ -52,7 +53,7 @@ fn rename(e: &mut WhereExpr, from: &str, to: &str) {
             rename(l, from, to);
             rename(r, from, to);
         }
-        ExprKind::Not(x) => rename(x, from, to),
+        ExprKind::Not(x) | ExprKind::Neg(x) => rename(x, from, to),
         ExprKind::Quant(_, v, _, body) => {
             fix(v);
             rename(body, from, to);
@@ -248,22 +249,21 @@ impl Checker<'_> {
         self.guards(&sc, &f.body, &Facts::new());
     }
 
-    /// DECL012: a parameter with the name of a node.
-    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
-    fn shadow_check(&mut self, info: &FnInfo, param: &Ident, anchor: &str) {
-        let f = &info.decl;
-        let clash = self
-            .idx
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
+    /// The full name of a node that `name` is, or the last segment of.
+    pub(super) fn node_named(&self, name: &str) -> Option<String> {
+        self.idx
             .entities
             .iter()
             .filter(|r| r.entity.kind == EntityKind::Node)
             .map(|r| r.full.clone())
-            .find(|full| *full == param.text || full.rsplit('.').next() == Some(&param.text));
-        let Some(node) = clash else {
-            return;
-        };
-        let used: BTreeSet<&str> = f.params.iter().map(|p| p.name.text.as_str()).collect();
-        let fresh = ["n", "m", "x", "p", "q"]
+            .find(|full| full == name || full.rsplit('.').next() == Some(name))
+    }
+
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
+    /// A short name that no node ends with and `used` lacks, for a renamed parameter or variable.
+    pub(super) fn fresh_name(&self, used: &BTreeSet<&str>) -> &'static str {
+        ["n", "m", "x", "p", "q"]
             .into_iter()
             .find(|c| {
                 !used.contains(c)
@@ -273,7 +273,19 @@ impl Checker<'_> {
                         .iter()
                         .any(|r| r.full.rsplit('.').next() == Some(c))
             })
-            .unwrap_or("v");
+            .unwrap_or("v")
+    }
+
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
+    /// DECL012: a parameter with the name of a node.
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    fn shadow_check(&mut self, info: &FnInfo, param: &Ident, anchor: &str) {
+        let f = &info.decl;
+        let Some(node) = self.node_named(&param.text) else {
+            return;
+        };
+        let used: BTreeSet<&str> = f.params.iter().map(|p| p.name.text.as_str()).collect();
+        let fresh = self.fresh_name(&used);
         let mut renamed = f.clone();
         for p in &mut renamed.params {
             if p.name.text == param.text {

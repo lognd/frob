@@ -56,7 +56,7 @@ pub enum Punct {
     // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
     /// `<` (the `where` comparison, claim-compaction.md 4.1)
     Lt,
-    /// `>` (refused in a `where` claim with a swap-the-operands fix line)
+    /// `>`
     Gt,
     // frob:ticket 01MBB4N4VCXQ86QY72GREHKBSY
     /// `+` (arithmetic in a `where` condition)

@@ -304,14 +304,6 @@ fn near_misses_are_refused_with_the_canonical_form() {
             "quantifies over the nodes that carry the attr",
         ),
         (
-            "never A: layered depends on B: layered where attr layer of A > attr layer of B;",
-            "swap the operands and write `<`",
-        ),
-        (
-            "never A: layered depends on B: layered where attr layer of A >= attr layer of B;",
-            "swap the operands and write `<=`",
-        ),
-        (
             "never A depends on B where A.layer <= B.layer;",
             "attr KEY of VAR",
         ),

@@ -396,7 +396,7 @@ pub enum FamilyEnd {
 }
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
-/// The comparison of a `where` claim (claim-compaction.md 4.1); `>` and `>=` are refused with a swap-the-operands fix line.
+/// The comparison of a `where` claim (claim-compaction.md 4.1); `>` and `>=` are built in expression form (comptime.md 11.8).
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum CmpOp {
     /// `<`
@@ -407,6 +407,10 @@ pub enum CmpOp {
     Eq,
     /// `!=`
     Ne,
+    /// `>`
+    Gt,
+    /// `>=`
+    Ge,
 }
 
 impl CmpOp {
@@ -417,6 +421,8 @@ impl CmpOp {
             Self::Le => "<=",
             Self::Eq => "=",
             Self::Ne => "!=",
+            Self::Gt => ">",
+            Self::Ge => ">=",
         }
     }
 }
@@ -474,8 +480,10 @@ pub enum ExprKind {
     And(Box<WhereExpr>, Box<WhereExpr>),
     /// `not E`.
     Not(Box<WhereExpr>),
-    /// `L < R`, `L <= R`, `L = R`, `L != R`.
+    /// `L < R`, `L <= R`, `L = R`, `L != R`, `L > R`, `L >= R`.
     Cmp(CmpOp, Box<WhereExpr>, Box<WhereExpr>),
+    /// `-E`: the negation of a number or a quantity (comptime.md 11.8).
+    Neg(Box<WhereExpr>),
     /// `L + R`, `L - R`, `L * R`, `L / R` over numbers, quantities and dates (types-quartzite.md 4.3).
     Arith(ArithOp, Box<WhereExpr>, Box<WhereExpr>),
     /// `T in [A, B, ...]`.

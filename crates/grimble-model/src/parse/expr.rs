@@ -172,6 +172,7 @@ impl Parser<'_> {
         }
     }
 
+    // frob:ticket 01MBBB3WF18BFXKP3RH66E1038
     // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
     fn where_term_expr(&mut self) -> PResult<WhereExpr> {
         let t = self.peek().clone();
@@ -181,6 +182,11 @@ impl Parser<'_> {
             kind,
         };
         match &t.tok {
+            Tok::P(Punct::Minus) => {
+                self.bump();
+                let e = self.where_term_expr()?;
+                Ok(mk(e.span, ExprKind::Neg(Box::new(e))))
+            }
             Tok::P(Punct::LParen) => {
                 self.bump();
                 let e = self.where_expr()?;
