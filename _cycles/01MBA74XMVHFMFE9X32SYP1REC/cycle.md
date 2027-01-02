@@ -4,7 +4,6 @@ start = "2027-01-02"
 end = "2027-01-03"
 goal = "0.533.14: green staging CI, GRL S8 twin, smell rule backtests, lithos compact claims"
 state = "planned"
-tickets = ["01M9NKG5TNHV5VEX858FDKYKRP"]
 created = "2027-01-02T03:30:00Z"
-updated = "2027-01-02T06:16:33Z"
+updated = "2027-01-02T06:16:34Z"
 +++
