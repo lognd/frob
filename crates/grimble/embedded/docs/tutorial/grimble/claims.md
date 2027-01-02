@@ -3,7 +3,7 @@ id: claims
 title: Claim what must never happen
 status: built
 next: usecases | Say why, as goals
-defs: 1af32c5945c6ccd0
+defs: dc381e44e3360fc1
 ---
 
 A claim states a promise about the flows and the check decides it: `never A depends on B`, `A depends on B only via C`, `A flows to B`, and the budget `bound fan_out` (also fan_in, writers and units_used). Here the flow cut skips the gateway, so three claims fail, one cannot be measured, and one budget is above what is measured. The claims r and a hold and print nothing:
