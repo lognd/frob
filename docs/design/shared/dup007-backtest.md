@@ -1,5 +1,7 @@
 # DUP007 backtest over this repo's history
 
+> **Status:** draft | **Owner:** frob, grimble | **Audience:** contributor | **Written:** 2027-01-02 against `origin/working`. Measurement note; it changes no threshold.
+
 Ticket 01MBA6Z28ZNPEQR4Y7J1CQQ4JN. Closes the backtest asked for in row T5 of [smell-litmus-research.md](smell-litmus-research.md) (section 3.5 defines the rule).
 
 ## Harness

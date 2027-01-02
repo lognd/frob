@@ -210,6 +210,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/discoverability.md](design/shared/discoverability.md) | Discoverability: every feature reachable from `--help` by breadcrumbs | draft | gob |
 | [design/shared/documentation.md](design/shared/documentation.md) | Documentation: what is written, what is generated, and where rationale lives | current | gob |
 | [design/shared/drift-lock-v2.md](design/shared/drift-lock-v2.md) | Drift lock v2: one lock model for every doc, code and generated link | draft | gob |
+| [design/shared/dup007-backtest.md](design/shared/dup007-backtest.md) | DUP007 backtest over this repo's history | draft | frob, grimble |
 | [design/shared/grl-spec.md](design/shared/grl-spec.md) | GRL: the grimble rule language | draft | grimble |
 | [design/shared/grl-v2/01-foundations.md](design/shared/grl-v2/01-foundations.md) | 01. Foundations from mathematics | draft | grimble |
 | [design/shared/grl-v2/02-prior-art.md](design/shared/grl-v2/02-prior-art.md) | 02. Prior art: what to steal and what to avoid | draft | grimble |
@@ -221,6 +222,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/grl-v2/07-roadmap.md](design/shared/grl-v2/07-roadmap.md) | 07. Implementation roadmap and experiments | draft | grimble |
 | [design/shared/grl-v2/08-migration.md](design/shared/grl-v2/08-migration.md) | 08. Migrating a v1 rule to the v2 surface | draft | grimble |
 | [design/shared/grl-v2/README.md](design/shared/grl-v2/README.md) | GRL v2: design from first principles | draft | grimble |
+| [design/shared/lithos-cochange-experiment.md](design/shared/lithos-cochange-experiment.md) | lithos co-change experiment: HIST001 to HIST003 against the section 4 predictions | draft | frob, grimble |
 | [design/shared/open-points-2026-12/00-START-HERE.md](design/shared/open-points-2026-12/00-START-HERE.md) | Start here: what is decided, what to build, what the owner has to say | draft | frob |
 | [design/shared/open-points-2026-12/01-crunk.md](design/shared/open-points-2026-12/01-crunk.md) | Crunk: sixteen decisions | draft | crunk |
 | [design/shared/open-points-2026-12/02-crunk-rules.md](design/shared/open-points-2026-12/02-crunk-rules.md) | Crunk: the rules | draft | crunk |

@@ -578,7 +578,7 @@ Ticket-sized; none is started.
 | T2 | R7 on the substrate (3.9): `--cochange` prints s, c, L and a ripple column with the new defaults; `--window all` | S | T1 | this repo lists the 45 pairs of 5.8 instead of the 142 of 5.5 |
 | T3 | HIST001 and HIST002 in grimble, node mapping through `owns`, containment exclusion, rule pages with mdtest fixtures | M | T1 | fixture model with a hidden pair, a claim pair and a test-node pair; `frob explain HIST001` and tutorial breadcrumbs (agent discoverability) |
 | T4 | HIST003 | S | T3 | fixture with a 4-partner node |
-| T5 | DUP007 on the DUP005 index, diff scope, same-ticket siblings | M | DUP005 | a backtest over the last 500 tickets reports the count and a sample; the owner decides required |
+| T5 | DUP007 on the DUP005 index, diff scope, same-ticket siblings | M | DUP005 | a backtest over the last 500 tickets reports the count and a sample; the owner decides required (first run: [dup007-backtest.md](dup007-backtest.md)) |
 | T6 | STAB001 from `cargo metadata`, and node level from the model | S | none | the `gob-trust` to `gob-cli` edge of 3.6 is reported on this repo; the rule page explains delta |
 | T7 | Run the experiment on lithos (clone read-only; node map from its model); record HIST001 to HIST003 predictions against section 4 | S | T1 or the script | a short results note |
 | T8 | COH005 on gob-symbols access facts | M | gob-symbols field-access facts (check they exist first) | backtest precision on 50 sampled findings, judged by a reviewer agent |

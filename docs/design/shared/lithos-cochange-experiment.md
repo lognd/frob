@@ -1,5 +1,7 @@
 # lithos co-change experiment: HIST001 to HIST003 against the section 4 predictions
 
+> **Status:** draft | **Owner:** frob, grimble | **Audience:** contributor | **Written:** 2027-01-02 against `origin/working`. Measurement note; it changes no threshold.
+
 Ticket 01MB9EGBFNV1XZ0Q7XTK1ZDPP5 (T7 of [smell-litmus-research.md](smell-litmus-research.md)). Results note; nothing here changes a threshold.
 
 ## What was run, and what was not
