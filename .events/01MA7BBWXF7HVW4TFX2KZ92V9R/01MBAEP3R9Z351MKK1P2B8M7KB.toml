@@ -1,0 +1,100 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-02T05:39:45Z"
+digest = "a5ddae8fb2c89e353cc5e56e8f60912a6163092c026fb345444b47f16bf3011d"
+exit_code = 0
+head = "68c3a46e8575ace6e00c51c946fef606712f28d5"
+inline = '''
+   Compiling gob-path v0.533.13 (<worktree>\crates\gob-path)
+   Compiling gob-walk v0.533.13 (<worktree>\crates\gob-walk)
+   Compiling gob-fs v0.533.13 (<worktree>\crates\gob-fs)
+   Compiling gob-caps v0.533.13 (<worktree>\crates\gob-caps)
+   Compiling gob-text v0.533.13 (<worktree>\crates\gob-text)
+   Compiling gob-ir v0.533.13 (<worktree>\crates\gob-ir)
+   Compiling gob-languages v0.533.13 (<worktree>\crates\gob-languages)
+   Compiling gob-macros v0.533.13 (<worktree>\crates\gob-macros)
+   Compiling gob-log v0.533.13 (<worktree>\crates\gob-log)
+   Compiling gob-exec v0.533.13 (<worktree>\crates\gob-exec)
+   Compiling gob-rules v0.533.13 (<worktree>\crates\gob-rules)
+   Compiling gob-time v0.533.13 (<worktree>\crates\gob-time)
+   Compiling gob-lock v0.533.13 (<worktree>\crates\gob-lock)
+   Compiling gob-diagnostics v0.533.13 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-serve v0.533.13 (<worktree>\crates\gob-serve)
+   Compiling gob-config v0.533.13 (<worktree>\crates\gob-config)
+   Compiling gob-term v0.533.13 (<worktree>\crates\gob-term)
+   Compiling gob-cli v0.533.13 (<worktree>\crates\gob-cli)
+   Compiling gob-trust v0.533.13 (<worktree>\crates\gob-trust)
+   Compiling gob-cache v0.533.13 (<worktree>\crates\gob-cache)
+   Compiling gob-symbols v0.533.13 (<worktree>\crates\gob-symbols)
+   Compiling gob-pattern v0.533.13 (<worktree>\crates\gob-pattern)
+   Compiling gob-plan v0.533.13 (<worktree>\crates\gob-plan)
+   Compiling gob-git v0.533.13 (<worktree>\crates\gob-git)
+   Compiling gob-packs v0.533.13 (<worktree>\crates\gob-packs)
+   Compiling gob-directives v0.533.13 (<worktree>\crates\gob-directives)
+   Compiling gob-review v0.533.13 (<worktree>\crates\gob-review)
+   Compiling grimble-model v0.533.13 (<worktree>\crates\grimble-model)
+   Compiling grimble-capabilities v0.533.13 (<worktree>\crates\grimble-capabilities)
+   Compiling gob-ticket-standing v0.533.13 (<worktree>\crates\gob-ticket-standing)
+   Compiling gob-mdtest v0.533.13 (<worktree>\crates\gob-mdtest)
+   Compiling grimble-bind v0.533.13 (<worktree>\crates\grimble-bind)
+    Finished `test` profile [unoptimized] target(s) in 1m 52s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID acf8cc3f-d3da-4d3d-99e7-ca53da6d11b6 with nextest profile: default
+    Starting 44 tests across 2 binaries (1216 tests skipped)
+        PASS [   0.137s] grimble-bind::it flow_sig::a_missing_python_annotation_is_unresolved_not_clean
+        PASS [   0.137s] grimble-bind::it flow_sig::a_reads_flow_whose_python_callee_is_async_and_returns_nothing_fires
+        PASS [   0.165s] grimble-bind::it flow_sig::a_reads_flow_whose_typescript_callee_is_async_and_returns_data_is_clean
+        PASS [   0.165s] grimble-bind::it flow_sig::a_calls_flow_with_an_async_unit_callee_is_clean
+        PASS [   0.175s] grimble-bind::it flow_sig::a_reads_flow_whose_python_async_callee_is_unannotated_is_unresolved
+        PASS [   0.208s] grimble-bind::it flow_sig::a_public_field_of_the_mediators_type_naming_the_object_type_fires
+        PASS [   0.222s] grimble-bind::it flow_sig::a_reads_flow_whose_python_callee_is_sync_and_returns_nothing_is_clean
+        PASS [   0.229s] grimble-bind::it flow_sig::a_reads_flow_whose_rust_callee_is_async_and_returns_nothing_fires
+        PASS [   0.231s] grimble-bind::it flow_sig::a_reads_flow_whose_rust_callee_is_async_and_returns_data_is_clean
+        PASS [   0.240s] grimble-bind::it flow_sig::a_mediator_with_no_surface_is_unresolved_not_clean
+        PASS [   0.249s] grimble-bind::it flow_sig::a_private_unit_of_the_surface_is_not_read
+        PASS [   0.269s] grimble-bind::it flow_sig::a_reads_flow_whose_python_callee_is_async_and_returns_data_is_clean
+        PASS [   0.180s] grimble-bind::it flow_sig::a_returns_contract_only_taken_by_the_callee_fires
+        PASS [   0.194s] grimble-bind::it flow_sig::a_reads_flow_whose_typescript_callee_is_async_and_returns_nothing_fires
+        PASS [   0.198s] grimble-bind::it flow_sig::a_sends_contract_only_returned_by_the_callee_fires
+        PASS [   0.198s] grimble-bind::it flow_sig::a_sends_contract_taken_by_the_callee_is_clean
+        PASS [   0.202s] grimble-bind::it flow_sig::a_type_no_file_declares_is_unresolved_not_clean
+        PASS [   0.180s] grimble-bind::it flow_sig::a_typescript_fake_omitting_a_real_error_fires_error_missing
+        PASS [   0.170s] grimble-bind::it flow_sig::a_typescript_fake_type_with_the_contract_members_is_clean
+        PASS [   0.198s] grimble-bind::it flow_sig::a_typescript_fake_that_matches_the_callee_is_clean
+        PASS [   0.190s] grimble-bind::it flow_sig::a_typescript_fake_throwing_an_error_the_real_never_throws_fires_error_invented
+        PASS [   0.194s] grimble-bind::it flow_sig::a_typescript_fake_type_with_an_extra_member_fires_shape
+        PASS [   0.199s] grimble-bind::it flow_sig::a_typescript_fake_typed_any_is_unresolved_never_clean
+        PASS [   0.237s] grimble-bind::it flow_sig::a_typescript_fake_type_missing_a_required_member_fires_shape
+        PASS [   0.186s] grimble-bind::it flow_sig::a_typescript_fake_with_a_different_return_type_fires_signature
+        PASS [   0.181s] grimble-bind::it flow_sig::a_typescript_parameter_typed_any_is_unresolved_not_clean
+        PASS [   0.181s] grimble-bind::it flow_sig::a_writes_flow_whose_callee_returns_nothing_is_clean
+        PASS [   0.224s] grimble-bind::it flow_sig::a_writes_flow_whose_callee_return_is_unannotated_is_unresolved
+        PASS [   0.210s] grimble-bind::it flow_sig::a_writes_flow_whose_callee_returns_a_value_fires
+        PASS [   0.239s] grimble-bind::it flow_sig::a_typescript_real_that_calls_out_is_silent_for_error_invented
+        PASS [   0.182s] grimble-bind::it flow_sig::a_writes_flow_whose_typescript_callee_returns_promise_void_is_clean
+        PASS [   0.199s] grimble-bind::it flow_sig::a_writes_flow_whose_typescript_callee_returns_void_is_clean
+        PASS [   0.217s] grimble-bind::it flow_sig::a_writes_flow_whose_typescript_callee_returns_a_value_fires
+        PASS [   0.225s] grimble-bind::it flow_sig::a_writes_flow_whose_typescript_return_is_unannotated_is_unresolved
+        PASS [   0.219s] grimble-bind::it flow_sig::an_unexported_typescript_unit_of_the_surface_is_not_read
+        PASS [   0.222s] grimble-bind::it flow_sig::an_any_parameter_is_unresolved_not_clean
+        PASS [   0.204s] grimble-bind::it flow_sig::python_mediator_returning_its_own_dto_is_clean
+        PASS [   0.199s] grimble-bind::it flow_sig::python_mediator_returning_the_object_type_fires
+        PASS [   0.163s] grimble-bind::it flow_sig::python_mediator_taking_the_object_type_fires
+        PASS [   0.147s] grimble-bind::it flow_sig::rust_mediator_returning_the_object_type_fires
+        PASS [   0.158s] grimble-bind::it flow_sig::rust_mediator_returning_its_own_dto_is_clean
+        PASS [   0.143s] grimble-bind::it flow_sig::typescript_mediator_returning_the_object_type_fires
+        PASS [   0.160s] grimble-bind::it flow_sig::typescript_mediator_returning_its_own_dto_is_clean
+        PASS [   0.204s] grimble-bind::it flow_sig::typescript_builtin_errors_and_happy_path_fakes_are_clean
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.810s] 44 tests run: 44 passed, 1216 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p grimble-bind flow_sig::"
+size = 7340
+status = "measured"
+test_count = 44
+tests_digest = "cedebe34df889313c2646ff3139e97e7ee59d9ec6b234b15ed771fa209f0cee2"
+at = "2027-01-02T05:39:45Z"
+actor = "lognd"
+rev = 1
