@@ -22,6 +22,7 @@ mod coh004_rule;
 mod corpus;
 mod design_docs;
 mod document;
+mod dup007_backtest;
 mod dup_knobs;
 mod effects_registry;
 mod err_rules;
