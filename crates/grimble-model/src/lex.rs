@@ -58,6 +58,13 @@ pub enum Punct {
     Lt,
     /// `>` (refused in a `where` claim with a swap-the-operands fix line)
     Gt,
+    // frob:ticket 01MBB4N4VCXQ86QY72GREHKBSY
+    /// `+` (arithmetic in a `where` condition)
+    Plus,
+    /// `-` (arithmetic in a `where` condition)
+    Minus,
+    /// `/` (arithmetic in a `where` condition)
+    Slash,
 }
 
 /// THE separator between a slot name and its value in an argument list (`host="x"`). Every
@@ -103,6 +110,9 @@ impl Punct {
             Self::Star => "*",
             Self::Lt => "<",
             Self::Gt => ">",
+            Self::Plus => "+",
+            Self::Minus => "-",
+            Self::Slash => "/",
         }
     }
 }
@@ -810,6 +820,9 @@ impl Lexer<'_> {
             (b'*', _) => (Punct::Star, 1),
             (b'<', _) => (Punct::Lt, 1),
             (b'>', _) => (Punct::Gt, 1),
+            (b'+', _) => (Punct::Plus, 1),
+            (b'-', _) => (Punct::Minus, 1),
+            (b'/', _) => (Punct::Slash, 1),
             _ => {
                 let c = self.src[self.pos..].chars().next().unwrap_or('?');
                 self.pos += c.len_utf8();

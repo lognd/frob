@@ -28,14 +28,16 @@ impl WhereExpr {
         self.show(0)
     }
 
-    /// The binding strength: `or` 1, `and` 2, `not` 3, a comparison 4, a term 5.
+    /// The binding strength: `or` 1, `and` 2, `not` 3, a comparison 4, a sum 5, a product 6, a term 7.
     fn strength(&self) -> u8 {
         match &self.kind {
             ExprKind::Or(..) => 1,
             ExprKind::And(..) => 2,
             ExprKind::Not(..) => 3,
             ExprKind::Cmp(..) | ExprKind::In(..) | ExprKind::Has(..) | ExprKind::Is(..) => 4,
-            _ => 5,
+            ExprKind::Arith(op, ..) if op.is_product() => 6,
+            ExprKind::Arith(..) => 5,
+            _ => 7,
         }
     }
 
@@ -46,6 +48,10 @@ impl WhereExpr {
             ExprKind::And(l, r) => format!("{} and {}", l.show(2), r.show(3)),
             ExprKind::Not(e) => format!("not {}", e.show(3)),
             ExprKind::Cmp(op, l, r) => format!("{} {} {}", l.show(5), op.text(), r.show(5)),
+            ExprKind::Arith(op, l, r) => {
+                let own = if op.is_product() { 6 } else { 5 };
+                format!("{} {} {}", l.show(own), op.symbol(), r.show(own + 1))
+            }
             ExprKind::In(t, items) => format!(
                 "{} in [{}]",
                 t.show(5),
@@ -85,7 +91,10 @@ impl WhereExpr {
     pub fn visit<'a>(&'a self, f: &mut impl FnMut(&'a WhereExpr)) {
         f(self);
         match &self.kind {
-            ExprKind::Or(l, r) | ExprKind::And(l, r) | ExprKind::Cmp(_, l, r) => {
+            ExprKind::Or(l, r)
+            | ExprKind::And(l, r)
+            | ExprKind::Cmp(_, l, r)
+            | ExprKind::Arith(_, l, r) => {
                 l.visit(f);
                 r.visit(f);
             }
@@ -383,6 +392,11 @@ impl<'i> Eval<'i> {
                 Self::carrier(&written, full, Measure::Other)
             }
             ExprKind::Lit(val) => Self::carrier(&written, value_text(val), measure_of(val)),
+            ExprKind::Arith(op, l, r) => crate::expr_arith::evaluate(
+                *op,
+                (&self.value(l, pair)?, &self.value(r, pair)?),
+                &written,
+            )?,
             _ => {
                 let b = self.holds(e, pair)?;
                 Self::carrier(&written, b.to_string(), Measure::Other)

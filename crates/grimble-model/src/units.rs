@@ -282,6 +282,16 @@ impl Exact {
         })
     }
 
+    /// Difference; `None` on overflow or when the dimensions differ.
+    // frob:ticket 01MBB4N4VCXQ86QY72GREHKBSY
+    pub fn checked_sub(&self, o: &Self) -> Option<Self> {
+        (self.dim == o.dim).then_some(())?;
+        Some(Self {
+            value: self.value.checked_sub(o.value)?,
+            dim: self.dim.clone(),
+        })
+    }
+
     /// Exact comparison. `None` (Unknown) when the dimensions differ; never a float, never
     /// wrong on overflow.
     // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F

@@ -2,14 +2,15 @@
 //!
 //! ```text
 //! expr = and { "or" and }          and = not { "and" not }          not = "not" not | cmp
-//! cmp  = term [ ("<" | "<=" | "=" | "!=") term | "in" "[" term { "," term } "]" ]
+//! cmp  = sum [ ("<" | "<=" | "=" | "!=") sum | "in" "[" sum { "," sum } "]" ]
+//! sum  = prod { ("+" | "-") prod }          prod = term { ("*" | "/") term }
 //! term = "attr" K "of" V | "has" "attr" K "of" V | V "is" I | "name" "of" V | "namespace" "of" V | "kind" "of" V
 //!      | V | NODE | CONSTANT | "true" | "false" | "(" expr ")"
 //! ```
 
 // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
 
-use crate::ast::{Atom, ClaimWhat, ExprKind, FamilyEnd, Ident, RefPath, WhereExpr};
+use crate::ast::{ArithOp, Atom, ClaimWhat, ExprKind, FamilyEnd, Ident, RefPath, WhereExpr};
 use crate::lex::{Punct, Tok};
 
 use super::{PResult, Parser, fail};
@@ -102,13 +103,13 @@ impl Parser<'_> {
     }
 
     fn where_cmp_expr(&mut self) -> PResult<WhereExpr> {
-        let l = self.where_term_expr()?;
+        let l = self.where_sum()?;
         if matches!(
             self.peek().tok,
             Tok::P(Punct::Lt | Punct::Le | Punct::Eq | Punct::Ne | Punct::Gt | Punct::Ge)
         ) {
             let op = self.where_cmp()?;
-            let r = self.where_term_expr()?;
+            let r = self.where_sum()?;
             return Ok(WhereExpr {
                 span: l.span.to(r.span),
                 kind: ExprKind::Cmp(op, Box::new(l), Box::new(r)),
@@ -125,7 +126,7 @@ impl Parser<'_> {
             self.bump();
             let mut items = Vec::new();
             while !self.at_p(Punct::RBracket) {
-                items.push(self.where_term_expr()?);
+                items.push(self.where_sum()?);
                 if !self.eat_p(Punct::Comma) {
                     break;
                 }
@@ -137,6 +138,38 @@ impl Parser<'_> {
             });
         }
         Ok(l)
+    }
+
+    // frob:ticket 01MBB4N4VCXQ86QY72GREHKBSY
+    /// `prod { (+ | -) prod }`, left to right.
+    fn where_sum(&mut self) -> PResult<WhereExpr> {
+        let mut l = self.where_prod()?;
+        loop {
+            let op = match self.peek().tok {
+                Tok::P(Punct::Plus) => ArithOp::Add,
+                Tok::P(Punct::Minus) => ArithOp::Sub,
+                _ => return Ok(l),
+            };
+            self.bump();
+            let r = self.where_prod()?;
+            l = arith(op, l, r);
+        }
+    }
+
+    // frob:ticket 01MBB4N4VCXQ86QY72GREHKBSY
+    /// `term { (* | /) term }`, left to right.
+    fn where_prod(&mut self) -> PResult<WhereExpr> {
+        let mut l = self.where_term_expr()?;
+        loop {
+            let op = match self.peek().tok {
+                Tok::P(Punct::Star) => ArithOp::Mul,
+                Tok::P(Punct::Slash) => ArithOp::Div,
+                _ => return Ok(l),
+            };
+            self.bump();
+            let r = self.where_term_expr()?;
+            l = arith(op, l, r);
+        }
     }
 
     // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
@@ -274,6 +307,14 @@ impl Parser<'_> {
                 "`{what}` is not a `where` term; write `attr KEY of VAR`, for example `attr layer of A`; see `grimble explain where`"
             ),
         )
+    }
+}
+
+/// `l OP r` over numbers, spanning both.
+fn arith(op: ArithOp, l: WhereExpr, r: WhereExpr) -> WhereExpr {
+    WhereExpr {
+        span: l.span.to(r.span),
+        kind: ExprKind::Arith(op, Box::new(l), Box::new(r)),
     }
 }
 

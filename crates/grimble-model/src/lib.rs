@@ -40,6 +40,7 @@ pub mod directive;
 pub mod dump;
 pub mod explain_view;
 mod expr;
+mod expr_arith;
 mod family;
 pub mod fmt;
 pub mod fold;

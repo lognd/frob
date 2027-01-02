@@ -421,6 +421,39 @@ impl CmpOp {
     }
 }
 
+// frob:ticket 01MBB4N4VCXQ86QY72GREHKBSY
+/// The arithmetic of a `where` condition (types-quartzite.md 4.3).
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum ArithOp {
+    /// `+`
+    Add,
+    /// `-`
+    Sub,
+    /// `*`
+    Mul,
+    /// `/`
+    Div,
+}
+
+impl ArithOp {
+    /// The spelling, which is also the `kind_op` operator.
+    #[must_use]
+    pub const fn symbol(self) -> char {
+        match self {
+            Self::Add => '+',
+            Self::Sub => '-',
+            Self::Mul => '*',
+            Self::Div => '/',
+        }
+    }
+
+    /// True for `*` and `/`, which bind tighter than `+` and `-`.
+    #[must_use]
+    pub const fn is_product(self) -> bool {
+        matches!(self, Self::Mul | Self::Div)
+    }
+}
+
 // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
 /// A condition of a `where` claim (comptime.md 2.4): `and`, `or`, `not`, comparisons, `in [..]`, `has attr K of V`, the
 /// reflections `name of`, `namespace of`, `kind of`, `V is I`, `attr K of V`, and constants.
@@ -443,6 +476,8 @@ pub enum ExprKind {
     Not(Box<WhereExpr>),
     /// `L < R`, `L <= R`, `L = R`, `L != R`.
     Cmp(CmpOp, Box<WhereExpr>, Box<WhereExpr>),
+    /// `L + R`, `L - R`, `L * R`, `L / R` over numbers, quantities and dates (types-quartzite.md 4.3).
+    Arith(ArithOp, Box<WhereExpr>, Box<WhereExpr>),
     /// `T in [A, B, ...]`.
     In(Box<WhereExpr>, Vec<WhereExpr>),
     /// `has attr K of V`.

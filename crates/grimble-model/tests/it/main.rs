@@ -46,6 +46,7 @@ mod policy;
 mod proof_joins;
 mod provides;
 mod python_ffi_atom;
+mod quantity_arith;
 mod quantity_kinds;
 mod removed_words;
 mod repeated_clauses;

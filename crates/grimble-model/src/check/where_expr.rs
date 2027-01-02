@@ -13,6 +13,8 @@ use crate::ast::{
 use crate::load_time::Label;
 use crate::span::Span;
 
+mod arith;
+
 /// What a term is, as far as the comparisons care.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Ty {
@@ -21,7 +23,8 @@ pub(super) enum Ty {
     Number,
     Str,
     Date,
-    Unit(String),
+    /// A quantity: its unit (`[s]`), and the declared kind when one is written.
+    Unit(String, Option<String>),
     Node,
     /// A flag, a list or anything else with no comparison of its own.
     Other(String),
@@ -37,7 +40,7 @@ impl Ty {
             AttrType::Number => Self::Number,
             AttrType::Str | AttrType::OneOf(_) => Self::Str,
             AttrType::Date => Self::Date,
-            AttrType::Unit(u, _) => Self::Unit(u.clone()),
+            AttrType::Unit(u, k) => Self::Unit(u.clone(), k.clone()),
             AttrType::Ref(_) => Self::Node,
             other => Self::Other(other.written()),
         }
@@ -48,7 +51,7 @@ impl Ty {
             Value::Str(_) => Self::Str,
             Value::Number(n) if n.contains('.') => Self::Number,
             Value::Number(_) => Self::Int,
-            Value::Quantity(q) => Self::Unit(format!("[{}]", q.unit)),
+            Value::Quantity(q) => Self::Unit(format!("[{}]", q.unit), None),
             Value::Date(_) => Self::Date,
             Value::Ident(i) if i == "true" || i == "false" => Self::Bool,
             Value::Ident(_) => Self::Node,
@@ -63,7 +66,7 @@ impl Ty {
             Self::Number => "number".to_owned(),
             Self::Str => "str".to_owned(),
             Self::Date => "date".to_owned(),
-            Self::Unit(u) => u.clone(),
+            Self::Unit(u, _) => u.clone(),
             Self::Node => "a node".to_owned(),
             Self::Other(o) => o.clone(),
             Self::Broken => "unknown".to_owned(),
@@ -74,7 +77,7 @@ impl Ty {
     fn ordered(&self) -> bool {
         matches!(
             self,
-            Self::Int | Self::Number | Self::Unit(_) | Self::Broken
+            Self::Int | Self::Number | Self::Unit(..) | Self::Broken
         )
     }
 
@@ -84,7 +87,7 @@ impl Ty {
             (Self::Broken, _)
             | (_, Self::Broken)
             | (Self::Int | Self::Number, Self::Int | Self::Number)
-            | (Self::Unit(_), Self::Unit(_)) => true,
+            | (Self::Unit(..), Self::Unit(..)) => true,
             (a, b) => a == b && !matches!(a, Self::Other(_)),
         }
     }
@@ -270,6 +273,10 @@ impl Checker<'_> {
                 self.expect_bool(sc, r, op);
                 Ty::Bool
             }
+            ExprKind::Arith(op, l, r) => {
+                let (lt, rt) = (self.type_of(sc, l), self.type_of(sc, r));
+                self.arith_type(sc, e, *op, (&lt, &rt))
+            }
             ExprKind::Cmp(op, l, r) => {
                 let (lt, rt) = (self.type_of(sc, l), self.type_of(sc, r));
                 self.check_cmp(sc, e.span, *op, (&lt, &rt), (l, r));
@@ -409,7 +416,7 @@ impl Checker<'_> {
                     lf.union(&rf).cloned().collect(),
                 )
             }
-            ExprKind::Cmp(_, l, r) => {
+            ExprKind::Cmp(_, l, r) | ExprKind::Arith(_, l, r) => {
                 self.guards(sc, l, known);
                 self.guards(sc, r, known);
                 none()

@@ -1,0 +1,1 @@
+grimble: `where` conditions take `+ - * /` over numbers, quantities and dates, with the result kind read from the kind_op table; `date - date` is a duration, and `date + date`, `2 * date` and `date / 2` are UNIT006 (now named unit-absolute-in-delta-position) in here/wants/got/fix/see form, a sum of unequal dimensions is UNIT002 or UNIT010, and a bare number in a sum is UNIT003.

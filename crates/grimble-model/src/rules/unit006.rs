@@ -1,16 +1,17 @@
-//! UNIT006: A date where a duration is expected, or a duration where a date is expected.
+//! UNIT006: An absolute value (a date) where an amount is expected, or the reverse, or a date in a sum or product.
 
 // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+// frob:ticket 01MBB4N4VCXQ86QY72GREHKBSY
 
 use gob_rules::{Out, RepoRule, rule};
 
 use crate::host::MdlHost;
 
-/// A date where a duration is expected, or a duration where a date is expected.
+/// An absolute value (a date) where an amount is expected, or the reverse, or a date in a sum or product.
 #[derive(Debug, Clone, Copy, Default)]
 #[rule(
     id = "UNIT006",
-    slug = "unit-instant-in-duration-position",
+    slug = "unit-absolute-in-delta-position",
     severity = Error,
     polarity = Pplus,
     must_measure = false,
