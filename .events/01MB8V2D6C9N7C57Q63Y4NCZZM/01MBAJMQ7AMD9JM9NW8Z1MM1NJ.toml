@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "wont-fix"
+reason = "Decided: VMOD018 does not read on_fault verified_by; fault policy is judged at the system reach level (reach-rules.md 8.1); the asked change would be a no-op. Implementation tracked in 01MBAJKG7HPPP5FAC672WRCETM."
+at = "2027-01-02T06:50:52Z"
+actor = "lognd"
+rev = 1
