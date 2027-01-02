@@ -76,9 +76,15 @@ def unknown_product_message(name: str) -> str:
 
 
 # frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+def table_named(tables: list[dict], name: str) -> dict | None:
+    """The table of `tables` named `name`, or None when none is."""
+    return next((p for p in tables if p["name"] == name), None)
+
+
+# frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
 def find_product(name: str) -> dict | None:
     """The products.toml table named `name`, or None when it lists no such product."""
-    return next((p for p in products() if p["name"] == name), None)
+    return table_named(products(), name)
 
 
 # frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
