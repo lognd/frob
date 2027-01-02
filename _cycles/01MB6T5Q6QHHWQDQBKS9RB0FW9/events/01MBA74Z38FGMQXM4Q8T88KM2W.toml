@@ -1,0 +1,6 @@
+kind = "cycle"
+op = "retro"
+text = "Landed claim-compaction S5b/S5c, history smell rules HIST001-004, COH005, DUP007, STAB001 node level, the [history] config, the J15 briefing; flows-v2 F0-F4 confirmed built. Staging CI red on COH001 and the frob check warm budget; being fixed."
+at = "2027-01-02T03:30:00Z"
+actor = "lognd"
+rev = 1
