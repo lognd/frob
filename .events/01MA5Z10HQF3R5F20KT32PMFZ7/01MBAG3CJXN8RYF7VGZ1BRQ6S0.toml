@@ -1,0 +1,33 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-02T06:06:24Z"
+digest = "288a1729a4a4f27f30f138369b0db1c8865cd816d10e6cc3232f550a6f5a4b39"
+exit_code = 0
+head = "68c3a46e8575ace6e00c51c946fef606712f28d5"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.31s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID c0cb0180-8b26-426f-b702-0b74ed6e4f70 with nextest profile: default
+    Starting 9 tests across 2 binaries (194 tests skipped)
+        PASS [   0.014s] gob-cli::it explain_entry::an_error_code_page_names_when_next_and_learn_and_its_next_command
+        PASS [   0.015s] gob-cli explain_entry::tests::an_unknown_id_names_the_near_ids_or_says_where_to_look
+        PASS [   0.020s] gob-cli::it explain_entry::a_verb_path_of_several_words_is_explained
+        PASS [   0.025s] gob-cli::it explain_entry::a_verb_page_is_its_summary_and_breadcrumbs_and_ends_in_its_example
+        PASS [   0.031s] gob-cli::it explain_entry::an_error_code_whose_next_names_no_verb_is_a_crumb_problem
+        PASS [   0.038s] gob-cli::it explain_entry::an_unknown_id_is_refused_with_the_closest_id_as_next_command
+        PASS [   0.043s] gob-cli::it explain_entry::a_rule_page_ends_in_the_explain_verbs_next
+        PASS [   0.046s] gob-cli explain_entry::tests::a_registry_page_is_the_summary_then_the_breadcrumbs
+        PASS [   0.052s] gob-cli::it explain_entry::a_verb_group_is_explained_with_its_group_doc
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.053s] 9 tests run: 9 passed, 194 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p gob-cli explain_entry::"
+size = 1420
+status = "measured"
+test_count = 9
+tests_digest = "8e80d319a51bd796da8b9edce89af6c4c58ea0880faa38ff28b20d0814c401f0"
+at = "2027-01-02T06:06:24Z"
+actor = "lognd"
+rev = 1
