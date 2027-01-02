@@ -200,26 +200,26 @@ fn a_good_fn_and_a_good_call_are_clean() {
 }
 
 /// Every finding of a module of four layered nodes with flows, under the claim `c`.
+// frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
 fn judged(defs: &str, cond: &str) -> Vec<(String, String)> {
-    let mut s = format!(
-        "grimble = \"2\";\nmodule m;\ninterface layered {{\n  attr layer: int;\n}}\n{defs}"
-    );
-    for (n, l) in [("pa", 2), ("pb", 1), ("pc", 1), ("pd", 0)] {
-        s.push_str(&format!(
-            "node {n} : trusted {{\n  clearance Secret;\n  implements layered;\n  attr layer = {l};\n}}\n"
-        ));
-    }
-    for (i, (x, y)) in [("pa", "pb"), ("pb", "pc"), ("pd", "pa")]
+    let nodes: Vec<String> = [("pa", 2), ("pb", 1), ("pc", 1), ("pd", 0)]
+        .iter()
+        .map(|(n, l)| {
+            format!(
+                "node {n} : trusted {{\n  clearance Secret;\n  implements layered;\n  attr layer = {l};\n}}\n"
+            )
+        })
+        .collect();
+    let flows: Vec<String> = [("pa", "pb"), ("pb", "pc"), ("pd", "pa")]
         .iter()
         .enumerate()
-    {
-        s.push_str(&format!(
-            "flow f{i} : {x} writes {y} {{\n  sends Public;\n}}\n"
-        ));
-    }
-    s.push_str(&format!(
-        "claim c {{ never A: layered depends on B: layered where {cond}; }}\n"
-    ));
+        .map(|(i, (x, y))| format!("flow f{i} : {x} writes {y} {{\n  sends Public;\n}}\n"))
+        .collect();
+    let s = format!(
+        "grimble = \"2\";\nmodule m;\ninterface layered {{\n  attr layer: int;\n}}\n{defs}{}{}claim c {{ never A: layered depends on B: layered where {cond}; }}\n",
+        nodes.concat(),
+        flows.concat()
+    );
     let model = ModelFiles::new().with_file("design/model.grmb", s.as_bytes());
     let mut out: Vec<_> = check_model(&model)
         .into_iter()
