@@ -598,6 +598,11 @@ impl<'t> Ctx<'t> {
                 }
             }
             (Lang::Python, "assert_statement" | "raise_statement") => b.direct = true,
+            // frob:ticket 01MAPSFZWFPGSA2B1Q720FWPJT
+            // A function cast or binding to an explicit `fn(..)` type is checked by the compiler.
+            (Lang::Rust, "type_cast_expression" | "let_declaration") if pins_signature(n) => {
+                b.direct = true;
+            }
             // chai/should.js: `x.should.equal(1)` or a bare `x.should.be.true`.
             (Lang::Script, "member_expression")
                 if n.child_by_field_name("property")
@@ -643,6 +648,13 @@ impl<'t> Ctx<'t> {
             }
         }
     }
+}
+
+// frob:ticket 01MAPSFZWFPGSA2B1Q720FWPJT
+/// True when the Rust `as` cast or `let` binding `n` names an explicit `fn(..)` pointer type.
+fn pins_signature(n: Node<'_>) -> bool {
+    n.child_by_field_name("type")
+        .is_some_and(|t| t.kind() == "function_type")
 }
 
 /// The plain path components of a module specifier (`node:assert/strict` -> `assert`, `strict`).

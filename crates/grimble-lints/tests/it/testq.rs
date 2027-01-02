@@ -3,6 +3,7 @@
 // frob:ticket 01M4D957J2HZ655A1H8DJ4K8YD
 // frob:ticket 01M5HJNEBY5YBCJB06D5ZSH4H5
 // frob:ticket 01M5K9QNQFYJNXZSSG2X91FJBQ
+// frob:ticket 01MAPSFZWFPGSA2B1Q720FWPJT
 
 use gob_languages::Language;
 use grimble_lints::res::Certainty;
@@ -632,4 +633,15 @@ fn deterministic_ts_js_and_csharp_tests_stay_quiet() {
         assert!(cs_kind(body, n).is_empty(), "nondet: {body}");
         assert!(cs_kind(body, c).is_empty(), "flow: {body}");
     }
+}
+
+// frob:tests crates/grimble-lints/src/testq.rs::scan
+#[test]
+fn signature_pinning_function_pointer_cast_is_not_a_missing_assertion() {
+    let cast = "#[test]\nfn sig() {\n    let _ = compute as fn(u32) -> u32;\n}\n";
+    assert!(rust(cast, Kind::NoAssertion).is_empty());
+    let typed = "#[test]\nfn sig() {\n    let _f: fn(u32) -> u32 = compute;\n}\n";
+    assert!(rust(typed, Kind::NoAssertion).is_empty());
+    let ignored = "#[test]\nfn sig() {\n    let _ = compute(1) as u64;\n}\n";
+    assert_eq!(rust(ignored, Kind::NoAssertion).len(), 1);
 }
