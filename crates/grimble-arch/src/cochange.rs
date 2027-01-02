@@ -369,28 +369,45 @@ fn bug_hotspots(facts: &CochangeFacts, window: &[HistTx], report: &mut ArchRepor
         return;
     };
     if conventional * 100 < MIN_CONVENTIONAL_PERCENT * window.len() {
-        report.findings.push(Verdict::unresolved(
-            HIST_BUG,
-            UnresolvedReason::Opaque(NO_CONVENTION_REASON.to_owned()),
-            (file, (0, 0)),
-            format!(
-                "only {conventional} of {} transactions have a Conventional Commits subject, so a fix share cannot be judged; use `type(scope): subject` subjects or leave HIST004 off",
-                window.len()
-            ),
-            "hist/bug/convention".to_owned(),
-        ));
+        report
+            .findings
+            .push(no_convention(file, conventional, window.len()));
         return;
     }
-    let counts = fix_counts(window);
-    let judged: Vec<(&str, u64, u64)> = counts
-        .iter()
-        .filter(|(n, (seen, _))| *seen >= BUG_MIN_TRANSACTIONS && facts.nodes.contains_key(**n))
-        .map(|(n, (seen, fixes))| (*n, *seen, *fixes))
-        .collect();
+    let judged = judged_nodes(facts, window);
     report.subjects.insert(HIST_BUG, judged.len());
-    if judged.len() < 2 {
-        return;
+    if judged.len() >= 2 {
+        hotspot_findings(facts, judged, report);
     }
+}
+
+/// The non-required Unresolved for a window too few of whose subjects are Conventional Commits.
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+fn no_convention(file: &str, conventional: usize, total: usize) -> Verdict {
+    Verdict::unresolved(
+        HIST_BUG,
+        UnresolvedReason::Opaque(NO_CONVENTION_REASON.to_owned()),
+        (file, (0, 0)),
+        format!(
+            "only {conventional} of {total} transactions have a Conventional Commits subject, so a fix share cannot be judged; use `type(scope): subject` subjects or leave HIST004 off"
+        ),
+        "hist/bug/convention".to_owned(),
+    )
+}
+
+/// The `(node, transactions, fixes)` of every model node with at least `BUG_MIN_TRANSACTIONS` transactions.
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+fn judged_nodes<'w>(facts: &CochangeFacts, window: &'w [HistTx]) -> Vec<(&'w str, u64, u64)> {
+    fix_counts(window)
+        .into_iter()
+        .filter(|(n, (seen, _))| *seen >= BUG_MIN_TRANSACTIONS && facts.nodes.contains_key(*n))
+        .map(|(n, (seen, fixes))| (n, seen, fixes))
+        .collect()
+}
+
+/// One finding per judged node whose fix share is at least 1.5 times the median share.
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+fn hotspot_findings(facts: &CochangeFacts, judged: Vec<(&str, u64, u64)>, report: &mut ArchReport) {
     let shares: Vec<(u64, u64)> = judged.iter().map(|&(_, n, f)| (f, n)).collect();
     let (mnum, mden) = median_share(&shares);
     for (node, n, fixes) in judged {
