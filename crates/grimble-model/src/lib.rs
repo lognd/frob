@@ -45,6 +45,7 @@ pub mod host;
 pub mod kernel;
 pub mod keywords;
 pub mod lex;
+pub mod load_time;
 pub mod model;
 pub mod parse;
 pub mod plan;

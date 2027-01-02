@@ -1,0 +1,22 @@
+{
+  "anchor": "design/model.grmb:3:50",
+  "code": "EVAL002",
+  "column": 50,
+  "file": "design/model.grmb",
+  "fix": [
+    "if units can never be 0, declare it so: `attr units: int in 1..;` (1 or more, no upper limit)"
+  ],
+  "frames": [
+    "fn ratio, design/rules.grmb:7:45: attr tests of n / attr units of n",
+    "fn well_tested, design/rules.grmb:9:30"
+  ],
+  "here": "claim tested_core { never A: crate_node uses net where well_tested(A); }",
+  "line": 3,
+  "message": "claim `tested_core`: fn `ratio` divides by zero for A = regolith.hash",
+  "or": [
+    "if 0 is a real value, guard the division in ratio"
+  ],
+  "see": "frob explain EVAL002",
+  "severity": "error",
+  "values": "attr tests of regolith.hash = 12, attr units of regolith.hash = 0   (design/model.grmb:203)"
+}

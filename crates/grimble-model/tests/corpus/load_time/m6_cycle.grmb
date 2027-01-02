@@ -1,0 +1,4 @@
+grimble = "2";
+module lithos;
+fn is_core(n) = attr layer of n <= 2 or is_leaf(n);
+fn is_leaf(n) = attr layer of n = 0 and not is_core(n);

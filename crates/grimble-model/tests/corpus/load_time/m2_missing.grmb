@@ -1,0 +1,5 @@
+grimble = "2";
+module lithos;
+node hash : trusted {
+  implements regolith_crate;
+}

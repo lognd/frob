@@ -1,0 +1,8 @@
+code: DECL003
+file: design/model.grmb
+at: 4:16
+says: attr `layer` of node `lithos.io` is a string, but its declared type is int
+here: 4:16 3
+wants: int in 0..=8, declared at design/model.grmb:12:3 (interface crate_node)
+got: "3" (a string)
+fix: attr layer = 3;

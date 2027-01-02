@@ -1,0 +1,3 @@
+grimble = "2";
+module lithos;
+claim tested_core { never A: crate_node uses net where well_tested(A); }

@@ -1,0 +1,12 @@
+code: DECL010
+file: design/model.grmb
+at: 2:1
+says: node `a` implements i but is missing 1 of its 2 attrs
+blocks: claim g (not checked for a)
+blocks: claim b (not checked for a)
+blocks: claim g (not checked for a)
+blocks: claim c (not checked for a)
+blocks: claim d (not checked for a)
+blocks: claim e (not checked for a)
+blocks: claim f (not checked for a)
+fix: add attr x

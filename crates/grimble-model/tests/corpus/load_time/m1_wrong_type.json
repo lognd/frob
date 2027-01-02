@@ -1,0 +1,16 @@
+{
+  "anchor": "design/model.grmb:4:16",
+  "code": "DECL003",
+  "column": 16,
+  "file": "design/model.grmb",
+  "fix": [
+    "attr layer = 3;"
+  ],
+  "got": "\"3\" (a string)",
+  "here": "attr layer = \"3\";",
+  "line": 4,
+  "message": "attr `layer` of node `lithos.io` is a string, but its declared type is int",
+  "see": "frob explain DECL003",
+  "severity": "error",
+  "wants": "int in 0..=8, declared at design/model.grmb:12:3 (interface crate_node)"
+}

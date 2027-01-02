@@ -1,0 +1,7 @@
+EVAL002 error design/model.grmb:2:1: fn `step` divides by zero
+  in      fn step, a.grmb:1:1
+  via     fn mid, a.grmb:2:1 (x 3)
+  via     fn wrap, a.grmb:3:1
+  via     claim c calls wrap
+  fix     guard the division
+  see     frob explain EVAL002

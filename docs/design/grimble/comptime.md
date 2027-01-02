@@ -1,6 +1,6 @@
 # Load-time evaluation: Zig-style comptime, declared attr types and interfaces for grimble
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** D1 to D18 argued and decided here (section 9); section 13 is open | **Audience:** contributor | **Implementation:** planned (slices CT0 to CT10, section 11)
+> **Status:** draft | **Owner:** grimble | **Decisions:** D1 to D18 argued and decided here (section 9); section 13 is open | **Audience:** contributor | **Implementation:** partial (CT0 built; CT1 to CT10 planned; section 11)
 
 One purpose: answer the owner's four questions about [claim-compaction.md](claim-compaction.md), each with evidence:
 
@@ -419,7 +419,7 @@ Research on messages points the same way, though with little numerical evidence:
 | R10 | **The user's words.** The message quotes the source as written, uses the language's words ("declared type", "implements", "interface"), and never prints an internal form (a lowered member list, an AST, an evaluator state). "Type hint" is never printed (D15) |
 | R11 | **A golden corpus.** Every DECL and EVAL code has at least one golden test of its full text output. The 19 samples of 6.4 are the seed corpus. A change to a message's wording re-runs the newcomer poll of CP 5 on that message before it lands. A message whose mean score is under 4.5 does not land, unless the confusion the readers report is a fact only the model's author can know (R9), and the poll record says so (M18 is the one such case today) |
 
-The codes this page reserves (hypothetical until CT0 allocates them; DECL and EVAL are free families, while TYPE belongs to crunk):
+The codes this page reserves (allocated by CT0 in `grimble-model/src/load_time/codes.rs`, which a test keeps equal to this table; DECL and EVAL are free families, while TYPE belongs to crunk. A rule struct and its `explain` page are declared by the slice whose check first raises the code):
 
 | Code | Slug | Meaning |
 |---|---|---|
@@ -488,7 +488,7 @@ This is the house format of grimble findings (the CC 4.5 fold blocks, `crates/go
 
 ### 6.4 Nineteen samples, as revised after the polls
 
-The E1 score is from 5 readers, and E2 from 3 new readers after a revision (CP 5). Every sample has a hypothetical code until CT0 allocates the real ones.
+The E1 score is from 5 readers, and E2 from 3 new readers after a revision (CP 5). Every sample's code is the allocated one (CT0).
 
 **M1. Wrong type** (DECL003). E1 5.0.
 
@@ -1035,7 +1035,7 @@ Each slice lands with its tests, its golden messages and its doc rows, and is us
 
 | # | Slice | Files (expected) | Acceptance |
 |---|---|---|---|
-| CT0 | **Renderer and golden harness.** The labelled-line format of 6.3, `blocks` folding (R6), chain limit 3 with `--verbose` (R4), JSON fields; a golden runner over `tests/corpus/load_time/*.grmb` with expected text | `grimble-model/src/text.rs`, a new `grimble-model/tests/it/load_time_golden.rs`, `gob-product` renderer | the harness renders one fixture error byte-for-byte; a change in spacing fails the test |
+| CT0 | **Renderer and golden harness.** (**built**, ticket 01MBAGMJFXEEH3M4B271Y49SF0) The labelled-line format of 6.3, `blocks` folding (R6), chain limit 3 with `--verbose` (R4), JSON fields; a golden runner over `tests/corpus/load_time/*.error` (with `X.grmb` as the quoted source) with expected text | `grimble-model/src/load_time.rs` and `load_time/{codes,render,json}.rs`, `grimble-model/tests/it/load_time.rs` and `load_time_golden.rs` | the harness renders one fixture error byte-for-byte; a change in spacing fails the test |
 | CT1 | **Declarations.** `declare attr`, the types of 3.2, ranges and string sets; every value checked (DECL002, DECL003, DECL004, DECL014, UNIT002 with the declaration); the std pack declares every key the std checker reads; `explain attrs [--suggest]`; this repository's tracked `.grmb` files migrated in the same commit | `parse.rs`, `ast.rs`, `fmt.rs`, `keywords.rs`, a new `decl.rs`, `check.rs`, the std pack | goldens M1, M3, M9, M15, M17; U2, U3, U4, U5, U6 each have a test that now fails loudly; `grimble fmt --check` round-trips; the repository's own models load with no DECL error |
 | CT2 | **Interfaces.** `interface`, supers, `optional`, `implements` in nodes and `extend node`; I1 to I7 (DECL010, DECL013, DECL016, DECL018, DECL019); `explain interface` | `parse.rs`, `decl.rs`, `check.rs`, `explain_view.rs` | goldens M2, M14, M19; a node that implements and lacks a member fails with every missing member listed; U1 has a test that fails loudly |
 | CT3 | **Interface-bound claims.** `never A: I rel B: J where <CC's one comparison>`; domain = implementers; DECL015 for the unbound form; CC's property test (Q1 to Q6) re-run with interfaces; this repository's and lithos's claims migrated | `where_claim.rs`, `fold.rs` | golden M16; the CC equivalence property holds with domain = implementers; lithos's member count stays 557 |
@@ -1050,6 +1050,17 @@ Each slice lands with its tests, its golden messages and its doc rows, and is us
 Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then CT3 (needs CT2) and CT4, CT5, CT6, CT7 in that order; CT8 can land any time after CT4. CT9 follows CT3. CT10 closes.
 
 **Tracking.** Ticket 01MBACM33QG0VES6135RPP9RAB carries the acceptance criteria.
+
+### 11.1 CT0 as built, and the choices it made
+
+- **Where the code lives.** A new `load_time` module in `grimble-model`, not `text.rs` (which holds canonical spellings) and not `gob-product` (nothing in the product produces a DECL or EVAL error yet, and `grimble-model` is upstream of it, so the product can call the renderer when CT1 raises the first error). For: one place, no dependency cycle. Against: the product's existing fold block (`claim_fold.rs`) stays a separate renderer until a later slice moves it; it is a different shape (a fold of member rows), so sharing now would be a guess.
+- **Allocation without rule structs.** The 23 codes are a table (`CODES`), equal to 6.1 by a test. No `#[rule]` struct, family-owner row or `explain` page exists yet. For declaring them now: the ids are reserved in the rule registry. Against, and chosen: a rule page needs a failing example that fires, none can fire before CT1, a rule that can never fire is a parsed word without its meaning (LV2 A13), and the family-owner test refuses a family that declares nothing. `gen` for the rule pages is owed when CT1 raises DECL002 to DECL004 and DECL014.
+- **Label order is fixed by the renderer.** `here`, `and`, `first`, `wants`, `got`, `missing`, `has`, `where`, `values`, `cost`, `step`, `in`, `via`, `note`, `closest`, `why`, `fix`, `or`, `blocks`, then `see`. The 19 samples all follow it. For author order: a message could read better in its own order. Against, and chosen: one order is what the newcomer poll scored, and a check cannot misorder. `see frob explain CODE` is added by the renderer, so no message lacks it.
+- **The chain.** The first frame prints as `in`, the rest as `via`. Up to 3 frames print whole; more print the first, one line `(N frames between; --verbose shows all)` and the last, so the failing `fn` and the user's outermost call both stay visible. Equal adjacent frames fold first, as `text (x N)`. This fixes the sample M18's loose `(1 frame; ...)` wording: the fold line is its own `via` line.
+- **Blocked items** print sorted and once, at most 5, then `... and N more (T in all; --json lists all)`. The JSON keeps all of them, sorted and once.
+- **JSON** has `code`, `severity` (always `error`), `file`, `line`, `column`, `anchor` (`file:line:col`), `message`, one key per label used (`fix`, `or`, `and` and `blocks` are arrays, the rest strings), `frames` (every `in` and `via`, innermost first, never folded) and `see`. The `status: "blocked"` finding rows of 7.5 belong to the slice that blocks items (CT2).
+- **Fixtures.** `X.error` describes the error (`key: value` lines), `X.grmb` is the source the `here` and `and` lines quote (line, column, length; length 0 prints no caret), and `X.expected`, `X.verbose` (optional) and `X.json` are the goldens. `GRMB_BLESS=1` rewrites them. Seeds: M1, M2, M6, M18 and two fold cases; the other samples are added by the slice that raises their code.
+
 
 ## 12. Non-goals
 
@@ -1078,7 +1089,7 @@ Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then 
 
 ## 14. Edits owed to other pages
 
-Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages when DECL and EVAL are allocated (CT0).
+Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages, when CT1 declares the first DECL rules (CT0 allocated the codes as a table only; 11.1).
 
 | Page | Edit |
 |---|---|

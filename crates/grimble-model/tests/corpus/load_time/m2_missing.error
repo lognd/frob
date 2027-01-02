@@ -1,0 +1,10 @@
+code: DECL010
+file: design/model.grmb
+at: 4:3
+says: node `regolith.hash` implements crate_node but is missing 2 of its 5 attrs
+here: 4:3 0
+missing: attr crate: str; attr layer: int in 0..=8   (interface crate_node, design/model.grmb:11)
+has: attr task, attr ships, attr ic
+note: nothing is assumed for a missing attr: it is never read as 0, "" or skipped
+fix: add to regolith.hash:  attr crate = "...";  attr layer = N;
+blocks: claim crate_fence (not checked for regolith.hash)

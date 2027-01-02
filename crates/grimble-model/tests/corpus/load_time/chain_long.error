@@ -1,0 +1,11 @@
+code: EVAL002
+file: design/model.grmb
+at: 2:1
+says: fn `step` divides by zero
+frame: fn step, a.grmb:1:1
+frame: fn mid, a.grmb:2:1
+frame: fn mid, a.grmb:2:1
+frame: fn mid, a.grmb:2:1
+frame: fn wrap, a.grmb:3:1
+frame: claim c calls wrap
+fix: guard the division

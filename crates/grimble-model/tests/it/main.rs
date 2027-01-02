@@ -29,6 +29,8 @@ mod language_drift;
 mod language_v2_l3;
 mod link;
 mod lithos_tickets;
+mod load_time;
+mod load_time_golden;
 mod may_reason;
 mod misplaced_words;
 mod model;

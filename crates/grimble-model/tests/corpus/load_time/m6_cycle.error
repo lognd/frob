@@ -1,0 +1,8 @@
+code: DECL007
+file: design/rules.grmb
+at: 3:1
+says: fn `is_core` and fn `is_leaf` call each other; a load-time fn may not call itself, directly or through others
+here: 3:41 10
+and: 4:45 10
+why: a fn that calls itself could run forever, and every load-time fn must finish
+fix: remove one of the two marked calls: write the needed condition out in full instead of calling back

@@ -1,0 +1,9 @@
+DECL010 error design/model.grmb:2:1: node `a` implements i but is missing 1 of its 2 attrs
+  fix     add attr x
+  blocks  claim b (not checked for a)
+  blocks  claim c (not checked for a)
+  blocks  claim d (not checked for a)
+  blocks  claim e (not checked for a)
+  blocks  claim f (not checked for a)
+  blocks  ... and 1 more (6 in all; --json lists all)
+  see     frob explain DECL010

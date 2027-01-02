@@ -1,0 +1,10 @@
+code: EVAL002
+file: design/model.grmb
+at: 3:50
+says: claim `tested_core`: fn `ratio` divides by zero for A = regolith.hash
+here: 3:1 0
+values: attr tests of regolith.hash = 12, attr units of regolith.hash = 0   (design/model.grmb:203)
+frame: fn ratio, design/rules.grmb:7:45: attr tests of n / attr units of n
+frame: fn well_tested, design/rules.grmb:9:30
+fix: if units can never be 0, declare it so: `attr units: int in 1..;` (1 or more, no upper limit)
+or: if 0 is a real value, guard the division in ratio

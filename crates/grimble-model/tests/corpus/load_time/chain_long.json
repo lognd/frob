@@ -1,0 +1,21 @@
+{
+  "anchor": "design/model.grmb:2:1",
+  "code": "EVAL002",
+  "column": 1,
+  "file": "design/model.grmb",
+  "fix": [
+    "guard the division"
+  ],
+  "frames": [
+    "fn step, a.grmb:1:1",
+    "fn mid, a.grmb:2:1",
+    "fn mid, a.grmb:2:1",
+    "fn mid, a.grmb:2:1",
+    "fn wrap, a.grmb:3:1",
+    "claim c calls wrap"
+  ],
+  "line": 2,
+  "message": "fn `step` divides by zero",
+  "see": "frob explain EVAL002",
+  "severity": "error"
+}

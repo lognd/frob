@@ -3583,6 +3583,7 @@ dependencies = [
  "insta",
  "inventory",
  "proptest",
+ "serde_json",
  "thiserror",
  "toml",
  "tracing",

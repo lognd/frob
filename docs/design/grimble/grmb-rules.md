@@ -216,7 +216,7 @@ Error and a project turns it off with `[rules.<id>]`.
 
 ### 16.6 DECL and EVAL: declared types, interfaces and load-time evaluation (planned, grimble-model)
 
-Planned, not built: these ids have no code (comptime.md, ticket 01MBACM33QG0VES6135RPP9RAB, slices CT0 to CT10; CT0 allocates them). They are all errors, and none can be waived with `accept` (comptime.md 7.5). The generated rule pages are owed by `gen` when the rules land. The unit errors UNIT010 to UNIT016 of types-quartzite.md (ticket 01MBAEB9VSEAHMJ90SD19J3AR0) are planned the same way.
+Planned, not built: these ids have no rule (comptime.md, ticket 01MBACM33QG0VES6135RPP9RAB, slices CT0 to CT10; CT0 allocated the codes in `load_time/codes.rs` and built the renderer). They are all errors, and none can be waived with `accept` (comptime.md 7.5). The generated rule pages are owed by `gen` when the rules land. The unit errors UNIT010 to UNIT016 of types-quartzite.md (ticket 01MBAEB9VSEAHMJ90SD19J3AR0) are planned the same way.
 
 | Id | Alias | Severity | Condition |
 |---|---|---|---|

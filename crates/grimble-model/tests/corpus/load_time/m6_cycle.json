@@ -1,0 +1,18 @@
+{
+  "anchor": "design/rules.grmb:3:1",
+  "and": [
+    "fn is_leaf(n) = attr layer of n = 0 and not is_core(n);"
+  ],
+  "code": "DECL007",
+  "column": 1,
+  "file": "design/rules.grmb",
+  "fix": [
+    "remove one of the two marked calls: write the needed condition out in full instead of calling back"
+  ],
+  "here": "fn is_core(n) = attr layer of n <= 2 or is_leaf(n);",
+  "line": 3,
+  "message": "fn `is_core` and fn `is_leaf` call each other; a load-time fn may not call itself, directly or through others",
+  "see": "frob explain DECL007",
+  "severity": "error",
+  "why": "a fn that calls itself could run forever, and every load-time fn must finish"
+}
