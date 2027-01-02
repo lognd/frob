@@ -122,11 +122,12 @@ fn run_case(stem: &Path, problems: &mut Vec<String>) {
     settle(&stem.with_extension("json"), &format!("{json}\n"), problems);
 }
 
+// frob:ticket 01MBAGMJFXEEH3M4B271Y49SF0
 #[test]
 fn every_fixture_renders_byte_for_byte() {
-    let mut stems: Vec<PathBuf> = std::fs::read_dir(dir())
+    let mut stems: Vec<PathBuf> = gob_fs::dir_entries(&dir())
         .expect("corpus dir")
-        .flatten()
+        .into_iter()
         .map(|e| e.path())
         .filter(|p| p.extension().is_some_and(|x| x == "error"))
         .map(|p| p.with_extension(""))

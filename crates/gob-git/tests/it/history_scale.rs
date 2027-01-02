@@ -224,10 +224,12 @@ fn plain(repo: &Repo, dir: &std::path::Path) -> HistoryWindow {
         .expect("plain")
 }
 
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
 fn cache_file(cache: &std::path::Path) -> std::path::PathBuf {
-    let mut files: Vec<_> = std::fs::read_dir(cache)
+    let mut files: Vec<_> = gob_fs::dir_entries(cache)
         .expect("cache dir")
-        .map(|e| e.expect("entry").path())
+        .into_iter()
+        .map(|e| e.path())
         .collect();
     assert_eq!(files.len(), 1, "{files:?}");
     files.remove(0)

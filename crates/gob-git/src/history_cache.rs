@@ -535,7 +535,16 @@ fn merge(old: &Entry, anchor: &str, m: usize, cap: usize, window: usize, g: &Gro
 fn load(path: &Path, digest: &str, notes: &mut Vec<CacheNote>) -> Option<Entry> {
     let bytes = match std::fs::read(path) {
         Ok(b) => b,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return None,
+        // a missing file, or a path under a non-directory (Unix says so; Windows says missing),
+        // is no cache yet, not a corrupt one; the write then names the real problem
+        Err(e)
+            if matches!(
+                e.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+            ) =>
+        {
+            return None;
+        }
         Err(e) => {
             notes.push(CacheNote {
                 code: CODE_CORRUPT,
@@ -562,9 +571,7 @@ fn load(path: &Path, digest: &str, notes: &mut Vec<CacheNote>) -> Option<Entry> 
 /// Write the cache file atomically; a failure is a note.
 // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
 fn store(path: &Path, digest: &str, entry: &Entry, notes: &mut Vec<CacheNote>) {
-    let result = path
-        .parent()
-        .map_or(Ok(()), std::fs::create_dir_all)
+    let result = gob_fs::ensure_parent(path)
         .and_then(|()| gob_fs::write_atomic(path, &encode(digest, entry)));
     if let Err(e) = result {
         notes.push(CacheNote {
@@ -627,13 +634,19 @@ mod tests {
     // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
     // frob:tests crates/gob-git/src/history_cache.rs::decode
     #[test]
-    fn another_format_version_or_configuration_is_named_not_trusted() {
+    fn another_format_version_is_named_not_trusted() {
         let mut v = encode("d", &sample());
         v[4..8].copy_from_slice(&99u32.to_le_bytes());
         let n = v.len() - 8;
         let sum = fnv(&v[..n]).to_le_bytes();
         v[n..].copy_from_slice(&sum);
         assert_eq!(decode(&v, "d").expect_err("version").0, CODE_VERSION);
+    }
+
+    // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+    // frob:tests crates/gob-git/src/history_cache.rs::decode
+    #[test]
+    fn another_configuration_is_not_trusted() {
         let other = encode("e", &sample());
         assert_eq!(decode(&other, "d").expect_err("config").0, CODE_CORRUPT);
     }
