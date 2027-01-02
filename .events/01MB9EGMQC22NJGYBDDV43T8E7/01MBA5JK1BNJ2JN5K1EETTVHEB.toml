@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "S8 twin built on dev/s8b (local). Open questions: (1) GRL cannot join two side relations inside a quantifier, so the twin reads a new derived relation model.attr_paths(key, from, to, from_number, to_number) (flow path joined to both ends' whole-number attr values) instead of the claim-compaction 4.8 sketch; the alternative is lifting the quantifier limit. (2) The twin is packs/std/ported/CLAIM001.grl with the key fixed to layer: GRL has no per-claim parameter for the attr key, so other keys and = / != are not covered. (3) Decimal or non-number values give no attr_paths row, so GRL is silent where native says Unresolved (attr-undecided, MDL009); the fail-closed companion is not written. (4) Duplicate attr K clauses with different values: native reads the first, the relation holds every value, so GRL may fire on a pair native does not; parity test uses one value per node. (5) The rule reuses the id CLAIM001 (the native id, as VMOD001 does); the twin covers only where-members, and a hand-written never-depends claim is not in its scope. (6) Real (non-example) runs still do not supply model side rows, so the rule is tested by examples and the parity test only."
+at = "2027-01-02T03:02:31Z"
+actor = "lognd"
+rev = 1
