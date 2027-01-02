@@ -408,11 +408,13 @@ fn inapplicable(_: &Grimble, snap: &Snapshot<Grimble>, def: &'static RuleDef) ->
 /// The history is read here, never inside the cached architecture report, because it moves with the base.
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
 // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+// frob:ticket 01MBA4S6AFX96MCK0HAEXGXK3P
 fn attach_history(
     cx: &CollectCx<'_>,
     model: &ModelFiles,
     base: Option<&str>,
     bug_hotspot: bool,
+    hist_opts: &gob_git::HistoryOpts,
     arch: &mut ArchReport,
 ) {
     let paths: Vec<&str> = cx.core.entries.iter().map(|e| e.path.as_str()).collect();
@@ -433,6 +435,7 @@ fn attach_history(
         model,
         base,
         bug_hotspot,
+        hist_opts,
         Some(memo),
     ) {
         Ok(Some(facts)) => grimble_arch::analyze_history(&facts, arch),
@@ -1338,7 +1341,15 @@ impl Product for Grimble {
         );
         // HIST004 is a taste call: it runs only when the project sets a `[rules.HIST004]` severity.
         let bug_hotspot = overrides.severity.contains_key(grimble_arch::HIST_BUG);
-        attach_history(cx, &model, self.base.as_deref(), bug_hotspot, &mut arch);
+        let hist_opts = crate::config::HistoryTable::load(&cx.core.root)?.options();
+        attach_history(
+            cx,
+            &model,
+            self.base.as_deref(),
+            bug_hotspot,
+            &hist_opts,
+            &mut arch,
+        );
         grimble_arch::analyze_nodes(&crate::stab_facts::stab_facts(&model), &mut arch);
         let log_table = LogTable::load(&cx.core.root)?;
         let log_opts = crate::log::pass::LogOptions {

@@ -51,7 +51,7 @@ pub const FROB: &[&str] = &[
 
 /// Tables only grimble reads.
 pub const GRIMBLE: &[&str] = &[
-    "grimble", "vmodel", "log", "coh", "neat", "ci", "vet", "path",
+    "grimble", "vmodel", "log", "coh", "neat", "ci", "vet", "path", "history",
 ];
 
 /// Tables only crunk reads from the host config (`[crunk]`, `[review]`); its design tables stay in its own spec file.

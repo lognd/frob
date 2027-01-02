@@ -231,7 +231,7 @@ fn key_text(key: TxKey) -> String {
 
 /// The facts for HIST001 to HIST004 of the repository at `root`, or why its history cannot be read.
 ///
-/// `bug_hotspot` turns HIST004 on (it is off by default).
+/// `bug_hotspot` turns HIST004 on (it is off by default). `opts` are the `[history]` knobs.
 ///
 /// `None` is returned when fewer than two nodes own files (nothing to pair) and the history is never read.
 ///
@@ -239,12 +239,14 @@ fn key_text(key: TxKey) -> String {
 /// The message when `root` is not inside a git repository or git fails.
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
 // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+// frob:ticket 01MBA4S6AFX96MCK0HAEXGXK3P
 pub fn cochange_facts(
     root: &Path,
     paths: &[&str],
     model: &ModelFiles,
     base: Option<&str>,
     bug_hotspot: bool,
+    opts: &HistoryOpts,
     memo: Option<LogMemo<'_>>,
 ) -> Result<Option<CochangeFacts>, String> {
     let shape = ModelShape::read(model, paths);
@@ -252,7 +254,6 @@ pub fn cochange_facts(
         return Ok(None);
     }
     let repo = gob_git::Repo::discover(root).map_err(|e| e.to_string())?;
-    let opts = HistoryOpts::default();
     // A path recurs across thousands of commits, so its owner is resolved once.
     let owners: RefCell<HashMap<String, Option<String>>> = RefCell::new(HashMap::new());
     let unit = |p: &str| {
@@ -265,8 +266,8 @@ pub fn cochange_facts(
     };
     // A base that does not resolve (a fresh clone without the branch) falls back to the checked-out head.
     let window = repo
-        .history_window_memo(root, base, &opts, &unit, memo)
-        .or_else(|_| repo.history_window_memo(root, None, &opts, &unit, memo))
+        .history_window_memo(root, base, opts, &unit, memo)
+        .or_else(|_| repo.history_window_memo(root, None, opts, &unit, memo))
         .map_err(|e| e.to_string())?;
     let history = match window {
         HistoryWindow::Resolved { transactions, .. } => History::Window(
@@ -340,7 +341,15 @@ mod tests {
             )
             .with_root("m.grmb");
         let dir = tempfile::tempdir().expect("tempdir");
-        let got = cochange_facts(dir.path(), &["src/a.rs"], &files, None, false, None);
+        let got = cochange_facts(
+            dir.path(),
+            &["src/a.rs"],
+            &files,
+            None,
+            false,
+            &HistoryOpts::default(),
+            None,
+        );
         assert!(
             matches!(got, Ok(None)),
             "no pair to judge, so no git is consulted"

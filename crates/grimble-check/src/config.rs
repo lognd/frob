@@ -10,6 +10,7 @@
 // frob:ticket 01M5HJ075VJZAP88EVTCX1MH8C
 // frob:ticket 01M5FSSDC7EG5QA70CRABC8SMA
 // frob:ticket 01M5HMKRFRZYFQC6HVNPHC3Z2P
+// frob:ticket 01MBA4S6AFX96MCK0HAEXGXK3P
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -246,6 +247,85 @@ impl VmodelTable {
     /// The [`ConfigError`] for an unreadable file, bad TOML, unknown key or mistyped value.
     pub fn load(root: &Path) -> Result<Self, ConfigError> {
         Ok(gob_config::load::<Self>(root, PRODUCT)?.value)
+    }
+}
+
+/// The `[history]` table (smell-litmus-research.md): the knobs of the git-history window HIST001 to HIST004 read.
+///
+/// The defaults equal the built-in [`gob_git::HistoryOpts`], so a repository without the table sees no change.
+// frob:ticket 01MBA4S6AFX96MCK0HAEXGXK3P
+#[derive(Debug, Clone, PartialEq, Eq, ConfigTable)]
+#[config(table = "history")]
+pub struct HistoryTable {
+    /// Transactions read, newest first (at least 1).
+    #[config(default = 2000)]
+    pub window: u64,
+    /// A transaction touching more files than this (after noise removal) is bulk and dropped (at least 1).
+    #[config(default = 40)]
+    pub max_files_per_commit: u64,
+    /// A transaction touching more model nodes than this is bulk and dropped (at least 1).
+    #[config(default = 10)]
+    pub max_units: u64,
+    /// Conventional Commits scopes whose `fix` subjects repair tooling, not the product, and are not counted by HIST004.
+    #[config(default = gob_git::HistoryOpts::default().fix_scopes_ignored)]
+    pub fix_scopes_ignored: Vec<String>,
+}
+
+impl HistoryTable {
+    /// Load `[history]` from `<root>/grimble.toml` (a missing file or table means defaults).
+    ///
+    /// # Errors
+    ///
+    /// The [`ConfigError`] for an unreadable file, bad TOML, unknown key, mistyped value, or a
+    /// number that is zero or too large, or a blank scope.
+    // frob:ticket 01MBA4S6AFX96MCK0HAEXGXK3P
+    pub fn load(root: &Path) -> Result<Self, ConfigError> {
+        let table = gob_config::load::<Self>(root, PRODUCT)?.value;
+        table.validate()?;
+        Ok(table)
+    }
+
+    /// Reject a value that cannot describe a history window.
+    // frob:ticket 01MBA4S6AFX96MCK0HAEXGXK3P
+    fn validate(&self) -> Result<(), ConfigError> {
+        let invalid = |message: String| ConfigError::Invalid {
+            table: "history".to_owned(),
+            message,
+        };
+        for (key, value) in [
+            ("window", self.window),
+            ("max_files_per_commit", self.max_files_per_commit),
+            ("max_units", self.max_units),
+        ] {
+            if value == 0 {
+                return Err(invalid(format!("`{key}` must be at least 1")));
+            }
+            if usize::try_from(value).is_err() {
+                return Err(invalid(format!("`{key}` is too large")));
+            }
+        }
+        if self.fix_scopes_ignored.iter().any(|s| s.trim().is_empty()) {
+            return Err(invalid(
+                "`fix_scopes_ignored` must not hold a blank scope".to_owned(),
+            ));
+        }
+        Ok(())
+    }
+
+    /// The reader options these knobs describe; the noise and skip lists keep their built-in defaults.
+    // frob:ticket 01MBA4S6AFX96MCK0HAEXGXK3P
+    pub fn options(&self) -> gob_git::HistoryOpts {
+        gob_git::HistoryOpts {
+            window: usize::try_from(self.window).unwrap_or(usize::MAX),
+            max_files: usize::try_from(self.max_files_per_commit).unwrap_or(usize::MAX),
+            max_units: usize::try_from(self.max_units).unwrap_or(usize::MAX),
+            fix_scopes_ignored: self
+                .fix_scopes_ignored
+                .iter()
+                .map(|s| s.trim().to_owned())
+                .collect(),
+            ..gob_git::HistoryOpts::default()
+        }
     }
 }
 
@@ -647,5 +727,55 @@ severity = \"off\"
         let opts = PathTable::load(dir.path()).unwrap().options();
         assert!(opts.allowed.contains(&"/srv/cache".to_owned()));
         assert!(opts.allowed.contains(&"/dev/null".to_owned()));
+    }
+
+    /// Write `text` as the `grimble.toml` of a fresh root and load `[history]` from it.
+    fn history(text: &str) -> Result<HistoryTable, ConfigError> {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("grimble.toml"), text).unwrap();
+        HistoryTable::load(dir.path())
+    }
+
+    // frob:tests HistoryTable.options
+    #[test]
+    fn history_defaults_equal_the_built_in_reader_options() {
+        assert_eq!(
+            history("").unwrap().options(),
+            gob_git::HistoryOpts::default()
+        );
+        assert_eq!(
+            history("[history]\n").unwrap().options(),
+            gob_git::HistoryOpts::default()
+        );
+    }
+
+    // frob:tests HistoryTable.options
+    #[test]
+    fn history_keys_reach_the_reader_options() {
+        let opts = history(
+            "[history]\nwindow = 500\nmax_files_per_commit = 7\nmax_units = 3\nfix_scopes_ignored = [\" ci \", \"docs\"]\n",
+        )
+        .unwrap()
+        .options();
+        assert_eq!(opts.window, 500);
+        assert_eq!(opts.max_files, 7);
+        assert_eq!(opts.max_units, 3);
+        assert_eq!(opts.fix_scopes_ignored, ["ci", "docs"]);
+    }
+
+    // frob:tests HistoryTable.validate
+    #[test]
+    fn history_rejects_nonsense_and_unknown_keys() {
+        for bad in [
+            "[history]\nwindow = 0\n",
+            "[history]\nmax_files_per_commit = 0\n",
+            "[history]\nmax_units = 0\n",
+            "[history]\nwindow = -1\n",
+            "[history]\nwindow = \"many\"\n",
+            "[history]\nfix_scopes_ignored = [\" \"]\n",
+            "[history]\nwindw = 5\n",
+        ] {
+            assert!(history(bad).is_err(), "{bad:?} must be refused");
+        }
     }
 }

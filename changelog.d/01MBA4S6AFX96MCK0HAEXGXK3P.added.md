@@ -1,0 +1,1 @@
+The grimble.toml `[history]` table sets the git-history window of HIST001 to HIST004: `window`, `max_files_per_commit`, `max_units` and `fix_scopes_ignored`. The defaults are the built-in values, and a zero or mistyped value is a config error.

@@ -119,6 +119,10 @@ const HINTS: &[(&str, &str)] = &[
         "keep if you land tickets with `frob land`; tune the merge train and base-CI policy here.",
     ),
     (
+        "history",
+        "delete unless the git-history window of the HIST rules needs tuning.",
+    ),
+    (
         "lease",
         "delete unless ticket lease locking needs different timeouts.",
     ),
