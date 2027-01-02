@@ -241,145 +241,137 @@ impl Checker<'_> {
         &mut self,
         sc: &Scope<'_>,
         info: &super::func::FnInfo,
-        (n, p): (usize, &FnParam),
-        a: &WhereExpr,
+        (pos, param): (usize, &FnParam),
+        arg: &WhereExpr,
     ) -> bool {
-        let f = &info.decl;
-        let at = self.at(info.file, p.span);
-        let wants = format!(
-            "{}: {}   (fn {}, {at})",
-            p.name.text,
-            p.ty.written(),
-            f.name.text
-        );
-        match &p.ty {
-            ParamTy::Key(t) => self.key_argument(sc, (n, f, &wants), t, a),
-            ParamTy::Iface(i) => self.iface_argument(sc, (n, f, &wants), i, a),
-            ParamTy::Type(t) => {
-                let (want, got) = (Ty::of(t), self.type_of(sc, a));
+        let decl = &info.decl;
+        let at = self.at(info.file, param.span);
+        let site = Site {
+            pos,
+            decl,
+            wants: format!(
+                "{}: {}   (fn {}, {at})",
+                param.name.text,
+                param.ty.written(),
+                decl.name.text
+            ),
+        };
+        match &param.ty {
+            ParamTy::Key(ty) => self.key_argument(sc, &site, ty, arg),
+            ParamTy::Iface(want) => self.iface_argument(sc, &site, want, arg),
+            ParamTy::Type(ty) => {
+                let (want, got) = (Ty::of(ty), self.type_of(sc, arg));
                 if got == Ty::Broken || want.comparable(&got) {
                     return true;
                 }
+                let shown = self.text_of(sc.file, arg.span);
                 let says = format!(
-                    "argument {n} of `{}` must be {}, but `{}` is {}",
-                    f.name.text,
+                    "argument {pos} of `{}` must be {}, but `{shown}` is {}",
+                    decl.name.text,
                     article(&want.name()),
-                    self.text_of(sc.file, a.span),
                     article(&got.name())
                 );
-                let w = wants.clone();
-                self.bad_argument(
-                    sc,
-                    a,
-                    &says,
-                    &w,
-                    &format!("`{}`", self.text_of(sc.file, a.span)),
-                    &format!("pass {} value", article(&want.name())),
-                );
+                let fix = format!("pass {} value", article(&want.name()));
+                self.bad_argument(sc, arg, &says, (&site.wants, &format!("`{shown}`"), &fix));
                 false
             }
         }
     }
 
     /// A `key<T>` argument: a bare word naming a declared attr of type T, or a `key<T>` parameter of the same type.
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
     fn key_argument(
         &mut self,
         sc: &Scope<'_>,
-        (n, f, wants): (usize, &FnDecl, &str),
-        t: &crate::ast::AttrType,
-        a: &WhereExpr,
+        site: &Site<'_>,
+        ty: &crate::ast::AttrType,
+        arg: &WhereExpr,
     ) -> bool {
-        let want = Ty::of(t);
-        let word = match &a.kind {
+        let want = Ty::of(ty);
+        let word = match &arg.kind {
             ExprKind::Ref(r) if r.segments.len() == 1 && !r.rooted => Some(r.segments[0].clone()),
             ExprKind::Var(v) => Some(v.text.clone()),
             _ => None,
         };
-        let shown = self.text_of(sc.file, a.span);
+        let shown = self.text_of(sc.file, arg.span);
+        let (pos, func) = (site.pos, &site.decl.name.text);
+        let example = self.example_key(&want, None);
+        let such_as = example
+            .as_ref()
+            .map_or_else(String::new, |k| format!(", such as `{k}`"));
         let Some(word) = word else {
             let says = format!(
-                "argument {n} of `{}` must name {} attr, but `{shown}` is not an attr name",
-                f.name.text,
+                "argument {pos} of `{func}` must name {} attr, but `{shown}` is not an attr name",
                 article(&want.name())
             );
-            let fix = format!(
-                "pass {} attr of the node, such as `{}`",
-                article(&want.name()),
-                self.example_key(&want, None)
-                    .unwrap_or_else(|| "layer".to_owned())
-            );
-            self.bad_argument(sc, a, &says, wants, &format!("`{shown}`"), &fix);
+            let fix = format!("pass {} attr of the node{such_as}", article(&want.name()));
+            self.bad_argument(sc, arg, &says, (&site.wants, &format!("`{shown}`"), &fix));
             return false;
         };
-        if let Some(q) = sc.params.iter().find(|q| q.name.text == word)
-            && let ParamTy::Key(qt) = &q.ty
-        {
-            if Ty::of(qt) == want {
-                return true;
-            }
+        let same_key_param = sc
+            .params
+            .iter()
+            .find(|q| q.name.text == word)
+            .is_some_and(|q| matches!(&q.ty, ParamTy::Key(qt) if Ty::of(qt) == want));
+        if same_key_param {
+            return true;
         }
-        let got_ty = self.decls.get(&word).map(|d| (Ty::of(&d.ty), d.clone()));
-        match got_ty {
-            Some((ty, _)) if ty == want => true,
-            Some((ty, d)) => {
+        let declared = self.decls.get(&word).cloned();
+        match declared {
+            Some(d) if Ty::of(&d.ty) == want => true,
+            Some(d) => {
                 let says = format!(
-                    "argument {n} of `{}` must name {} attr, but `{word}` is declared {}",
-                    f.name.text,
+                    "argument {pos} of `{func}` must name {} attr, but `{word}` is declared {}",
                     article(&want.name()),
                     d.ty.written()
                 );
-                let decl = self.declared_site(&d);
-                let mut fix = format!("pass {} attr", article(&want.name()));
-                if let Some(i) = f.params.iter().find_map(|q| match &q.ty {
-                    ParamTy::Iface(i) => Some(i.text.clone()),
-                    _ => None,
-                }) {
-                    fix.push_str(&format!(" of {i}"));
-                }
-                if let Some(k) = self.example_key(&want, None) {
-                    fix.push_str(&format!(", such as `{k}`"));
-                }
-                let _ = ty;
-                self.bad_argument(sc, a, &says, wants, &format!("{word}, {decl}"), &fix);
+                let site_of = self.declared_site(&d);
+                let of_iface = site
+                    .decl
+                    .params
+                    .iter()
+                    .find_map(|q| match &q.ty {
+                        ParamTy::Iface(i) => Some(format!(" of {}", i.text)),
+                        _ => None,
+                    })
+                    .unwrap_or_default();
+                let fix = format!("pass {} attr{of_iface}{such_as}", article(&want.name()));
+                self.bad_argument(
+                    sc,
+                    arg,
+                    &says,
+                    (&site.wants, &format!("{word}, {site_of}"), &fix),
+                );
                 false
             }
             None => {
                 let says = format!(
-                    "argument {n} of `{}` must name {} attr, but `{word}` is not a declared attr",
-                    f.name.text,
+                    "argument {pos} of `{func}` must name {} attr, but `{word}` is not a declared attr",
                     article(&want.name())
                 );
-                let mut fix = format!(
-                    "declare it (`declare attr {word}: {};`), or pass a declared {} attr",
-                    t.written(),
+                let fix = format!(
+                    "declare it (`declare attr {word}: {};`), or pass a declared {} attr{such_as}",
+                    ty.written(),
                     want.name()
                 );
-                if let Some(k) = self.example_key(&want, None) {
-                    fix.push_str(&format!(", such as `{k}`"));
-                }
-                self.bad_argument(
-                    sc,
-                    a,
-                    &says,
-                    wants,
-                    &format!("`{word}`, which no `declare attr` or interface declares"),
-                    &fix,
-                );
+                let got = format!("`{word}`, which no `declare attr` or interface declares");
+                self.bad_argument(sc, arg, &says, (&site.wants, &got, &fix));
                 false
             }
         }
     }
 
     /// An interface argument: a variable bound to that interface (or one that extends it), or a node that implements it.
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
     fn iface_argument(
         &mut self,
         sc: &Scope<'_>,
-        (n, f, wants): (usize, &FnDecl, &str),
+        site: &Site<'_>,
         want: &Ident,
-        a: &WhereExpr,
+        arg: &WhereExpr,
     ) -> bool {
-        let shown = self.text_of(sc.file, a.span);
-        let bound = match &a.kind {
+        let shown = self.text_of(sc.file, arg.span);
+        let bound = match &arg.kind {
             ExprKind::Var(v) => sc
                 .bound
                 .iter()
@@ -387,7 +379,7 @@ impl Checker<'_> {
                 .map(|(_, i)| i.map(|i| i.text.clone())),
             _ => None,
         };
-        let have = match (&a.kind, bound) {
+        let have = match (&arg.kind, bound) {
             (_, Some(Some(i))) => {
                 if i == want.text || self.ancestors(&i).contains(&want.text) {
                     return true;
@@ -399,8 +391,7 @@ impl Checker<'_> {
             }
             (ExprKind::Ref(r), _) => {
                 let full = r.dotted();
-                let ok = crate::where_claim::implementers(&self.idx, &want.text).contains(&full);
-                if ok {
+                if crate::where_claim::implementers(&self.idx, &want.text).contains(&full) {
                     return true;
                 }
                 format!("`{full}`, which does not implement {}", want.text)
@@ -408,13 +399,11 @@ impl Checker<'_> {
             _ => format!("`{shown}`"),
         };
         let says = format!(
-            "argument {n} of `{}` must be a node that implements {}, but {}",
-            f.name.text,
-            want.text,
-            have.replace('`', "`")
+            "argument {} of `{}` must be a node that implements {}, but {have}",
+            site.pos, site.decl.name.text, want.text
         );
         let fix = format!("pass a variable or node that implements {}", want.text);
-        self.bad_argument(sc, a, &says, wants, &have, &fix);
+        self.bad_argument(sc, arg, &says, (&site.wants, &have, &fix));
         false
     }
 
@@ -434,24 +423,30 @@ impl Checker<'_> {
         }
     }
 
-    /// The DECL009 error at argument `a`.
+    /// The DECL009 error at argument `arg`, with the `wants`, `got` and `fix` lines.
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
     fn bad_argument(
         &mut self,
         sc: &Scope<'_>,
-        a: &WhereExpr,
+        arg: &WhereExpr,
         says: &str,
-        wants: &str,
-        got: &str,
-        fix: &str,
+        (wants, got, fix): (&str, &str, &str),
     ) {
         let err = self
-            .load_error("DECL009", sc.file, a.span, says)
-            .map(|x| self.quote(x, sc.file, a.span))
+            .load_error("DECL009", sc.file, arg.span, says)
+            .map(|x| self.quote(x, sc.file, arg.span))
             .map(|x| {
                 x.with(Label::Wants, wants)
                     .with(Label::Got, got)
                     .with(Label::Fix, fix)
             });
-        self.raise_load(err, sc.file, a.span, sc.anchor);
+        self.raise_load(err, sc.file, arg.span, sc.anchor);
     }
+}
+
+/// Which argument of which call is judged, and the parameter it meets as the `wants` line prints it.
+struct Site<'a> {
+    pos: usize,
+    decl: &'a FnDecl,
+    wants: String,
 }

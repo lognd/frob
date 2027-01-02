@@ -244,7 +244,7 @@ impl<'i> Eval<'i> {
 
     // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
     /// The attr key a written key stands for: the key a `key<T>` parameter was called with, else the key itself.
-    fn key<'a>(&self, written: &'a str) -> String {
+    fn key(&self, written: &str) -> String {
         if let Some(Bound::Key(k)) = self.frames.borrow().last().and_then(|f| f.get(written)) {
             return k.clone();
         }

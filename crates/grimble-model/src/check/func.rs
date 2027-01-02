@@ -52,9 +52,15 @@ fn rename(e: &mut WhereExpr, from: &str, to: &str) {
         ExprKind::Not(x) => rename(x, from, to),
         ExprKind::In(t, items) => {
             rename(t, from, to);
-            items.iter_mut().for_each(|i| rename(i, from, to));
+            for i in items {
+                rename(i, from, to);
+            }
         }
-        ExprKind::Call(_, args) => args.iter_mut().for_each(|a| rename(a, from, to)),
+        ExprKind::Call(_, args) => {
+            for a in args {
+                rename(a, from, to);
+            }
+        }
         ExprKind::Has(k, v) | ExprKind::Attr(k, v) => {
             fix(k);
             fix(v);
@@ -120,7 +126,9 @@ impl Checker<'_> {
             if spread.is_empty() {
                 break;
             }
-            spread.iter().for_each(|n| self.mark_broken(n));
+            for n in &spread {
+                self.mark_broken(n);
+            }
         }
     }
 
@@ -310,7 +318,9 @@ impl Checker<'_> {
             walk(&graph, name, &mut vec![name.clone()], &mut cycles);
         }
         for cycle in cycles {
-            cycle.iter().for_each(|n| self.mark_broken(n));
+            for n in &cycle {
+                self.mark_broken(n);
+            }
             self.cycle_of_fns(&graph, &cycle);
         }
     }
