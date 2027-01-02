@@ -6,6 +6,7 @@ use gob_path::Shown;
 use crate::verbs::StartData;
 
 /// The rows of `work` / `start`: a one-line verdict, then worktree, branch, merge, conflicts and lease facts.
+// frob:ticket 01MB9EGEA7RMYP5A0836RJFM02
 pub(crate) fn work_rows(data: &StartData, already: bool) -> Vec<String> {
     let verdict = if already {
         "already leased"
@@ -38,6 +39,11 @@ pub(crate) fn work_rows(data: &StartData, already: bool) -> Vec<String> {
         out.push(String::new());
         out.push("Conflicts".to_owned());
         out.extend(data.conflicts.iter().map(|c| format!("  {c}")));
+    }
+    if !data.briefing.is_empty() {
+        out.push(String::new());
+        out.push("Briefing".to_owned());
+        out.extend(data.briefing.iter().map(|b| format!("  {b}")));
     }
     tracing::debug!(rows = out.len(), "work_view: work");
     out
@@ -74,6 +80,7 @@ mod tests {
             merge: Some("up-to-date".to_owned()),
             conflicts: Vec::new(),
             stolen_from: None,
+            briefing: Vec::new(),
         }
     }
 
@@ -94,5 +101,22 @@ mod tests {
         let rows = work_rows(&d, true);
         assert_eq!(rows[0], "~1Y53GFT already leased");
         assert_eq!(rows.last().map(String::as_str), Some("  src/a.rs"));
+    }
+
+    // frob:tests crates/frob-worktree/src/work_view.rs::work_rows
+    #[test]
+    fn work_view_lists_the_briefing_after_the_lease_facts() {
+        let mut d = data();
+        d.briefing = vec!["crates/a usually changes with crates/b".to_owned()];
+        let rows = work_rows(&d, false);
+        assert_eq!(
+            rows.iter().rev().nth(1).map(String::as_str),
+            Some("Briefing")
+        );
+        assert_eq!(
+            rows.last().map(String::as_str),
+            Some("  crates/a usually changes with crates/b")
+        );
+        assert!(!work_rows(&data(), false).iter().any(|r| r == "Briefing"));
     }
 }

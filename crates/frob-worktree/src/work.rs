@@ -72,6 +72,8 @@ pub struct Started {
     pub stolen_from: Option<Holder>,
     /// Non-fatal notices for the caller.
     pub warnings: Vec<String>,
+    /// Briefing lines (co-change partners of the scope); never a gate.
+    pub briefing: Vec<String>,
 }
 
 /// What `requeue` did.
@@ -248,6 +250,7 @@ impl Workspace<'_> {
         })
     }
 
+    // frob:ticket 01MB9EGEA7RMYP5A0836RJFM02
     fn begin(
         &self,
         ticket: &str,
@@ -330,17 +333,7 @@ impl Workspace<'_> {
         }
         let mut warnings = Vec::new();
         warnings.extend(claim);
-        if lease.scope.is_empty() {
-            warnings.push(format!(
-                "{handle} has an empty scope; SCOPE001 will flag every changed file"
-            ));
-        }
-        warnings.extend(frob_lease::unmatched::scope_warnings(
-            self.ledger.repo(),
-            id,
-            &lease.scope,
-            &view.ticket.front.labels,
-        ));
+        warnings.extend(self.scope_notes(id, &handle, &lease.scope, &view.ticket.front.labels));
         if !built.conflicts.is_empty() {
             warnings.push(format!(
                 "merging the base left {} conflicted path(s); resolve them in {}",
@@ -351,6 +344,7 @@ impl Workspace<'_> {
         let already = !fresh && stolen_from.is_none() && !built.created && applied.already;
         tracing::info!(ticket = %id, path = %Shown::of(&path), already, created = built.created, "ticket started");
         Ok(Started {
+            briefing: crate::cochange_brief::briefing(&path, &lease.scope),
             id,
             handle,
             path,
@@ -363,6 +357,30 @@ impl Workspace<'_> {
             stolen_from,
             warnings,
         })
+    }
+
+    // frob:ticket 01MB9EGEA7RMYP5A0836RJFM02
+    /// The notices about a lease scope: empty, or entries that match no tracked file.
+    fn scope_notes(
+        &self,
+        id: TicketId,
+        handle: &str,
+        scope: &[String],
+        labels: &[String],
+    ) -> Vec<String> {
+        let mut notes = Vec::new();
+        if scope.is_empty() {
+            notes.push(format!(
+                "{handle} has an empty scope; SCOPE001 will flag every changed file"
+            ));
+        }
+        notes.extend(frob_lease::unmatched::scope_warnings(
+            self.ledger.repo(),
+            id,
+            scope,
+            labels,
+        ));
+        notes
     }
 
     /// Record on the ticket that `holder` stole its lease from `prev`.

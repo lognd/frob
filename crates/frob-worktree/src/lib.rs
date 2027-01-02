@@ -23,6 +23,7 @@ pub mod claim_reclaim;
 pub mod claim_record;
 pub mod claim_restore;
 pub mod claim_wip;
+pub mod cochange_brief;
 pub mod config;
 pub mod cycle_gate;
 pub mod error;

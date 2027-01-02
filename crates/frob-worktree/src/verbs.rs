@@ -234,9 +234,13 @@ pub struct StartData {
     pub conflicts: Vec<String>,
     /// The previous holder when the lease was stolen.
     pub stolen_from: Option<Holder>,
+    /// Briefing lines: the units that usually change with the scope (never a gate); empty when none.
+    #[serde(default)]
+    pub briefing: Vec<String>,
 }
 
 /// The payload carrying `already` and the warnings of a start.
+// frob:ticket 01MB9EGEA7RMYP5A0836RJFM02
 fn start_payload(s: Started) -> Payload<StartData> {
     let already = s.already;
     let warnings = s.warnings.clone();
@@ -250,6 +254,7 @@ fn start_payload(s: Started) -> Payload<StartData> {
         merge: s.merge,
         conflicts: s.conflicts,
         stolen_from: s.stolen_from,
+        briefing: s.briefing,
     })
     .with_already(already);
     let rows = crate::work_view::work_rows(&p.data, already);
@@ -421,7 +426,7 @@ struct RequeueArgs {
     reason: String,
 }
 
-/// Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead.
+/// Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead; the output's Briefing section names crates and directories that usually change with the scope (from git history, never a gate).
 #[derive(Debug, Clone, gob_cli::Command)]
 #[command(
     verb = "work",

@@ -12,7 +12,9 @@ log and dispatch tables of the milestone-1 build are gone; the history is in the
   hand-edit the ledger (the `frob-tickets` branch). Ticket handles are `~` plus the unique suffix of the ULID.
 - One worktree per ticket: `frob work <handle>` takes the lease and creates `../frob-wt/<id>` on
   branch `ticket/<id>`. Work only inside it and only inside the lease scope; widen with
-  `frob lease widen <handle> --glob <path>` when SCOPE001 fires.
+  `frob lease widen <handle> --glob <path>` when SCOPE001 fires. The `frob work` output lists, under
+  Briefing, units that usually change with your scope (co-change, a hint and never a gate); if one
+  belongs in the ticket, widen the lease or file a follow-up (`frob refactor list --cochange` lists all pairs).
 - Verify with `frob test run --base staging` and `frob check --ticket <handle>`, bind evidence
   with `frob ticket evidence add`, and let the coordinator run `frob land`. Do not pre-merge
   staging by hand except as the ticket asks.

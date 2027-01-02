@@ -1,0 +1,1 @@
+The briefing of `frob work` names the crates and directories that usually change with the ticket scope (support of at least 10 transactions and at least half of the scope unit's transactions, from git history). It is a hint and never a gate, and `frob refactor list --cochange` lists every pair.
