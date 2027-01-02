@@ -10,7 +10,10 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use gob_git::{HistoryOpts, HistoryWindow, TxKey};
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use gob_git::{HistoryOpts, HistoryWindow, LogMemo, TxKey};
 use gob_walk::Selector;
 use gob_walk::selector::Tri;
 use grimble_arch::{ClaimPair, CochangeFacts, HistTx, History};
@@ -242,6 +245,7 @@ pub fn cochange_facts(
     model: &ModelFiles,
     base: Option<&str>,
     bug_hotspot: bool,
+    memo: Option<LogMemo<'_>>,
 ) -> Result<Option<CochangeFacts>, String> {
     let shape = ModelShape::read(model, paths);
     if shape.owning_nodes() < 2 {
@@ -249,11 +253,20 @@ pub fn cochange_facts(
     }
     let repo = gob_git::Repo::discover(root).map_err(|e| e.to_string())?;
     let opts = HistoryOpts::default();
-    let unit = |p: &str| shape.owner_of(p).map(str::to_owned);
+    // A path recurs across thousands of commits, so its owner is resolved once.
+    let owners: RefCell<HashMap<String, Option<String>>> = RefCell::new(HashMap::new());
+    let unit = |p: &str| {
+        if let Some(hit) = owners.borrow().get(p) {
+            return hit.clone();
+        }
+        let owner = shape.owner_of(p).map(str::to_owned);
+        owners.borrow_mut().insert(p.to_owned(), owner.clone());
+        owner
+    };
     // A base that does not resolve (a fresh clone without the branch) falls back to the checked-out head.
     let window = repo
-        .history_window(root, base, &opts, &unit)
-        .or_else(|_| repo.history_window(root, None, &opts, &unit))
+        .history_window_memo(root, base, &opts, &unit, memo)
+        .or_else(|_| repo.history_window_memo(root, None, &opts, &unit, memo))
         .map_err(|e| e.to_string())?;
     let history = match window {
         HistoryWindow::Resolved { transactions, .. } => History::Window(
@@ -327,7 +340,7 @@ mod tests {
             )
             .with_root("m.grmb");
         let dir = tempfile::tempdir().expect("tempdir");
-        let got = cochange_facts(dir.path(), &["src/a.rs"], &files, None, false);
+        let got = cochange_facts(dir.path(), &["src/a.rs"], &files, None, false, None);
         assert!(
             matches!(got, Ok(None)),
             "no pair to judge, so no git is consulted"

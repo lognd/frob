@@ -416,7 +416,25 @@ fn attach_history(
     arch: &mut ArchReport,
 ) {
     let paths: Vec<&str> = cx.core.entries.iter().map(|e| e.path.as_str()).collect();
-    match crate::hist_facts::cochange_facts(&cx.core.root, &paths, model, base, bug_hotspot) {
+    let engine = cx.cache.engine().to_owned();
+    let key = |anchor: &str| report_cache::key("histlog", anchor, &engine, 0);
+    let load = |anchor: &str| {
+        let bytes = cx.cache.get_artifact(&key(anchor))?;
+        String::from_utf8(bytes).ok()
+    };
+    let store = |anchor: &str, text: &str| cx.cache.put_artifact(&key(anchor), text.as_bytes());
+    let memo = gob_git::LogMemo {
+        load: &load,
+        store: &store,
+    };
+    match crate::hist_facts::cochange_facts(
+        &cx.core.root,
+        &paths,
+        model,
+        base,
+        bug_hotspot,
+        Some(memo),
+    ) {
         Ok(Some(facts)) => grimble_arch::analyze_history(&facts, arch),
         Ok(None) => {}
         Err(why) => grimble_arch::history_unavailable(&why, arch),

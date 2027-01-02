@@ -328,6 +328,17 @@ pub fn resolve(
     }
 }
 
+/// A store for the raw `git log` text of a history window, keyed by anchor commit and commit count.
+///
+/// The text is a pure function of both, so a hit skips the log walk (the dominant cost of a warm run).
+#[derive(Clone, Copy)]
+pub struct LogMemo<'a> {
+    /// The stored text for a key, if any.
+    pub load: &'a dyn Fn(&str) -> Option<String>,
+    /// Remember `text` under a key.
+    pub store: &'a dyn Fn(&str, &str),
+}
+
 impl Repo {
     /// The history window anchored at `merge-base(HEAD, base)` (at `HEAD` without `base`, or when unrelated).
     ///
@@ -343,13 +354,50 @@ impl Repo {
         opts: &HistoryOpts,
         unit_of: &dyn Fn(&str) -> Option<String>,
     ) -> Result<HistoryWindow, GitError> {
+        self.history_window_memo(cwd, base, opts, unit_of, None)
+    }
+
+    /// [`Repo::history_window`] that reads the raw log from `memo` when it holds it and stores it otherwise.
+    ///
+    /// # Errors
+    /// [`GitError`] when a revision does not resolve or git fails.
+    // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+    pub fn history_window_memo(
+        &self,
+        cwd: &Path,
+        base: Option<&str>,
+        opts: &HistoryOpts,
+        unit_of: &dyn Fn(&str) -> Option<String>,
+        memo: Option<LogMemo<'_>>,
+    ) -> Result<HistoryWindow, GitError> {
         let head = self.rev_parse("HEAD")?;
         let anchor = match base {
             Some(b) => self.merge_base("HEAD", b)?.unwrap_or(head),
             None => head,
         };
+        let log = self.window_log(cwd, anchor, opts, memo)?;
+        let mut commits = parse_log(&log);
+        follow_renames(&mut commits);
+        let txs = transactions(&commits, opts, unit_of);
+        Ok(resolve(self.gix.is_shallow(), anchor, txs, opts))
+    }
+
+    /// The raw `git log` text of the window at `anchor`, from `memo` when it holds it.
+    // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+    fn window_log(
+        &self,
+        cwd: &Path,
+        anchor: Oid,
+        opts: &HistoryOpts,
+        memo: Option<LogMemo<'_>>,
+    ) -> Result<String, GitError> {
         let anchor_hex = anchor.to_string();
-        let n = format!("-n{}", opts.window.saturating_mul(4));
+        let count = opts.window.saturating_mul(4);
+        let memo_key = format!("{anchor_hex}-{count}");
+        if let Some(text) = memo.and_then(|m| (m.load)(&memo_key)) {
+            return Ok(text);
+        }
+        let n = format!("-n{count}");
         let args = [
             "-c",
             "core.quotepath=off",
@@ -369,10 +417,10 @@ impl Repo {
                 detail: out.text,
             });
         }
-        let mut commits = parse_log(&out.stdout);
-        follow_renames(&mut commits);
-        let txs = transactions(&commits, opts, unit_of);
-        Ok(resolve(self.gix.is_shallow(), anchor, txs, opts))
+        if let Some(m) = memo {
+            (m.store)(&memo_key, &out.stdout);
+        }
+        Ok(out.stdout)
     }
 }
 
@@ -574,6 +622,42 @@ mod tests {
             vec![vec!["b".to_owned()], vec!["b".to_owned()]],
             "review change excluded, rename followed"
         );
+    }
+
+    // frob:tests crates/gob-git/src/history.rs::history_window_memo
+    #[test]
+    fn a_memoized_log_is_stored_once_and_replayed_without_git() {
+        use std::cell::RefCell;
+        use std::collections::HashMap;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = Repo::init(dir.path()).expect("init");
+        write_commit(&repo, dir.path(), "crates/a/lib.rs", "one");
+        let held: RefCell<HashMap<String, String>> = RefCell::new(HashMap::new());
+        let (load, store) = (
+            |k: &str| held.borrow().get(k).cloned(),
+            |k: &str, v: &str| {
+                held.borrow_mut().insert(k.to_owned(), v.to_owned());
+            },
+        );
+        let memo = LogMemo {
+            load: &load,
+            store: &store,
+        };
+        let opts = HistoryOpts::default();
+        let first = repo
+            .history_window_memo(dir.path(), None, &opts, &unit, Some(memo))
+            .expect("window");
+        assert_eq!(held.borrow().len(), 1);
+        // A replay parses the stored text, not a fresh git log.
+        let key = held.borrow().keys().next().cloned().expect("key");
+        held.borrow_mut().insert(
+            key,
+            "\u{1}deadbeef\ta@x\tfeat: edited\nM\tcrates/q/x.rs\n".to_owned(),
+        );
+        let again = repo
+            .history_window_memo(dir.path(), None, &opts, &unit, Some(memo))
+            .expect("window");
+        assert_ne!(first, again, "the stored text is what is parsed");
     }
 
     // frob:tests crates/gob-git/src/history.rs::history_window

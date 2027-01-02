@@ -32,9 +32,9 @@ pub use fallback::MergeOutcome;
 pub use git_spec::git_spec;
 pub use gob_path::PathError;
 pub use history::{
-    DEFAULT_NOISE, DEFAULT_SKIP_SUBJECTS, HistoryOpts, HistoryWindow, LOG_FORMAT, PathChange,
-    REASON_SHALLOW, RawCommit, Transaction, TxKey, follow_renames, parse_log, resolve, ticket_of,
-    transactions,
+    DEFAULT_NOISE, DEFAULT_SKIP_SUBJECTS, HistoryOpts, HistoryWindow, LOG_FORMAT, LogMemo,
+    PathChange, REASON_SHALLOW, RawCommit, Transaction, TxKey, follow_renames, parse_log, resolve,
+    ticket_of, transactions,
 };
 pub use ledger::{CommitOptions, CommitOutcome, UnsyncedCheckout};
 pub use read::{Head, MAX_BATCH_READ_BYTES, MAX_READ_BYTES, Repo, WorktreeInfo};
