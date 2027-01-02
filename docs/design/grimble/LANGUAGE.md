@@ -19,7 +19,7 @@ Litmus column (the Haiku litmus, defined in [code-proofs 12](code-proofs.md)): `
 
 Sources of record until the generated twin exists (checklist, part 3): the keyword lists are `crates/grimble-model/src/keywords.rs`; the built rule ids are the generated pages under `docs/reference/rules/`.
 
-Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD boundaries, ES evidence-strength, EF evidence-foundations, SP step-properties, CP code-proofs, CC concurrency, DS distributed-stacks, LK links, RR reach-rules, IA independent-approval, V2 vmodel-v2, CAP capabilities, SE grmb-selectors-exceptions, UC unknown-callee (the `unbounded-effect` page), SR `docs/design/shared/rules.md`.
+Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD boundaries, ES evidence-strength, EF evidence-foundations, SP step-properties, CP code-proofs, CC concurrency, DS distributed-stacks, LK links, RR reach-rules, IA independent-approval, V2 vmodel-v2, CAP capabilities, SE grmb-selectors-exceptions, UC unknown-callee (the `unbounded-effect` page), SR `docs/design/shared/rules.md`, CT [comptime.md](comptime.md), TQ [types-quartzite.md](types-quartzite.md).
 
 ## 1. Items and heads
 
@@ -42,6 +42,10 @@ Short names used below: LA language-audit, KR keyword-renames, DF debt-forms, BD
 | `double` | code binding | `double NAME { unit; stands_for; verified_by }` | built (L18: item, `for outage`, FLOW017 `signature`, `shape`, `type-unresolved`, `error-invented`, `error-missing`, VMOD021; `for sends\|returns` and the store-double rules wait; EF decision 9) | [EF 6.2](evidence-foundations.md), [SP decisions](step-properties.md) |
 | `dimension` | guarantees | `dimension NAME { order or values or quantity; carried }` | planned (deferred: until a rule reads a guarantee dimension, GUAR001; LA asks whether it is grammar at all) | [DS 3.1](distributed-stacks.md) |
 | `taint` | capabilities | `taint NAME { source; sink; }` | planned (deferred: until a CAP rule reads a taint item); designed in CAP 9, not parsed; `sanitize` is never added (BD 8) | [CAP 9](capabilities.md) |
+| `declare attr` | load-time types | `declare attr K: T [in RANGE];` at the top level | planned (designed, not built: CT slice CT1; ticket 01MBACM33QG0VES6135RPP9RAB) | [CT 3, D13](comptime.md) |
+| `interface` | load-time types | `interface NAME [: SUPER, ...] { [optional] attr K: T [in RANGE]; }`; a node opts in with `implements NAME;` | planned (designed, not built: CT2) | [CT 4, D5](comptime.md) |
+| `fn` | load-time types | `fn NAME(p: T) -> T = EXPR;`: pure, non-recursive, total | planned (designed, not built: CT6) | [CT 2.4, D1, D11](comptime.md) |
+| `fail` | load-time types | `fail "MESSAGE" when EXPR;`: an author-written load-time error (EVAL003) | planned (designed, not built: CT7) | [CT 2.4, D10](comptime.md) |
 
 The full item EBNF is in [grmb-grammar-scoping 4.10](grmb-grammar-scoping.md) and [grmb-planning-grammar 11.1](grmb-planning-grammar.md). It is not repeated here.
 
@@ -88,6 +92,25 @@ Only the clause name, what it is for and its status. Types and multiplicity are 
 | bridged keys and clauses | `review=`, `title`, `include "path"`, `evidence tests`, `evidence ref` | major-2 spellings, MDL012; deleted at v1 | adopted (deprecated) | [grmb-planning-grammar 11.1](grmb-planning-grammar.md) |
 
 Config defaults that change what a form means: `accept_max_days` 90 (clamp 3650), `[exceptions] hotfix_days` 14, `max_hotfixes_open` 5 ([DF 2](debt-forms.md), SR 10.4); `[exceptions] site_max` 5 is planned ([DF 6.2](debt-forms.md)); `[grimble] default_proof` is removed with `proof` ([ES 8](evidence-strength.md)).
+
+### 2.1 Declared types, interfaces and quantity types (planned)
+
+All rows are designed, not built. Slices CT0 to CT10 are in [CT 11](comptime.md) (ticket 01MBACM33QG0VES6135RPP9RAB) and QZ1 to QZ10 in [TQ 10](types-quartzite.md) (ticket 01MBAEB9VSEAHMJ90SD19J3AR0). The range and quantity rows are TQ's and amend CT D13 and D17.
+
+| Item | Clause or form | Meaning | Status | Source |
+|---|---|---|---|---|
+| node, `extend node` | `implements NAME;` | the node opts in to an interface, and lists every super as well (D8); at most once (DECL018); written only by the model that owns the node (DECL019) | planned (designed, not built: CT2) | [CT 4, D5, D8](comptime.md) |
+| `interface` member | `optional attr K: T;` | a member that may be absent; read only under a `has attr K of n` guard (DECL017); interfaces have no defaults | planned (designed, not built: CT2) | [CT 4, D6](comptime.md) |
+| `never` claim | `never A: I rel B: J [where EXPR];`, `never A: I uses ATOM [where EXPR];`, `never A: I depends on REF` | a quantified claim whose variables are bound to an interface; the domain is the implementers; the unbound `where` form is DECL015 with a fix line; `node` is the built-in interface every node implements | planned (designed, not built: CT3, CT5) | [CT 4, D16](comptime.md) |
+| expression | `and`, `or`, `not`, `has attr K of n`, `attr K of n`, `some`, `no`, `count`, `fn` calls | the total expression language of `where`; reads only declared, node-local facts (D2); never in a permission position (D3, DECL020); a deterministic step budget (D12, EVAL001) | planned (designed, not built: CT4) | [CT 2.4, D1 to D3, D12](comptime.md) |
+| type | `bool`, `int`, `number`, `str`, `date`, `flag`, `list<T>`, `key<T>` (parameters only), `node`, `contract`, `flow`, `claim`, a closed string set, an interface name | the declared types; values are checked at load; every key is declared (D4); `key<ord>` accepts any ordered type | planned (designed, not built: CT1) | [CT 3.2, D4, D17](comptime.md), [TQ 6](types-quartzite.md) |
+| type | `[U]`, `[U]<KIND>` | a quantity type: a unit in brackets fixes dimension and kind, never scale (`[s]` and `[ms]` are one type); at most one kind word; no representation (`[s]<u32>` is UNIT016); `[1]` is dimensionless | planned (designed, not built: QZ5) | [TQ 4.1, Q3 to Q5](types-quartzite.md) |
+| literal | `5ms`, `5MiB`, `99.9%`; compound `100[req/s]`, `5[1]` | glued single unit, bracketed compound; `30 s` is UNIT013 and `grimble fmt --fix` glues it; `100req/s` is UNIT005; the written precision is kept and the value is exact | planned (designed, not built: QZ1) | [TQ 4.2, Q2, Q10](types-quartzite.md) |
+| range | `lo..=hi` closed, `lo..hi` half-open (integers only), `..=hi`, `lo..` | in `T in RANGE`; each quantity end carries its unit; a half-open range on a quantity is UNIT014; replaces CT's inclusive `0..8` | planned (designed, not built: QZ4) | [TQ 4.1, Q6](types-quartzite.md) |
+| expression | `.value_in(u)`, `.of(n)`, `.to(u)` | three postfix forms for exits and entries, not general method syntax | planned (designed, not built: QZ9) | [TQ 4.3, Q11](types-quartzite.md) |
+| comparison | `==`, `!=`, `<`, `<=`, `>`, `>=` on quantities | exact after scaling within one dimension and kind (`1000ms == 1s`); across dimensions or kinds an error, never `false`; the same in GRL | planned (designed, not built: QZ3, QZ10) | [TQ 4.3, Q9, Q16](types-quartzite.md) |
+| pack | `std.units.si` | opt-in pack: linear SI units, `Hz`, `baud`, affine `degC` and `K`; log units refused by name (UNIT015) | planned (designed, not built: QZ8) | [TQ Q8](types-quartzite.md) |
+| unit table | regolith's schema (`pi`, `offset`, `absolute`, `dim`, `kind_op`), `bit` base, `B = 8 bit` | grimble's unit table adopts regolith's schema exactly, so a regolith fragment loads unchanged | planned (designed, not built: QZ2) | [TQ Q7](types-quartzite.md) |
 
 ## 3. Keywords
 
@@ -224,6 +247,33 @@ Symbols: `->`, `=>` and `-!>` are kept as they are ([KR 1 and 3](keyword-renames
 | `offers`, `needs`, `config` | guarantees offered and required | open | B pass; R misread | [DS 3](distributed-stacks.md) |
 | `dimension`, `order`, `values`, `quantity`, `carried` | a guarantee lattice | open | `carried` B weak | [DS 3.1](distributed-stacks.md) |
 | `always` | `always S uses A` | not a keyword: deleted pre-v1; refused with MDL000 naming `never` | B wrong | [DS 3.1](distributed-stacks.md) |
+| `declare` | `declare attr K: T;`, a top-level attr declaration | planned (designed, not built: CT1) | forward: 15 of 15 right; head-to-head best 4 of 5 (CT D13) | [CT 9, D13](comptime.md) |
+| `interface`, `implements` | required attrs, and opting in | planned (designed, not built: CT2) | head-to-head best (18), 0 misreads (CT D14) | [CT 4, D14](comptime.md) |
+| `optional` | an interface member that may be absent | planned (designed, not built: CT2) | - | [CT 4, D6](comptime.md) |
+| `fn` | a load-time function | planned (designed, not built: CT6) | backward first choice 5 of 5; head-to-head best (CT D11) | [CT D11](comptime.md) |
+| `fail`, `when` | `fail "m" when C;` | planned (designed, not built: CT7) | head-to-head best (17 against 10 for `assert`) (CT D10) | [CT D10](comptime.md) |
+| `key` | `key<T>`: a parameter that takes an attr name | planned (designed, not built: CT6) | head-to-head best (18); `k: attr` misread 5 of 5 (CT 0) | [CT 0, D17](comptime.md) |
+| `has` | `has attr K of n`: the guard for an optional or top-level key | planned (designed, not built: CT4) | - | [CT 3.1](comptime.md) |
+| `some`, `no`, `count` | quantifiers over the implementers of an interface | planned (designed, not built: CT4) | - | [CT 2.4](comptime.md) |
+| `node` (as a type) | the built-in interface every node implements, with no members | planned (designed, not built: CT3) | - | [CT D16](comptime.md) |
+| `value_in`, `of`, `to` | postfix quantity forms | planned (designed, not built: QZ9) | `d.value_in(ms)` first 3 of 3 (TQ Q11) | [TQ Q11](types-quartzite.md) |
+
+Near misses for the planned load-time words (each is MDL000 with a fix line; [CT 10.3](comptime.md) and [TQ 7.1](types-quartzite.md)):
+
+| Written | Fix line |
+|---|---|
+| `comptime`, `comptime fn`, `const fn`, `def` | a load-time function is `fn NAME(p: T) -> T = EXPR;` |
+| `assert C else "m"`, `static_assert`, `require`, `ensure` | `fail "m" when not C;` |
+| `trait`, `impl`, `class`, `protocol`, `role` | `interface NAME { attr K: T; }`, and `implements NAME;` in the node |
+| top-level `attr layer: int;` | `declare attr layer: int;` |
+| `k: attr`, `comptime k: key`, `static k: key` | `k: key<int>` |
+| `template fence(...)`, `claim fence(k: key) { ... }`, `claim x = fence(layer);` | parametric claims are not in the language (CT D7): write the claim, and share the condition as a `fn` |
+| `list[str]` | `list<str>` |
+| `attr ships: str = "0.1";` in an interface | interfaces have no defaults (CT D6): `optional attr ships: str;` and a `has` guard where it is read |
+| `type hint`, `: Optional[str]`, `str \| None` | `optional attr K: str;` |
+| `declare attr delay: s;`, `quantity<s>`, `duration` | `[s]` |
+| `value_in(d, ms)` | `d.value_in(ms)` |
+| `int<0..=7>` | `int in 0..=7` |
 
 ## 4. Debt forms
 
@@ -421,6 +471,10 @@ The definition of a built rule is its generated page under `docs/reference/rules
 | PM040, PM041, PM043, PM046, PM047, PM049 | [grmb-rules 16.5](grmb-rules.md) | planned |
 | PM048 | [grmb-rules 16.5](grmb-rules.md) | removed before being built ([ES 8](evidence-strength.md)) |
 | PM051 `critical-not-verified` | [ES 7](evidence-strength.md) | planned |
+| DECL001 to DECL020 (`name-unknown`, `attr-undeclared`, `attr-type`, `attr-constraint`, `fn-arity`, `expr-type`, `cycle`, `not-hermetic`, `bound-unsatisfied`, `member-missing`, `name-ambiguous`, `name-shadows`, `attr-outside-interface`, `attr-declared-twice`, `variable-unbound`, `super-unlisted`, `optional-unguarded`, `implements-twice`, `implements-foreign`, `computed-permission`) | [CT 6.1](comptime.md) | planned (designed, not built; hypothetical until CT0 allocates them; D9: found before evaluation, against declarations) |
+| EVAL001 `budget`, EVAL002 `arithmetic`, EVAL003 `fail` | [CT 6.1](comptime.md) | planned (designed, not built; D9: found during evaluation) |
+| UNIT001 to UNIT008 | [TQ 7.1](types-quartzite.md) | adopted; UNIT002 message revised, UNIT005 widened to every bare compound, UNIT006 renamed `unit-absolute-in-delta-position` and extended to arithmetic (planned: QZ1, QZ7); UNIT009 `unit-interval-as-number` reserved ([UL](units-from-lithos.md)) |
+| UNIT010 `unit-conversion-missing`, UNIT011 `unit-kind-mismatch`, UNIT012 `unit-prefix-case-confusable`, UNIT013 `unit-detached`, UNIT014 `unit-interval-half-open`, UNIT015 `unit-log-not-built`, UNIT016 `unit-representation` | [TQ 7.1](types-quartzite.md) | planned (designed, not built; QZ6, QZ7, QZ4, QZ1, QZ8, QZ5; errors, none waivable by `accept`; each rule page carries a `lithos: <code> <slug>` line, Q15) |
 
 Severity: every implemented rule reports Error or Unresolved (SR 6.1.1); the Severity columns of grmb-rules are the earlier targets.
 
@@ -475,6 +529,52 @@ Kept on purpose: `-!>`, `satisfies` (`realizes` was removed), `idempotent`, `req
 | `proof` deleted, derived-critical list, static levels, `artifact` and `decision` replace `vmodel` | ES 11 "decided and folded in" | [ES 11](evidence-strength.md) |
 | The three keyword renames | adopted | [KR 2](keyword-renames.md) |
 | V2 questions 1 to 13 | taken by the decider; the owner may overturn | [V2 12](vmodel-v2.md) |
+| Load-time evaluation, declared attr types and interfaces | D1 to D18 (table below) | [CT 0, 9](comptime.md) |
+| Quartzite alignment of the type system | Q1 to Q16 (table below) | [TQ 9](types-quartzite.md) |
+
+Decisions of [comptime.md](comptime.md) (D1 to D18), all planned and not built; D13 and D17 are amended by [types-quartzite.md](types-quartzite.md) (ranges are `..=`; quantity literals and one kind word):
+
+| # | Decision |
+|---|---|
+| D1 | a small total expression language, not Zig's whole comptime |
+| D2 | load-time code reads only declared, node-local facts (names, kinds, attrs, interface membership), never flows or code facts |
+| D3 | computed results appear only where they can add obligations, never in a permission position (`may`, `owns`, `surface`, flow heads, trust, `clearance`, debt forms, `boundary`, `link`, `only`) |
+| D4 | every attr key is declared, and an undeclared key is an error |
+| D5 | interfaces are nominal: a node writes `implements I;`; a key an interface declares may be set only by its implementers |
+| D6 | interfaces have no defaults; a member that may be absent is `optional attr ...` and is read only under a `has` guard |
+| D7 | no parametric claims in v1: a `fn` returns a value, and claims stay literal |
+| D8 | a node lists every interface it implements, supers included |
+| D9 | two new rule families: DECL (found before evaluation, against declarations) and EVAL (found during evaluation) |
+| D10 | the author's error is `fail "message" when CONDITION;` |
+| D11 | the function keyword is `fn` |
+| D12 | a deterministic step budget (1,000,000 steps per load by default, `[grimble] eval_steps`); running out is EVAL001 |
+| D13 | a top-level declaration is `declare attr K: T;`; an interface member is `attr K: T;` |
+| D14 | the words are `interface` and `implements` (not `trait` and `impl`) |
+| D15 | errors and docs say "declared type", never "type hint" |
+| D16 | a quantified claim's variables are bound to an interface (`A: crate_node`); the unbound `where` form of CC is refused with a fix line |
+| D17 | type syntax follows GRL: `list<T>`, `key<T>`; a quantity type is written by a unit in brackets (`[s]`) |
+| D18 | a DECL or EVAL error blocks only the items that depend on the broken one, and each blocked item is reported once as "not checked"; there are no cascades and no silent passes |
+
+Decisions of [types-quartzite.md](types-quartzite.md) (Q1 to Q16), all planned and not built:
+
+| # | Decision |
+|---|---|
+| Q1 | both, at different levels: `[U]` is a primitive type former; unit names are table rows, and the lexer reads `NUMBER UNIT` with no table, so a new unit never touches the grammar |
+| Q2 | glued literals, and every compound bracketed (`30s`, `100[req/s]`); a spaced `30 s` is UNIT013 |
+| Q3 | `[s]` always |
+| Q4 | no representation; `[s]<u32>` is UNIT016 |
+| Q5 | at most one kind word, `[K]<delta>`, as quartzite writes `K<delta>` |
+| Q6 | quartzite's range operators inside grimble's `in` clause; a half-open range on a quantity is an error (UNIT014) |
+| Q7 | regolith's schema exactly; `bit` becomes a base and `B` is `8 bit`, with prefixes `si,binary` |
+| Q8 | an opt-in `std.units.si` pack; log units are refused by name (UNIT015), and `pi` rows are refused at load |
+| Q9 | exact after scaling within one dimension and kind; an error across dimensions or kinds |
+| Q10 | keep the lexeme, and let the value be exact |
+| Q11 | `.value_in(u)`, `.of(n)` and `.to(u)` as three postfix forms, not general method syntax |
+| Q12 | no user type parameters in v1; `key<ord>` covers the one known need without a dimension variable |
+| Q13 | dimensionless values as in TQ section 5 |
+| Q14 | kind from position: adopt |
+| Q15 | keep UNITnnn, and add `lithos: <code> <slug>` to every rule page |
+| Q16 | exact, typed, in both languages (where-claims and GRL) |
 
 ### Open
 
@@ -494,3 +594,5 @@ Kept on purpose: `-!>`, `satisfies` (`realizes` was removed), `idempotent`, `req
 | SP's own open decisions (other than doubles) | SP 10 | [SP 10](step-properties.md) |
 | Unread words (`surface` is read by SYS014; `transport` deleted 01MAJ03CS6HNK6JBC1NFRGBDSB); `forbid` and the contextual words missing from the table | LA 9 tasks 3 and 8; per-word verdicts in [reserved-words.md](reserved-words.md) | [LA 9](language-audit.md) |
 | PLAN063 slug; owning page for FLOW001 to FLOW003, CAP009, MDL035; VMOD020 | section 8 | [SOURCE-OF-TRUTH-CHECKLIST.md](SOURCE-OF-TRUTH-CHECKLIST.md) |
+| Comptime open questions 1 to 8: positive quantified claims; type-syntax polls (`list<T>`, `[s]`); `fn` in GRL; `key<ord>`; interface defaults; the `attr k` prefix parameter; interfaces on flows and contracts; range inclusivity in GRL | CT 13 (questions 2 and 8 are answered by TQ; question 4 is unchanged) | [CT 13](comptime.md) |
+| Quartzite 1.0 reference; dimension generics; the word "unit" in GRL and grimble; log units (UNIT015); the spaced-literal lithos code | TQ 11 items 1 to 5 | [TQ 11](types-quartzite.md) |
