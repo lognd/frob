@@ -209,7 +209,7 @@ impl Parser<'_> {
                     "`{w}` (a quantifier over nodes) is not built in `where`; see comptime.md 2.4"
                 ),
             ),
-            _ if is_variable(w) => {
+            _ if is_variable(w) || self.fn_params.iter().any(|p| p == w) => {
                 if next == Tok::P(Punct::Dot) {
                     return Self::near_term("A.layer", at);
                 }
@@ -223,7 +223,7 @@ impl Parser<'_> {
             }
             _ => {
                 if next == Tok::P(Punct::LParen) {
-                    return Self::near_term("layer(A)", at);
+                    return self.call(at);
                 }
                 let p = self.ref_path("a node name")?;
                 Ok(mk(p.span, ExprKind::Ref(p)))
@@ -231,11 +231,30 @@ impl Parser<'_> {
         }
     }
 
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    /// `NAME(ARG, ...)`: a call of a `fn`, with the cursor on the name.
+    fn call(&mut self, at: crate::span::Span) -> PResult<WhereExpr> {
+        let name = self.any_ident("a fn name")?;
+        self.expect_p(Punct::LParen)?;
+        let mut args = Vec::new();
+        while !self.at_p(Punct::RParen) {
+            args.push(self.where_expr()?);
+            if !self.eat_p(Punct::Comma) {
+                break;
+            }
+        }
+        let close = self.expect_p(Punct::RParen)?;
+        Ok(WhereExpr {
+            span: at.to(close.span),
+            kind: ExprKind::Call(name, args),
+        })
+    }
+
     /// `of VAR` after `name`, `namespace` or `kind`, with the cursor on `of`.
     fn of_variable_tail(&mut self) -> PResult<Ident> {
         self.expect_kw("of")?;
         let v = self.any_ident("a variable")?;
-        if !is_variable(&v.text) {
+        if !is_variable(&v.text) && !self.fn_params.contains(&v.text) {
             return fail(
                 v.span,
                 format!(

@@ -129,6 +129,7 @@ pub(crate) fn implementers(idx: &Index<'_>, iface: &str) -> BTreeSet<String> {
 }
 
 /// One node of the domain: a node that carries the key.
+#[derive(Clone)]
 pub(crate) struct Carrier {
     pub full: String,
     /// The printed value, and the number when it is one.
@@ -139,6 +140,7 @@ pub(crate) struct Carrier {
 }
 
 /// The exact reading of a value (types-quartzite.md Q9): the comparison never goes through text or a float.
+#[derive(Clone)]
 pub(crate) enum Measure {
     /// Not a number or a quantity: a string, ident, date, list or an unknown unit.
     Other,

@@ -6,9 +6,12 @@
 
 // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
 
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::ast::{Clause, ClauseKind, CmpOp, EntityKind, ExprKind, Value, WhereExpr};
+use crate::ast::{
+    Clause, ClauseKind, CmpOp, EntityKind, ExprKind, FnDecl, ParamTy, Value, WhereExpr,
+};
 use crate::model::Index;
 use crate::text::value_text;
 use crate::where_claim::{
@@ -62,6 +65,14 @@ impl WhereExpr {
             ExprKind::Ref(p) => p.written(),
             ExprKind::Lit(v) => value_text(v),
             ExprKind::Bool(b) => b.to_string(),
+            ExprKind::Call(n, args) => format!(
+                "{}({})",
+                n.text,
+                args.iter()
+                    .map(|a| a.show(0))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
         };
         if me < outer {
             format!("({text})")
@@ -83,6 +94,11 @@ impl WhereExpr {
                 t.visit(f);
                 for i in items {
                     i.visit(f);
+                }
+            }
+            ExprKind::Call(_, args) => {
+                for a in args {
+                    a.visit(f);
                 }
             }
             _ => {}
@@ -133,9 +149,22 @@ impl WhereExpr {
     }
 }
 
+/// What a `fn` parameter stands for during one call.
+#[derive(Clone)]
+enum Bound {
+    /// A node, by full name.
+    Node(String),
+    /// The name of an attr key.
+    Key(String),
+    /// A value.
+    Val(Carrier),
+}
+
 /// What the reference evaluator needs: each node's clauses, the implementers of the interfaces named by `is`, and the
 /// node each written path names.
 pub(crate) struct Eval<'i> {
+    fns: BTreeMap<String, &'i FnDecl>,
+    frames: RefCell<Vec<BTreeMap<String, Bound>>>,
     nodes: BTreeMap<String, Vec<&'i Clause>>,
     implements: BTreeMap<String, BTreeSet<String>>,
     refs: BTreeMap<String, String>,
@@ -163,22 +192,31 @@ impl<'i> Eval<'i> {
         }
         let mut implements = BTreeMap::new();
         let mut refs = BTreeMap::new();
-        expr.visit(&mut |e| match &e.kind {
-            ExprKind::Is(_, i) => {
-                implements
-                    .entry(i.text.clone())
-                    .or_insert_with(|| implementers(idx, &i.text));
-            }
-            ExprKind::Ref(p) => {
-                if let Some(r) = idx.resolve(ctx, p)
-                    && idx.kind(r.rec) == EntityKind::Node
-                {
-                    refs.insert(p.written(), idx.entities[r.rec].full.clone());
+        let fns = crate::func::fn_table(idx.root);
+        let mut scan = |e: &WhereExpr| {
+            e.visit(&mut |e| match &e.kind {
+                ExprKind::Is(_, i) => {
+                    implements
+                        .entry(i.text.clone())
+                        .or_insert_with(|| implementers(idx, &i.text));
                 }
-            }
-            _ => {}
-        });
+                ExprKind::Ref(p) => {
+                    if let Some(r) = idx.resolve(ctx, p)
+                        && idx.kind(r.rec) == EntityKind::Node
+                    {
+                        refs.insert(p.written(), idx.entities[r.rec].full.clone());
+                    }
+                }
+                _ => {}
+            });
+        };
+        scan(expr);
+        for f in fns.values() {
+            scan(&f.body);
+        }
         Self {
+            fns,
+            frames: RefCell::new(Vec::new()),
             nodes,
             implements,
             refs,
@@ -187,22 +225,89 @@ impl<'i> Eval<'i> {
         }
     }
 
-    /// The full name a variable stands for in the pair `(x, y)`.
-    fn node<'a>(&self, var: &str, (x, y): (&'a str, &'a str)) -> &'a str {
-        if var == self.subject {
-            x
-        } else if var == self.object {
-            y
-        } else {
-            ""
+    /// The full name a variable stands for: a parameter of the `fn` being called, else a member of the pair `(x, y)`.
+    fn node(&self, var: &str, (x, y): (&str, &str)) -> String {
+        if let Some(frame) = self.frames.borrow().last() {
+            return match frame.get(var) {
+                Some(Bound::Node(n)) => n.clone(),
+                _ => String::new(),
+            };
         }
+        if var == self.subject {
+            x.to_owned()
+        } else if var == self.object {
+            y.to_owned()
+        } else {
+            String::new()
+        }
+    }
+
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    /// The attr key a written key stands for: the key a `key<T>` parameter was called with, else the key itself.
+    fn key<'a>(&self, written: &'a str) -> String {
+        if let Some(Bound::Key(k)) = self.frames.borrow().last().and_then(|f| f.get(written)) {
+            return k.clone();
+        }
+        written.to_owned()
+    }
+
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    /// Binds the arguments of a call of `name` to its parameters, in the caller's frame.
+    fn bind(
+        &self,
+        f: &FnDecl,
+        args: &[WhereExpr],
+        pair: (&str, &str),
+    ) -> Result<BTreeMap<String, Bound>, String> {
+        let mut frame = BTreeMap::new();
+        for (p, a) in f.params.iter().zip(args) {
+            let b = match (&p.ty, &a.kind) {
+                (ParamTy::Key(_), ExprKind::Ref(path)) => Bound::Key(path.written()),
+                (ParamTy::Key(_), ExprKind::Var(v)) => Bound::Key(self.key(&v.text)),
+                (
+                    ParamTy::Iface(_) | ParamTy::Type(crate::ast::AttrType::Ref(_)),
+                    ExprKind::Var(v),
+                ) => Bound::Node(self.node(&v.text, pair)),
+                (
+                    ParamTy::Iface(_) | ParamTy::Type(crate::ast::AttrType::Ref(_)),
+                    ExprKind::Ref(path),
+                ) => Bound::Node(
+                    self.refs
+                        .get(&path.written())
+                        .cloned()
+                        .unwrap_or_else(|| path.written()),
+                ),
+                _ => Bound::Val(self.value(a, pair)?),
+            };
+            frame.insert(p.name.text.clone(), b);
+        }
+        Ok(frame)
+    }
+
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    /// Runs `body` of the fn `name` in a frame of its own; a call of an unknown fn cannot be decided.
+    fn call<T>(
+        &self,
+        (name, args): (&str, &[WhereExpr]),
+        pair: (&str, &str),
+        run: impl FnOnce(&Self, &WhereExpr) -> Result<T, String>,
+    ) -> Result<T, String> {
+        let Some(f) = self.fns.get(name).copied() else {
+            return Err(format!("attr-undecided: fn `{name}` is not declared"));
+        };
+        let frame = self.bind(f, args, pair)?;
+        self.frames.borrow_mut().push(frame);
+        let out = run(self, &f.body);
+        self.frames.borrow_mut().pop();
+        out
     }
 
     /// The value of `attr key` on `full`: `Some(None)` for a flag, `None` when the node does not set it.
     #[allow(clippy::option_option)] // absent, a flag, or a value: three states
     fn attr(&self, full: &str, key: &str) -> Option<Option<&'i Value>> {
+        let key = &self.key(key);
         self.nodes.get(full)?.iter().find_map(|c| match &c.kind {
-            ClauseKind::Attr { key: k, value } if k.text == key => {
+            ClauseKind::Attr { key: k, value } if k.text == *key => {
                 Some(value.as_ref().map(|v| &v.value))
             }
             _ => None,
@@ -228,15 +333,16 @@ impl<'i> Eval<'i> {
         Ok(match &e.kind {
             ExprKind::Attr(k, v) => {
                 let full = self.node(&v.text, pair);
-                match self.attr(full, &k.text) {
-                    Some(Some(val)) => Self::carrier(full, value_text(val), measure_of(val)),
-                    Some(None) => Self::carrier(full, String::new(), Measure::Other),
-                    None => return Err(missing(full, &k.text, &v.text)),
+                let key = self.key(&k.text);
+                match self.attr(&full, &k.text) {
+                    Some(Some(val)) => Self::carrier(&full, value_text(val), measure_of(val)),
+                    Some(None) => Self::carrier(&full, String::new(), Measure::Other),
+                    None => return Err(missing(&full, &key, &v.text)),
                 }
             }
             ExprKind::Name(v) => {
                 let full = self.node(&v.text, pair);
-                Self::text_of(&written, full.rsplit('.').next().unwrap_or(full))
+                Self::text_of(&written, full.rsplit('.').next().unwrap_or(&full))
             }
             ExprKind::Namespace(v) => {
                 let full = self.node(&v.text, pair);
@@ -246,7 +352,7 @@ impl<'i> Eval<'i> {
                 let full = self.node(&v.text, pair);
                 let kind = self
                     .nodes
-                    .get(full)
+                    .get(&full)
                     .and_then(|cs| {
                         cs.iter().find_map(|c| match &c.kind {
                             ClauseKind::Kind(k) => Some(k.text.clone()),
@@ -257,8 +363,16 @@ impl<'i> Eval<'i> {
                 Self::text_of(&written, &kind)
             }
             ExprKind::Var(v) => {
+                if let Some(Bound::Val(c)) =
+                    self.frames.borrow().last().and_then(|f| f.get(&v.text))
+                {
+                    return Ok(c.clone());
+                }
                 let full = self.node(&v.text, pair);
-                Self::carrier(&written, full.to_owned(), Measure::Other)
+                Self::carrier(&written, full, Measure::Other)
+            }
+            ExprKind::Call(name, args) => {
+                return self.call((&name.text, args), pair, |s, body| s.value(body, pair));
             }
             ExprKind::Ref(p) => {
                 let full = self
@@ -284,11 +398,14 @@ impl<'i> Eval<'i> {
             ExprKind::Not(inner) => self.holds(inner, pair).map(|b| !b),
             ExprKind::And(l, r) => self.connect(false, (l, r), pair),
             ExprKind::Or(l, r) => self.connect(true, (l, r), pair),
-            ExprKind::Has(k, v) => Ok(self.attr(self.node(&v.text, pair), &k.text).is_some()),
+            ExprKind::Has(k, v) => Ok(self.attr(&self.node(&v.text, pair), &k.text).is_some()),
             ExprKind::Is(v, i) => Ok(self
                 .implements
                 .get(&i.text)
-                .is_some_and(|s| s.contains(self.node(&v.text, pair)))),
+                .is_some_and(|s| s.contains(&self.node(&v.text, pair)))),
+            ExprKind::Call(name, args) => {
+                self.call((&name.text, args), pair, |s, body| s.holds(body, pair))
+            }
             ExprKind::Cmp(op, l, r) => {
                 let (lc, rc) = (self.value(l, pair)?, self.value(r, pair)?);
                 compare(*op, &lc, &rc)
@@ -309,7 +426,7 @@ impl<'i> Eval<'i> {
                 }
                 why.map_or(Ok(false), Err)
             }
-            ExprKind::Attr(..) | ExprKind::Lit(_) => {
+            ExprKind::Attr(..) | ExprKind::Lit(_) | ExprKind::Var(_) => {
                 let c = self.value(e, pair)?;
                 Ok(c.printed == "true")
             }

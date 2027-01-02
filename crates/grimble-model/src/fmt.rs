@@ -361,6 +361,10 @@ impl Printer<'_> {
                 self.comments(self.f.attachments.of(d.id), indent);
                 self.line(indent, &d.written());
             }
+            Item::Fn(f) => {
+                self.comments(self.f.attachments.of(f.id), indent);
+                self.line(indent, &f.written());
+            }
             Item::Unit(u) => {
                 self.comments(self.f.attachments.of(u.id), indent);
                 self.line(indent, &u.written());

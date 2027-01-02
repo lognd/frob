@@ -19,18 +19,28 @@ pub mod amb009;
 pub mod claim001;
 /// Rule `CLAIM003`.
 pub mod claim003;
+/// Rule `DECL001`.
+pub mod decl001;
 /// Rule `DECL002`.
 pub mod decl002;
 /// Rule `DECL003`.
 pub mod decl003;
 /// Rule `DECL004`.
 pub mod decl004;
+/// Rule `DECL005`.
+pub mod decl005;
 /// Rule `DECL006`.
 pub mod decl006;
 /// Rule `DECL007`.
 pub mod decl007;
+/// Rule `DECL008`.
+pub mod decl008;
+/// Rule `DECL009`.
+pub mod decl009;
 /// Rule `DECL010`.
 pub mod decl010;
+/// Rule `DECL012`.
+pub mod decl012;
 /// Rule `DECL013`.
 pub mod decl013;
 /// Rule `DECL014`.
@@ -198,12 +208,17 @@ gob_rules::rule_set! {
     amb009 Amb009 Repo,
     claim001 Claim001 Repo,
     claim003 Claim003 Repo,
+    decl001 Decl001 Repo,
     decl002 Decl002 Repo,
     decl003 Decl003 Repo,
     decl004 Decl004 Repo,
+    decl005 Decl005 Repo,
     decl006 Decl006 Repo,
     decl007 Decl007 Repo,
+    decl008 Decl008 Repo,
+    decl009 Decl009 Repo,
     decl010 Decl010 Repo,
+    decl012 Decl012 Repo,
     decl013 Decl013 Repo,
     decl014 Decl014 Repo,
     decl015 Decl015 Repo,

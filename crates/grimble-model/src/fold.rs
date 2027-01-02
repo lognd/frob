@@ -583,6 +583,11 @@ impl Folder<'_> {
                     );
                     out.push(attr("interface", i.span, kids).tagged(i.id));
                 }
+                Item::Fn(f) => {
+                    self.anchors.insert(f.id, format!("fn/{}", f.name.text));
+                    let rhs = lit("fn", &f.written(), f.span);
+                    out.push(attr("fn", f.span, vec![rhs]).tagged(f.id));
+                }
                 Item::Declare(d) => {
                     self.anchors.insert(d.id, format!("declare/{}", d.key.text));
                     let rhs = lit("declare", &d.written(), d.span);

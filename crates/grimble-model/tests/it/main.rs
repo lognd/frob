@@ -22,6 +22,7 @@ mod family;
 mod flow_verbs;
 mod for_idempotent;
 mod forbid;
+mod func;
 mod glued_literals;
 mod inline;
 mod interface;

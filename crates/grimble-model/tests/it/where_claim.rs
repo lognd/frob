@@ -316,10 +316,6 @@ fn near_misses_are_refused_with_the_canonical_form() {
             "attr KEY of VAR",
         ),
         (
-            "never A depends on B where layer(A) <= layer(B);",
-            "attr KEY of VAR",
-        ),
-        (
             "never A depends on B where attr(A, layer) <= attr(B, layer);",
             "attr KEY of VAR",
         ),

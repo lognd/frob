@@ -7,13 +7,15 @@
 use std::collections::BTreeSet;
 
 use super::Checker;
-use crate::ast::{AttrType, ClaimWhat, CmpOp, EntityKind, ExprKind, Ident, Value, WhereExpr};
+use crate::ast::{
+    AttrType, ClaimWhat, CmpOp, EntityKind, ExprKind, FnParam, Ident, ParamTy, Value, WhereExpr,
+};
 use crate::load_time::Label;
 use crate::span::Span;
 
 /// What a term is, as far as the comparisons care.
 #[derive(Clone, Debug, PartialEq, Eq)]
-enum Ty {
+pub(super) enum Ty {
     Bool,
     Int,
     Number,
@@ -28,7 +30,7 @@ enum Ty {
 }
 
 impl Ty {
-    fn of(t: &AttrType) -> Self {
+    pub(super) fn of(t: &AttrType) -> Self {
         match t {
             AttrType::Bool => Self::Bool,
             AttrType::Int => Self::Int,
@@ -54,7 +56,7 @@ impl Ty {
         }
     }
 
-    fn name(&self) -> String {
+    pub(super) fn name(&self) -> String {
         match self {
             Self::Bool => "bool".to_owned(),
             Self::Int => "int".to_owned(),
@@ -77,7 +79,7 @@ impl Ty {
     }
 
     /// Whether `=` can compare the two.
-    fn comparable(&self, other: &Self) -> bool {
+    pub(super) fn comparable(&self, other: &Self) -> bool {
         match (self, other) {
             (Self::Broken, _)
             | (_, Self::Broken)
@@ -89,16 +91,20 @@ impl Ty {
 }
 
 /// The `(key, variable)` reads a condition has proved.
-type Facts = BTreeSet<(String, String)>;
+pub(super) type Facts = BTreeSet<(String, String)>;
 
 /// What the condition of one claim is checked against.
-struct Scope<'a> {
-    file: usize,
-    ctx: &'a [String],
-    claim: &'a str,
-    anchor: &'a str,
-    /// The interfaces of the subject and the object (`None` when unbound).
-    bound: [(&'a str, Option<&'a Ident>); 2],
+pub(super) struct Scope<'a> {
+    pub file: usize,
+    pub ctx: &'a [String],
+    pub claim: &'a str,
+    /// The owner as a message opens: ``claim `fence` `` or ``fn `low` ``.
+    pub what: String,
+    pub anchor: &'a str,
+    /// The interfaces of the variables (`None` when unbound): the two of a claim, the parameters of a `fn`.
+    pub bound: Vec<(&'a str, Option<&'a Ident>)>,
+    /// The parameters of the `fn` whose body is checked; empty for a claim.
+    pub params: &'a [FnParam],
 }
 
 impl Checker<'_> {
@@ -143,13 +149,19 @@ impl Checker<'_> {
         bound: [(&str, Option<&Ident>); 2],
         (expr, anchor): (&WhereExpr, &str),
     ) -> bool {
+        let what = format!("claim `{claim}`");
         let scope = Scope {
             file,
             ctx,
             claim,
+            what,
             anchor,
-            bound,
+            bound: bound.to_vec(),
+            params: &[],
         };
+        if self.calls_broken_fn(expr) {
+            return false;
+        }
         let before = self.out.len();
         let ty = self.type_of(&scope, expr);
         if ty != Ty::Bool && ty != Ty::Broken {
@@ -160,10 +172,10 @@ impl Checker<'_> {
     }
 
     /// DECL006: the whole condition is not a bool.
-    fn not_bool(&mut self, sc: &Scope<'_>, e: &WhereExpr, ty: &Ty) {
+    pub(super) fn not_bool(&mut self, sc: &Scope<'_>, e: &WhereExpr, ty: &Ty) {
         let says = format!(
-            "claim `{}` has a `where` that is {}, not a bool",
-            sc.claim,
+            "{} has a `where` that is {}, not a bool",
+            sc.what,
             article(&ty.name())
         );
         let fix = format!("compare it: `{} = ...`", e.written());
@@ -182,7 +194,7 @@ impl Checker<'_> {
     }
 
     /// DECL006: an operator whose operands do not fit.
-    fn mismatch(
+    pub(super) fn mismatch(
         &mut self,
         sc: &Scope<'_>,
         at: Span,
@@ -201,12 +213,23 @@ impl Checker<'_> {
     }
 
     /// The type of `e`, raising DECL006, DECL002 and MDL006 on the way.
-    fn type_of(&mut self, sc: &Scope<'_>, e: &WhereExpr) -> Ty {
+    pub(super) fn type_of(&mut self, sc: &Scope<'_>, e: &WhereExpr) -> Ty {
         match &e.kind {
             ExprKind::Bool(_) | ExprKind::Has(..) | ExprKind::Is(..) => Ty::Bool,
             ExprKind::Lit(v) => Ty::of_value(v),
             ExprKind::Name(_) | ExprKind::Namespace(_) | ExprKind::Kind(_) => Ty::Str,
-            ExprKind::Var(_) => Ty::Node,
+            ExprKind::Var(v) => match sc.params.iter().find(|p| p.name.text == v.text) {
+                Some(FnParam {
+                    ty: ParamTy::Type(t),
+                    ..
+                }) => Ty::of(t),
+                Some(FnParam {
+                    ty: ParamTy::Key(_),
+                    ..
+                }) => Ty::Other("a key".to_owned()),
+                _ => Ty::Node,
+            },
+            ExprKind::Call(name, args) => self.call_type(sc, e, name, args),
             ExprKind::Ref(p) => {
                 match self.resolve_kind(
                     (sc.file, sc.ctx),
@@ -220,7 +243,13 @@ impl Checker<'_> {
                 }
             }
             ExprKind::Attr(k, _) => {
-                if let Some(d) = self.decls.get(&k.text) {
+                if let Some(FnParam {
+                    ty: ParamTy::Key(t),
+                    ..
+                }) = sc.params.iter().find(|p| p.name.text == k.text)
+                {
+                    Ty::of(t)
+                } else if let Some(d) = self.decls.get(&k.text) {
                     Ty::of(&d.ty)
                 } else {
                     self.undeclared(sc.file, sc.claim, k, None, e.span, sc.anchor);
@@ -255,8 +284,8 @@ impl Checker<'_> {
                             sc,
                             i.span,
                             &format!(
-                                "claim `{}` tests {} against {} with `in`",
-                                sc.claim,
+                                "{} tests {} against {} with `in`",
+                                sc.what,
                                 article(&tt.name()),
                                 article(&it.name())
                             ),
@@ -281,8 +310,8 @@ impl Checker<'_> {
                 sc,
                 e.span,
                 &format!(
-                    "claim `{}` gives `{op}` {}, not a bool",
-                    sc.claim,
+                    "{} gives `{op}` {}, not a bool",
+                    sc.what,
                     article(&ty.name())
                 ),
                 (
@@ -309,8 +338,8 @@ impl Checker<'_> {
                 sc,
                 at,
                 &format!(
-                    "claim `{}` orders {}, which has no order",
-                    sc.claim,
+                    "{} orders {}, which has no order",
+                    sc.what,
                     article(&bad.1.name())
                 ),
                 (
@@ -324,8 +353,8 @@ impl Checker<'_> {
                 sc,
                 at,
                 &format!(
-                    "claim `{}` compares {} with {}",
-                    sc.claim,
+                    "{} compares {} with {}",
+                    sc.what,
                     article(&lt.name()),
                     article(&rt.name())
                 ),
@@ -346,7 +375,12 @@ impl Checker<'_> {
 
     /// DECL017: reads of a key the node may not have, with `has` guards tracked through `and`, `or` and `not`. Returns the
     /// reads proved when the expression is true and when it is false.
-    fn guards(&mut self, sc: &Scope<'_>, e: &WhereExpr, known: &Facts) -> (Facts, Facts) {
+    pub(super) fn guards(
+        &mut self,
+        sc: &Scope<'_>,
+        e: &WhereExpr,
+        known: &Facts,
+    ) -> (Facts, Facts) {
         let none = || (Facts::new(), Facts::new());
         match &e.kind {
             ExprKind::Has(k, v) => (
@@ -387,8 +421,15 @@ impl Checker<'_> {
                 }
                 none()
             }
+            ExprKind::Call(_, args) => {
+                for a in args {
+                    self.guards(sc, a, known);
+                }
+                none()
+            }
             ExprKind::Attr(k, v) => {
                 if !known.contains(&(k.text.clone(), v.text.clone()))
+                    && !sc.params.iter().any(|p| p.name.text == k.text)
                     && !self.guaranteed(sc, &k.text, &v.text)
                 {
                     self.unguarded(sc, e, k, v);
@@ -421,8 +462,8 @@ impl Checker<'_> {
             .and_then(|(_, i)| *i)
             .map(|i| i.text.clone());
         let says = format!(
-            "claim `{}` reads `attr {}` of `{}`, which may have no `{}`",
-            sc.claim, k.text, v.text, k.text
+            "{} reads `attr {}` of `{}`, which may have no `{}`",
+            sc.what, k.text, v.text, k.text
         );
         let got = bound.map_or_else(
             || {
@@ -454,7 +495,7 @@ impl Checker<'_> {
 }
 
 /// `a bool`, `an int`: the type with its article.
-fn article(name: &str) -> String {
+pub(super) fn article(name: &str) -> String {
     if name.starts_with("a ") || name.starts_with("an ") {
         return name.to_owned();
     }

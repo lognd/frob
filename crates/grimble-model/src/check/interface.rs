@@ -99,7 +99,7 @@ fn collect_items<'x>(items: &'x [Item], file: usize, out: &mut Vec<(usize, &'x I
 
 impl Checker<'_> {
     /// The `file:line:column` of `span` in `file`.
-    fn at(&mut self, file: usize, span: Span) -> String {
+    pub(super) fn at(&mut self, file: usize, span: Span) -> String {
         let (l, c) = self.place(file, span.start);
         format!("{}:{l}:{c}", self.root.files[file].parsed.path)
     }

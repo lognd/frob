@@ -372,7 +372,7 @@ impl Lexer<'_> {
         let t = &self.out.tokens;
         if !matches!(
             t.last().map(|x| &x.tok),
-            Some(Tok::P(Punct::Colon | Punct::Lt))
+            Some(Tok::P(Punct::Colon | Punct::Lt | Punct::Arrow))
         ) {
             return false;
         }
@@ -380,7 +380,7 @@ impl Lexer<'_> {
             .iter()
             .rposition(|x| matches!(x.tok, Tok::P(Punct::Semi | Punct::LBrace | Punct::RBrace)))
             .map_or(0, |i| i + 1);
-        if !matches!(t.get(from).map(|x| &x.tok), Some(Tok::Ident(w)) if matches!(w.as_str(), "declare" | "optional"))
+        if !matches!(t.get(from).map(|x| &x.tok), Some(Tok::Ident(w)) if matches!(w.as_str(), "declare" | "optional" | "fn"))
             && !self.interface_member(from)
         {
             return false;

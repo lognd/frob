@@ -457,8 +457,11 @@ pub enum ExprKind {
     Namespace(Ident),
     /// `kind of V`: the node's `kind`, or the empty string.
     Kind(Ident),
-    /// A claim variable.
+    /// A claim variable, or a parameter of the `fn` being written.
     Var(Ident),
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    /// `NAME(ARG, ...)`: a call of a load-time `fn`.
+    Call(Ident, Vec<WhereExpr>),
     /// A node named by path.
     Ref(RefPath),
     /// A written constant.
@@ -1305,9 +1308,92 @@ impl InterfaceDecl {
     }
 }
 
+/// The type of one `fn` parameter (comptime.md 2.4).
+// frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum ParamTy {
+    /// A value type: `int`, `str`, `[s]`, `node`, ...
+    Type(AttrType),
+    /// An interface name: a node that implements it.
+    Iface(Ident),
+    /// `key<T>`: the name of an attr declared with type `T`.
+    Key(AttrType),
+}
+
+impl ParamTy {
+    /// The canonical spelling.
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    #[must_use]
+    pub fn written(&self) -> String {
+        match self {
+            Self::Type(t) => t.written(),
+            Self::Iface(i) => i.written(),
+            Self::Key(t) => format!("key<{}>", t.written()),
+        }
+    }
+}
+
+/// One parameter of a `fn`: `name: TYPE`.
+// frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct FnParam {
+    /// The parameter name.
+    pub name: Ident,
+    /// Its declared type.
+    pub ty: ParamTy,
+    /// Where the parameter is written.
+    pub span: Span,
+}
+
+/// `fn NAME(p: T, ...) -> T = EXPR;`: a load-time function (comptime.md 2.4).
+// frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct FnDecl {
+    /// Unique id within the file.
+    pub id: usize,
+    /// The function name.
+    pub name: Ident,
+    /// The parameters, in order.
+    pub params: Vec<FnParam>,
+    /// The declared result type.
+    pub ret: AttrType,
+    /// The body.
+    pub body: WhereExpr,
+    /// Whole item span.
+    pub span: Span,
+}
+
+impl FnDecl {
+    /// The signature: `below(a: crate_node, b: crate_node, k: key<int>)`.
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    #[must_use]
+    pub fn signature(&self) -> String {
+        let ps: Vec<String> = self
+            .params
+            .iter()
+            .map(|p| format!("{}: {}", p.name.written(), p.ty.written()))
+            .collect();
+        format!("{}({})", self.name.written(), ps.join(", "))
+    }
+
+    /// The canonical spelling: `fn low(n: crate_node) -> bool = attr layer of n <= 1;`.
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    #[must_use]
+    pub fn written(&self) -> String {
+        format!(
+            "fn {} -> {} = {};",
+            self.signature(),
+            self.ret.written(),
+            self.body.written()
+        )
+    }
+}
+
 /// A file-level item.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Item {
+    /// `fn NAME(params) -> TYPE = EXPR;`
+    Fn(FnDecl),
     /// `interface NAME [: SUPERS] { members }`
     Interface(InterfaceDecl),
     /// `declare attr KEY: TYPE [in RANGE];`
@@ -1339,6 +1425,7 @@ impl Item {
     /// The item's whole span.
     pub fn span(&self) -> Span {
         match self {
+            Self::Fn(f) => f.span,
             Self::Interface(i) => i.span,
             Self::Declare(d) => d.span,
             Self::Unit(u) => u.span,
@@ -1354,6 +1441,7 @@ impl Item {
     /// The comment-attachment id.
     pub fn id(&self) -> usize {
         match self {
+            Self::Fn(f) => f.id,
             Self::Interface(i) => i.id,
             Self::Declare(d) => d.id,
             Self::Unit(u) => u.id,

@@ -619,6 +619,7 @@ impl Checker<'_> {
             );
         }
         self.collect_interfaces();
+        self.collect_fns();
     }
 
     /// Adds `decl` to the table, or raises DECL014 at `span` when its key is already declared.

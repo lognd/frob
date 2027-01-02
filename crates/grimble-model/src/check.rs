@@ -497,8 +497,10 @@ fn alias_table(root: &LoadedRoot) -> (crate::units::UnitTable, Vec<crate::unit_a
     crate::unit_alias::extend(crate::units::builtin(), &decls)
 }
 
+mod call;
 mod decl;
 mod family;
+mod func;
 mod interface;
 mod where_expr;
 pub use decl::attrs_page;
@@ -543,6 +545,9 @@ struct Checker<'a> {
     // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     /// The `interface` items of the model by name.
     ifaces: interface::IfaceTable,
+    // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
+    /// The load-time `fn` items of the model by name.
+    fns: func::FnTable,
 }
 
 impl<'a> Checker<'a> {
@@ -592,6 +597,7 @@ impl<'a> Checker<'a> {
             member: None,
             decls,
             ifaces: interface::IfaceTable::new(),
+            fns: func::FnTable::new(),
         }
     }
 

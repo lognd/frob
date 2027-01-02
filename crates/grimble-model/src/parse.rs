@@ -123,6 +123,7 @@ pub const SUPPORTED_MAJOR: &str = "2";
 
 mod declare;
 mod expr;
+mod func;
 mod interface;
 mod plan;
 
@@ -175,6 +176,8 @@ struct Parser<'a> {
     extra: Vec<ClauseKind>,
     /// Items lowered from one written item (a step group, a step body's impls), pushed after it.
     extra_items: Vec<Item>,
+    /// The parameter names of the `fn` whose body is being read: a bare one is a variable, not a node path.
+    fn_params: Vec<String>,
 }
 
 /// Checks the encoding rules of grmb-spec 2.1; `Err` is the opaque reason.
@@ -264,6 +267,7 @@ pub fn parse_file(path: &str, bytes: &[u8]) -> ParsedFile {
         in_link: false,
         extra: Vec::new(),
         extra_items: Vec::new(),
+        fn_params: Vec::new(),
     };
     p.file(&mut file);
     file.diags.append(&mut p.diags);
@@ -862,6 +866,7 @@ impl Parser<'_> {
             "unit" => self.unit_alias().map(Item::Unit),
             "declare" => self.declare_attr().map(Item::Declare),
             "interface" => self.interface_decl().map(Item::Interface),
+            "fn" => self.fn_decl().map(Item::Fn),
             "baseline" => fail(
                 start,
                 "`baseline` is never written in a .grmb file; pools live in the ratchet lock",

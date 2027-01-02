@@ -43,6 +43,7 @@ mod expr;
 mod family;
 pub mod fmt;
 pub mod fold;
+mod func;
 pub mod host;
 pub mod kernel;
 pub mod keywords;

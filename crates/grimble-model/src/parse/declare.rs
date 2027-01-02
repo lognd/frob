@@ -177,7 +177,7 @@ impl Parser<'_> {
                     ),
                     "key" => fail(
                         t.span,
-                        "`key<T>` is a parameter type of a load-time `fn` and is not built yet (comptime.md CT6)",
+                        "`key<T>` is only the type of a `fn` parameter, `fn below(a: crate_node, k: key<int>) -> bool = ...;`; an attr is declared with a plain type such as `int`",
                     ),
                     other => fail(t.span, not_a_type(other)),
                 }
