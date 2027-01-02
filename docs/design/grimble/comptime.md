@@ -71,6 +71,8 @@ Today a node without `attr layer` **silently leaves** a `where` claim (section 1
 | D17 | type syntax follows GRL: `list<T>`, `key<T>`; a quantity type is written by a unit in brackets (`[s]`) |
 | D18 | a DECL or EVAL error blocks only the items that depend on the broken one, and each blocked item is reported once as "not checked"; there are no cascades and no silent passes |
 
+**Amended by [types-quartzite.md](types-quartzite.md)** (2027-01-02): D13 keeps its words but ranges are written `..=` (closed) and `..` (half-open, integers only), so `int in 0..8` becomes `int in 0..=8`; D17 keeps `[s]` and adds glued quantity literals (`5ms`, `100[req/s]`) and one kind word (`[K]<delta>`); open questions 2 and 8 are answered there (its section 6 lists every changed line).
+
 The chosen words, with poll evidence (CP 3 and 4):
 
 | Concept | Chosen | Evidence |
