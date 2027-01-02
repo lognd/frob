@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "Landed in fd07f980175 on staging; criterion bound by nextest at staging 68c3a46e857 (frob-cli explain error-code and verb tests 2 passed; gob-cli explain_entry:: 9 passed). Fragment already consumed into CHANGELOG.md line 209"
+at = "2027-01-02T06:10:33Z"
+actor = "lognd"
+rev = 1

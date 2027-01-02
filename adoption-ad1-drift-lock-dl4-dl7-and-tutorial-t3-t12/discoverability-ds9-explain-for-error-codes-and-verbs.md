@@ -2,7 +2,8 @@
 id = "01MA5Z10HQF3R5F20KT32PMFZ7"
 title = "Discoverability DS9: explain for error codes and verbs"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
