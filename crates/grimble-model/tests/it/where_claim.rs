@@ -661,6 +661,13 @@ fn an_unbound_variable_is_decl015_with_the_rewritten_claim() {
         "{}",
         got[0].2
     );
+}
+
+// frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+// frob:tests crates/grimble-model/src/check/interface.rs::Checker.claim_binding
+#[test]
+fn a_variable_bound_to_an_interface_without_the_key_names_the_interfaces_that_declare_it() {
+    let base = "interface crate_node {\n  attr layer: int;\n}\nnode n : trusted {\n  clearance Secret;\n  implements crate_node;\n  attr layer = 1;\n}\n";
     // Bound to an interface that does not declare the key: DECL015 names the interfaces that do.
     let text = format!(
         "grimble = \"2\";\nmodule m;\ninterface other {{\n  attr rank: int;\n}}\n{base}claim fence {{\n  never A: other depends on B: crate_node where attr layer of A <= attr layer of B;\n}}\n"
