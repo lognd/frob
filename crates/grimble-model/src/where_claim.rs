@@ -227,18 +227,27 @@ fn vacuous(file: usize, spec: &Spec<'_>) -> Problem {
 }
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
+/// The lowering of a claim whose shape is wrong: no members, one `where-shape` problem per mistake; `None` when the shape is sound.
+fn shape_failure(file: usize, spec: &Spec<'_>) -> Option<Lowered> {
+    let shape = shape_errors(spec);
+    if shape.is_empty() {
+        return None;
+    }
+    Some(Lowered {
+        members: Vec::new(),
+        problems: shape
+            .into_iter()
+            .map(|m| problem(file, spec.span, &format!("where-shape: {m}")))
+            .collect(),
+        domain: Vec::new(),
+    })
+}
+
+// frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
 /// Lower a `where` claim against the loaded model.
 pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
-    let shape = shape_errors(spec);
-    if !shape.is_empty() {
-        return Lowered {
-            members: Vec::new(),
-            problems: shape
-                .into_iter()
-                .map(|m| problem(file, spec.span, &format!("where-shape: {m}")))
-                .collect(),
-            domain: Vec::new(),
-        };
+    if let Some(failed) = shape_failure(file, spec) {
+        return failed;
     }
     let mut problems = Vec::new();
     let domain = domain_of(idx, spec, &mut problems);
