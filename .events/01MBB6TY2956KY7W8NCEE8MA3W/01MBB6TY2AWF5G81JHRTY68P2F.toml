@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble: CT7a fail rules, some/no quantifiers, interpolation, EVAL003 and DECL011 (comptime.md 11.7)"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 8
+parent = "01MBACM33QG0VES6135RPP9RAB"
+labels = ["no-story"]
+acceptance = ["Given a fail rule whose condition holds, when the model loads, then EVAL003 quotes the author's message with each interpolated value and names the first witness in sorted order", "Given a fail rule whose condition does not hold, when the model loads, then nothing is printed", "Given a short node name that matches two nodes, when an expression names it, then DECL011 lists both full names", "Given some or no over an interface in a where, fn body or fail condition, when the model loads, then it is type-checked and evaluated over the implementers in sorted order"]
+at = "2027-01-02T12:43:47Z"
+actor = "lognd"
+rev = 1
