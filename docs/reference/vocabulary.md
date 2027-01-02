@@ -199,7 +199,9 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `lease.globs` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |
 | `lease.ticket` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |
 | `model.artifacts` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |
+| `model.attrs` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |
 | `model.evidence` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |
+| `model.flow_paths` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |
 | `model.flows` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |
 | `model.grl_clauses` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |
 | `model.grl_examples` | relation | adopted | gob-plan | [catalog.md](../reference/grl/catalog.md) |

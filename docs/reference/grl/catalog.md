@@ -391,7 +391,9 @@ Query: Q04. Languages: code languages (not data, prose or style files).
 | `lease.globs` | `lease` | frob-lease | glob: string |
 | `lease.ticket` | `lease` | frob-lease | id: string, handle: string |
 | `model.artifacts` | `model` | grimble-model | path: string, kind: string |
+| `model.attrs` | `model` | grimble-model | node: string, key: string, value: string |
 | `model.evidence` | `model` | grimble-model | kind: string, test: string, unit: string |
+| `model.flow_paths` | `model` | grimble-model | from: string, to: string |
 | `model.flows` | `model` | grimble-model | from: string, to: string, label: string |
 | `model.grl_clauses` | `model` | gob-plan | rule: string, kind: string, line: int, text: string |
 | `model.grl_examples` | `model` | gob-plan | rule: string, outcome: string, lang: string, line: int |
