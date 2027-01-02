@@ -339,6 +339,21 @@ Materialized: no.
 | `only` | `Vec<String>` | `[]` | no | When not empty, only these rule ids run (`disable` still removes from them). |
 | `paths` | `Vec<String>` | `["rules/"]` | no | Rule files to run: a directory prefix ending in `/` or one `.grl` file, relative to the repository root. |
 
+## `[history]`
+
+The `[history]` table (smell-litmus-research.md): the knobs of the git-history window HIST001 to HIST004 read.
+
+The defaults equal the built-in [`gob_git::HistoryOpts`], so a repository without the table sees no change.
+
+Materialized: no.
+
+| Key | Type | Default | Enforcement | Doc |
+|---|---|---|---|---|
+| `fix_scopes_ignored` | `Vec<String>` | `["ci", "tests", "lint", "clippy", "fmt"]` | no | Conventional Commits scopes whose `fix` subjects repair tooling, not the product, and are not counted by HIST004. |
+| `max_files_per_commit` | `u64` | `40` | no | A transaction touching more files than this (after noise removal) is bulk and dropped (at least 1). |
+| `max_units` | `u64` | `10` | no | A transaction touching more model nodes than this is bulk and dropped (at least 1). |
+| `window` | `u64` | `2000` | no | Transactions read, newest first (at least 1). |
+
 ## `[invariants]`
 
 Architecture invariants enforced over the import graph (INV002).

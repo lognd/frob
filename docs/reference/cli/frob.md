@@ -136,7 +136,7 @@
 | `train status` | yes | no | 0 ok, 3 refused, 4 internal | Show the land train: queue, current candidate, batch size. |
 | `tutorial` | yes | no | 0 ok, 2 usage, 4 internal | Guided, offline walkthrough: pick a path, get the commands. |
 | `tutorial tour` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Show the repository tour: one stop at a time on a terminal, every stop otherwise. |
-| `work` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead. |
+| `work` | yes | no | 0 ok, 3 refused, 2 usage, 4 internal | Lease a ticket, create its worktree and branch, and move it to in-progress; `--here` leases it for this checkout instead; the output's Briefing section names crates and directories that usually change with the scope (from git history, never a gate). |
 
 ## Flags
 

@@ -1617,6 +1617,48 @@
       },
       "type": "object"
     },
+    "history": {
+      "additionalProperties": false,
+      "description": "The `[history]` table (smell-litmus-research.md): the knobs of the git-history window HIST001 to HIST004 read.\n\nThe defaults equal the built-in [`gob_git::HistoryOpts`], so a repository without the table sees no change.",
+      "properties": {
+        "fix_scopes_ignored": {
+          "default": [
+            "ci",
+            "tests",
+            "lint",
+            "clippy",
+            "fmt"
+          ],
+          "description": "Conventional Commits scopes whose `fix` subjects repair tooling, not the product, and are not counted by HIST004.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "max_files_per_commit": {
+          "default": 40,
+          "description": "A transaction touching more files than this (after noise removal) is bulk and dropped (at least 1).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_units": {
+          "default": 10,
+          "description": "A transaction touching more model nodes than this is bulk and dropped (at least 1).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "window": {
+          "default": 2000,
+          "description": "Transactions read, newest first (at least 1).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
     "invariants": {
       "additionalProperties": false,
       "description": "Architecture invariants enforced over the import graph (INV002).",
