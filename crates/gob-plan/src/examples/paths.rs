@@ -33,6 +33,37 @@ pub fn flow_paths(edges: &[(&str, &str)]) -> Vec<(String, String)> {
     out
 }
 
+/// One row of `model.attr_paths`: `key`, the two ends of a flow path and the whole-number value each end declares for `key`.
+pub type AttrPath = (String, String, String, i64, i64);
+
+// frob:ticket 01MB9EGMQC22NJGYBDDV43T8E7
+/// Every flow path whose two ends both declare a whole-number value for the same attribute key, so an
+/// ordering between the ends is a plain comparison of two columns (GRL cannot join two side relations
+/// inside a quantifier). A value that is not a whole number gives no row, never a zero.
+pub fn attr_paths(paths: &[(String, String)], attrs: &[(&str, &str, &str)]) -> Vec<AttrPath> {
+    let number = |node: &str, key: &str| -> Vec<i64> {
+        attrs
+            .iter()
+            .filter(|(n, k, _)| *n == node && *k == key)
+            .filter_map(|(_, _, v)| v.trim().parse().ok())
+            .collect()
+    };
+    let mut keys: Vec<&str> = attrs.iter().map(|(_, k, _)| *k).collect();
+    keys.sort_unstable();
+    keys.dedup();
+    let mut out = Vec::new();
+    for key in keys {
+        for (from, to) in paths {
+            for a in number(from, key) {
+                for b in number(to, key) {
+                    out.push((key.to_owned(), from.clone(), to.clone(), a, b));
+                }
+            }
+        }
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::flow_paths;
@@ -47,5 +78,26 @@ mod tests {
             .collect();
         assert_eq!(got, want);
         assert!(flow_paths(&[]).is_empty());
+    }
+
+    // frob:tests attr_paths
+    #[test]
+    fn attr_paths_join_a_path_to_the_two_whole_number_values() {
+        use super::attr_paths;
+        let paths = [
+            ("a".to_owned(), "b".to_owned()),
+            ("a".to_owned(), "c".to_owned()),
+        ];
+        let attrs = [
+            ("a", "layer", "2"),
+            ("b", "layer", "10"),
+            ("c", "layer", "x"),
+            ("b", "owner", "t"),
+        ];
+        let got = attr_paths(&paths, &attrs);
+        assert_eq!(
+            got,
+            [("layer".to_owned(), "a".to_owned(), "b".to_owned(), 2, 10)]
+        );
     }
 }

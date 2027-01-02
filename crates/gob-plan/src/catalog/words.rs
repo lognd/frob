@@ -280,6 +280,18 @@ pub const SIDE_RELATIONS: &[SideRelation] = &[
         columns: &[("path", FieldType::Str), ("kind", FieldType::Str)],
     },
     SideRelation {
+        name: "model.attr_paths",
+        reads: "model",
+        source: "grimble-model",
+        columns: &[
+            ("key", FieldType::Str),
+            ("from", FieldType::Str),
+            ("to", FieldType::Str),
+            ("from_number", FieldType::Int),
+            ("to_number", FieldType::Int),
+        ],
+    },
+    SideRelation {
         name: "model.attrs",
         reads: "model",
         source: "grimble-model",

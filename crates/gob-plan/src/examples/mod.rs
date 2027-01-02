@@ -21,7 +21,7 @@ pub use model_reader::{
     ArtifactReader, FlowReader, ModelArtifactRow, ModelFlowRow, ModelNodeRow, ModelReader,
     ScopedGrant, install_artifact_reader, install_flow_reader, install_model_reader,
 };
-pub use paths::flow_paths;
+pub use paths::{AttrPath, attr_paths, flow_paths};
 pub use runner::{RunError, run_example};
 
 /// Section-12 corpus rules run through `run_example`: directive, `calls`, `resolves to` and language-less examples.

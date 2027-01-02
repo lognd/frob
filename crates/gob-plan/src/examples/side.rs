@@ -13,7 +13,7 @@ use gob_text::SourceText;
 
 use super::cells::cell_table;
 use super::model_reader::{read_artifacts, read_flows, read_model};
-use super::paths::flow_paths;
+use super::paths::{attr_paths, flow_paths};
 use super::runner::RunError;
 
 /// The status column value of every example `diff` path.
@@ -166,14 +166,15 @@ fn vmodel_tables(text: &str) -> Result<[(&'static str, SideTable); 3], RunError>
     ])
 }
 
-/// The `model.flows` and `model.flow_paths` tables of an example's grmb `model` text: each declared
+/// The `model.flows`, `model.flow_paths` and `model.attr_paths` tables of an example's grmb `model` text: each declared
 /// flow between two nodes as (from, to, label), and every ordered pair of distinct nodes joined by
 /// a chain of one or more flows as (from, to).
 ///
 /// # Errors
 /// [`RunError::Model`] when the installed reader refuses the text.
 // frob:ticket 01MADYTK8PXCMRECGB0WGDSH79
-fn flow_tables(text: &str) -> Result<[(&'static str, SideTable); 2], RunError> {
+// frob:ticket 01MB9EGMQC22NJGYBDDV43T8E7
+fn flow_tables(text: &str) -> Result<[(&'static str, SideTable); 3], RunError> {
     let rows = read_flows(text)
         .map_err(|e| RunError::Model(format!("the example `model` does not parse: {e}")))?;
     tracing::debug!(flows = rows.len(), "example flows read");
@@ -190,12 +191,32 @@ fn flow_tables(text: &str) -> Result<[(&'static str, SideTable); 2], RunError> {
         .iter()
         .map(|r| (r.from.as_str(), r.to.as_str()))
         .collect();
-    let paths = flow_paths(&ends)
-        .into_iter()
-        .map(|(a, b)| vec![s(&a), s(&b)])
-        .collect();
+    let closure = flow_paths(&ends);
+    let paths = closure.iter().map(|(a, b)| vec![s(a), s(b)]).collect();
     let path_cols = vec![col("from", FieldType::Str), col("to", FieldType::Str)];
+    let nodes = read_model(text)
+        .map_err(|e| RunError::Model(format!("the example `model` does not parse: {e}")))?;
+    let attrs: Vec<(&str, &str, &str)> = nodes
+        .iter()
+        .flat_map(|r| {
+            r.attrs
+                .iter()
+                .map(|(k, v)| (r.name.as_str(), k.as_str(), v.as_str()))
+        })
+        .collect();
+    let attr_rows = attr_paths(&closure, &attrs)
+        .into_iter()
+        .map(|(k, a, b, x, y)| vec![s(&k), s(&a), s(&b), Scalar::Int(x), Scalar::Int(y)])
+        .collect();
+    let attr_cols = vec![
+        col("key", FieldType::Str),
+        col("from", FieldType::Str),
+        col("to", FieldType::Str),
+        col("from_number", FieldType::Int),
+        col("to_number", FieldType::Int),
+    ];
     Ok([
+        ("model.attr_paths", SideTable::new(attr_cols, attr_rows)),
         ("model.flows", SideTable::new(cols, data)),
         ("model.flow_paths", SideTable::new(path_cols, paths)),
     ])

@@ -1,0 +1,35 @@
+rule CLAIM001 "where-claim-member-refuted" {
+  lang -
+  severity error
+  scope repo
+  reads model
+
+  find p: model.attr_paths
+  where p.key == "layer" and p.from_number <= p.to_number
+  report p "never {p.from} depends on {p.to}: attr layer of {p.from} <= attr layer of {p.to} and a declared path joins them"
+  fix manual "lower the layer of the subject below the layer of the object, or remove the dependency"
+
+  example fire {
+    model """
+      node low { kind component; attr layer = 1; }
+      node high { kind component; attr layer = 2; }
+      flow f1 : low writes high {
+        sends Public;
+      }
+    """
+  }
+  example clean {
+    model """
+      node low { kind component; attr layer = 1; }
+      node high { kind component; attr layer = 2; }
+      flow f1 : high writes low {
+        sends Public;
+      }
+    """
+  }
+  explain """
+    The GRL twin of the members of `never A depends on B where attr layer of A <= attr layer of B`: a node reaches another node through declared flows although its layer is not strictly above the layer of the node it reaches. It reads whole-number `layer` values only (`model.attr_paths` joins each flow path to the two ends' values).
+    ## Remedy
+    Lower the layer of the subject below the object's layer, or remove the dependency.
+  """
+}

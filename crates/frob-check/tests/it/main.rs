@@ -21,6 +21,7 @@ mod parity_flows;
 mod parity_fuzz;
 mod parity_scope;
 mod parity_vmod;
+mod parity_where;
 mod perf;
 mod proc001;
 mod proc002;

@@ -33,10 +33,11 @@ const LINTS: [(&str, &str); 4] = [
     ),
 ];
 
-const SHIPPED: [&str; 6] = [
+const SHIPPED: [&str; 7] = [
     include_str!("../../../../packs/std/rules/TODO001.grl"),
     include_str!("../../../../packs/std/ported/CI001.grl"),
     include_str!("../../../../packs/std/ported/CI003.grl"),
+    include_str!("../../../../packs/std/ported/CLAIM001.grl"),
     include_str!("../../../../packs/std/ported/SCOPE001.grl"),
     include_str!("../../../../packs/std/ported/VMOD001.grl"),
     include_str!("../../../../packs/std/ported/VMOD002.grl"),
