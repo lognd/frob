@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Tried: two same-name structs in sibling modules a and b, each with pub fn go(&self) calling private self.helper(), run from a lib fn; grimble-arch DEAD001 reports nothing. The existing test dead001_same_named_types_in_sibling_modules_keep_self_calls_must already covers it. No reproducible case left on origin/working; close if the reporter has none."
+at = "2027-01-02T05:59:28Z"
+actor = "lognd"
+rev = 1
