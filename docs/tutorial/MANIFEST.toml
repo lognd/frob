@@ -226,7 +226,7 @@ status = "built"
 [[topic]]
 product = "grimble"
 id = "claims"
-tokens = 510
+tokens = 575
 status = "built"
 
 [[topic]]

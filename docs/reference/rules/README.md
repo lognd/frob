@@ -215,7 +215,7 @@
 | [DECL009](DECL009.md) | bound-unsatisfied | error | manual | P+ | false | An argument does not meet its parameter's declared type, interface or `key<T>` bound. |
 | [DECL010](DECL010.md) | interface-member-missing | error | manual | P+ | false | A node implements an interface but does not set every member. |
 | [DECL011](DECL011.md) | name-ambiguous | error | manual | P+ | false | A short name resolves to two or more nodes. |
-| [DECL012](DECL012.md) | name-shadows | error | manual | P+ | false | A fn parameter has the same name as a node. |
+| [DECL012](DECL012.md) | name-shadows | error | manual | P+ | false | A fn parameter or quantifier variable has the same name as a node. |
 | [DECL013](DECL013.md) | interface-key-outside | error | manual | P+ | false | An item sets an interface key but does not implement the interface. |
 | [DECL014](DECL014.md) | attr-declared-twice | error | manual | P+ | false | A key has two `declare attr` rows. |
 | [DECL015](DECL015.md) | variable-unbound | error | manual | P+ | false | A quantified claim variable is not bound to an interface. |
