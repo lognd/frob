@@ -4,9 +4,10 @@ title = "grimble: declared attr types, interfaces and load-time fns (comptime.md
 type = "task"
 category = "todo"
 priority = "medium"
+points = 8
 reporter = "lognd"
 created = "2027-01-02T05:05:40Z"
-updated = "2027-01-02T05:05:40Z"
+updated = "2027-01-02T06:16:07Z"
 labels = ["comptime", "standalone"]
 
 [[acceptance]]
