@@ -76,12 +76,23 @@ def unknown_product_message(name: str) -> str:
 
 
 # frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
-def product_named(name: str) -> dict:
-    """The products.toml table named `name`; an unknown name ends the run."""
-    table = next((p for p in products() if p["name"] == name), None)
+def find_product(name: str) -> dict | None:
+    """The products.toml table named `name`, or None when it lists no such product."""
+    return next((p for p in products() if p["name"] == name), None)
+
+
+# frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+def require_product(table: dict | None, name: str) -> dict:
+    """`table` itself; a missing one ends the run naming `name` and the known products."""
     if table is None:
         raise SystemExit(unknown_product_message(name))
     return table
+
+
+# frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+def product_named(name: str) -> dict:
+    """The products.toml table named `name`; an unknown name ends the run."""
+    return require_product(find_product(name), name)
 
 
 # frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
