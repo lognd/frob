@@ -336,7 +336,7 @@ The claims are still in the pre-v1 spelling that grimble now refuses with MDL000
 2. **HIST002 is the valuable one.** The 144 layer claims are checked against imports by CLAIM001 and `layer_lint.py`. Neither sees a layer-0 record format re-encoded by hand in a layer-8 consumer, so changing one forces changing the other. Co-change across a claim pair is the only mechanical signal for that.
 3. **HIST003 separates declared fan-out from change fan-out.** `regolith.diag` declares flows to about 27 nodes. If diag's changes rarely co-change with them, diag is a stable utility. If they do, every diagnostic change is shotgun surgery, whatever the model declares.
 
-Not run: the lithos repository is not cloned locally, so these are predictions. Running the section 5 script on a lithos clone, mapped through its `owns` globs, is ticket T7.
+Results of running this on a lithos clone (T7) are in [lithos-cochange-experiment.md](lithos-cochange-experiment.md): all three rules were silent on a three-week, 1,111-transaction history, for lack of nodes with enough transactions rather than for lack of coupling.
 
 ## 5. Sanity experiment on this repository
 
