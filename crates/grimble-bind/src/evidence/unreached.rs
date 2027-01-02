@@ -109,7 +109,10 @@ impl Inbound {
 
 /// Whether the line before the unit at byte `start` of `path` is a decorator (`@x`) or attribute (`#[x]`).
 fn registered(code: &Code, path: &str, start: usize) -> bool {
-    let Some(text) = code.file(path).and_then(|f| f.source()) else {
+    let Some(text) = code
+        .file(path)
+        .and_then(super::super::code::CodeFile::source)
+    else {
         return true;
     };
     let from = text.get(start..).unwrap_or("").trim_start();
