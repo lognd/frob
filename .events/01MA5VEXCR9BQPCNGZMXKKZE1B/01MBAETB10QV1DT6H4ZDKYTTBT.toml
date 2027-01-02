@@ -1,0 +1,27 @@
+kind = "evidence"
+accepts = [2]
+captured_at = "2027-01-02T05:43:57Z"
+digest = "666c526415eee8f3e27454b016ff31a468530e058fd11337356ae249861eb85e"
+exit_code = 0
+head = "68c3a46e8575ace6e00c51c946fef606712f28d5"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.65s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 9a5d05b1-5155-4b5b-b77b-9050b0a4c659 with nextest profile: default
+    Starting 3 tests across 2 binaries (1257 tests skipped)
+        PASS [   0.032s] grimble-bind::it flow_approval::a_new_flow_a_changed_verb_and_a_widened_seam_need_approval
+        PASS [   0.033s] grimble-bind::it flow_approval::narrowing_removing_and_relabelling_down_need_no_approval
+        PASS [   0.559s] grimble-bind::it flow_approval::a_widened_only_keeps_its_base_seam_until_approved_and_an_author_cannot_approve
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.566s] 3 tests run: 3 passed, 1257 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p grimble-bind flow_approval::narrowing_removing flow_approval::a_new_flow_a_changed_verb flow_approval::a_widened_only_keeps_its_base_seam"
+size = 825
+status = "measured"
+test_count = 3
+tests_digest = "01db636bd4e65293252f84942e8b978d892b6120299909907a439318a934ab72"
+at = "2027-01-02T05:43:57Z"
+actor = "lognd"
+rev = 1
