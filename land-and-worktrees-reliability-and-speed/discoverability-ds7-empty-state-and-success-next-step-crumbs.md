@@ -8,12 +8,12 @@ points = 3
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
 reporter = "lognd"
 created = "2026-12-19T01:35:20Z"
-updated = "2026-12-23T18:35:06Z"
+updated = "2027-01-02T06:07:53Z"
 labels = ["standalone"]
 
 [[acceptance]]
 text = "Listed verbs print a next command on success and empty state"
-bound = false
+bound = true
 +++
 
 Standalone: Discoverability slice from docs/design/shared/discoverability.md

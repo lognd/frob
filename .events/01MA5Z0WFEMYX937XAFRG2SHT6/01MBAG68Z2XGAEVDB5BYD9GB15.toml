@@ -1,0 +1,48 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-02T06:07:53Z"
+digest = "a62352fb02d679efebd4b4c960321b7f34267049052384ad8616c3dd0af25601"
+exit_code = 0
+head = "68c3a46e8575ace6e00c51c946fef606712f28d5"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.72s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID c0f11d23-67ef-4c99-a1de-6f228a928702 with nextest profile: default
+    Starting 24 tests across 4 binaries (1123 tests skipped)
+        PASS [   0.016s] frob-cli next_steps::tests::a_full_board_names_doable
+        PASS [   0.020s] frob-cli next_steps::tests::an_empty_board_names_ticket_new
+        PASS [   0.025s] frob-cli next_steps::tests::refresh_is_followed_by_status
+        PASS [   0.030s] frob-cli next_steps::tests::an_empty_doable_names_ticket_new
+        PASS [   0.035s] frob-cli next_steps::tests::a_new_ticket_that_is_not_ready_points_at_doable
+        PASS [   0.039s] frob-cli next_steps::tests::a_list_with_no_rows_to_name_points_at_doable
+        PASS [   0.044s] frob-cli next_steps::tests::stats_with_cycles_names_cycle_plan
+        PASS [   0.050s] frob-cli next_steps::tests::a_ready_new_ticket_is_worked_on
+        PASS [   0.054s] frob-cli next_steps::tests::a_list_names_its_first_ticket
+        PASS [   0.059s] frob-cli next_steps::tests::an_empty_list_names_ticket_new
+        PASS [   0.065s] frob-cli next_steps::tests::init_is_followed_by_check
+        PASS [   0.071s] frob-cli next_steps::tests::doable_names_work_on_its_first_ticket
+        PASS [   0.060s] frob-cli next_steps::tests::status_is_followed_by_next
+        PASS [   0.066s] frob-cli next_steps::tests::stats_without_a_cycle_names_a_real_cycle_new
+        PASS [   0.069s] frob-cli next_steps::tests::the_empty_state_step_is_a_real_ticket_new
+        PASS [   2.318s] frob-cli::it success_crumbs::init_names_check
+        PASS [   2.909s] frob-cli::it success_crumbs::refresh_names_status
+        PASS [   2.936s] frob-cli::it success_crumbs::status_names_next
+        PASS [   3.038s] frob-cli::it success_crumbs::ticket_new_names_work_on_the_new_ticket
+        PASS [   3.320s] frob-cli::it success_crumbs::an_empty_ticket_list_names_ticket_new
+        PASS [   3.316s] frob-cli::it success_crumbs::the_empty_list_text_view_ends_with_the_next_line
+        PASS [   3.384s] frob-cli::it success_crumbs::stats_without_a_cycle_names_cycle_new
+        PASS [   3.707s] frob-cli::it success_crumbs::an_empty_board_names_ticket_new
+        PASS [   4.248s] frob-cli::it success_crumbs::an_empty_doable_list_names_ticket_new
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   4.286s] 24 tests run: 24 passed, 1123 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p frob-cli success_crumbs:: next_steps::"
+size = 2554
+status = "measured"
+test_count = 24
+tests_digest = "dbb180e596ed55d5598d30e37681db9e98bdc99f4894bfb28ab72ed97e310850"
+at = "2027-01-02T06:07:53Z"
+actor = "lognd"
+rev = 1
