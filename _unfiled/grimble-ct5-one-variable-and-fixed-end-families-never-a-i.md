@@ -8,8 +8,8 @@ points = 8
 parent = "01MBACM33QG0VES6135RPP9RAB"
 reporter = "lognd"
 created = "2027-01-02T10:38:19Z"
-updated = "2027-01-02T10:38:19Z"
-labels = ["comptime"]
+updated = "2027-01-02T10:38:32Z"
+labels = ["comptime", "no-story"]
 scope = ["crates/grimble-model/**", "crates/grimble-bind/**"]
 
 [[acceptance]]
@@ -32,3 +32,5 @@ bound = false
 text = "Given a family claim whose bound interface is unknown, whose where is not a bool, or whose variable is not a capital letter or names a second variable, when it loads, then the error prints here, wants, got, fix and see"
 bound = false
 +++
+
+Internal slice of comptime.md (CT5): a language-surface change of the grimble model; the parent epic carries the user-facing acceptance.

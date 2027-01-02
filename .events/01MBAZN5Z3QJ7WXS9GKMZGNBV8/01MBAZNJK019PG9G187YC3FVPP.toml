@@ -1,0 +1,7 @@
+kind = "field"
+field = "labels"
+old = ["comptime"]
+new = ["comptime", "no-story"]
+at = "2027-01-02T10:38:32Z"
+actor = "lognd"
+rev = 1
