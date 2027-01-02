@@ -8,8 +8,8 @@ points = 8
 parent = "01MBACM33QG0VES6135RPP9RAB"
 reporter = "lognd"
 created = "2027-01-02T08:54:11Z"
-updated = "2027-01-02T08:54:11Z"
-labels = ["comptime"]
+updated = "2027-01-02T10:26:24Z"
+labels = ["comptime", "no-story"]
 scope = ["crates/grimble-model/**"]
 
 [[acceptance]]
