@@ -6,8 +6,12 @@ category = "todo"
 priority = "medium"
 reporter = "lognd"
 created = "2027-01-02T05:35:49Z"
-updated = "2027-01-02T05:35:49Z"
+updated = "2027-01-02T05:35:58Z"
 labels = ["grimble", "units", "standalone"]
+
+[[links]]
+kind = "relates"
+target = "01MA301RE6MYFGGYAH7Q7Z90ZA"
 
 [[acceptance]]
 text = "Given a model with 'age 30 s;' and 'rate 5 req/s;', when grimble check runs, then each is UNIT013 or UNIT005 with the golden text of types-quartzite.md E7/E8, and grimble fmt --fix rewrites them to '30s' and '5[req/s]' changing no other byte (QZ1)"
