@@ -109,7 +109,7 @@ pub struct Transaction {
     pub key: TxKey,
     /// Units (for example crates) touched, each once.
     pub units: BTreeSet<String>,
-    /// True when a commit of the transaction has a bug-fix subject (see [`subject_kind`]).
+    /// True when a commit of the transaction has a bug-fix subject (see `subject_kind`).
     pub fix: bool,
     /// True when a commit of the transaction has a Conventional Commits subject.
     pub conventional: bool,
