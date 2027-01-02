@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Hygiene 2027-01-02: all four acceptance criteria are met and bound by nextest evidence measured at staging 68c3a46e857 (flow_sig 44 passed; bank row 5 test python_mediator_returning_the_object_type_fires 1 passed; per-language leak and honest twin 6 passed; unresolved-never-clean 4 passed). Code landed in 0f8c64eecc0, 61eada8680d, 5a991eb02d6. closeout is refused only by E-DONE-OPEN-BLOCKERS: ~N9YHNBZ (L6 Claims) and ~2VK0NDP (L13) are linked as blocked-by although the L14 rules shipped without them. Needs a decision to unlink or close them; then 'ticket closeout' succeeds with the recorded evidence."
+at = "2027-01-02T05:44:03Z"
+actor = "lognd"
+rev = 1
