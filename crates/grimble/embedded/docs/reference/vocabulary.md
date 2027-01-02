@@ -42,6 +42,7 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | Word | Kind | Status | Owner | Documented in |
 |---|---|---|---|---|
 | `ceiling` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
+| `declare` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `key` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `lang` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `outside` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
@@ -250,7 +251,6 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `compensate` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `config` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `count` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
-| `declare` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `dimension` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `except` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `fail` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |

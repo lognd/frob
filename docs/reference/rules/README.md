@@ -200,6 +200,15 @@
 |---|---|---|---|---|---|---|
 | [DEAD001](DEAD001.md) | arch-dead-unit | error | manual | P- | true | A private function or method that nothing references. |
 
+## DECL
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [DECL002](DECL002.md) | attr-undeclared | error | manual | P+ | false | An attr key is written that no `declare attr` names. |
+| [DECL003](DECL003.md) | attr-type | error | manual | P+ | false | An attr value is not of the type its key was declared with. |
+| [DECL004](DECL004.md) | attr-constraint | error | manual | P+ | false | An attr value has the right type but breaks the constraint of its declaration. |
+| [DECL014](DECL014.md) | attr-declared-twice | error | manual | P+ | false | A key has two `declare attr` rows. |
+
 ## DK
 
 | Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
