@@ -5,6 +5,7 @@
 //! ticket (else a commit) once as a transaction, drops noise paths, bulk transactions and release subjects, follows
 //! renames to current paths, and reports [`HistoryWindow::Unresolved`] on a shallow clone that is too short.
 // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -26,6 +27,9 @@ pub const DEFAULT_NOISE: &[&str] = &[
 /// Subject prefixes of commits that are never counted.
 pub const DEFAULT_SKIP_SUBJECTS: &[&str] = &["ack:", "chore(release)"];
 
+/// Fix scopes that are repairs of tooling, not bugs (HIST004 ignores `fix(ci)` and the like).
+pub const DEFAULT_FIX_SCOPES_IGNORED: &[&str] = &["ci", "tests", "lint", "clippy", "fmt"];
+
 /// Knobs of the layer (the `[history]` config keys of the design).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HistoryOpts {
@@ -39,6 +43,8 @@ pub struct HistoryOpts {
     pub exclude: Vec<String>,
     /// Subject prefixes to ignore, replacing [`DEFAULT_SKIP_SUBJECTS`].
     pub skip_subjects: Vec<String>,
+    /// Scopes whose `fix` subjects are not counted as bug fixes (`[history] fix_scopes_ignored`).
+    pub fix_scopes_ignored: Vec<String>,
 }
 
 impl Default for HistoryOpts {
@@ -49,6 +55,10 @@ impl Default for HistoryOpts {
             max_units: 10,
             exclude: Vec::new(),
             skip_subjects: DEFAULT_SKIP_SUBJECTS
+                .iter()
+                .map(|s| (*s).to_owned())
+                .collect(),
+            fix_scopes_ignored: DEFAULT_FIX_SCOPES_IGNORED
                 .iter()
                 .map(|s| (*s).to_owned())
                 .collect(),
@@ -99,6 +109,50 @@ pub struct Transaction {
     pub key: TxKey,
     /// Units (for example crates) touched, each once.
     pub units: BTreeSet<String>,
+    /// True when a commit of the transaction has a bug-fix subject (see [`subject_kind`]).
+    pub fix: bool,
+    /// True when a commit of the transaction has a Conventional Commits subject.
+    pub conventional: bool,
+}
+
+/// How a commit subject reads under Conventional Commits 1.0.0.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SubjectKind {
+    /// The subject is `type(scope)!: description`.
+    pub conventional: bool,
+    /// The type is `fix` and the scope is not in the ignored list.
+    pub fix: bool,
+}
+
+/// Classify `subject`; a `fix` whose scope is in `ignored` is conventional but not a bug fix.
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+pub fn subject_kind(subject: &str, ignored: &[String]) -> SubjectKind {
+    let none = SubjectKind {
+        conventional: false,
+        fix: false,
+    };
+    let Some((head, rest)) = subject.split_once(':') else {
+        return none;
+    };
+    if !rest.starts_with(' ') || rest.trim().is_empty() {
+        return none;
+    }
+    let head = head.strip_suffix('!').unwrap_or(head);
+    let (ty, scope) = match head.split_once('(') {
+        Some((t, s)) => match s.strip_suffix(')') {
+            Some(s) => (t, Some(s)),
+            None => return none,
+        },
+        None => (head, None),
+    };
+    if ty.is_empty() || !ty.chars().all(|c| c.is_ascii_alphabetic()) {
+        return none;
+    }
+    let ignored_scope = scope.is_some_and(|s| ignored.iter().any(|i| i == s.trim()));
+    SubjectKind {
+        conventional: true,
+        fix: ty.eq_ignore_ascii_case("fix") && !ignored_scope,
+    }
 }
 
 /// The window, or why there is none.
@@ -211,6 +265,7 @@ pub fn transactions(
 ) -> Vec<Transaction> {
     let mut order: Vec<TxKey> = Vec::new();
     let mut files: BTreeMap<TxKey, BTreeSet<&str>> = BTreeMap::new();
+    let mut kinds: BTreeMap<TxKey, (bool, bool)> = BTreeMap::new();
     for c in commits {
         if opts
             .skip_subjects
@@ -220,6 +275,10 @@ pub fn transactions(
             continue;
         }
         let key = ticket_of(&c.subject).map_or_else(|| TxKey::Commit(c.sha.clone()), TxKey::Ticket);
+        let kind = subject_kind(&c.subject, &opts.fix_scopes_ignored);
+        let seen = kinds.entry(key.clone()).or_default();
+        seen.0 |= kind.fix;
+        seen.1 |= kind.conventional;
         let paths = c.changes.iter().filter_map(|ch| match ch {
             PathChange::Touch(p) if !is_noise(p, opts) => Some(p.as_str()),
             _ => None,
@@ -238,7 +297,13 @@ pub fn transactions(
             let units: BTreeSet<String> = paths.iter().filter_map(|p| unit_of(p)).collect();
             let keep =
                 !units.is_empty() && paths.len() <= opts.max_files && units.len() <= opts.max_units;
-            keep.then_some(Transaction { key, units })
+            let (fix, conventional) = kinds.get(&key).copied().unwrap_or_default();
+            keep.then_some(Transaction {
+                key,
+                units,
+                fix,
+                conventional,
+            })
         })
         .take(opts.window)
         .collect()
@@ -439,6 +504,8 @@ mod tests {
         let tx = |k: &str| Transaction {
             key: TxKey::Commit(k.into()),
             units: BTreeSet::new(),
+            fix: false,
+            conventional: false,
         };
         assert_eq!(
             resolve(true, anchor, vec![tx("a")], &opts),
@@ -547,5 +614,50 @@ mod tests {
                 reason: REASON_SHALLOW
             }
         );
+    }
+
+    // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+    // frob:tests crates/gob-git/src/history.rs::subject_kind
+    #[test]
+    fn a_fix_subject_counts_unless_its_scope_is_ignored_or_it_is_not_conventional() {
+        let ignored = HistoryOpts::default().fix_scopes_ignored;
+        let kind = |s: &str| subject_kind(s, &ignored);
+        assert!(kind("fix(land): stop the crash").fix);
+        assert!(kind("fix: plain").fix);
+        assert!(kind("fix(land)!: breaking").fix);
+        assert!(!kind("fix(ci): pin the runner").fix);
+        assert!(kind("fix(ci): pin the runner").conventional);
+        assert!(!kind("feat(land): add").fix);
+        assert_eq!(
+            kind("Fix the thing"),
+            SubjectKind {
+                conventional: false,
+                fix: false
+            }
+        );
+        assert!(!kind("fix:nospace").conventional);
+    }
+
+    // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+    // frob:tests crates/gob-git/src/history.rs::transactions
+    #[test]
+    fn a_transaction_is_a_fix_when_any_of_its_commits_is() {
+        let commits = [
+            commit(
+                "a",
+                "feat(x): add (01MB9EGDJXPY5WDX75EJ1QPVQP)",
+                &["crates/x/a.rs"],
+            ),
+            commit(
+                "b",
+                "fix(x): repair (01MB9EGDJXPY5WDX75EJ1QPVQP)",
+                &["crates/x/b.rs"],
+            ),
+            commit("c", "wip", &["crates/y/c.rs"]),
+        ];
+        let got = transactions(&commits, &HistoryOpts::default(), &unit);
+        assert_eq!(got.len(), 2);
+        assert!(got[0].fix && got[0].conventional);
+        assert!(!got[1].fix && !got[1].conventional);
     }
 }

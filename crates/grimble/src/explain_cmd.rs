@@ -103,6 +103,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "HIST001",
     "HIST002",
     "HIST003",
+    "HIST004",
     "COH005",
     "ERR001",
     "ERR002",

@@ -354,6 +354,7 @@
 | [HIST001](HIST001.md) | arch-hidden-cochange | error | manual | Pn | false | Two model nodes change together in git history, and the model declares no flow, `depends on` or code path between them. |
 | [HIST002](HIST002.md) | arch-cochange-against-claim | error | manual | Pn | false | Two model nodes that a `never A depends on B` or `never A flows to B` claim keeps apart change together in git history. |
 | [HIST003](HIST003.md) | arch-shotgun-surgery | error | manual | Pn | false | A model node whose changes co-change with four or more partner nodes in git history. |
+| [HIST004](HIST004.md) | arch-bug-hotspot | error | manual | Pn | false | A model node whose share of bug-fix transactions in git history is at least 1.5 times the workspace median (off by default). |
 
 ## HUMAN
 

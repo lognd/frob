@@ -13,6 +13,7 @@
 //! | `HIST002` | Pn | never (history never gates): two nodes under a `never A depends on B` or `never A flows to B` claim that changed together anyway (lift 1.5) are a non-required Unresolved | as `HIST001` |
 //! | `COH005` | Pn | never (reported, never gating): a unit with more than 5 distinct foreign members accessed, under one third of its accesses on its own type and at most 5 foreign modules is a non-required Unresolved (`feature-envy`) | accesses with an unresolved or external owner are excluded from the count and named in the message |
 //! | `HIST003` | Pn | never (history never gates): a node whose changes co-change with 4 or more partners that each pass the `HIST001` measure test, declared or not, is a non-required Unresolved | as `HIST001` |
+//! | `HIST004` | Pn | never (history never gates; off by default, on with a `[rules.HIST004]` severity): a node with at least 30 transactions whose share of `fix` subjects (scopes `ci`, `tests`, `lint`, `clippy`, `fmt` excluded) is at least 1.5 times the workspace median is a non-required Unresolved | as `HIST001`, and `history-no-convention` when under 20 percent of transactions have a Conventional Commits subject |
 //! | `DUP007` | Pn | never (reported, never gating): a function whose body changed against the base while every structural clone of it at the base stayed as it was is a non-required Unresolved (`clone-changed-alone`); siblings changed in the same diff clear it | a function with no counterpart at the base, or a file unreadable at the base, is not judged |
 //! | `LARGE001` | Pn | a function, method or type longer than `large_lines` | never (a size is exact) |
 //! | `DEAD001` | P- | a private function or method no edge reaches | only May edges reach it, or an Unknown edge spells its name |
@@ -97,6 +98,10 @@ pub const HIST_CLAIM: &str = "HIST002";
 // frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
 /// Rule id of the shotgun surgery rule (a node that changes together with four or more partners).
 pub const HIST_SHOTGUN: &str = "HIST003";
+
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+/// Rule id of the bug-fix density rule (a node whose fix share is far above the workspace median; off by default).
+pub const HIST_BUG: &str = "HIST004";
 
 // frob:ticket 01MB9EGCWG5BJZZ8EYPWNPR9BV
 /// Rule id of the feature envy rule (a unit that uses other types' members more than its own).

@@ -146,6 +146,8 @@ mod tests {
             .map(|(i, r)| Transaction {
                 key: TxKey::Commit(format!("c{i}")),
                 units: r.iter().map(|u| (*u).to_owned()).collect(),
+                fix: false,
+                conventional: false,
             })
             .collect()
     }

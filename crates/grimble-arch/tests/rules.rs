@@ -196,6 +196,7 @@ fn runner(case: &gob_mdtest::Case) -> Vec<Finding> {
     // frob:tests crates/grimble-arch/src/rules/hist001.rs::Hist001
     // frob:tests crates/grimble-arch/src/rules/hist002.rs::Hist002
     // frob:tests crates/grimble-arch/src/rules/hist003.rs::Hist003
+    // frob:tests crates/grimble-arch/src/rules/hist004.rs::Hist004
     if case.rule.as_str().starts_with("HIST") {
         return hist_runner(case);
     }
@@ -250,9 +251,14 @@ fn hist_facts(words: &str) -> grimble_arch::CochangeFacts {
     if has("hub") || has("few") {
         return hub_facts(words);
     }
+    if has("fixy") || has("steady") {
+        return fix_facts(words);
+    }
     let tx = |i: usize, nodes: &[&str]| grimble_arch::HistTx {
         key: format!("T{i}"),
         nodes: nodes.iter().map(|n| (*n).to_owned()).collect(),
+        fix: false,
+        conventional: true,
     };
     let mut window = Vec::new();
     let shared = if has("quiet") { 0 } else { 12 };
@@ -299,6 +305,7 @@ fn hist_facts(words: &str) -> grimble_arch::CochangeFacts {
         } else {
             Vec::new()
         },
+        bug_hotspot: false,
     }
 }
 
@@ -313,6 +320,8 @@ fn hub_facts(words: &str) -> grimble_arch::CochangeFacts {
     let tx = |i: usize, nodes: &[&str]| grimble_arch::HistTx {
         key: format!("T{i}"),
         nodes: nodes.iter().map(|n| (*n).to_owned()).collect(),
+        fix: false,
+        conventional: true,
     };
     let mut window = Vec::new();
     for (p, name) in partners.iter().enumerate() {
@@ -345,6 +354,43 @@ fn hub_facts(words: &str) -> grimble_arch::CochangeFacts {
         edges: BTreeSet::new(),
         contained: BTreeSet::new(),
         claims: Vec::new(),
+        bug_hotspot: false,
+    }
+}
+
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+/// The history a HIST004 example describes: four nodes of 40 transactions each, fixes 10, 12, 14 and (`fixy`) 30 or
+/// (`steady`) 16 for `core`; `plain` gives no Conventional Commits subject; `shallow` makes the history unreadable.
+fn fix_facts(words: &str) -> grimble_arch::CochangeFacts {
+    let has = |w: &str| words.split_whitespace().any(|x| x == w);
+    let names = ["core", "api", "store", "ui"];
+    let fixes = [if has("fixy") { 30 } else { 16 }, 10, 12, 14];
+    let mut window = Vec::new();
+    for (n, (name, f)) in names.iter().zip(fixes).enumerate() {
+        for i in 0..40 {
+            window.push(grimble_arch::HistTx {
+                key: format!("T{}", n * 100 + i),
+                nodes: BTreeSet::from([(*name).to_owned()]),
+                fix: i < f,
+                conventional: !has("plain"),
+            });
+        }
+    }
+    let file = "design/model.grmb";
+    grimble_arch::CochangeFacts {
+        history: if has("shallow") {
+            grimble_arch::History::Unresolved("history-shallow".to_owned())
+        } else {
+            grimble_arch::History::Window(window)
+        },
+        nodes: names
+            .iter()
+            .map(|n| ((*n).to_owned(), file.to_owned()))
+            .collect(),
+        edges: BTreeSet::new(),
+        contained: BTreeSet::new(),
+        claims: Vec::new(),
+        bug_hotspot: true,
     }
 }
 
@@ -574,7 +620,7 @@ fn host_binds_and_converts() {
     // frob:tests crates/gob-rules/src/rule_set.rs::rule_crate
     // frob:tests crates/grimble-arch/src/host.rs::ArchHost.arch_subjects_of
     // frob:tests crates/grimble-verdict/src/lib.rs::Verdict.into_finding
-    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 16);
+    assert_eq!(grimble_arch::rules::bind::<Fixed>().len(), 17);
     assert_eq!(
         grimble_arch::host::ArchHost::arch_subjects_of(&Fixed, "DEAD001"),
         7

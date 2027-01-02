@@ -5,6 +5,7 @@
 //! through that ownership into node transactions.
 
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -164,7 +165,12 @@ impl ModelShape {
     }
 
     /// The facts minus the history: nodes with their files, declared flows and claims between owning nodes.
-    fn facts(&self, history: History, code_edges: BTreeSet<(String, String)>) -> CochangeFacts {
+    fn facts(
+        &self,
+        history: History,
+        code_edges: BTreeSet<(String, String)>,
+        bug_hotspot: bool,
+    ) -> CochangeFacts {
         let mut edges = self.flows.clone();
         edges.extend(code_edges);
         CochangeFacts {
@@ -177,6 +183,7 @@ impl ModelShape {
             edges,
             contained: self.contained(),
             claims: self.claims.clone(),
+            bug_hotspot,
         }
     }
 
@@ -219,18 +226,22 @@ fn key_text(key: TxKey) -> String {
     }
 }
 
-/// The facts for HIST001 and HIST002 of the repository at `root`, or why its history cannot be read.
+/// The facts for HIST001 to HIST004 of the repository at `root`, or why its history cannot be read.
+///
+/// `bug_hotspot` turns HIST004 on (it is off by default).
 ///
 /// `None` is returned when fewer than two nodes own files (nothing to pair) and the history is never read.
 ///
 /// # Errors
 /// The message when `root` is not inside a git repository or git fails.
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 pub fn cochange_facts(
     root: &Path,
     paths: &[&str],
     model: &ModelFiles,
     base: Option<&str>,
+    bug_hotspot: bool,
 ) -> Result<Option<CochangeFacts>, String> {
     let shape = ModelShape::read(model, paths);
     if shape.owning_nodes() < 2 {
@@ -251,13 +262,15 @@ pub fn cochange_facts(
                 .map(|t| HistTx {
                     key: key_text(t.key),
                     nodes: t.units,
+                    fix: t.fix,
+                    conventional: t.conventional,
                 })
                 .collect(),
         ),
         HistoryWindow::Unresolved { reason } => History::Unresolved(reason.to_owned()),
     };
     let edges = code_edges(root, paths, &shape);
-    Ok(Some(shape.facts(history, edges)))
+    Ok(Some(shape.facts(history, edges, bug_hotspot)))
 }
 
 #[cfg(test)]
@@ -314,7 +327,7 @@ mod tests {
             )
             .with_root("m.grmb");
         let dir = tempfile::tempdir().expect("tempdir");
-        let got = cochange_facts(dir.path(), &["src/a.rs"], &files, None);
+        let got = cochange_facts(dir.path(), &["src/a.rs"], &files, None, false);
         assert!(
             matches!(got, Ok(None)),
             "no pair to judge, so no git is consulted"

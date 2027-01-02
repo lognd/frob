@@ -27,6 +27,8 @@ pub mod hist001;
 pub mod hist002;
 /// Rule `HIST003`.
 pub mod hist003;
+/// Rule `HIST004`.
+pub mod hist004;
 /// Rule `LARGE001`.
 pub mod large001;
 /// Rule `STAB001`.
@@ -48,6 +50,7 @@ gob_rules::rule_set! {
     hist001 Hist001 Repo,
     hist002 Hist002 Repo,
     hist003 Hist003 Repo,
+    hist004 Hist004 Repo,
     large001 Large001 Measured,
     stab001 Stab001 Measured,
     vis001 Vis001 Measured,

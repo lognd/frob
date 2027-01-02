@@ -1,0 +1,1 @@
+grimble: HIST004 arch-bug-hotspot (off by default; enable with a `[rules.HIST004]` severity) reports a model node whose share of `fix` transactions in the git history is at least 1.5 times the workspace median, a non-required Unresolved that never gates; `history-shallow` on a shallow clone and `history-no-convention` when under 20 percent of subjects are Conventional Commits.

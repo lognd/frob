@@ -1,4 +1,4 @@
-//! HIST001, HIST002 and HIST003: pairs of model nodes that change together in git history against what the model says.
+//! HIST001 to HIST004: pairs of model nodes that change together in git history against what the model says.
 //!
 //! The decisions here are pure. The product reads the git window, maps paths to nodes through `owns`, and hands
 //! over [`CochangeFacts`]; nothing in this module touches git or the file system. The measures follow
@@ -7,12 +7,13 @@
 
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
 // frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use gob_rules::UnresolvedReason;
 
-use crate::{ArchReport, HIST_CLAIM, HIST_HIDDEN, HIST_SHOTGUN, Verdict};
+use crate::{ArchReport, HIST_BUG, HIST_CLAIM, HIST_HIDDEN, HIST_SHOTGUN, Verdict};
 
 /// A node needs this many transactions before any pair with it is judged (section 5.5: rarely seen nodes are noise).
 pub const MIN_NODE_TRANSACTIONS: u64 = 20;
@@ -23,6 +24,15 @@ pub const MIN_SHARED: u64 = 10;
 /// A node with at least this many partners passing the HIST001 measure test is shotgun surgery (HIST003).
 pub const SHOTGUN_PARTNERS: usize = 4;
 
+/// A node needs this many transactions before its fix share is judged (HIST004).
+pub const BUG_MIN_TRANSACTIONS: u64 = 30;
+
+/// Fewer than this percent of conventional subjects in the window makes HIST004 unresolved (`history-no-convention`).
+pub const MIN_CONVENTIONAL_PERCENT: usize = 20;
+
+/// The reason code of a window whose subjects do not follow Conventional Commits.
+pub const NO_CONVENTION_REASON: &str = "history-no-convention";
+
 /// One grouped transaction of the window: its key and the nodes it touched.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HistTx {
@@ -30,6 +40,10 @@ pub struct HistTx {
     pub key: String,
     /// The model nodes whose `owns` globs cover a changed path.
     pub nodes: BTreeSet<String>,
+    /// A commit of the transaction has a bug-fix subject (`fix` type, scope not ignored).
+    pub fix: bool,
+    /// A commit of the transaction has a Conventional Commits subject.
+    pub conventional: bool,
 }
 
 /// The window of transactions, or why there is none.
@@ -69,6 +83,8 @@ pub struct CochangeFacts {
     pub contained: BTreeSet<(String, String)>,
     /// The negative claims between two nodes.
     pub claims: Vec<ClaimPair>,
+    /// HIST004 is enabled (it is off by default: the project sets a `[rules.HIST004]` severity).
+    pub bug_hotspot: bool,
 }
 
 /// The counts behind one pair.
@@ -311,11 +327,95 @@ fn shotgun(facts: &CochangeFacts, counts: &Counts<'_>) -> Vec<Verdict> {
         .collect()
 }
 
-/// Run `HIST001`, `HIST002` and `HIST003` over `facts`, recording subjects and what does not apply into `report`.
+/// The transactions touching each node and how many of them are fixes.
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+fn fix_counts(window: &[HistTx]) -> BTreeMap<&str, (u64, u64)> {
+    let mut out: BTreeMap<&str, (u64, u64)> = BTreeMap::new();
+    for tx in window {
+        for n in &tx.nodes {
+            let e = out.entry(n).or_default();
+            e.0 += 1;
+            e.1 += u64::from(tx.fix);
+        }
+    }
+    out
+}
+
+/// `fixes / n` as an exact fraction `(num, den)`, and the median of such fractions (the mean of the two middle ones).
+fn median_share(shares: &[(u64, u64)]) -> (u128, u128) {
+    let mut sorted: Vec<(u128, u128)> = shares
+        .iter()
+        .map(|&(f, n)| (u128::from(f), u128::from(n)))
+        .collect();
+    sorted.sort_by(|a, b| (a.0 * b.1).cmp(&(b.0 * a.1)));
+    let mid = sorted.len() / 2;
+    if sorted.len() % 2 == 1 {
+        sorted[mid]
+    } else {
+        let (a, b) = (sorted[mid - 1], sorted[mid]);
+        (a.0 * b.1 + b.0 * a.1, 2 * a.1 * b.1)
+    }
+}
+
+/// The `HIST004` findings: nodes with at least `BUG_MIN_TRANSACTIONS` transactions whose fix share is at least 1.5
+/// times the median share of such nodes.
+///
+/// A window where fewer than `MIN_CONVENTIONAL_PERCENT` percent of transactions have a Conventional Commits subject
+/// cannot be judged and is a non-required Unresolved (`history-no-convention`).
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+fn bug_hotspots(facts: &CochangeFacts, window: &[HistTx], report: &mut ArchReport) {
+    let conventional = window.iter().filter(|t| t.conventional).count();
+    let Some(file) = facts.nodes.values().next() else {
+        return;
+    };
+    if conventional * 100 < MIN_CONVENTIONAL_PERCENT * window.len() {
+        report.findings.push(Verdict::unresolved(
+            HIST_BUG,
+            UnresolvedReason::Opaque(NO_CONVENTION_REASON.to_owned()),
+            (file, (0, 0)),
+            format!(
+                "only {conventional} of {} transactions have a Conventional Commits subject, so a fix share cannot be judged; use `type(scope): subject` subjects or leave HIST004 off",
+                window.len()
+            ),
+            "hist/bug/convention".to_owned(),
+        ));
+        return;
+    }
+    let counts = fix_counts(window);
+    let judged: Vec<(&str, u64, u64)> = counts
+        .iter()
+        .filter(|(n, (seen, _))| *seen >= BUG_MIN_TRANSACTIONS && facts.nodes.contains_key(**n))
+        .map(|(n, (seen, fixes))| (*n, *seen, *fixes))
+        .collect();
+    report.subjects.insert(HIST_BUG, judged.len());
+    if judged.len() < 2 {
+        return;
+    }
+    let shares: Vec<(u64, u64)> = judged.iter().map(|&(_, n, f)| (f, n)).collect();
+    let (mnum, mden) = median_share(&shares);
+    for (node, n, fixes) in judged {
+        // fixes / n >= 3/2 * mnum / mden, and a node with no fix is never a hotspot.
+        if fixes > 0 && u128::from(fixes) * 2 * mden >= 3 * mnum * u128::from(n) {
+            let pct = fixes * 100 / n;
+            let median_pct = mnum * 100 / mden;
+            report.findings.push(reported(
+                HIST_BUG,
+                &facts.nodes[node],
+                format!(
+                    "`{node}` has {fixes} bug-fix transactions of {n} ({pct} percent), at least 1.5 times the workspace median of {median_pct} percent. Reported, never gating: a node that keeps needing fixes is worth a look; accept it with a reason when the history is not about defects"
+                ),
+                format!("hist/bug/{node}"),
+            ));
+        }
+    }
+}
+
+/// Run `HIST001` to `HIST004` over `facts`, recording subjects and what does not apply into `report`.
 ///
 /// A shallow clone (or any history that cannot be judged) gives one non-required Unresolved per applicable rule.
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
 // frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
     let pairs_apply = facts.nodes.len() >= 2;
     if !pairs_apply {
@@ -325,6 +425,18 @@ pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
                 "the model declares fewer than two nodes that own files".to_owned(),
             );
         }
+    }
+    if !facts.bug_hotspot {
+        report.not_applicable.insert(
+            HIST_BUG,
+            "off by default; enable it with `[rules.HIST004] severity = \"error\"` in grimble.toml"
+                .to_owned(),
+        );
+    } else if !pairs_apply {
+        report.not_applicable.insert(
+            HIST_BUG,
+            "the model declares fewer than two nodes that own files".to_owned(),
+        );
     }
     if facts.claims.is_empty() {
         report.not_applicable.insert(
@@ -350,6 +462,12 @@ pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
                     report.findings.push(unresolved(rule, file));
                 }
             }
+            if facts.bug_hotspot
+                && pairs_apply
+                && let Some(file) = facts.nodes.values().next()
+            {
+                report.findings.push(unresolved(HIST_BUG, file));
+            }
             if let Some(c) = facts.claims.first() {
                 report.findings.push(unresolved(HIST_CLAIM, &c.file));
             }
@@ -364,6 +482,9 @@ pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
         report.subjects.insert(HIST_SHOTGUN, facts.nodes.len());
         report.findings.extend(shotgun(facts, &counts));
     }
+    if facts.bug_hotspot && pairs_apply {
+        bug_hotspots(facts, window, report);
+    }
     if !facts.claims.is_empty() {
         report.subjects.insert(HIST_CLAIM, facts.claims.len());
         report.findings.extend(against_claim(facts, &counts));
@@ -371,15 +492,16 @@ pub fn analyze_history(facts: &CochangeFacts, report: &mut ArchReport) {
     tracing::debug!(
         window = window.len(),
         findings = report.findings.len(),
-        "HIST001, HIST002 and HIST003 evaluated"
+        "HIST001 to HIST004 evaluated"
     );
 }
 
 /// Record that no git history can be read here, so the history rules are not applicable.
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
 // frob:ticket 01MB9EGAQZAWRN1Q6XMPRQCD2E
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 pub fn history_unavailable(why: &str, report: &mut ArchReport) {
-    for rule in [HIST_HIDDEN, HIST_CLAIM, HIST_SHOTGUN] {
+    for rule in [HIST_HIDDEN, HIST_CLAIM, HIST_SHOTGUN, HIST_BUG] {
         report.not_applicable.insert(rule, why.to_owned());
     }
 }
@@ -394,6 +516,8 @@ mod tests {
         HistTx {
             key: format!("T{i}"),
             nodes: nodes.iter().map(|n| (*n).to_owned()).collect(),
+            fix: false,
+            conventional: true,
         }
     }
 
@@ -423,6 +547,7 @@ mod tests {
             edges: BTreeSet::new(),
             contained: BTreeSet::new(),
             claims: Vec::new(),
+            bug_hotspot: false,
         }
     }
 
@@ -473,7 +598,7 @@ mod tests {
     fn unavailable_history_makes_all_three_history_rules_not_applicable() {
         let mut r = ArchReport::default();
         history_unavailable("no git here", &mut r);
-        for rule in [HIST_HIDDEN, HIST_CLAIM, HIST_SHOTGUN] {
+        for rule in [HIST_HIDDEN, HIST_CLAIM, HIST_SHOTGUN, HIST_BUG] {
             assert_eq!(
                 r.not_applicable.get(&rule).map(String::as_str),
                 Some("no git here")
@@ -687,5 +812,89 @@ mod tests {
         f.contained.insert(("p0".into(), "h".into()));
         let r = run(&f);
         assert!(r.findings.iter().all(|v| v.rule != HIST_SHOTGUN));
+    }
+
+    /// Nodes `n0` to `n3` each in 40 transactions alone; the first `fixes[i]` of node `i` are fixes.
+    fn fix_window(fixes: &[usize], conventional: bool) -> Vec<HistTx> {
+        let mut w = Vec::new();
+        for (i, f) in fixes.iter().enumerate() {
+            for k in 0..40 {
+                let mut t = tx(i * 100 + k, &[&format!("n{i}")]);
+                t.fix = k < *f;
+                t.conventional = conventional;
+                w.push(t);
+            }
+        }
+        w
+    }
+
+    fn fix_facts(fixes: &[usize], conventional: bool) -> CochangeFacts {
+        let mut f = facts(History::Window(fix_window(fixes, conventional)));
+        f.nodes = (0..fixes.len())
+            .map(|i| (format!("n{i}"), "m.grmb".to_owned()))
+            .collect();
+        f.bug_hotspot = true;
+        f
+    }
+
+    // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+    // frob:tests crates/grimble-arch/src/cochange.rs::bug_hotspots
+    #[test]
+    fn a_node_far_above_the_median_fix_share_reports_hist004() {
+        // Shares 10, 12, 14 and 30 of 40: the median is 13, and 30 is over 1.5 times it.
+        let r = run(&fix_facts(&[10, 12, 14, 30], true));
+        let hits: Vec<_> = r.findings.iter().filter(|v| v.rule == HIST_BUG).collect();
+        assert_eq!(hits.len(), 1, "{:?}", r.findings);
+        assert_eq!(hits[0].anchor, "hist/bug/n3");
+        assert!(
+            hits[0].message.contains("30 bug-fix"),
+            "{}",
+            hits[0].message
+        );
+        assert_reported(hits[0]);
+        assert_eq!(r.subjects.get(HIST_BUG), Some(&4));
+    }
+
+    // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+    // frob:tests crates/grimble-arch/src/cochange.rs::bug_hotspots
+    #[test]
+    fn near_the_median_or_no_fix_at_all_is_silent() {
+        assert!(run(&fix_facts(&[10, 12, 14, 16], true)).findings.is_empty());
+        assert!(run(&fix_facts(&[0, 0, 0, 0], true)).findings.is_empty());
+        // One judged node has no median to exceed.
+        assert!(run(&fix_facts(&[30], true)).findings.is_empty());
+    }
+
+    // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+    // frob:tests crates/grimble-arch/src/cochange.rs::analyze_history
+    #[test]
+    fn hist004_is_not_applicable_unless_enabled() {
+        let mut f = fix_facts(&[10, 12, 14, 30], true);
+        f.bug_hotspot = false;
+        let r = run(&f);
+        assert!(r.findings.is_empty());
+        assert!(r.not_applicable.contains_key(HIST_BUG));
+    }
+
+    // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+    // frob:tests crates/grimble-arch/src/cochange.rs::bug_hotspots
+    #[test]
+    fn subjects_without_a_convention_are_unresolved_not_clean() {
+        let r = run(&fix_facts(&[10, 12, 14, 30], false));
+        assert_eq!(r.findings.len(), 1, "{:?}", r.findings);
+        assert_eq!(r.findings[0].severity, Severity::Unresolved);
+        assert_eq!(
+            r.findings[0].reason,
+            Some(UnresolvedReason::Opaque(NO_CONVENTION_REASON.to_owned()))
+        );
+    }
+
+    // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+    // frob:tests crates/grimble-arch/src/cochange.rs::median_share
+    #[test]
+    fn the_median_of_an_even_count_is_the_mean_of_the_middle_two() {
+        assert_eq!(median_share(&[(1, 2), (1, 4), (3, 4)]), (1, 2));
+        let (n, d) = median_share(&[(1, 4), (1, 2), (3, 4), (1, 1)]);
+        assert_eq!(n * 8, d * 5, "(1/2 + 3/4) / 2 = 5/8");
     }
 }
