@@ -128,3 +128,47 @@ from jobs.purge import old_accounts
 def test_removes():
     assert old_accounts() == 1
 ```
+
+## Examples
+
+### PLAN046 plan-unreached / Examples / Fires case 1 #1 (line 26) (fire)
+
+```grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor ops : human;
+goal ops { attr dimension = action; clean; }
+step ops.purges;
+scenario sc satisfies ops.clean { ops.purges -> end ok; verified_by "tests/test_purge.py::test_removes"; }
+impl ops.purges for sc { handler "jobs/purge.py::old_accounts"; verified_by "tests/test_purge.py::test_removes"; }
+```
+
+### PLAN046 plan-unreached / Examples / Clean case 2 #2 (line 53) (clean)
+
+```grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor ops : human;
+goal ops { attr dimension = action; clean; }
+step ops.purges;
+scenario sc satisfies ops.clean { ops.purges -> end ok; verified_by "tests/test_purge.py::test_removes"; }
+impl ops.purges for sc { handler "jobs/purge.py::old_accounts"; verified_by "tests/test_purge.py::test_removes"; }
+```
+
+### PLAN046 plan-unreached / Examples / Clean case 3 #3 (line 88) (clean)
+
+```grmb
+grimble = "2";
+module m;
+
+system s { title "S"; }
+actor ops : human;
+goal ops { attr dimension = action; clean; }
+step ops.purges;
+scenario sc satisfies ops.clean { ops.purges -> end ok; verified_by "tests/test_purge.py::test_removes"; }
+impl ops.purges for sc { handler "jobs/purge.py::old_accounts"; sorry ticket="01MB0000000000000000000003" because="no timer yet"; }
+```

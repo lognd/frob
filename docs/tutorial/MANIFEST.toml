@@ -52,7 +52,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "cheat"
-tokens = 505
+tokens = 536
 status = "built"
 
 [[topic]]
@@ -100,7 +100,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "evidence"
-tokens = 454
+tokens = 476
 status = "built"
 
 [[topic]]
@@ -124,7 +124,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "land"
-tokens = 340
+tokens = 387
 status = "built"
 
 [[topic]]
@@ -160,7 +160,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "refactor"
-tokens = 599
+tokens = 592
 status = "built"
 
 [[topic]]
@@ -214,7 +214,7 @@ status = "built"
 [[topic]]
 product = "frob"
 id = "work"
-tokens = 425
+tokens = 482
 status = "built"
 
 [[topic]]
