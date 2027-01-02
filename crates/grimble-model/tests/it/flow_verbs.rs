@@ -110,3 +110,28 @@ fn reversing_a_flow_that_moves_a_secret_up_changes_the_verdict() {
     assert!(down.iter().any(|r| r == "FLOW001"), "{down:?}");
     assert!(!up.iter().any(|r| r == "FLOW001"), "{up:?}");
 }
+
+// frob:ticket 01MA25AVGCQ34VDGTM7HC8K94P
+// frob:tests crates/grimble-model/src/keywords.rs::flow_verb_message
+#[test]
+fn every_natural_language_near_miss_of_a_flow_head_names_its_verb() {
+    for (head, verb) in [
+        ("a depends on b", "calls"),
+        ("a uses b", "calls"),
+        ("a imports b", "calls"),
+        ("a above b", "calls"),
+        ("a below b", "calls"),
+        ("a reads from b", "reads"),
+        ("a subscribes to b", "reads"),
+        ("a pulls from b", "reads"),
+        ("a writes to b", "writes"),
+        ("a publishes to b", "writes"),
+        ("a pushes to b", "writes"),
+    ] {
+        let f = found(&format!("flow f : {head} {{ sends Public; }}"));
+        assert!(
+            f.iter().any(|(r, m)| r == "MDL000" && m.contains(verb)),
+            "`{head}`: {f:?}"
+        );
+    }
+}
