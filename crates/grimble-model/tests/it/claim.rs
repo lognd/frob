@@ -509,3 +509,59 @@ fn never_uses_except_via_parses_prints_and_checks() {
         "{printed}"
     );
 }
+
+// frob:ticket 01MBASZ4RBR62CH1JV30BG3Z5F
+// frob:tests crates/grimble-model/src/parse.rs::never_relation_ahead
+#[test]
+fn never_with_a_dotted_subject_parses_every_form_and_round_trips() {
+    use grimble_model::fmt::format_file;
+    use grimble_model::parse::parse_file;
+    let claims = [
+        "never a.b flows to c;",
+        "never a.b depends on c.d;",
+        "never a.b.c flows to d;",
+        "never a.b uses net.connect;",
+        "never a.b uses net.connect except via c.d;",
+    ];
+    for c in claims {
+        let src = format!("{NODES}claim k {{\n  {c}\n}}\n");
+        let parsed = parse_file("design/m.grmb", src.as_bytes());
+        let once = format_file(&parsed).expect("formats");
+        assert!(
+            once.contains(c),
+            "{c} must survive formatting, got:\n{once}"
+        );
+        let twice = format_file(&parse_file("design/m.grmb", once.as_bytes())).expect("formats");
+        assert_eq!(once, twice, "{c} must format to a fixed point");
+        let model = ModelFiles::new().with_file("design/m.grmb", src.as_bytes());
+        let mdl000: Vec<_> = check_model(&model)
+            .into_iter()
+            .filter(|f| f.rule.to_string() == "MDL000")
+            .map(|f| f.message)
+            .collect();
+        assert!(mdl000.is_empty(), "{c}: {mdl000:?}");
+    }
+}
+
+// frob:ticket 01MBASZ4RBR62CH1JV30BG3Z5F
+// frob:tests crates/grimble-model/src/parse.rs::never_relation_ahead
+#[test]
+fn never_with_a_dotted_subject_and_a_wrong_verb_still_names_the_valid_one() {
+    let text = format!("{NODES}claim k {{\n  never a.b reaches c;\n}}\n");
+    let model = ModelFiles::new().with_file("design/m.grmb", text.as_bytes());
+    let msgs: Vec<_> = check_model(&model)
+        .into_iter()
+        .filter(|f| f.rule.to_string() == "MDL000")
+        .map(|f| f.message)
+        .collect();
+    assert!(
+        msgs.iter().any(|m| m.contains("here:")
+            && m.contains("wants:")
+            && m.contains("got:")
+            && m.contains("fix:")
+            && m.contains("flows to")
+            && m.contains("depends on")
+            && m.contains("uses")),
+        "{msgs:?}"
+    );
+}

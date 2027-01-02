@@ -1596,7 +1596,22 @@ impl Parser<'_> {
             }
             "never" => {
                 let subject = self.ref_path("a node name")?;
-                self.expect_kw("uses")?;
+                // frob:ticket 01MBASZ4RBR62CH1JV30BG3Z5F
+                if !self.at_kw("uses") {
+                    let t = self.peek();
+                    return fail(
+                        t.span,
+                        format!(
+                            "here: after `never {}`; wants: `flows to B`, `depends on B` or `uses CAPABILITY`; got: {}; fix: write `never {} flows to B;`, `never {} depends on B;` or `never {} uses CAPABILITY;`",
+                            subject.written(),
+                            t.tok.describe(),
+                            subject.written(),
+                            subject.written(),
+                            subject.written(),
+                        ),
+                    );
+                }
+                self.bump();
                 let atom = self.atom()?;
                 let GrantArgs { args, slots } = self.grant_args()?;
                 // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
@@ -1761,7 +1776,15 @@ impl Parser<'_> {
     /// Whether the clause after `never` is a `never A [: I] depends on | flows to B [: J]` claim.
     fn never_relation_ahead(&self) -> bool {
         let rel = |n: usize| matches!(&self.peek_n(n).tok, Tok::Ident(w) if w == "flows" || w == "depends");
-        rel(1) || (matches!(self.peek_n(1).tok, Tok::P(Punct::Colon)) && rel(3))
+        // frob:ticket 01MBASZ4RBR62CH1JV30BG3Z5F
+        // the subject may be a dotted path (`never A.B flows to C`); skip it before looking at the verb
+        let mut n = 2;
+        while matches!(self.peek_n(n - 1).tok, Tok::P(Punct::Dot))
+            && matches!(self.peek_n(n).tok, Tok::Ident(_))
+        {
+            n += 2;
+        }
+        rel(n - 1) || (matches!(self.peek_n(n - 1).tok, Tok::P(Punct::Colon)) && rel(n + 1))
     }
 
     // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
