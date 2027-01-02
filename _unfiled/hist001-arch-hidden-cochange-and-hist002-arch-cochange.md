@@ -4,9 +4,10 @@ title = "HIST001 arch-hidden-cochange and HIST002 arch-cochange-against-claim in
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2027-01-01T20:19:18Z"
-updated = "2027-01-01T20:19:18Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-T3"
 labels = ["no-story", "standalone"]
 

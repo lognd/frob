@@ -4,10 +4,11 @@ title = "Claim compaction S5: accept on C[X, Y] member references and member-rem
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 parent = "01M5XNHDQCQBE228DR8FZ3G6WK"
 reporter = "lognd"
 created = "2027-01-01T20:19:27Z"
-updated = "2027-01-01T20:19:27Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-S5"
 
 [[links]]

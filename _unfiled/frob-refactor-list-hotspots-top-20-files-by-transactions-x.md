@@ -4,9 +4,10 @@ title = "frob refactor list --hotspots: top 20 files by transactions x size with
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2027-01-01T20:19:21Z"
-updated = "2027-01-01T20:19:21Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-T9"
 labels = ["no-story", "standalone"]
 

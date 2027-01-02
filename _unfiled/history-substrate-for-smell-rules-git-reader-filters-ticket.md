@@ -4,9 +4,10 @@ title = "History substrate for smell rules: git reader, filters, ticket grouping
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2027-01-01T20:19:16Z"
-updated = "2027-01-01T20:19:16Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-T1"
 labels = ["no-story", "standalone"]
 

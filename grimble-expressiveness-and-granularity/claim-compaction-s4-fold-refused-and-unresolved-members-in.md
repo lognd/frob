@@ -4,10 +4,11 @@ title = "Claim compaction S4: fold refused and Unresolved members in text output
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 parent = "01M5XNHDQCQBE228DR8FZ3G6WK"
 reporter = "lognd"
 created = "2027-01-01T20:19:26Z"
-updated = "2027-01-01T20:19:26Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-S4"
 
 [[links]]

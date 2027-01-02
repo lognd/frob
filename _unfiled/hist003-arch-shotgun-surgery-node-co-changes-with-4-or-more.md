@@ -4,9 +4,10 @@ title = "HIST003 arch-shotgun-surgery (node co-changes with 4 or more partners)"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2027-01-01T20:19:20Z"
-updated = "2027-01-01T20:19:20Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-T4"
 labels = ["no-story", "standalone"]
 

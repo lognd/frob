@@ -4,9 +4,10 @@ title = "J15 briefing line at frob work: co-change partners for the ticket's nod
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2027-01-01T20:19:23Z"
-updated = "2027-01-02T03:05:58Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-T11"
 labels = ["no-story", "standalone"]
 

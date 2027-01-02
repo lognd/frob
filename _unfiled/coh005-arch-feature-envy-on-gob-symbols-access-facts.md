@@ -4,9 +4,10 @@ title = "COH005 arch-feature-envy on gob-symbols access facts"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2027-01-01T20:19:22Z"
-updated = "2027-01-01T20:19:22Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-T8"
 labels = ["no-story", "standalone"]
 

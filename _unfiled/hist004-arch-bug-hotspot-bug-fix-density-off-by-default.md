@@ -4,9 +4,10 @@ title = "HIST004 arch-bug-hotspot (bug-fix density), off by default"
 type = "task"
 category = "todo"
 priority = "medium"
+points = 3
 reporter = "lognd"
 created = "2027-01-01T20:19:23Z"
-updated = "2027-01-01T20:19:23Z"
+updated = "2027-01-02T03:29:47Z"
 idempotency_key = "plan-T10"
 labels = ["no-story", "standalone"]
 
