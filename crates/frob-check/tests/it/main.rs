@@ -16,6 +16,7 @@ mod opaque;
 mod opens_once;
 mod parity;
 mod parity_ci;
+mod parity_flows;
 mod parity_fuzz;
 mod parity_scope;
 mod parity_vmod;

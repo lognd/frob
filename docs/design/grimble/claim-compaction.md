@@ -226,7 +226,7 @@ rule GRIMWHERE001 "where-claim-member-refuted" {
 }
 ```
 
-This is a sketch: multi-variable `find`, `attr` field access and `model.dependency` are assumptions about the side-relation slice, not current GRL. Until that slice lands, parity is **held**, the same state as every SYS/CLAIM/FLOW rule family. The parity test (the same random models as Q1, with the GRL rule's rows equal to the refuted members) is part of that slice's acceptance.
+This is a sketch: multi-variable `find`, `attr` field access and `model.dependency` are assumptions about the side-relation slice, not current GRL. The `model.flows` rows now exist for examples (ticket 01MADYTK8PXCMRECGB0WGDSH79: `read_example_flows`, with a test that the rows equal the kernel's examined flows); what still blocks the twin is a `reaches` closure over `model.flows` and an attr column on `model.nodes`. Until those land, parity is **held**, the same state as every SYS/CLAIM/FLOW rule family. The parity test (the same random models as Q1, with the GRL rule's rows equal to the refuted members) is part of that slice's acceptance.
 
 ## 5. Decisions
 

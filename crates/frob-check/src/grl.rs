@@ -64,6 +64,7 @@ fn install_example_readers() {
     gob_plan::examples::install_artifact_reader(
         grimble_check::example_model::read_example_artifacts,
     );
+    gob_plan::examples::install_flow_reader(grimble_check::example_model::read_example_flows);
 }
 
 /// Every rule file's test result; an unreadable file is skipped with a warning.

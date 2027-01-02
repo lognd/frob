@@ -97,3 +97,40 @@ pub(crate) fn read_artifacts(text: &str) -> Result<Vec<ModelArtifactRow>, String
         .get()
         .map_or_else(|| Ok(Vec::new()), |r| r(text))
 }
+
+/// One declared flow an example `model` holds between two nodes: the full names of its subject and
+/// object nodes and the label of the payload it sends (or, with none, returns).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ModelFlowRow {
+    /// The full name of the flow's subject node.
+    pub from: String,
+    /// The full name of the flow's object node.
+    pub to: String,
+    /// The payload label; empty when the flow declares none.
+    pub label: String,
+}
+
+/// Reads an example's `model` text into flow rows; the error is a one-line refusal reason.
+pub type FlowReader = fn(&str) -> Result<Vec<ModelFlowRow>, String>;
+
+static FLOW_READER: OnceLock<FlowReader> = OnceLock::new();
+
+/// Installs the process-wide flow reader behind `model.flows`; call once at startup. Returns false
+/// when one was already installed.
+// frob:ticket 01MADYTK8PXCMRECGB0WGDSH79
+pub fn install_flow_reader(reader: FlowReader) -> bool {
+    let fresh = FLOW_READER.set(reader).is_ok();
+    tracing::debug!(fresh, "example flow reader installed");
+    fresh
+}
+
+/// Reads `text` through the installed flow reader; with none installed the model has no flows.
+///
+/// # Errors
+/// The reader's refusal.
+// frob:ticket 01MADYTK8PXCMRECGB0WGDSH79
+pub(crate) fn read_flows(text: &str) -> Result<Vec<ModelFlowRow>, String> {
+    FLOW_READER
+        .get()
+        .map_or_else(|| Ok(Vec::new()), |r| r(text))
+}

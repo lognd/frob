@@ -4,8 +4,8 @@
 //! the grimble binary installs it at startup.
 
 // frob:ticket 01M5FRCMBS9DHQ223JWGN6RNW7
-use gob_plan::examples::{ModelArtifactRow, ModelNodeRow, ScopedGrant};
-use grimble_model::ast::{ClauseKind, EntityKind, Item, LinkKind, May, Value};
+use gob_plan::examples::{ModelArtifactRow, ModelFlowRow, ModelNodeRow, ScopedGrant};
+use grimble_model::ast::{ClauseKind, EntityKind, Header, Item, LinkKind, May, Value};
 use grimble_model::model::{Index, load_roots};
 use grimble_model::text::canonical_level;
 
@@ -185,6 +185,67 @@ pub fn read_example_artifacts(text: &str) -> Result<Vec<ModelArtifactRow>, Strin
                 level,
                 satisfies,
             });
+        }
+    }
+    Ok(rows)
+}
+
+/// The flow rows of grmb `text`: each flow whose subject and object both resolve to nodes, as the
+/// full names of the two nodes and the label it sends (or, with none, returns), in item order. The
+/// version header and module line are supplied unless the text has a header.
+///
+/// # Errors
+/// The first syntax diagnostic's message when the text does not parse.
+// frob:ticket 01MADYTK8PXCMRECGB0WGDSH79
+pub fn read_example_flows(text: &str) -> Result<Vec<ModelFlowRow>, String> {
+    let full = if text.trim_start().starts_with("grimble") {
+        text.to_owned()
+    } else {
+        format!("{MODEL_HEADER}\n{text}")
+    };
+    let file = grimble_model::parse_file(VMODEL_ROOT_PATH, full.as_bytes());
+    if file.holes > 0 || !file.diags.is_empty() {
+        let first = file
+            .diags
+            .first()
+            .map_or("syntax error", |d| d.message.as_str());
+        return Err(first.to_owned());
+    }
+    let files = grimble_model::ModelFiles::new().with_file(VMODEL_ROOT_PATH, full.into_bytes());
+    let mut rows = Vec::new();
+    for root in load_roots(&files) {
+        let idx = Index::build(&root);
+        for rec in &idx.entities {
+            let Header::Flow { from, to, .. } = &rec.entity.header else {
+                continue;
+            };
+            if rec.entity.kind != EntityKind::Flow {
+                continue;
+            }
+            let node = |p| {
+                idx.resolve(&rec.ctx, p)
+                    .filter(|r| idx.kind(r.rec) == EntityKind::Node)
+                    .map(|r| idx.entities[r.rec].full.clone())
+            };
+            let (Some(from), Some(to)) = (node(from), node(to)) else {
+                continue;
+            };
+            let label = rec
+                .entity
+                .clauses
+                .iter()
+                .find_map(|c| match &c.kind {
+                    ClauseKind::Sends(l) => Some(l.label.text.clone()),
+                    _ => None,
+                })
+                .or_else(|| {
+                    rec.entity.clauses.iter().find_map(|c| match &c.kind {
+                        ClauseKind::Returns(l) => Some(l.label.text.clone()),
+                        _ => None,
+                    })
+                })
+                .unwrap_or_default();
+            rows.push(ModelFlowRow { from, to, label });
         }
     }
     Ok(rows)
