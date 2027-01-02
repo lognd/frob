@@ -109,9 +109,9 @@ fn random_body(seed: u64, n: usize) -> String {
     body
 }
 
-/// The ordered pairs `(x, y)` whose claim `never x depends on y` the native model checker refutes.
-// frob:ticket 01MB9EGMQC22NJGYBDDV43T8E7
-fn refuted_pairs(body: &str, n: usize) -> Vec<(String, String)> {
+/// One `never x depends on y` claim for every ordered pair of distinct nodes among `n`.
+// frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+fn all_pair_claims(n: usize) -> String {
     let mut claims = String::new();
     for x in 0..n {
         for y in (0..n).filter(|&y| y != x) {
@@ -122,19 +122,29 @@ fn refuted_pairs(body: &str, n: usize) -> Vec<(String, String)> {
             .expect("string write");
         }
     }
+    claims
+}
+
+/// The `(x, y)` pair a refuted-claim message `` `never x depends on y` ... `` names, if it is one.
+// frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+fn refuted_pair_of(message: &str) -> Option<(String, String)> {
+    let rest = message.strip_prefix("`never ")?;
+    let (x, rest) = rest.split_once(" depends on ")?;
+    let (y, _) = rest.split_once('`')?;
+    Some((x.to_owned(), y.to_owned()))
+}
+
+/// The ordered pairs `(x, y)` whose claim `never x depends on y` the native model checker refutes.
+// frob:ticket 01MB9EGMQC22NJGYBDDV43T8E7
+fn refuted_pairs(body: &str, n: usize) -> Vec<(String, String)> {
     let files = ModelFiles::new().with_file(
         "design/model.grmb",
-        source(&format!("{body}{claims}")).into_bytes(),
+        source(&format!("{body}{}", all_pair_claims(n))).into_bytes(),
     );
     let mut out: Vec<(String, String)> = grimble_model::check_model(&files)
         .into_iter()
         .filter(|f| f.rule.to_string() == "CLAIM001")
-        .filter_map(|f| {
-            let rest = f.message.strip_prefix("`never ")?;
-            let (x, rest) = rest.split_once(" depends on ")?;
-            let (y, _) = rest.split_once('`')?;
-            Some((x.to_owned(), y.to_owned()))
-        })
+        .filter_map(|f| refuted_pair_of(&f.message))
         .collect();
     out.sort();
     out

@@ -208,27 +208,38 @@ mod tests {
         assert!(scope_units(&[]).is_empty());
     }
 
+    /// `partners` of `crates/a` over `pair_count` a-and-b transactions then `solo_count` a-only ones.
+    fn partners_of_a(pair_count: usize, solo_count: usize) -> Vec<Partner> {
+        let mut t = many(pair_count, &["crates/a", "crates/b"], 0);
+        t.extend(many(solo_count, &["crates/a"], pair_count));
+        partners(&t, &set(&["crates/a"]))
+    }
+
+    // frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
     // frob:tests crates/frob-worktree/src/cochange_brief.rs::partners
     #[test]
-    fn partners_need_support_ten_and_confidence_half() {
-        let mut t = many(10, &["crates/a", "crates/b"], 0);
-        t.extend(many(10, &["crates/a"], 10));
-        let got = partners(&t, &set(&["crates/a"]));
+    fn a_partner_at_support_ten_and_exactly_half_confidence_is_kept() {
+        let got = partners_of_a(10, 10);
         assert_eq!(got.len(), 1, "{got:?}");
         assert_eq!(
             (got[0].shared, got[0].of),
             (10, 20),
             "c is exactly one half"
         );
-        let mut low = many(9, &["crates/a", "crates/b"], 0);
-        low.extend(many(1, &["crates/a"], 9));
-        assert!(partners(&low, &set(&["crates/a"])).is_empty(), "support 9");
-        let mut weak = many(10, &["crates/a", "crates/b"], 0);
-        weak.extend(many(11, &["crates/a"], 10));
-        assert!(
-            partners(&weak, &set(&["crates/a"])).is_empty(),
-            "c just under half"
-        );
+    }
+
+    // frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+    // frob:tests crates/frob-worktree/src/cochange_brief.rs::partners
+    #[test]
+    fn a_partner_with_support_nine_is_dropped() {
+        assert!(partners_of_a(9, 1).is_empty(), "support 9");
+    }
+
+    // frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+    // frob:tests crates/frob-worktree/src/cochange_brief.rs::partners
+    #[test]
+    fn a_partner_just_under_half_confidence_is_dropped() {
+        assert!(partners_of_a(10, 11).is_empty(), "c just under half");
     }
 
     // frob:tests crates/frob-worktree/src/cochange_brief.rs::partners

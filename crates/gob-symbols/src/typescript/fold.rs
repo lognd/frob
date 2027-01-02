@@ -1305,8 +1305,13 @@ impl<'a> TsFold<'a> {
         }
         match n.kind() {
             "identifier" | "shorthand_property_identifier" if self.expr => {
+                self.member_value_site(n);
                 let name = self.t(n);
                 self.cx.op(Operator::reference(name), n, &[])
+            }
+            "pair" if self.expr => {
+                self.member_value_site(n);
+                self.generic(n, depth)
             }
             "call_expression" if self.expr => self.call(n, depth),
             "new_expression" if self.expr => self.new_expr(n, depth),
@@ -1580,6 +1585,21 @@ impl<'a> TsFold<'a> {
             span: span_of(n),
             text: call_text(self.t(f)),
         });
+    }
+
+    /// Records an object-literal member that names a function as a value (`{ v3: runV3 }`, `{ runV3 }`), like a call argument.
+    // frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+    pub(super) fn member_value_site(&mut self, e: Node<'_>) {
+        let value = match e.kind() {
+            "shorthand_property_identifier" => Some(e),
+            "pair" => e
+                .child_by_field_name("value")
+                .filter(|v| v.kind() == "identifier"),
+            _ => None,
+        };
+        if let Some(v) = value {
+            self.value_site(v);
+        }
     }
 
     /// Records the identifier `v`, used as a value, when it is not a local.

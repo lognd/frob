@@ -370,15 +370,25 @@ fn bug_hotspots(facts: &CochangeFacts, window: &[HistTx], report: &mut ArchRepor
 }
 
 /// `bug_hotspots` once the model has a node to anchor a finding on.
-// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+// frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
 fn judge_window(file: &str, facts: &CochangeFacts, window: &[HistTx], report: &mut ArchReport) {
-    let conventional = window.iter().filter(|t| t.conventional).count();
-    if conventional * 100 < MIN_CONVENTIONAL_PERCENT * window.len() {
-        report
-            .findings
-            .push(no_convention(file, conventional, window.len()));
-        return;
+    match convention_gate(file, window) {
+        Some(unjudgeable) => report.findings.push(unjudgeable),
+        None => judge_nodes(facts, window, report),
     }
+}
+
+/// The no-convention Unresolved when too few of `window`'s subjects are Conventional Commits, else `None`.
+// frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+fn convention_gate(file: &str, window: &[HistTx]) -> Option<Verdict> {
+    let conventional = window.iter().filter(|t| t.conventional).count();
+    (conventional * 100 < MIN_CONVENTIONAL_PERCENT * window.len())
+        .then(|| no_convention(file, conventional, window.len()))
+}
+
+/// Record the judged-node subject count and report the hotspots among them.
+// frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+fn judge_nodes(facts: &CochangeFacts, window: &[HistTx], report: &mut ArchReport) {
     let judged = judged_nodes(facts, window);
     report.subjects.insert(HIST_BUG, judged.len());
     if judged.len() >= 2 {

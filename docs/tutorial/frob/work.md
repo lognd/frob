@@ -3,10 +3,10 @@ id: work
 title: Pick a ticket and work it
 status: built
 next: evidence | Record the evidence a land needs
-defs: 554461ba313d85a9
+defs: 99baca24229a8e7d
 ---
 
-Work starts from a ticket nobody else holds. `frob ticket list --doable` lists the tickets that can start: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first. `frob work TICKET` leases the ticket, makes a worktree and branch and moves it to in-progress. `frob work --next` claims the best doable ticket instead of naming one. `--here` leases it for this checkout, with no new worktree:
+Work starts from a ticket nobody else holds. `frob ticket list --doable` lists the tickets that can start: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first. `frob work TICKET` leases the ticket, makes a worktree and branch and moves it to in-progress. `frob work --next` claims the best doable ticket instead of naming one. `--here` leases it for this checkout, with no new worktree (without it the output's Briefing section names the crates and directories that usually change with the scope, from git history and never a gate):
 
 ```sh
 frob init
@@ -16,7 +16,7 @@ frob work notes --here
 frob lease list --text
 ```
 
-The lease holds the scope: `frob check` flags edits outside it as SCOPE001. If the work needs more files, `frob lease widen` re-reads the ticket scope (add globs with `--glob`, or `--new-glob` for files the ticket will create). When you stop without landing, `frob ticket requeue TICKET --reason TEXT` releases the lease and puts the ticket back in todo, so someone else can take it:
+The lease holds the scope: `frob check` flags edits outside it as SCOPE001. If the work needs more files, `frob lease list --contention` adds the files more than one lease claims. `frob lease widen` re-reads the ticket scope (add globs with `--glob`, or `--new-glob` for files the ticket will create). When you stop without landing, `frob ticket requeue TICKET --reason TEXT` releases the lease and puts the ticket back in todo, so someone else can take it:
 
 ```sh
 frob init

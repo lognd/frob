@@ -1240,3 +1240,25 @@ fn loop_catch_switch_and_var_scopes() {
             .contains(&("f".to_owned(), Some(GapReason::LocalValue)))
     );
 }
+
+#[test]
+// frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+// frob:tests crates/gob-symbols/src/typescript/fold.rs::member_value_site
+fn a_function_in_an_object_literal_table_is_a_may_reference() {
+    let g = graph(&[(
+        "src/t.mjs",
+        "function runA() {}\nfunction runB() {}\nfunction runC() {}\nconst TABLE = { a: runA, b: runB };\nexport function pick(m) { const t = { c: runC, runA }; return TABLE[m] ?? t; }\n",
+    )]);
+    let refs: Vec<String> = g
+        .edges_with_status()
+        .iter()
+        .filter(|e| e.kind == EdgeKind::References)
+        .filter_map(|e| Some(e.to.as_ref()?.to_string()))
+        .collect();
+    for f in ["runA", "runB", "runC"] {
+        assert!(
+            refs.iter().any(|r| r == &format!("src/t.mjs::{f}")),
+            "{f}: {refs:?}"
+        );
+    }
+}

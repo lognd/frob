@@ -68,20 +68,25 @@ def fill(template: str, fields: dict[str, str]) -> str:
     return template
 
 
-def render(name: str, out: Path) -> None:
-    """Write the maturin project of product `name` into `out`."""
+# frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+def product_named(name: str) -> dict:
+    """The products.toml table named `name`; an unknown name ends the run."""
     table = next((p for p in products() if p["name"] == name), None)
     if table is None:
         known = [p["name"] for p in products()]
         raise SystemExit(f"render: unknown product {name!r}; known: {known}")
-    version = lockstep_version()
-    out.mkdir(parents=True, exist_ok=True)
+    return table
+
+
+# frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+def template_fields(table: dict, version: str, out: Path) -> dict[str, str]:
+    """The @KEY@ values of `table` at `version`, with the manifest path relative to `out`."""
     manifest = Path(ROOT / table["manifest"])
     deps = [f"{d}=={version}" for d in table["depends"]]
     note = ""
     if deps:
         note = "Installing it also installs " + ", ".join(f"`{d}`" for d in deps) + " (same version).\n\n"
-    fields = {
+    return {
         "NAME": table["name"],
         "VERSION": version,
         "SUMMARY": table["summary"],
@@ -90,9 +95,23 @@ def render(name: str, out: Path) -> None:
         "MANIFEST": Path(os.path.relpath(manifest, out)).as_posix(),
         "DEPENDS_NOTE": note,
     }
+
+
+# frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+def write_project(out: Path, fields: dict[str, str]) -> None:
+    """Write pyproject.toml, README.md and LICENSE into `out` from the templates."""
+    out.mkdir(parents=True, exist_ok=True)
     (out / "pyproject.toml").write_text(fill((HERE / "pyproject.template.toml").read_text(), fields))
     (out / "README.md").write_text(fill((HERE / "readme.template.md").read_text(), fields))
     shutil.copyfile(HERE / "LICENSE", out / "LICENSE")
+
+
+# frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+def render(name: str, out: Path) -> None:
+    """Write the maturin project of product `name` into `out`."""
+    table = product_named(name)
+    version = lockstep_version()
+    write_project(out, template_fields(table, version, out))
     log.info("rendered %s %s into %s", table["name"], version, out)
 
 

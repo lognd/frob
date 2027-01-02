@@ -520,6 +520,25 @@ fn dead001_counts_a_sole_function_value_as_reached() {
     assert!(found.is_empty(), "{found:?}");
 }
 
+// frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+#[test]
+fn dead001_counts_a_function_named_in_an_object_table_as_reached() {
+    // frob:tests crates/grimble-arch/src/dead.rs::check
+    let dir = tempfile::tempdir().expect("tempdir");
+    write(
+        dir.path(),
+        "src/h.mjs",
+        "function runA(r) { return r; }\nfunction runB(r) { return r; }\nfunction lone(r) { return r; }\nconst RUNNERS = { a: runA, runB };\nexport function respond(r) { return RUNNERS[r.mode](r); }\n",
+    );
+    let found: Vec<String> = run(dir.path(), 0)
+        .into_iter()
+        .filter(|f| f.rule == "DEAD001")
+        .map(|f| f.message)
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("lone"), "{found:?}");
+}
+
 // frob:ticket 01M98T29CWQZNV6MDHM7YTFTZP
 #[test]
 fn dead001_counts_a_call_site_with_one_candidate_as_reached() {

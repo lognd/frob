@@ -3,7 +3,7 @@ id: claim
 title: Keep a claim alive
 status: built
 next: land | Land the work
-defs: 0d60b2ecd0520d38
+defs: eb98e0c65a90a578
 ---
 
 A claim is the lease a holder has on a ticket while it works. `frob claim touch` is the soft heartbeat that proves the holder is still there, and `frob claim notices` lists the idle notices of live claims (`--ack` acknowledges your own). A claim that stays silent too long gets noticed, and can be evicted:

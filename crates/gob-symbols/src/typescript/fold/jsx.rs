@@ -428,7 +428,9 @@ impl TsFold<'_> {
     }
 
     /// One entry of an object literal: `apply(op prop)` over the key and value, or an expression term.
+    // frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
     fn object_entry(&mut self, e: Node<'_>, depth: usize) -> R<NodeId> {
+        self.member_value_site(e);
         let key_value = match e.kind() {
             "pair" => e
                 .child_by_field_name("key")

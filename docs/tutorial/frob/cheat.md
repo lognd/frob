@@ -3,7 +3,7 @@ id: cheat
 title: The commands on one page
 status: built
 next: first | Start again from the first run
-defs: 49f0db020cde9644
+defs: 3d7203ccd230d08d
 ---
 
 The exit codes are 0 ok, 1 findings, 2 usage, 3 refused. Every verb takes `--json`. Put a slash after the dashes of any flag, as in --/json (or --/FLAG VALUE for a flag that takes a value), to switch it off: it is checked like the plain flag, then dropped as if never passed. This is the whole loop, in order:
@@ -28,7 +28,7 @@ frob release status --text
 frob tutorial --text
 ```
 
-What each is for: `frob init` writes frob.toml and ignores .frob/; `frob next` names the next adoption step; `frob check` runs the rules; `frob explain` prints a rule or error page; `frob config show` lists every knob; `frob doctor` reports toolchain and ledger health; `frob status` shows branch and live checks; `frob ticket list --doable` lists what can start; `frob work` leases a ticket; `frob lease list` shows who holds which scope; `frob ticket evidence add` and `frob ticket evidence list` record and list proof; `frob land --dry-run` shows what a land would refuse; `frob stale` lists pins waiting for an ack; `frob release status` says what blocks a release.
+What each is for: `frob init` writes frob.toml and ignores .frob/; `frob next` names the next adoption step; `frob check` runs the rules; `frob explain` prints the offline page of a rule, an error code or a verb; `frob config show` lists every knob; `frob doctor` reports toolchain, git, cache, config and ledger health; `frob status` shows branch, freshness, land lock and live checks; `frob ticket list --doable` lists what can start; `frob work` leases a ticket; `frob lease list` shows who holds which scope; `frob ticket evidence add` and `frob ticket evidence list` record and list proof; `frob land --dry-run` shows what a land would refuse; `frob stale` lists stale links and unacked tutorial topics, with the `frob ack` command to copy; `frob release status` says what blocks a release.
 
 Off the loop: `frob baseline adopt RULE --reason TEXT --ticket TICKET` records debt, `frob ack PATH --reason TEXT` records a read pin (`--ticket ID` links a ticket, `--revoke KEY` takes one back, `--class C --reviewed-set D` clears a class you read), and `frob ticket requeue TICKET --reason TEXT` gives a ticket back.
 
