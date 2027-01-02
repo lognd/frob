@@ -364,10 +364,15 @@ fn median_share(shares: &[(u64, u64)]) -> (u128, u128) {
 /// cannot be judged and is a non-required Unresolved (`history-no-convention`).
 // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 fn bug_hotspots(facts: &CochangeFacts, window: &[HistTx], report: &mut ArchReport) {
+    if let Some(file) = facts.nodes.values().next() {
+        judge_window(file, facts, window, report);
+    }
+}
+
+/// `bug_hotspots` once the model has a node to anchor a finding on.
+// frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
+fn judge_window(file: &str, facts: &CochangeFacts, window: &[HistTx], report: &mut ArchReport) {
     let conventional = window.iter().filter(|t| t.conventional).count();
-    let Some(file) = facts.nodes.values().next() else {
-        return;
-    };
     if conventional * 100 < MIN_CONVENTIONAL_PERCENT * window.len() {
         report
             .findings

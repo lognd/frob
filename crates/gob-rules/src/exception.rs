@@ -250,32 +250,38 @@ mod tests {
         assert!(!accept_covers_block("COV001", 35..60));
     }
 
+    /// A member-bound exception on `claim/c[x, y]` and the finding of `member` (or none) it is tried against.
+    fn member_covers(member: Option<&str>) -> bool {
+        let mut files = FileInterner::new();
+        let f = finding(&mut files, "a.rs", 10, 20);
+        let f = match member {
+            Some(m) => f.with_member("claim/c", m, None),
+            None => f,
+        };
+        let mut exc = bound("a.rs", Some(0..30));
+        exc.member = Some("claim/c[x, y]".into());
+        exc.covers(&f, &ExceptionCtx { files: &files })
+    }
+
     // frob:ticket 01MB9N5HT87Y0KBT2XFQ21BWS3
     // frob:tests crates/gob-rules/src/exception.rs::BoundException.covers
     #[test]
-    fn a_member_exception_covers_only_its_own_member_finding() {
-        let mut files = FileInterner::new();
-        let of = |files: &mut FileInterner, member: Option<&str>| {
-            let f = finding(files, "a.rs", 10, 20);
-            match member {
-                Some(m) => f.with_member("claim/c", m, None),
-                None => f,
-            }
-        };
-        let (mine, other, plain) = (
-            of(&mut files, Some("claim/c[x, y]")),
-            of(&mut files, Some("claim/c[x, z]")),
-            of(&mut files, None),
-        );
-        let mut exc = bound("a.rs", Some(0..30));
-        exc.member = Some("claim/c[x, y]".into());
-        let ctx = ExceptionCtx { files: &files };
-        assert!(exc.covers(&mine, &ctx));
-        assert!(!exc.covers(&other, &ctx), "another member stays in force");
-        assert!(
-            !exc.covers(&plain, &ctx),
-            "a finding naming no member stays"
-        );
+    fn a_member_exception_covers_its_own_member_finding() {
+        assert!(member_covers(Some("claim/c[x, y]")));
+    }
+
+    // frob:ticket 01MB9N5HT87Y0KBT2XFQ21BWS3
+    // frob:tests crates/gob-rules/src/exception.rs::BoundException.covers
+    #[test]
+    fn a_member_exception_leaves_another_member_in_force() {
+        assert!(!member_covers(Some("claim/c[x, z]")));
+    }
+
+    // frob:ticket 01MB9N5HT87Y0KBT2XFQ21BWS3
+    // frob:tests crates/gob-rules/src/exception.rs::BoundException.covers
+    #[test]
+    fn a_member_exception_leaves_a_finding_naming_no_member() {
+        assert!(!member_covers(None));
     }
 
     #[test]

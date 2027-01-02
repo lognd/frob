@@ -1,1 +1,1 @@
-GRL: `model.flows` now has rows in examples, one per declared flow whose ends are nodes (from, to, label), read by the installed flow reader; this is the row source the GRL twin of a `where` claim waits on. (01MADYTK8PXCMRECGB0WGDSH79)
+The GRL `model.flows` relation now has rows in examples, one per declared flow whose ends are nodes (from, to, label), read by the installed flow reader; this is the row source the GRL twin of a `where` claim waits on. (01MADYTK8PXCMRECGB0WGDSH79)

@@ -46,11 +46,15 @@ const ACC: &str = "owner=\"me\" until=2027-06-01 because=\"legacy\"";
 
 // frob:tests crates/grimble-check/src/model_view.rs::exception_row
 #[test]
-fn a_member_accept_silences_only_its_own_finding() {
+fn without_an_accept_both_members_report() {
     let (standing, suppressed) = claim001("");
     assert_eq!(standing.len(), 2, "both members report: {standing:?}");
     assert!(suppressed.is_empty());
+}
 
+// frob:tests crates/grimble-check/src/model_view.rs::exception_row
+#[test]
+fn a_member_accept_silences_only_its_own_finding() {
     let (standing, suppressed) = claim001(&format!("accept CLAIM001 on fence[b, c] {ACC};\n"));
     assert_eq!(suppressed.len(), 1, "{suppressed:?} / {standing:?}");
     assert_eq!(standing.len(), 1, "the other member still reports");
