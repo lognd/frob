@@ -290,6 +290,12 @@ pub const SIDE_RELATIONS: &[SideRelation] = &[
         ],
     },
     SideRelation {
+        name: "model.flow_paths",
+        reads: "model",
+        source: "grimble-model",
+        columns: &[("from", FieldType::Str), ("to", FieldType::Str)],
+    },
+    SideRelation {
         name: "model.flows",
         reads: "model",
         source: "grimble-model",

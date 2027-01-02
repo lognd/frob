@@ -13,6 +13,7 @@ use gob_text::SourceText;
 
 use super::cells::cell_table;
 use super::model_reader::{read_artifacts, read_flows, read_model};
+use super::paths::flow_paths;
 use super::runner::RunError;
 
 /// The status column value of every example `diff` path.
@@ -152,13 +153,14 @@ fn vmodel_tables(text: &str) -> Result<[(&'static str, SideTable); 3], RunError>
     ])
 }
 
-/// The `model.flows` table of an example's grmb `model` text: each declared flow between two nodes
-/// as (from, to, label).
+/// The `model.flows` and `model.flow_paths` tables of an example's grmb `model` text: each declared
+/// flow between two nodes as (from, to, label), and every ordered pair of distinct nodes joined by
+/// a chain of one or more flows as (from, to).
 ///
 /// # Errors
 /// [`RunError::Model`] when the installed reader refuses the text.
 // frob:ticket 01MADYTK8PXCMRECGB0WGDSH79
-fn flow_table(text: &str) -> Result<SideTable, RunError> {
+fn flow_tables(text: &str) -> Result<[(&'static str, SideTable); 2], RunError> {
     let rows = read_flows(text)
         .map_err(|e| RunError::Model(format!("the example `model` does not parse: {e}")))?;
     tracing::debug!(flows = rows.len(), "example flows read");
@@ -171,7 +173,19 @@ fn flow_table(text: &str) -> Result<SideTable, RunError> {
         .iter()
         .map(|r| vec![s(&r.from), s(&r.to), s(&r.label)])
         .collect();
-    Ok(SideTable::new(cols, data))
+    let ends: Vec<(&str, &str)> = rows
+        .iter()
+        .map(|r| (r.from.as_str(), r.to.as_str()))
+        .collect();
+    let paths = flow_paths(&ends)
+        .into_iter()
+        .map(|(a, b)| vec![s(&a), s(&b)])
+        .collect();
+    let path_cols = vec![col("from", FieldType::Str), col("to", FieldType::Str)];
+    Ok([
+        ("model.flows", SideTable::new(cols, data)),
+        ("model.flow_paths", SideTable::new(path_cols, paths)),
+    ])
 }
 
 /// A config table under construction: its rows as `(key, value)` pairs.
@@ -326,8 +340,9 @@ pub(crate) fn side_data(plan: &Plan, inputs: &SideInputs) -> Result<SideData, Ru
         for (name, t) in vmodel_tables(text)? {
             side.insert(name, t).map_err(refuse)?;
         }
-        side.insert("model.flows", flow_table(text)?)
-            .map_err(refuse)?;
+        for (name, t) in flow_tables(text)? {
+            side.insert(name, t).map_err(refuse)?;
+        }
     }
     let mut written = Vec::new();
     if let Some(text) = &inputs.config {

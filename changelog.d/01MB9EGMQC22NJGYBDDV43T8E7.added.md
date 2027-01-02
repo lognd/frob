@@ -1,0 +1,1 @@
+GRL: the side relation `model.flow_paths(from, to)` holds every pair of distinct nodes joined by a chain of one or more declared flows (the transitive closure of `model.flows`), so a rule can ask reachability without a closure operator over a side relation; its rows equal the pairs a `never A depends on B` claim refutes. (01MB9EGMQC22NJGYBDDV43T8E7)
