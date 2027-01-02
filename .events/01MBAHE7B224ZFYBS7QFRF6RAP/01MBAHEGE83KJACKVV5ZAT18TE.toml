@@ -1,0 +1,8 @@
+kind = "field"
+field = "acceptance"
+new = ["Given the tree at this commit, when cargo dev gen all --check runs, then every generated file is up to date", "Given the flows-v2 F4 row, when read beside grimble-bind dep_claims.rs and rules/flow010.rs, then E1 and the FLOW010 leg are described as built"]
+reason = "acceptance"
+moved = []
+at = "2027-01-02T06:30:00Z"
+actor = "lognd"
+rev = 1
