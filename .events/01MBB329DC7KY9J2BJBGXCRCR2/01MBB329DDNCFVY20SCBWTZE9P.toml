@@ -1,0 +1,12 @@
+kind = "create"
+title = "Split COH001 units lower_expr and the DECL002/MDL006 test"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 1
+labels = ["standalone"]
+acceptance = ["Given where_claim.rs lower_expr, when frob check runs, then no COH001 is reported for it and lowering behaves as before", "Given where_expr.rs tests, when frob check runs, then each test covers one job"]
+body = "Standalone: CI run 53285362941 COH001 failures; no parent story"
+at = "2027-01-02T11:37:54Z"
+actor = "lognd"
+rev = 1
