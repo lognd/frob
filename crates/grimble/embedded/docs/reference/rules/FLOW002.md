@@ -47,7 +47,7 @@ node b : trusted {
 }
 flow f1 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 ```
 
@@ -62,7 +62,7 @@ node b : trusted {
 }
 flow f1 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// the payload is accepted only when it is checked
 boundary b1 endorse f1 : foreign -> trusted;
@@ -81,7 +81,7 @@ node b : trusted {
 }
 flow f : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// only the first step is checked
 boundary b1 endorse f : foreign -> authenticated;
@@ -100,7 +100,7 @@ node b : trusted {
 }
 flow f1 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 ```
 
@@ -115,7 +115,7 @@ node b : trusted {
 }
 flow f1 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// the payload is accepted only when it is checked
 boundary b1 endorse f1 : foreign -> trusted;
@@ -132,7 +132,7 @@ node b : trusted {
 }
 flow f : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// only the first step is checked
 boundary b1 endorse f : foreign -> authenticated;

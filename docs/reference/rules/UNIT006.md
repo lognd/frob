@@ -56,7 +56,7 @@ module m;
 node a : trusted {
 }
 claim c {
-  assumed "the input is vetted" because="inputs come from argv only" until=30 d owner=logan;
+  assumed "the input is vetted" because="inputs come from argv only" until=30d owner=logan;
 }
 ```
 
@@ -66,7 +66,7 @@ claim c {
 grimble = "2";
 module m;
 node a : trusted {
-  attr period = 5 s;
+  attr period = 5s;
 }
 claim c {
   assumed "the input is vetted" because="inputs come from argv only" until=2999-01-01 owner=logan;
@@ -93,7 +93,7 @@ module m;
 node a : trusted {
 }
 claim c {
-  assumed "the input is vetted" because="inputs come from argv only" until=30 d owner=logan;
+  assumed "the input is vetted" because="inputs come from argv only" until=30d owner=logan;
 }
 ```
 
@@ -103,7 +103,7 @@ claim c {
 grimble = "2";
 module m;
 node a : trusted {
-  attr period = 5 s;
+  attr period = 5s;
 }
 claim c {
   assumed "the input is vetted" because="inputs come from argv only" until=2999-01-01 owner=logan;

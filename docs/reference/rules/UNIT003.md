@@ -58,7 +58,7 @@ node a : trusted {
 }
 flow f : a writes a {
   sends Public;
-  age 5 s;
+  age 5s;
 }
 ```
 
@@ -86,6 +86,6 @@ node a : trusted {
 }
 flow f : a writes a {
   sends Public;
-  age 5 s;
+  age 5s;
 }
 ```

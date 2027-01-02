@@ -48,7 +48,7 @@ node b : trusted {
 }
 flow f2 : a writes b {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 ```
 
@@ -64,7 +64,7 @@ node b : trusted {
 }
 flow f2 : a writes b {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// the secret leaves only as public data
 boundary b1 declassify f2 : Secret -> Public;
@@ -82,7 +82,7 @@ node b : trusted {
 }
 flow f2 : a writes b {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 ```
 
@@ -100,7 +100,7 @@ node b : trusted {
 }
 flow f2 : a writes b {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 ```
 
@@ -116,7 +116,7 @@ node b : trusted {
 }
 flow f2 : a writes b {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// the secret leaves only as public data
 boundary b1 declassify f2 : Secret -> Public;
@@ -134,6 +134,6 @@ node b : trusted {
 }
 flow f2 : a writes b {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 ```

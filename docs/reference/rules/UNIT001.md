@@ -42,7 +42,7 @@ Write one of the nearest symbols the message lists, for example `5 min` for `5 m
 grimble = "2";
 module m;
 node a : trusted {
-  attr t1 = 30 parsec;
+  attr t1 = 30parsec;
 }
 ```
 
@@ -52,7 +52,7 @@ node a : trusted {
 grimble = "2";
 module m;
 node a : trusted {
-  attr t1 = 30 s;
+  attr t1 = 30s;
 }
 ```
 
@@ -64,7 +64,7 @@ node a : trusted {
 grimble = "2";
 module m;
 node a : trusted {
-  attr t1 = 30 parsec;
+  attr t1 = 30parsec;
 }
 ```
 
@@ -74,6 +74,6 @@ node a : trusted {
 grimble = "2";
 module m;
 node a : trusted {
-  attr t1 = 30 s;
+  attr t1 = 30s;
 }
 ```
