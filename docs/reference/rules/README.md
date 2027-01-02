@@ -214,6 +214,7 @@
 | [DECL008](DECL008.md) | not-hermetic | error | manual | P+ | false | A word would read the clock, files, the network, the environment or randomness. |
 | [DECL009](DECL009.md) | bound-unsatisfied | error | manual | P+ | false | An argument does not meet its parameter's declared type, interface or `key<T>` bound. |
 | [DECL010](DECL010.md) | interface-member-missing | error | manual | P+ | false | A node implements an interface but does not set every member. |
+| [DECL011](DECL011.md) | name-ambiguous | error | manual | P+ | false | A short name resolves to two or more nodes. |
 | [DECL012](DECL012.md) | name-shadows | error | manual | P+ | false | A fn parameter has the same name as a node. |
 | [DECL013](DECL013.md) | interface-key-outside | error | manual | P+ | false | An item sets an interface key but does not implement the interface. |
 | [DECL014](DECL014.md) | attr-declared-twice | error | manual | P+ | false | A key has two `declare attr` rows. |
@@ -283,6 +284,12 @@
 | [ERR001](ERR001.md) | empty-error-handler | error | manual | P- | true | An error handler with an empty body that silently swallows the error. |
 | [ERR002](ERR002.md) | discarded-result | error | manual | P- | true | The result of a fallible call is bound to `_` and dropped. |
 | [ERR003](ERR003.md) | silent-catch-all | error | manual | P- | true | A catch-all handler that neither rethrows nor logs the error. |
+
+## EVAL
+
+| Rule | Slug | Severity | Fix | Polarity | Must measure | Summary |
+|---|---|---|---|---|---|---|
+| [EVAL003](EVAL003.md) | fail | error | manual | P+ | false | A `fail` rule written by the model's author holds. |
 
 ## EXC
 
