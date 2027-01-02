@@ -2,11 +2,16 @@
 
 // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
 
-use crate::ast::{AttrRange, AttrType, DeclareAttr, RangeEnd};
+use crate::ast::{AttrRange, AttrType, DeclareAttr, RangeEnd, Repr};
 use crate::lex::{Punct, Tok};
 use crate::span::Span;
 
 use super::{PResult, Parser, fail};
+
+/// The representation words a quantity type refuses (UNIT016).
+const REPRESENTATIONS: &[&str] = &[
+    "u8", "u16", "u32", "u64", "u128", "i8", "i16", "i32", "i64", "i128", "f32", "f64", "fixed",
+];
 
 /// The type words, for the message of an unknown one.
 const TYPE_WORDS: &str = "bool, int, number, str, date, flag, [UNIT], list<T>, node, contract, flow, claim or a set of strings";
@@ -25,7 +30,7 @@ impl Parser<'_> {
         self.bump();
         let key = self.any_ident("an attribute key")?;
         self.expect_p(Punct::Colon)?;
-        let ty = self.attr_type(true)?;
+        let (ty, repr) = self.attr_type_repr(true)?;
         let range = if self.at_kw("in") {
             let at = self.bump().span;
             Some(self.attr_range(&ty, at)?)
@@ -41,19 +46,96 @@ impl Parser<'_> {
             key,
             ty,
             range,
+            repr,
             span,
         })
     }
 
-    /// One type; `top` is false inside `list<...>`, where a list or a string set is refused.
+    /// One type inside `list<...>`, where a list, a string set and a representation are refused.
     // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
     pub(super) fn attr_type(&mut self, top: bool) -> PResult<AttrType> {
+        let (ty, repr) = self.attr_type_repr(top)?;
+        match repr {
+            Some(r) => fail(
+                r.span,
+                format!(
+                    "a quantity type takes no representation (`<{}>`): write the unit alone, `{}`",
+                    r.word,
+                    ty.written()
+                ),
+            ),
+            None => Ok(ty),
+        }
+    }
+
+    /// One type; `top` is false inside `list<...>`, where a list or a string set is refused. A quantity type
+    /// may be followed by `<KIND>` (one kind word) and by a representation, which is kept for UNIT016.
+    // frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+    pub(super) fn attr_type_repr(&mut self, top: bool) -> PResult<(AttrType, Option<Repr>)> {
         let t = self.peek().clone();
-        match t.tok {
-            Tok::Quantity { number, unit } if number.is_empty() => {
-                self.bump();
-                Ok(AttrType::Unit(unit))
+        if let Tok::Quantity { number, unit } = &t.tok
+            && number.is_empty()
+        {
+            self.bump();
+            return self.quantity_suffix(unit.clone());
+        }
+        self.plain_type(top, &t).map(|ty| (ty, None))
+    }
+
+    /// The `<KIND>` and representation words after `[UNIT]`, in either order.
+    // frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+    fn quantity_suffix(&mut self, unit: String) -> PResult<(AttrType, Option<Repr>)> {
+        let mut kind: Option<String> = None;
+        let mut repr: Option<Repr> = None;
+        while self.at_p(Punct::Lt) {
+            self.bump();
+            let w = self.peek().clone();
+            let Tok::Ident(word) = w.tok else {
+                return self.unexpected("a kind word such as `duration`");
+            };
+            self.bump();
+            if REPRESENTATIONS.contains(&word.as_str()) {
+                if word == "fixed" && self.at_p(Punct::Lt) {
+                    self.skip_angle_args();
+                }
+                repr.get_or_insert(Repr { word, span: w.span });
+            } else if kind.is_some() {
+                return fail(
+                    w.span,
+                    format!(
+                        "a quantity type has at most one kind word, and `{word}` is a second: write `{unit}<KIND>` with one"
+                    ),
+                );
+            } else {
+                kind = Some(word);
             }
+            self.expect_p(Punct::Gt)?;
+        }
+        Ok((AttrType::Unit(unit, kind), repr))
+    }
+
+    /// Skips a balanced `<...>` argument list (the `<16, 8>` of `fixed<16, 8>`).
+    // frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+    fn skip_angle_args(&mut self) {
+        let mut depth = 0usize;
+        while !matches!(self.peek().tok, Tok::Eof) {
+            if self.at_p(Punct::Lt) {
+                depth += 1;
+            } else if self.at_p(Punct::Gt) {
+                depth -= 1;
+            }
+            self.bump();
+            if depth == 0 {
+                break;
+            }
+        }
+    }
+
+    /// A type that is not a quantity type.
+    // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    fn plain_type(&mut self, top: bool, t: &crate::lex::Token) -> PResult<AttrType> {
+        let t = t.clone();
+        match t.tok {
             Tok::Str(_) if top => {
                 let mut set = Vec::new();
                 loop {
@@ -97,10 +179,7 @@ impl Parser<'_> {
                         t.span,
                         "`key<T>` is a parameter type of a load-time `fn` and is not built yet (comptime.md CT6)",
                     ),
-                    other => fail(
-                        t.span,
-                        format!("`{other}` is not a type; the types are {TYPE_WORDS}"),
-                    ),
+                    other => fail(t.span, not_a_type(other)),
                 }
             }
             _ => self.unexpected(&format!("a type ({TYPE_WORDS})")),
@@ -114,7 +193,7 @@ impl Parser<'_> {
             AttrType::Int => End::Int,
             AttrType::Number => End::Number,
             AttrType::Date => End::Date,
-            AttrType::Unit(_) => End::Quantity,
+            AttrType::Unit(..) => End::Quantity,
             _ => {
                 return fail(
                     at,
@@ -149,7 +228,7 @@ impl Parser<'_> {
             );
         }
         // A half-open quantity range parses: UNIT014 judges it, with the closed form as the fix.
-        if !closed && hi.is_some() && !matches!(ty, AttrType::Int | AttrType::Unit(_)) {
+        if !closed && hi.is_some() && !matches!(ty, AttrType::Int | AttrType::Unit(..)) {
             return fail(
                 hi.as_ref().map_or(at, |h| h.span),
                 "a half-open range `LO..HI` is for int only; write `LO..=HI` for a number, date or quantity",
@@ -246,4 +325,17 @@ fn empty(kind: End, lo: &RangeEnd, hi: &RangeEnd, closed: bool) -> bool {
         },
     };
     if closed { ord.is_gt() } else { ord.is_ge() }
+}
+
+/// The message of a word that is not a type. A unit written without brackets names the quantity type.
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+fn not_a_type(word: &str) -> String {
+    let base = format!("`{word}` is not a type; the types are {TYPE_WORDS}");
+    if crate::units::builtin().resolve(word).is_ok() {
+        format!(
+            "{base}. `{word}` is a unit: a quantity type writes its unit in brackets, `[{word}]`"
+        )
+    } else {
+        base
+    }
 }

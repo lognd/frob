@@ -12,7 +12,7 @@
 #               kind     optional kind name (see [[kind]]); a unit row of one dimension may carry a kind
 # A def may name only rows above it, so the table is acyclic. A duplicate symbol is an error.
 # A whole symbol wins over a prefix split (`min` is never milli-in, `d` is the day).
-# [[metric]] and [[attr]] rows (below the units) register the dimension of each quantity slot.
+# [[metric]] rows (below the units) register the dimension of each quantity slot.
 
 [[prefix]]
 family = "si"
@@ -166,7 +166,7 @@ scale = "1/1000000"
 # `bound METRIC` names the metric. Schema: name, dim (the canonical unit expression, written in
 # the fix-it), optional accepts (more unit expressions of accepted dimensions), noun.
 # A `bound` on a name with no row here is UNIT007. A pack fragment may add [[metric]] rows.
-# [[attr]] key = K, metric = M (`latency` is a reserved word, so a step or flow declares it as `attr delay = Q;`): `attr K = QUANTITY;` must have metric M's dimension.
+# The std pack declares the quantity keys `delay: [s]` (metric latency; `latency` is a reserved word) and `period: [s]` (metric age) in check/decl.rs.
 
 [[metric]]
 name = "age"
@@ -209,14 +209,6 @@ noun = "count"
 name = "units_used"
 dim = "1"
 noun = "count"
-
-[[attr]]
-key = "delay"
-metric = "latency"
-
-[[attr]]
-key = "period"
-metric = "age"
 
 # Kinds (units-from-lithos.md rank 4): what separates quantities of equal dimension. A unit row
 # names its kind; a compound unit is kind-free. `absolute = true` marks a kind that is a position

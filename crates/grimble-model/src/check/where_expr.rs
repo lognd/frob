@@ -35,7 +35,7 @@ impl Ty {
             AttrType::Number => Self::Number,
             AttrType::Str | AttrType::OneOf(_) => Self::Str,
             AttrType::Date => Self::Date,
-            AttrType::Unit(u) => Self::Unit(u.clone()),
+            AttrType::Unit(u, _) => Self::Unit(u.clone()),
             AttrType::Ref(_) => Self::Node,
             other => Self::Other(other.written()),
         }

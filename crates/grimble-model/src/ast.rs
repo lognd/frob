@@ -1074,8 +1074,10 @@ pub enum AttrType {
     Date,
     /// `flag`: the marker form with no value.
     Flag,
-    /// `[UNIT]`: a quantity of that unit's dimension; the text keeps its brackets (`[s]`).
-    Unit(String),
+    /// `[UNIT]` or `[UNIT]<KIND>`: a quantity of that unit's dimension and, when written, its kind; the unit
+    /// text keeps its brackets (`[s]`). The unit fixes dimension, never scale: `[s]` and `[ms]` are one type.
+    // frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+    Unit(String, Option<String>),
     /// `list<T>`.
     List(Box<AttrType>),
     /// `node`, `contract`, `flow` or `claim`: a reference that resolves to one.
@@ -1096,7 +1098,8 @@ impl AttrType {
             Self::Str => "str".to_owned(),
             Self::Date => "date".to_owned(),
             Self::Flag => "flag".to_owned(),
-            Self::Unit(u) => u.clone(),
+            Self::Unit(u, None) => u.clone(),
+            Self::Unit(u, Some(k)) => format!("{u}<{k}>"),
             Self::List(t) => format!("list<{}>", t.written()),
             Self::Ref(w) => (*w).to_owned(),
             Self::OneOf(v) => v
@@ -1165,7 +1168,20 @@ pub struct DeclareAttr {
     pub ty: AttrType,
     /// The declared range, when written.
     pub range: Option<AttrRange>,
+    /// A representation written after a quantity type (`[s]<u32>`): UNIT016 refuses it.
+    // frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+    pub repr: Option<Repr>,
     /// Whole item span.
+    pub span: Span,
+}
+
+/// A representation word written after a quantity type, kept so the checker can refuse it (UNIT016).
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct Repr {
+    /// The word as written: `u32`, `f64`, `fixed`.
+    pub word: String,
+    /// Where it was written.
     pub span: Span,
 }
 
@@ -1175,6 +1191,9 @@ impl DeclareAttr {
     #[must_use]
     pub fn written(&self) -> String {
         let mut out = format!("declare attr {}: {}", self.key.written(), self.ty.written());
+        if let Some(r) = &self.repr {
+            out.push_str(&format!("<{}>", r.word));
+        }
         if let Some(r) = &self.range {
             out.push_str(" in ");
             out.push_str(&r.written());
@@ -1194,6 +1213,8 @@ pub struct InterfaceMember {
     pub ty: AttrType,
     /// The declared range, when written.
     pub range: Option<AttrRange>,
+    /// A representation written after a quantity type (`[s]<u32>`): UNIT016 refuses it.
+    pub repr: Option<Repr>,
     /// True for `optional attr`: an implementer may leave the key out.
     pub optional: bool,
     /// The member's span.
@@ -1207,6 +1228,9 @@ impl InterfaceMember {
     pub fn written(&self) -> String {
         let lead = if self.optional { "optional " } else { "" };
         let mut out = format!("{lead}attr {}: {}", self.key.written(), self.ty.written());
+        if let Some(r) = &self.repr {
+            out.push_str(&format!("<{}>", r.word));
+        }
         if let Some(r) = &self.range {
             out.push_str(" in ");
             out.push_str(&r.written());

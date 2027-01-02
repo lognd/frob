@@ -53,7 +53,7 @@ impl Parser<'_> {
         self.bump();
         let key = self.any_ident("an attribute key")?;
         self.expect_p(Punct::Colon)?;
-        let ty = self.attr_type(true)?;
+        let (ty, repr) = self.attr_type_repr(true)?;
         let range = if self.at_kw("in") {
             let at = self.bump().span;
             Some(self.attr_range(&ty, at)?)
@@ -71,6 +71,7 @@ impl Parser<'_> {
             key,
             ty,
             range,
+            repr,
             optional,
             span: start.to(semi.span),
         })

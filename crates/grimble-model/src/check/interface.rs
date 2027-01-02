@@ -58,7 +58,7 @@ fn placeholder(ty: &AttrType) -> &'static str {
         AttrType::Bool => "true",
         AttrType::Date => "2026-12-31",
         AttrType::List(_) => "[...]",
-        AttrType::Int | AttrType::Number | AttrType::Unit(_) | AttrType::Ref(_) => "N",
+        AttrType::Int | AttrType::Number | AttrType::Unit(..) | AttrType::Ref(_) => "N",
         AttrType::Flag => "",
     }
 }
@@ -182,6 +182,7 @@ impl Checker<'_> {
                     metric: None,
                 };
                 self.declare_bounds(file, &m.key.text, &m.ty, m.range.as_ref());
+                self.quantity_type(file, &m.key.text, (&m.ty, m.repr.as_ref()), m.span);
                 self.declare_key(
                     file,
                     &m.key.text,

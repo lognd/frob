@@ -1,0 +1,1 @@
+grimble: a quantity type in a declaration takes a kind word, `declare attr d: [s]<duration>;`; a representation after the unit, `[s]<u32>`, is UNIT016 with the unit alone as the fix; a unit written without brackets is an error naming `[s]`; the `[[attr]]` rows of the unit table are gone (the std pack declares `delay` and `period`).

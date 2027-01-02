@@ -370,7 +370,6 @@ pub struct UnitTable {
     bases: Vec<String>,
     rows: BTreeMap<String, Row>,
     metrics: BTreeMap<String, Metric>,
-    attr_slots: BTreeMap<String, String>,
     kinds: BTreeMap<String, Kind>,
     kind_ops: BTreeMap<(String, char, String), String>,
     si: Vec<(String, Rational)>,
@@ -492,7 +491,6 @@ impl UnitTable {
             bases: Vec::new(),
             rows: BTreeMap::new(),
             metrics: BTreeMap::new(),
-            attr_slots: BTreeMap::new(),
             kinds: BTreeMap::new(),
             kind_ops: BTreeMap::new(),
             si: Vec::new(),
@@ -522,8 +520,7 @@ impl UnitTable {
         Ok(t)
     }
 
-    /// Add `[[metric]]` rows (`name`, `dim`, optional `accepts` list and `noun`) and `[[attr]]`
-    /// rows (`key`, `metric`: an attr key whose value is a quantity of that metric's dimension).
+    /// Add `[[metric]]` rows (`name`, `dim`, optional `accepts` list and `noun`).
     // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
     fn add_metrics(&mut self, doc: &toml::Table) -> Result<(), UnitError> {
         for m in rows_of(doc, "metric")? {
@@ -560,16 +557,6 @@ impl UnitTable {
                     noun,
                 },
             );
-        }
-        for a in rows_of(doc, "attr")? {
-            let key = need(a, "key")?.to_string();
-            let metric = need(a, "metric")?.to_string();
-            if !self.metrics.contains_key(&metric) {
-                return bad(format!("attr `{key}` names unregistered metric `{metric}`"));
-            }
-            if self.attr_slots.insert(key.clone(), metric).is_some() {
-                return Err(UnitError::Duplicate(format!("attr {key}")));
-            }
         }
         Ok(())
     }
@@ -614,12 +601,6 @@ impl UnitTable {
     // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
     pub fn metric_names(&self) -> Vec<&str> {
         self.metrics.keys().map(String::as_str).collect()
-    }
-
-    /// The metric an `attr KEY = QUANTITY;` value must satisfy, if the key is registered.
-    // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
-    pub fn attr_metric(&self, key: &str) -> Option<&Metric> {
-        self.metric(self.attr_slots.get(key)?)
     }
 
     fn add_prefixes(&mut self, doc: &toml::Table) -> Result<(), UnitError> {
@@ -760,6 +741,12 @@ impl UnitTable {
             }
         }
         Ok(())
+    }
+
+    /// The registered kind names, sorted.
+    // frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+    pub fn kind_names(&self) -> Vec<&str> {
+        self.kinds.keys().map(String::as_str).collect()
     }
 
     /// The kind of a unit as written, or `None` for a kind-free unit (a compound `a/b` is kind-free).
@@ -1413,29 +1400,25 @@ mod tests {
             assert!(rate.accepts.contains(&t.resolve(u).unwrap().dim), "{u}");
         }
         assert!(!rate.accepts.contains(&t.resolve("s").unwrap().dim));
-        assert_eq!(t.attr_metric("period").unwrap().name, "age");
     }
 
     // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
     #[test]
-    fn a_pack_fragment_adds_a_metric_and_attr_row() {
-        let frag = "[[metric]]\nname = \"jitter\"\ndim = \"s\"\n[[attr]]\nkey = \"tick\"\nmetric = \"jitter\"\n";
+    fn a_pack_fragment_adds_a_metric_row() {
+        let frag = "[[metric]]\nname = \"jitter\"\ndim = \"s\"\n";
         let t = UnitTable::load(CORE, &[frag]).unwrap();
         assert_eq!(t.metric("jitter").unwrap().example, "s");
-        assert_eq!(t.attr_metric("tick").unwrap().name, "jitter");
         assert!(builtin().metric("jitter").is_none());
     }
 
     // frob:ticket 01MA3FPV5ECN1KAM7MHWW68XQM
     #[test]
-    fn a_duplicate_metric_or_unknown_attr_target_is_refused() {
+    fn a_duplicate_metric_is_refused() {
         let dup = "[[metric]]\nname = \"age\"\ndim = \"s\"\n";
         assert!(matches!(
             UnitTable::load(CORE, &[dup]),
             Err(UnitError::Duplicate(_))
         ));
-        let nope = "[[attr]]\nkey = \"x\"\nmetric = \"nope\"\n";
-        assert!(UnitTable::load(CORE, &[nope]).is_err());
     }
 
     #[test]

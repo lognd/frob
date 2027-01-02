@@ -311,3 +311,89 @@ fn qz4_a_half_open_number_range_is_still_a_parse_error() {
             .any(|f| f.rule.to_string() == "MDL000")
     );
 }
+
+/// The MDL000 messages of `body` under the module header.
+fn parse_errors(body: &str) -> Vec<String> {
+    let text = format!("{HEAD}{body}");
+    let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
+    check_model(&model)
+        .into_iter()
+        .filter(|f| f.rule.to_string() == "MDL000")
+        .map(|f| f.message)
+        .collect()
+}
+
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+// frob:tests crates/grimble-model/src/check/decl/quantity_type.rs::Checker.representation
+#[test]
+fn qz5_a_representation_on_a_quantity_type_is_unit016_with_the_unit_alone_as_the_fix() {
+    let m = one("declare attr d: [s]<u32>;\n", "UNIT016");
+    assert!(m.contains("write `[s]`"), "{m}");
+    assert!(
+        m.contains("wants") && m.contains("got") && m.contains("fix") && m.contains("see"),
+        "{m}"
+    );
+    assert_eq!(codes("declare attr d: [s]<f64>;\n"), ["UNIT016"]);
+    assert_eq!(codes("declare attr d: [s]<duration><u8>;\n"), ["UNIT016"]);
+    assert!(parse_errors("declare attr d: list<[s]<u32>>;\n").len() == 1);
+}
+
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+// frob:tests crates/grimble-model/src/check/decl.rs::judge
+#[test]
+fn qz5_s_and_ms_are_one_type_and_a_kind_word_is_allowed() {
+    for ty in ["[s]", "[ms]", "[s]<duration>"] {
+        let body = format!("declare attr d: {ty};\n{}", node("  attr d = 2s;\n"));
+        assert!(run(&body).is_empty(), "{ty}");
+        let body = format!("declare attr d: {ty};\n{}", node("  attr d = 250ms;\n"));
+        assert!(run(&body).is_empty(), "{ty}");
+    }
+    one(
+        &format!("declare attr d: [ms];\n{}", node("  attr d = 5MiB;\n")),
+        "UNIT002",
+    );
+}
+
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+// frob:tests crates/grimble-model/src/check/decl/quantity_type.rs::Checker.kind_word
+#[test]
+fn qz5_an_unknown_kind_is_decl001_and_a_second_kind_is_a_parse_error() {
+    let m = one("declare attr d: [s]<nope>;\n", "DECL001");
+    assert!(m.contains("duration"), "{m}");
+    assert_eq!(
+        parse_errors("declare attr d: [s]<duration><instant>;\n").len(),
+        1
+    );
+}
+
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+// frob:tests crates/grimble-model/src/parse/declare.rs::not_a_type
+#[test]
+fn qz5_a_unit_written_without_brackets_is_mdl000_naming_the_bracketed_type() {
+    let m = parse_errors("declare attr d: s;\n");
+    assert_eq!(m.len(), 1, "{m:?}");
+    assert!(m[0].contains("`[s]`"), "{m:?}");
+}
+
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+// frob:tests crates/grimble-model/src/check/decl.rs::DeclTable.std_metric
+#[test]
+fn qz5_the_std_pack_declares_delay_and_period_as_seconds() {
+    let ok = node("  attr delay = 5ms;\n  attr period = 2h;\n");
+    assert!(run(&ok).is_empty());
+    let bad = node("  attr delay = 5MiB;\n");
+    assert!(codes(&bad).contains(&"UNIT002".to_owned()));
+}
+
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+// frob:tests crates/grimble-model/src/fmt.rs::format_file
+#[test]
+fn qz5_a_kinded_quantity_type_round_trips_through_fmt() {
+    let src = format!("{HEAD}\ndeclare attr a: [s]<duration> in 1s..=2s;\n");
+    let out = grimble_model::fmt::format_file(&grimble_model::parse::parse_file(
+        "design/m.grmb",
+        src.as_bytes(),
+    ))
+    .expect("formats");
+    assert_eq!(out, src);
+}

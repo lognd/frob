@@ -2653,7 +2653,10 @@ impl<'a> Checker<'a> {
             ClauseKind::Attr {
                 key,
                 value: Some(v),
-            } => match (&v.value, crate::units::builtin().attr_metric(&key.text)) {
+            } => match (
+                &v.value,
+                self.decls.std_metric(&key.text, crate::units::builtin()),
+            ) {
                 (Value::Quantity(qty), Some(slot)) => {
                     self.quantity(rec, qty, slot, &format!("`attr {}`", key.text), anchor);
                 }

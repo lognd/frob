@@ -20,6 +20,7 @@ use crate::units::{Rational, UnitTable};
 
 use super::Checker;
 
+mod quantity_type;
 mod range;
 
 /// Where a declaration was written.
@@ -47,6 +48,10 @@ pub(super) enum Origin {
         optional: bool,
     },
 }
+
+/// The quantity keys the std pack declares: the key and the metric whose dimension its quantity has.
+// frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+const STD_QUANTITY_KEYS: [(&str, &str); 2] = [("delay", "latency"), ("period", "age")];
 
 /// One declared key.
 #[derive(Clone, Debug)]
@@ -87,25 +92,43 @@ impl DeclTable {
             let Some(m) = table.metric(name) else {
                 continue;
             };
-            // `latency` is a reserved word, so a step or flow declares it as `delay`.
-            let key = if name == "latency" { "delay" } else { name };
+            // `latency` is a reserved word: the pack declares it as `delay` below.
+            if name == "latency" {
+                continue;
+            }
             let ty = if m.example == "1" {
                 AttrType::Number
             } else {
-                AttrType::Unit(format!("[{}]", m.example))
+                AttrType::Unit(format!("[{}]", m.example), None)
             };
-            put(key, ty, Some(name.to_owned()));
+            put(name, ty, Some(name.to_owned()));
         }
-        if let Some(m) = table.attr_metric("period") {
-            put(
-                "period",
-                AttrType::Unit(format!("[{}]", m.example)),
-                Some(m.name.clone()),
-            );
+        // The std pack declares `delay: [s]` and `period: [s]` (types-quartzite.md QZ5); the metric names the
+        // dimension a quantity of the key is judged against.
+        for (key, metric) in STD_QUANTITY_KEYS {
+            if let Some(m) = table.metric(metric) {
+                put(
+                    key,
+                    AttrType::Unit(format!("[{}]", m.example), None),
+                    Some((*metric).to_owned()),
+                );
+            }
         }
         put("stateful", AttrType::Flag, None);
         put("infer", AttrType::Flag, None);
         Self { by_key }
+    }
+
+    /// The metric a std-declared quantity key (`delay`, `period`) is judged against, unless the model redeclared it.
+    // frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS
+    pub(super) fn std_metric<'t>(
+        &self,
+        key: &str,
+        table: &'t UnitTable,
+    ) -> Option<&'t crate::units::Metric> {
+        let d = self.by_key.get(key)?;
+        let (_, metric) = STD_QUANTITY_KEYS.iter().find(|(k, _)| *k == key)?;
+        (d.origin == Origin::Std).then(|| table.metric(metric))?
     }
 
     pub(super) fn get(&self, key: &str) -> Option<&Decl> {
@@ -186,7 +209,7 @@ fn example(ty: &AttrType, metric_unit: Option<&str>) -> String {
         AttrType::Str => "\"text\"".to_owned(),
         AttrType::Date => "2026-12-31".to_owned(),
         AttrType::Flag => String::new(),
-        AttrType::Unit(u) => {
+        AttrType::Unit(u, _) => {
             quantity_example(metric_unit.unwrap_or_else(|| crate::unit_expr::unbracket(u)))
         }
         AttrType::List(t) => format!("[{}]", example(t, None)),
@@ -339,13 +362,13 @@ pub(super) fn judge(decl: &Decl, key: &str, value: Option<&Value>, table: &UnitT
                 }
             }
         }
-        (AttrType::Unit(_), Value::Quantity(q)) => unit_of(decl, q, table),
-        (AttrType::Unit(_), Value::Number(_))
+        (AttrType::Unit(..), Value::Quantity(q)) => unit_of(decl, q, table),
+        (AttrType::Unit(..), Value::Number(_))
             if decl.metric.is_some() && accepts_bare(decl, table) =>
         {
             Verdict::Fits
         }
-        (AttrType::Unit(_), Value::Date(_))
+        (AttrType::Unit(..), Value::Date(_))
             if decl
                 .metric
                 .as_deref()
@@ -424,7 +447,7 @@ fn unit_of(decl: &Decl, q: &Quantity, table: &UnitTable) -> Verdict {
     };
     let fits = if let Some(m) = decl.metric.as_deref().and_then(|m| table.metric(m)) {
         m.accepts.contains(&r.dim)
-    } else if let AttrType::Unit(u) = &decl.ty {
+    } else if let AttrType::Unit(u, _) = &decl.ty {
         match table.resolve(u) {
             Ok(d) => d.dim == r.dim,
             Err(_) => true, // the declaration's own UNIT001
@@ -578,6 +601,7 @@ impl Checker<'_> {
                 metric: None,
             };
             self.declare_bounds(file, &d.key.text, &d.ty, d.range.as_ref());
+            self.quantity_type(file, &d.key.text, (&d.ty, d.repr.as_ref()), d.span);
             self.declare_key(
                 file,
                 &d.key.text,
@@ -615,7 +639,7 @@ impl Checker<'_> {
         ty: &AttrType,
         range: Option<&AttrRange>,
     ) {
-        let (AttrType::Unit(u), Some(range)) = (ty, range) else {
+        let (AttrType::Unit(u, _), Some(range)) = (ty, range) else {
             return;
         };
         self.range_shape(file, key, u, range);
@@ -808,7 +832,7 @@ impl Checker<'_> {
         };
         let metric = decl.metric.as_deref().and_then(|m| table.metric(m));
         let want_dim = metric.map(|m| m.dim.clone()).or_else(|| match &decl.ty {
-            AttrType::Unit(u) => table.resolve(u).ok().map(|r| r.dim),
+            AttrType::Unit(u, _) => table.resolve(u).ok().map(|r| r.dim),
             _ => None,
         });
         let Some(want_dim) = want_dim else {
@@ -838,7 +862,7 @@ impl Checker<'_> {
         );
         let unit_ex = metric.map_or_else(
             || match &decl.ty {
-                AttrType::Unit(u) => crate::unit_expr::unbracket(u).to_owned(),
+                AttrType::Unit(u, _) => crate::unit_expr::unbracket(u).to_owned(),
                 _ => String::new(),
             },
             |m| m.example.clone(),
