@@ -335,7 +335,7 @@ fn qz5_a_representation_on_a_quantity_type_is_unit016_with_the_unit_alone_as_the
     );
     assert_eq!(codes("declare attr d: [s]<f64>;\n"), ["UNIT016"]);
     assert_eq!(codes("declare attr d: [s]<duration><u8>;\n"), ["UNIT016"]);
-    assert!(parse_errors("declare attr d: list<[s]<u32>>;\n").len() == 1);
+    assert_eq!(parse_errors("declare attr d: list<[s]<u32>>;\n").len(), 1);
 }
 
 // frob:ticket 01MBAZMRBQSVVDSN8Y082BGMNS

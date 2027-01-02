@@ -1160,6 +1160,7 @@ pub enum AttrType {
 impl AttrType {
     /// The canonical spelling, as written in a `declare attr`.
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    // frob:ticket 01MBB7Z2D3KP23TXNTEA7DDKN3
     #[must_use]
     pub fn written(&self) -> String {
         match self {
@@ -1263,7 +1264,9 @@ impl DeclareAttr {
     pub fn written(&self) -> String {
         let mut out = format!("declare attr {}: {}", self.key.written(), self.ty.written());
         if let Some(r) = &self.repr {
-            out.push_str(&format!("<{}>", r.word));
+            out.push('<');
+            out.push_str(&r.word);
+            out.push('>');
         }
         if let Some(r) = &self.range {
             out.push_str(" in ");
@@ -1295,12 +1298,15 @@ pub struct InterfaceMember {
 impl InterfaceMember {
     /// The canonical spelling: `attr layer: int in 0..=8;`.
     // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    // frob:ticket 01MBB7Z2D3KP23TXNTEA7DDKN3
     #[must_use]
     pub fn written(&self) -> String {
         let lead = if self.optional { "optional " } else { "" };
         let mut out = format!("{lead}attr {}: {}", self.key.written(), self.ty.written());
         if let Some(r) = &self.repr {
-            out.push_str(&format!("<{}>", r.word));
+            out.push('<');
+            out.push_str(&r.word);
+            out.push('>');
         }
         if let Some(r) = &self.range {
             out.push_str(" in ");

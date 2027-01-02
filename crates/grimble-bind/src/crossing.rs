@@ -367,14 +367,15 @@ pub fn flow007_inapplicable(model: &Model) -> Option<&'static str> {
 
 /// Evaluate FLOW006 and FLOW007.
 // frob:ticket 01MA2PM9096HBD96RX665J64MK
+// frob:ticket 01MBB7Z2D3KP23TXNTEA7DDKN3
 pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
-    // frob:ticket 01MBAETKDWTS7BKPQ4X3AAY43S
-    let table = crate::timed("crossing-build", || build(cx));
-    flow006(cx, &table, out);
-    flow007(cx, &table, out);
-    crate::timed("seam-eval", || crate::seam::evaluate(cx, &table, out));
-    crate::budget::evaluate(cx, &table, out);
-    crate::dep_claims::evaluate(cx, &table, out);
+    // the table `Cx::crossing_table` builds once per bind, shared with the other readers
+    let table = cx.crossing_table();
+    flow006(cx, table, out);
+    flow007(cx, table, out);
+    crate::timed("seam-eval", || crate::seam::evaluate(cx, table, out));
+    crate::budget::evaluate(cx, table, out);
+    crate::dep_claims::evaluate(cx, table, out);
 }
 
 /// FLOW006 over every flow between two nodes that own code.
