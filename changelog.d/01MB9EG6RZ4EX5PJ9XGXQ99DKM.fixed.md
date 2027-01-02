@@ -1,1 +1,1 @@
-History-based smell rules count a ticketless cherry-picked commit (same author, subject and changed paths) once in co-change transactions.
+History-based smell rules count a ticketless cherry-picked commit (same author, author date, subject and changed paths, on unrelated lines of history) once in co-change transactions; look-alike commits in one line of history stay distinct, and history caches from before this change rebuild.

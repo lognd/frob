@@ -156,7 +156,7 @@ fn synthetic_log(n: usize) -> String {
     for i in 0..n {
         writeln!(
             text,
-            "\u{1}{i:040x}\ta@x\tfeat: change {i}\nM\tcrates/c{}/f.rs\nM\tcrates/c{}/g.rs",
+            "\u{1}{i:040x}\ta@x\t{i}\t\tfeat: change {i}\nM\tcrates/c{}/f.rs\nM\tcrates/c{}/g.rs",
             i % 50,
             (i + 1) % 50
         )
@@ -411,4 +411,79 @@ fn an_unwritable_cache_is_a_warning_and_the_window_is_still_right() {
         [CODE_WRITE]
     );
     assert_eq!(got.window, plain(&repo, dir.path()));
+}
+
+/// Write `body` to each of `files` and commit them with `msg`.
+fn commit_bodies(d: &std::path::Path, files: &[&str], body: &str, msg: &str) {
+    for f in files {
+        let p = d.join(f);
+        std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+        std::fs::write(&p, format!("{body}\n")).expect("write");
+    }
+    git_in(d, &["add", "-A"]);
+    git_in(d, &["commit", "-q", "-m", msg]);
+}
+
+fn kept(repo: &Repo, d: &std::path::Path) -> usize {
+    match plain(repo, d) {
+        HistoryWindow::Resolved { transactions, .. } => transactions.len(),
+        other @ HistoryWindow::Unresolved { .. } => panic!("{other:?}"),
+    }
+}
+
+fn empty_repo() -> Option<(tempfile::TempDir, Repo)> {
+    let dir = tempfile::tempdir().ok()?;
+    git_in(dir.path(), &["init", "-q", "-b", "main"]);
+    let repo = Repo::discover(dir.path()).ok()?;
+    Some((dir, repo))
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history.rs::transactions
+#[test]
+fn quick_commits_with_the_same_author_subject_and_paths_stay_distinct() {
+    let Some((dir, repo)) = empty_repo() else {
+        return;
+    };
+    let d = dir.path();
+    for i in 0..4 {
+        commit_bodies(
+            d,
+            &["crates/a/x.rs", "crates/b/y.rs"],
+            &format!("v{i}"),
+            "wip",
+        );
+    }
+    assert_eq!(kept(&repo, d), 4);
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history.rs::transactions
+#[test]
+fn a_true_cherry_pick_onto_another_branch_still_counts_once() {
+    let Some((dir, repo)) = empty_repo() else {
+        return;
+    };
+    let d = dir.path();
+    commit_bodies(d, &["crates/b/y.rs"], "base", "feat: base");
+    git_in(d, &["checkout", "-q", "-b", "topic"]);
+    commit_bodies(d, &["crates/a/x.rs"], "fix", "wip");
+    git_in(d, &["checkout", "-q", "main"]);
+    commit_bodies(d, &["crates/c/m.rs"], "main", "feat: main");
+    git_in(d, &["cherry-pick", "topic"]);
+    git_in(
+        d,
+        &[
+            "merge",
+            "-q",
+            "--no-ff",
+            "-s",
+            "ours",
+            "-m",
+            "merge topic",
+            "topic",
+        ],
+    );
+    // base, main and one of the two copies of the pick; the merge touches nothing.
+    assert_eq!(kept(&repo, d), 3);
 }

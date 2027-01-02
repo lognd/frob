@@ -26,7 +26,7 @@ pub const CODE_WRITE: &str = "W-HISTORY-CACHE-WRITE";
 pub const CODE_REBUILT: &str = "I-HISTORY-CACHE-REBUILT";
 
 /// The on-disk format version; bump it on any layout change.
-const FORMAT: u32 = 1;
+const FORMAT: u32 = 2;
 const MAGIC: &[u8; 4] = b"FRBH";
 
 /// Where the cache lives and what the caller's unit mapping is.

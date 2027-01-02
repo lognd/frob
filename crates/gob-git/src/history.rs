@@ -89,6 +89,10 @@ pub struct RawCommit {
     pub author: String,
     /// First line of the message.
     pub subject: String,
+    /// Author date in seconds since the epoch (`%at`); a cherry-pick keeps it, a new commit gets its own.
+    pub author_time: i64,
+    /// Parent commit ids (`%P`).
+    pub parents: Vec<String>,
     /// Path changes.
     pub changes: Vec<PathChange>,
 }
@@ -173,17 +177,24 @@ pub enum HistoryWindow {
 }
 
 /// The `git log` format read by [`parse_log`]: a SOH-led header line, then `--name-status` lines.
-pub const LOG_FORMAT: &str = "--format=%x01%H%x09%aE%x09%s";
+pub const LOG_FORMAT: &str = "--format=%x01%H%x09%aE%x09%at%x09%P%x09%s";
 
 /// Parse `git log -M --name-status` output made with [`LOG_FORMAT`].
 pub fn parse_log(text: &str) -> Vec<RawCommit> {
     let mut out: Vec<RawCommit> = Vec::new();
     for line in text.lines() {
         if let Some(head) = line.strip_prefix('\u{1}') {
-            let mut f = head.splitn(3, '\t');
+            let mut f = head.splitn(5, '\t');
             out.push(RawCommit {
                 sha: f.next().unwrap_or_default().to_owned(),
                 author: f.next().unwrap_or_default().to_owned(),
+                author_time: f.next().and_then(|t| t.parse().ok()).unwrap_or_default(),
+                parents: f
+                    .next()
+                    .unwrap_or_default()
+                    .split_whitespace()
+                    .map(str::to_owned)
+                    .collect(),
                 subject: f.next().unwrap_or_default().to_owned(),
                 changes: Vec::new(),
             });
@@ -245,17 +256,43 @@ pub fn follow_renames(commits: &mut [RawCommit]) {
     }
 }
 
-/// What identifies a cherry-pick of `c`: the same author, subject and changed paths.
+/// What identifies a cherry-pick of `c`: the same author identity and author date, subject and changed paths.
 ///
-/// Stands in for `git patch-id` (design Q3) without a diff per commit; `None` when the commit changes nothing.
+/// A real cherry-pick keeps the author and the author date, so two commits that merely look alike (a run of `wip`
+/// commits on the same files) differ in the date. Commits made in the same second still collide here; [`group`]
+/// then tells them apart by ancestry ([`is_ancestor`]). Stands in for `git patch-id` (design Q3) without a diff
+/// per commit; `None` when the commit changes nothing.
 // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
 fn pick_signature(c: &RawCommit) -> Option<u64> {
     use std::hash::{DefaultHasher, Hash, Hasher};
     let mut h = DefaultHasher::new();
     (!c.changes.is_empty()).then(|| {
-        (&c.author, &c.subject, &c.changes).hash(&mut h);
+        (&c.author, c.author_time, &c.subject, &c.changes).hash(&mut h);
         h.finish()
     })
+}
+
+/// Whether the commit at `from` reaches the commit at `to` through parents recorded in `commits`.
+///
+/// A cherry-pick lands on a different line of history, so a commit and its own ancestor are never the same pick.
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+fn is_ancestor(commits: &[RawCommit], at: &BTreeMap<&str, usize>, from: usize, to: usize) -> bool {
+    let mut seen: BTreeSet<usize> = BTreeSet::new();
+    let mut todo = vec![from];
+    while let Some(i) = todo.pop() {
+        if i == to {
+            return true;
+        }
+        if seen.insert(i) {
+            todo.extend(
+                commits[i]
+                    .parents
+                    .iter()
+                    .filter_map(|p| at.get(p.as_str()).copied()),
+            );
+        }
+    }
+    false
 }
 
 fn is_noise(path: &str, opts: &HistoryOpts) -> bool {
@@ -284,7 +321,7 @@ pub(crate) struct Grouped {
 /// Group `commits` (newest first, renames already followed) into transactions and apply the filters.
 ///
 /// A commit whose subject matches `skip_subjects` is dropped; noise paths are removed; commits sharing a ticket id
-/// fold into one transaction and a ticketless cherry-pick (same author, subject and paths) counts once; a transaction over `max_files` files or `max_units` units, or touching no unit, is
+/// fold into one transaction and a ticketless cherry-pick (same author, author date, subject and paths, on unrelated lines of history) counts once; a transaction over `max_files` files or `max_units` units, or touching no unit, is
 /// dropped; at most `window` transactions are kept. `unit_of` maps a current path to its unit.
 // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
 pub fn transactions(
@@ -307,6 +344,8 @@ pub(crate) fn group(
     let mut kinds: BTreeMap<TxKey, (bool, bool)> = BTreeMap::new();
     let mut depth: BTreeMap<TxKey, usize> = BTreeMap::new();
     let mut seen = Grouped::default();
+    let mut picked: BTreeMap<u64, Vec<usize>> = BTreeMap::new();
+    let mut at: Option<BTreeMap<&str, usize>> = None;
     for (idx, c) in commits.iter().enumerate() {
         if opts
             .skip_subjects
@@ -318,10 +357,23 @@ pub(crate) fn group(
         let ticket = ticket_of(&c.subject);
         if let Some(t) = &ticket {
             seen.tickets.insert(t.clone());
-        } else if let Some(sig) = pick_signature(c)
-            && !seen.picks.insert(sig)
-        {
-            continue;
+        } else if let Some(sig) = pick_signature(c) {
+            seen.picks.insert(sig);
+            let same = picked.entry(sig).or_default();
+            let at = at.get_or_insert_with(|| {
+                commits
+                    .iter()
+                    .enumerate()
+                    .map(|(i, c)| (c.sha.as_str(), i))
+                    .collect()
+            });
+            let twin = same
+                .iter()
+                .any(|&j| !is_ancestor(commits, at, j, idx) && !is_ancestor(commits, at, idx, j));
+            same.push(idx);
+            if twin {
+                continue;
+            }
         }
         let key = ticket.map_or_else(|| TxKey::Commit(c.sha.clone()), TxKey::Ticket);
         let kind = subject_kind(&c.subject, &opts.fix_scopes_ignored);
@@ -509,6 +561,8 @@ mod tests {
             sha: sha.into(),
             author: "a@x".into(),
             subject: subject.into(),
+            author_time: 0,
+            parents: Vec::new(),
             changes: files
                 .iter()
                 .map(|f| PathChange::Touch((*f).into()))
@@ -592,9 +646,9 @@ mod tests {
     // frob:tests crates/gob-git/src/history.rs::follow_renames
     #[test]
     fn an_old_path_is_followed_through_renames_to_its_current_name() {
-        let log = "\u{1}n2\tm@x\tmove back\nR100\tcrates/b/new.rs\tcrates/c/newer.rs\nM\tcrates/c/newer.rs\n\n\
-\u{1}n1\tm@x\tmove\nR090\tcrates/a/old.rs\tcrates/b/new.rs\n\n\
-\u{1}n0\tm@x\tedit old\nM\tcrates/a/old.rs\nD\tcrates/q/gone.rs\n";
+        let log = "\u{1}n2\tm@x\t0\t\tmove back\nR100\tcrates/b/new.rs\tcrates/c/newer.rs\nM\tcrates/c/newer.rs\n\n\
+\u{1}n1\tm@x\t0\t\tmove\nR090\tcrates/a/old.rs\tcrates/b/new.rs\n\n\
+\u{1}n0\tm@x\t0\t\tedit old\nM\tcrates/a/old.rs\nD\tcrates/q/gone.rs\n";
         let mut cs = parse_log(log);
         assert_eq!(cs.len(), 3);
         follow_renames(&mut cs);
@@ -723,7 +777,7 @@ mod tests {
         let key = held.borrow().keys().next().cloned().expect("key");
         held.borrow_mut().insert(
             key,
-            "\u{1}deadbeef\ta@x\tfeat: edited\nM\tcrates/q/x.rs\n".to_owned(),
+            "\u{1}deadbeef\ta@x\t0\t\tfeat: edited\nM\tcrates/q/x.rs\n".to_owned(),
         );
         let again = repo
             .history_window_memo(dir.path(), None, &opts, &unit, Some(memo))
@@ -851,5 +905,40 @@ mod tests {
         ];
         let got = transactions(&commits, &HistoryOpts::default(), &unit);
         assert_eq!(got.len(), 2);
+    }
+
+    // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+    // frob:tests crates/gob-git/src/history.rs::transactions
+    #[test]
+    fn look_alike_commits_in_one_line_stay_distinct() {
+        let mut commits = [
+            commit("c3", "wip", &["crates/x/a.rs"]),
+            commit("c2", "wip", &["crates/x/a.rs"]),
+            commit("c1", "wip", &["crates/x/a.rs"]),
+        ];
+        commits[0].parents = vec!["c2".into()];
+        commits[1].parents = vec!["c1".into()];
+        let got = transactions(&commits, &HistoryOpts::default(), &unit);
+        assert_eq!(got.len(), 3);
+    }
+
+    // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+    // frob:tests crates/gob-git/src/history.rs::transactions
+    #[test]
+    fn the_same_author_date_on_unrelated_lines_is_one_cherry_pick() {
+        let mut commits = [
+            commit("p2", "wip", &["crates/x/a.rs"]),
+            commit("p1", "wip", &["crates/x/a.rs"]),
+            commit("root", "init", &["crates/x/b.rs"]),
+        ];
+        commits[0].parents = vec!["root".into()];
+        commits[1].parents = vec!["root".into()];
+        let got = transactions(&commits, &HistoryOpts::default(), &unit);
+        assert_eq!(got.len(), 2);
+        commits[1].author_time = 5;
+        assert_eq!(
+            transactions(&commits, &HistoryOpts::default(), &unit).len(),
+            3
+        );
     }
 }
