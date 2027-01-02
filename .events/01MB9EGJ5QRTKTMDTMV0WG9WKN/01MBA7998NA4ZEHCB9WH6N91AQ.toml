@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Closeout audit 2027-01-01: the landed commit d7af639c4e3 is titled 'S5, partial'; follow-ups 5a7de023f79 and 88fd9899798 (ticket 01MB9N5JXSFWQY6R0W4C93J93F) re-judge removed members until approved. Acceptance criterion 3 (accept on the parent claim refused with accept-names-member) and criterion 2 have not been verified against a named test; do not close until each of the three criteria has measured evidence."
+at = "2027-01-02T03:32:23Z"
+actor = "lognd"
+rev = 1
