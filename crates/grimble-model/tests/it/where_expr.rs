@@ -397,11 +397,17 @@ fn a_typed_condition_raises_nothing() {
     }
 }
 
+// frob:ticket 01MBB329DC7KY9J2BJBGXCRCR2
 #[test]
-fn an_undeclared_key_is_decl002_and_an_unknown_node_is_mdl006() {
+fn an_undeclared_key_is_decl002() {
     let got = findings(&typed("attr layr of A < 3"), "DECL002");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].1.contains("layr"), "{got:?}");
+}
+
+// frob:ticket 01MBB329DC7KY9J2BJBGXCRCR2
+#[test]
+fn an_unknown_node_is_mdl006() {
     let got = findings(&typed("A = nowhere.node"), "MDL006");
     assert_eq!(got.len(), 1, "{got:?}");
 }

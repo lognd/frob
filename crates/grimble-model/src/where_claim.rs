@@ -403,6 +403,40 @@ fn lower_expr(
     spec: &Spec<'_>,
     expr: &crate::ast::WhereExpr,
 ) -> Lowered {
+    let shape = where_shape_problems(spec, expr);
+    if !shape.is_empty() {
+        return Lowered {
+            members: Vec::new(),
+            problems: shape
+                .into_iter()
+                .map(|m| problem(file, spec.span, &format!("where-shape: {m}")))
+                .collect(),
+            domain: Vec::new(),
+        };
+    }
+    let members = expr_members(idx, spec, expr);
+    let mut problems = Vec::new();
+    if members.is_empty() {
+        problems.push(problem(
+            file,
+            spec.span,
+            &format!(
+                "where-vacuous: no two nodes satisfy `{}`; the claim says nothing",
+                expr.written()
+            ),
+        ));
+    }
+    Lowered {
+        members,
+        problems,
+        domain: Vec::new(),
+    }
+}
+
+// frob:ticket 01MBASPG0AG43JNHT831WKPCW3
+/// Why the head and the condition do not form a two-variable claim: a non-variable end, equal ends, or a condition
+/// variable the head does not name.
+fn where_shape_problems(spec: &Spec<'_>, expr: &crate::ast::WhereExpr) -> Vec<String> {
     let mut problems = Vec::new();
     for v in [spec.subject, spec.object] {
         if !is_var(v) {
@@ -422,16 +456,12 @@ fn lower_expr(
             ));
         }
     }
-    if !problems.is_empty() {
-        return Lowered {
-            members: Vec::new(),
-            problems: problems
-                .into_iter()
-                .map(|m| problem(file, spec.span, &format!("where-shape: {m}")))
-                .collect(),
-            domain: Vec::new(),
-        };
-    }
+    problems
+}
+
+// frob:ticket 01MBASPG0AG43JNHT831WKPCW3
+/// Every ordered pair of distinct nodes for which the condition holds or cannot be decided.
+fn expr_members(idx: &Index<'_>, spec: &Spec<'_>, expr: &crate::ast::WhereExpr) -> Vec<Member> {
     let (subj, obj) = pair_sets(idx, spec);
     let all = all_nodes(idx);
     let eval = crate::expr::Eval::new(idx, spec.ctx, (spec.subject, spec.object), expr);
@@ -453,22 +483,7 @@ fn lower_expr(
             });
         }
     }
-    let mut problems = Vec::new();
-    if members.is_empty() {
-        problems.push(problem(
-            file,
-            spec.span,
-            &format!(
-                "where-vacuous: no two nodes satisfy `{}`; the claim says nothing",
-                expr.written()
-            ),
-        ));
-    }
-    Lowered {
-        members,
-        problems,
-        domain: Vec::new(),
-    }
+    members
 }
 
 /// The nodes each variable ranges over: the implementers of its interface, `None` for an unbound variable.
