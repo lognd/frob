@@ -221,7 +221,6 @@ fn malformed_declarations_are_parse_errors() {
         "declare attr k: number in 0..5;\n",
         "declare attr k: str in 0..=5;\n",
         "declare attr k: list<list<int>>;\n",
-        "declare attr k: [s] in 1..=2;\n",
         "declare attr k;\n",
     ] {
         let text = format!("{HEAD}{bad}");
@@ -249,4 +248,66 @@ fn explain_attrs_lists_declared_keys_and_suggests_the_missing_ones() {
     assert!(!plain.contains("declare attr tmo"), "{plain}");
     let sug = explain_view::attrs(&model, true).join("\n");
     assert!(sug.contains("declare attr tmo: [s];"), "{sug}");
+}
+
+// frob:ticket 01MBAVT30616ZRD5Y13CF0NG4X
+// frob:tests crates/grimble-model/src/check/decl/range.rs::Checker.half_open
+#[test]
+fn qz4_a_half_open_quantity_range_is_unit014_with_the_closed_fix() {
+    let m = one("declare attr d: [s] in 0ms..500ms;\n", "UNIT014");
+    assert!(m.contains("0ms..=500ms"), "{m}");
+    assert!(
+        m.contains("wants") && m.contains("got") && m.contains("fix"),
+        "{m}"
+    );
+}
+
+// frob:tests crates/grimble-model/src/check/decl/range.rs::Checker.bare_bound
+#[test]
+fn qz4_a_bare_bound_on_a_quantity_range_is_unit003_at_the_number() {
+    let m = one("declare attr d: [s] in 0..=500ms;\n", "UNIT003");
+    assert!(m.contains("write `0s`"), "{m}");
+    assert_eq!(
+        codes("declare attr d: [s] in 1..=2;\n"),
+        ["UNIT003", "UNIT003"]
+    );
+}
+
+// frob:tests crates/grimble-model/src/check/decl/range.rs::Checker.prefix_case
+#[test]
+fn qz4_ends_differing_only_in_prefix_case_are_unit012_with_three_readings() {
+    let m = one("declare attr d: [s] in 1ms..=5Ms;\n", "UNIT012");
+    assert!(m.contains("0.001s") && m.contains("5000000s"), "{m}");
+    assert!(
+        m.contains("`1ms..=5ms`") && m.contains("`1Ms..=5Ms`"),
+        "{m}"
+    );
+    assert!(run("declare attr d: [s] in 1ms..=5ms;\n").is_empty());
+}
+
+// frob:tests crates/grimble-model/src/check/decl.rs::judge
+#[test]
+fn qz4_the_one_sided_quantity_forms_and_the_int_half_open_range_stay_legal() {
+    for ok in [
+        "declare attr a: [s] in 0ms..;\n",
+        "declare attr b: [s] in ..=500ms;\n",
+        "declare attr c: int in 0..8;\n",
+    ] {
+        assert!(run(ok).is_empty(), "{ok}");
+    }
+    let half = "declare attr h: int in 0..8;\n";
+    assert!(run(&format!("{half}{}", node("  attr h = 7;\n"))).is_empty());
+    one(&format!("{half}{}", node("  attr h = 8;\n")), "DECL004");
+}
+
+// frob:tests crates/grimble-model/src/parse/declare.rs::attr_range
+#[test]
+fn qz4_a_half_open_number_range_is_still_a_parse_error() {
+    let text = format!("{HEAD}declare attr n: number in 0..5;\n");
+    let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
+    assert!(
+        check_model(&model)
+            .iter()
+            .any(|f| f.rule.to_string() == "MDL000")
+    );
 }

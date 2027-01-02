@@ -148,7 +148,8 @@ impl Parser<'_> {
                 "`LO..=` needs an upper end; for no upper end write `LO..`",
             );
         }
-        if !closed && hi.is_some() && !matches!(ty, AttrType::Int) {
+        // A half-open quantity range parses: UNIT014 judges it, with the closed form as the fix.
+        if !closed && hi.is_some() && !matches!(ty, AttrType::Int | AttrType::Unit(_)) {
             return fail(
                 hi.as_ref().map_or(at, |h| h.span),
                 "a half-open range `LO..HI` is for int only; write `LO..=HI` for a number, date or quantity",
@@ -194,7 +195,6 @@ impl Parser<'_> {
             (Tok::Number(n), End::Int) if n.bytes().all(|b| b.is_ascii_digit()) => {
                 (n.clone(), String::new())
             }
-            (Tok::Number(n), End::Number) => (n.clone(), String::new()),
             (Tok::Date(d), End::Date) => (d.clone(), String::new()),
             (Tok::Quantity { number, unit }, End::Quantity) if !number.is_empty() => {
                 (number.clone(), unit.clone())
@@ -202,14 +202,8 @@ impl Parser<'_> {
             (Tok::Number(_), End::Int) => {
                 return fail(t.span, "an int range takes whole numbers");
             }
-            (Tok::Number(n), End::Quantity) => {
-                return fail(
-                    t.span,
-                    format!(
-                        "a range on a quantity type carries its unit on each end, for example `{n}s`"
-                    ),
-                );
-            }
+            // A bare number on a quantity range parses: UNIT003 judges it, naming the unit to write.
+            (Tok::Number(n), End::Number | End::Quantity) => (n.clone(), String::new()),
             _ => return self.unexpected(kind.expected()),
         };
         self.bump();

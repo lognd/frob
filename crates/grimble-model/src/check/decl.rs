@@ -20,6 +20,8 @@ use crate::units::{Rational, UnitTable};
 
 use super::Checker;
 
+mod range;
+
 /// Where a declaration was written.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Origin {
@@ -616,6 +618,7 @@ impl Checker<'_> {
         let (AttrType::Unit(u), Some(range)) = (ty, range) else {
             return;
         };
+        self.range_shape(file, key, u, range);
         let table = self.table.clone();
         let Ok(want) = table.resolve(u) else {
             return;

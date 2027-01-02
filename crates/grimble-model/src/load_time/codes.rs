@@ -32,7 +32,7 @@ pub const CODES: &[(&str, &str)] = &[
 /// Codes of other families that render in this format because a load-time check raises them
 /// (comptime.md 6.1 reuses `UNIT002` and `MDL006`). They are not in [`CODES`] and have no slug here.
 // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
-const REUSED: &[&str] = &["MDL006", "UNIT002"];
+const REUSED: &[&str] = &["MDL006", "UNIT002", "UNIT003", "UNIT012", "UNIT014"];
 
 /// A code the registry does not list, with the listed code nearest to it.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

@@ -1,0 +1,1 @@
+Quantity ranges in a `declare attr` are judged: a half-open `[s] in 0ms..500ms` is UNIT014 with the `..=` fix, a bare bound `0..=500ms` is UNIT003, and ends differing only in prefix case (`1ms..=5Ms`) are UNIT012.

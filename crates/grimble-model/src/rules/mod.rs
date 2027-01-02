@@ -165,8 +165,12 @@ pub mod unit006;
 pub mod unit007;
 /// Rule `UNIT008`.
 pub mod unit008;
+/// Rule `UNIT012`.
+pub mod unit012;
 /// Rule `UNIT013`.
 pub mod unit013;
+/// Rule `UNIT014`.
+pub mod unit014;
 /// Rule `VMOD001`.
 pub mod vmod001;
 /// Rule `VMOD002`.
@@ -261,7 +265,9 @@ gob_rules::rule_set! {
     unit006 Unit006 Repo,
     unit007 Unit007 Repo,
     unit008 Unit008 Repo,
+    unit012 Unit012 Repo,
     unit013 Unit013 Repo,
+    unit014 Unit014 Repo,
     vmod001 Vmod001 Repo,
     vmod002 Vmod002 Repo,
     work001 Work001 Repo,

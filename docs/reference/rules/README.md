@@ -842,7 +842,9 @@
 | [UNIT006](UNIT006.md) | unit-instant-in-duration-position | error | manual | P+ | false | A date is written where a duration is expected, or a duration where a date is expected. |
 | [UNIT007](UNIT007.md) | unit-metric-unregistered | error | manual | P+ | false | A `bound` names a metric that has no registered dimension. |
 | [UNIT008](UNIT008.md) | unit-alias-collision | error | manual | P+ | false | A unit alias collides with a table symbol, is declared twice, or never resolves. |
+| [UNIT012](UNIT012.md) | unit-prefix-case-confusable | error | manual | P+ | false | Two ends of one range name units that differ only in the case of a prefix. |
 | [UNIT013](UNIT013.md) | unit-detached | error | manual | P+ | false | A space separates a number from its unit. |
+| [UNIT014](UNIT014.md) | unit-interval-half-open | error | manual | P+ | false | A half-open range is written on a quantity. |
 
 ## UNITY
 
