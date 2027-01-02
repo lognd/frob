@@ -73,7 +73,7 @@ pub use cochange::{
     ClaimPair, CochangeFacts, HistTx, History, analyze_history, history_unavailable,
 };
 pub use envy::{EnvyFacts, EnvyUnit, ForeignAccess, analyze_envy};
-pub use stab::{CrateEdges, manifest_edges};
+pub use stab::{CrateEdges, NodeStabFacts, analyze_nodes, manifest_edges};
 
 pub use grimble_verdict::Verdict;
 

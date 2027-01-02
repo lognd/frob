@@ -1193,6 +1193,7 @@ impl Product for Grimble {
     }
 
     // frob:ticket 01MB9EG9Y85T2W0C58F1GXEHBK
+    // frob:ticket 01MBA149M5VES8X4V9A67005VJ
     #[allow(
         clippy::too_many_lines,
         reason = "one collect step assembling every report"
@@ -1320,6 +1321,7 @@ impl Product for Grimble {
         // HIST004 is a taste call: it runs only when the project sets a `[rules.HIST004]` severity.
         let bug_hotspot = overrides.severity.contains_key(grimble_arch::HIST_BUG);
         attach_history(cx, &model, self.base.as_deref(), bug_hotspot, &mut arch);
+        grimble_arch::analyze_nodes(&crate::stab_facts::stab_facts(&model), &mut arch);
         let log_table = LogTable::load(&cx.core.root)?;
         let log_opts = crate::log::pass::LogOptions {
             modules: log_table.modules,

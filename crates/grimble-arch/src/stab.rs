@@ -68,8 +68,40 @@ fn couplings(edges: &CrateEdges) -> BTreeMap<&str, Coupling> {
     out
 }
 
+/// Which graph is judged: it names the subject in a message and places the finding.
+#[derive(Clone, Copy)]
+struct Level<'a> {
+    /// `crate` or `node`.
+    noun: &'a str,
+    /// Anchor prefix (`stab` or `stab-node`).
+    anchor: &'a str,
+    /// The file a finding about the dependent is anchored at.
+    file: &'a dyn Fn(&str) -> String,
+}
+
 /// Findings for every edge `A -> B` with `I(B) > I(A) + delta(A)`, and the number of edges examined.
+// frob:ticket 01MBA149M5VES8X4V9A67005VJ
 pub(crate) fn check(edges: &CrateEdges) -> (Vec<Verdict>, usize) {
+    let file = |from: &str| {
+        if from.is_empty() {
+            "Cargo.toml".to_owned()
+        } else {
+            format!("{from}/Cargo.toml")
+        }
+    };
+    judge(
+        edges,
+        Level {
+            noun: "crate",
+            anchor: "stab",
+            file: &file,
+        },
+    )
+}
+
+/// [`check`] over any dependency graph, reported at `level`.
+// frob:ticket 01MBA149M5VES8X4V9A67005VJ
+fn judge(edges: &CrateEdges, level: Level<'_>) -> (Vec<Verdict>, usize) {
     let cp = couplings(edges);
     let mut findings = Vec::new();
     let mut examined = 0;
@@ -79,37 +111,77 @@ pub(crate) fn check(edges: &CrateEdges) -> (Vec<Verdict>, usize) {
             let (a, b) = (cp[from.as_str()], cp[to.as_str()]);
             let gap = b.instability() - a.instability();
             if gap > a.delta() {
-                findings.push(report(from, to, (a, b), gap));
+                findings.push(report((from, to), (a, b), gap, level));
             }
         }
     }
     tracing::debug!(
         edges = examined,
         findings = findings.len(),
+        noun = level.noun,
         "STAB001 evaluated"
     );
     (findings, examined)
 }
 
+/// What node-level `STAB001` reads: the model's declared dependency edges between nodes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct NodeStabFacts {
+    /// Node full name to the nodes it depends on (the subject of a declared flow depends on its object).
+    pub edges: CrateEdges,
+    /// Node full name to the model file that declares it; a finding is anchored there.
+    pub files: BTreeMap<String, String>,
+}
+
+/// Judge the node graph of `facts` and fold its findings and edge count into the architecture `report`.
+///
+/// Non-gating like the crate level: every finding is a non-required Unresolved.
+// frob:ticket 01MBA149M5VES8X4V9A67005VJ
+pub fn analyze_nodes(facts: &NodeStabFacts, report: &mut crate::ArchReport) {
+    let file = |from: &str| {
+        facts
+            .files
+            .get(from)
+            .cloned()
+            .unwrap_or_else(|| "grimble.grmb".to_owned())
+    };
+    let (findings, examined) = judge(
+        &facts.edges,
+        Level {
+            noun: "node",
+            anchor: "stab-node",
+            file: &file,
+        },
+    );
+    if examined > 0 {
+        *report.subjects.entry(STAB).or_insert(0) += examined;
+        report.not_applicable.remove(STAB);
+    }
+    report.findings.extend(findings);
+}
+
 /// The Unresolved reason code of a fired STAB001 finding.
 pub const UNSTABLE_REASON: &str = "unstable-dependency";
 
-/// The finding for the edge `from -> to`, anchored at the manifest of `from`.
+/// The finding for the edge `from -> to`, anchored at the file of `from` at `level`.
 ///
 /// A non-required Unresolved, never gating: the thresholds are not yet calibrated against real repositories.
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
-fn report(from: &str, to: &str, (a, b): (Coupling, Coupling), gap: f64) -> Verdict {
-    let file = if from.is_empty() {
-        "Cargo.toml".to_owned()
-    } else {
-        format!("{from}/Cargo.toml")
-    };
+// frob:ticket 01MBA149M5VES8X4V9A67005VJ
+fn report(
+    (from, to): (&str, &str),
+    (a, b): (Coupling, Coupling),
+    gap: f64,
+    level: Level<'_>,
+) -> Verdict {
+    let file = (level.file)(from);
+    let noun = level.noun;
     Verdict::unresolved(
         STAB,
         UnresolvedReason::Opaque(UNSTABLE_REASON.to_owned()),
         (&file, (0, 0)),
         format!(
-            "{from} (instability {:.2}, Ca {}, Ce {}) depends on the less stable {to} (instability {:.2}, Ca {}, Ce {}): gap {gap:.2} exceeds the allowed {:.2}. Reported, never gating: move the needed part into a stabler crate, invert the dependency or accept the edge with a reason",
+            "{from} (instability {:.2}, Ca {}, Ce {}) depends on the less stable {to} (instability {:.2}, Ca {}, Ce {}): gap {gap:.2} exceeds the allowed {:.2}. Reported, never gating: move the needed part into a stabler {noun}, invert the dependency or accept the edge with a reason",
             a.instability(),
             a.ca,
             a.ce,
@@ -118,7 +190,7 @@ fn report(from: &str, to: &str, (a, b): (Coupling, Coupling), gap: f64) -> Verdi
             b.ce,
             a.delta(),
         ),
-        format!("stab/{from}->{to}"),
+        format!("{}/{from}->{to}", level.anchor),
     )
 }
 
@@ -214,5 +286,56 @@ mod tests {
         let e = edges(&[("p", &["a"]), ("a", &["b"]), ("b", &["x", "y", "z"])]);
         let (found, _) = check(&e);
         assert!(found.iter().all(|v| v.anchor != "stab/a->b"), "{found:?}");
+    }
+
+    // frob:ticket 01MBA149M5VES8X4V9A67005VJ
+    #[test]
+    fn a_stable_node_depending_on_an_unstable_one_fires_at_its_model_file() {
+        // frob:tests crates/grimble-arch/src/stab.rs::analyze_nodes
+        let e = edges(&[
+            ("p", &["a"]),
+            ("q", &["a"]),
+            ("r", &["a"]),
+            ("a", &["b"]),
+            ("b", &["x", "y", "z"]),
+        ]);
+        let facts = NodeStabFacts {
+            edges: e,
+            files: [("a".to_owned(), "design/a.grmb".to_owned())].into(),
+        };
+        let mut report = crate::ArchReport::default();
+        report
+            .not_applicable
+            .insert(STAB, "no crate edge".to_owned());
+        analyze_nodes(&facts, &mut report);
+        let hit: Vec<_> = report
+            .findings
+            .iter()
+            .filter(|v| v.anchor == "stab-node/a->b")
+            .collect();
+        assert_eq!(hit.len(), 1, "{:?}", report.findings);
+        assert_eq!(hit[0].file, "design/a.grmb");
+        assert_eq!(hit[0].severity, Severity::Unresolved);
+        assert!(
+            hit[0].message.contains("stabler node"),
+            "{}",
+            hit[0].message
+        );
+        assert_eq!(report.subjects[STAB], 7);
+        assert!(!report.not_applicable.contains_key(STAB));
+    }
+
+    // frob:ticket 01MBA149M5VES8X4V9A67005VJ
+    #[test]
+    fn a_model_without_dependency_edges_adds_nothing() {
+        // frob:tests crates/grimble-arch/src/stab.rs::analyze_nodes
+        let mut report = crate::ArchReport::default();
+        report
+            .not_applicable
+            .insert(STAB, "no crate edge".to_owned());
+        analyze_nodes(&NodeStabFacts::default(), &mut report);
+        assert!(report.findings.is_empty());
+        assert!(report.subjects.is_empty());
+        assert!(report.not_applicable.contains_key(STAB));
     }
 }
