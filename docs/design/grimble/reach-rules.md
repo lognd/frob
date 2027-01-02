@@ -169,3 +169,23 @@ Settled 2026-12-16 ([config-consolidation.md](../shared/config-consolidation.md)
 - **3: keep.** An acceptance test may call bound units in setup (the fixtures and hooks of 2.1 only). A value such a call returns that reaches the assertion makes the assertion not derived, and `explain reach` prints each such setup call.
 - **5: an operand of `explain`.** `grimble explain reach TEST`, forwarded by `frob explain reach`; not a flag on `status --vmodel`.
 - **6: four reach levels.** `unit` is the name of the depth-0 shape requirement, not a level. Where an obligation needs it the item reads `component (direct call required)` and a miss has the reason `not-direct`.
+
+### 8.1 Decision 2027-01-02: `on_fault` evidence is not component reach
+
+Ticket 01MB8V2D6C9N7C57Q63Y4NCZZM proposed that VMOD018 also walk the `verified_by` clauses of an `on_fault` body (`n.ambient_clauses`), as it walks an impl's own clauses. The coordinator decided it by hearing the strongest case for each side.
+
+**Options.** (A) Extend the component walk to `on_fault` clauses: the cited test must reach the units of the steps the policy governs. (B) Leave them out of VMOD018; keep only VMOD014 (the citation is a test unit) now, and judge the policy at the `system` level (section 2 already owes "scenario, its arms, fault policy" there) when that level is built.
+
+**Strongest case for A.** A recovery test is the easiest vacuous test: it passes without injecting or reaching anything. OTP teams find in production that the restart intensity (`MaxR` in `MaxT`) was never exercised, because a test that starts the supervisor, or unit-tests the child, never joins the two. Go's `recover` runs only if the deferred function's caller runs and panics; Rust's `Err` arm and `catch_unwind` boundary are separate paths; a `ROLLBACK TO SAVEPOINT` test must run the statements inside the savepoint. Static reach is the necessary condition, it fails closed (a gap is Unresolved), and one keyword then has one meaning. Reach is a floor, as it is for impls.
+
+**Strongest case for B.** The soundness premise of VMOD018 is that a test that really calls a unit has a Must symbolic edge to it. A restart, an unwind and a rollback are not call edges: the supervisor spawns the child, the runtime runs the deferred function, the engine undoes the write. Real fault tests drive the system from outside (`kill -9` then poll `/health`, `exit(Pid, kill)`, a network partition, `os.kill` on a subprocess), and VMOD018 already decides a process-driven or HTTP-driven test as no (Error), so the rule would reject the whole class of correct tests and teach authors to add a stub import to get an edge. The target is also undefined: the node binds no unit, so "the units of governed steps" is all of them (a restart test must import every component) or any one (vacuous). And `plan.rs` `component_obs` returns early when `must_targets` is empty, which is always so for a system or scenario node, so the proposed change would do nothing as written.
+
+**Decision: B.** The false-reject rate and the undefined target decide it; A's strongest point (the vacuous test) is real but is answered by the `system` level, not by a component walk, and a knowingly wrong Error is worse than an honestly unverified item. The unknown-fails-closed rule is kept: the clause still counts only as VMOD014-vetted evidence and the policy is reported as owing system reach; it is not silently treated as reached.
+
+**Consequences.**
+- VMOD018 does not read `on_fault` clauses. `component_obs` stays as it is; the ticket 01MB8V2D6C9N7C57Q63Y4NCZZM change is not made.
+- The VMOD018 rule page (`crates/grimble-bind/src/rules/vmod018.md`, embedded copy `crates/grimble/embedded/docs/reference/rules/VMOD018.md`) says so in "What it does": a test cited in an `on_fault` body is judged by VMOD014 only, and by the `system` reach rule when it exists.
+- A test pins it: an `on_fault` clause citing a test that never reaches any bound unit yields no VMOD018, with and without `reach = "component"`.
+- The system-level rule (VMOD021, not built) must define the fault target: the test drives a governed step to a fault (an injector call, a kill, a partition) and observes the policy's action; an injector it cannot read is Unresolved `fault-injection-opaque`, never a pass.
+
+**Implementation ticket sketch.** Task, crates grimble-bind, label no-story: pin the exclusion in `crates/grimble-bind/tests/it/vmod018.rs` and state it on the VMOD018 rule page (regenerate the embedded copy). Given a test cited only in an `on_fault` `verified_by` that never reaches any bound unit, When grimble check runs with reach = component, Then there is no VMOD018 finding and VMOD014 still fires for a non-test citation there.
