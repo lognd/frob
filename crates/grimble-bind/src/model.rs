@@ -1351,7 +1351,7 @@ fn member_entities(idx: &Index<'_>) -> Vec<(usize, String, grimble_model::ast::E
             let ClauseKind::What(w @ ClaimWhat::Where { depends, .. }) = &c.kind else {
                 continue;
             };
-            for (x, y) in grimble_model::member_pairs(idx, rec.file, w, c.span) {
+            for (x, y) in grimble_model::member_pairs(idx, (rec.file, &rec.ctx), w, c.span) {
                 let path = |full: &str| RefPath {
                     rooted: false,
                     segments: full.split('.').map(str::to_owned).collect(),

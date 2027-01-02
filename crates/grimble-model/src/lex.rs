@@ -612,8 +612,8 @@ impl Lexer<'_> {
         };
         look = end;
         let unit = self.src[unit_start..look].to_owned();
-        if unit == "else" || unit == "within" {
-            // `retry s max 2 else ...` / `max 3 within 30 s` (grmb-spec 12.5): never units.
+        if matches!(unit.as_str(), "else" | "within" | "and" | "or") {
+            // `retry s max 2 else ...` / `max 3 within 30 s` (grmb-spec 12.5), `attr n of A < 3 and ...`: never units.
             self.push(Tok::Number(number), start);
             return;
         }

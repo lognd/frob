@@ -1040,20 +1040,7 @@ fn flow_label_t(key: &str, l: &FlowLabel, sp: Span) -> (T, Place) {
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
 fn what_t(w: &ClaimWhat, sp: Span) -> T {
     match w {
-        ClaimWhat::Where {
-            depends,
-            subject,
-            object,
-            key,
-            cmp,
-            lhs,
-            rhs,
-            subject_iface,
-            object_iface,
-        } => {
-            let t = where_t(*depends, [subject, object, key, lhs, rhs], cmp.text(), sp);
-            bind_t(t, [subject_iface, object_iface], [subject, object])
-        }
+        ClaimWhat::Where { .. } => where_claim_t(w, sp),
         ClaimWhat::Depends(a, b) => apply(
             "depends",
             sp,
@@ -1139,6 +1126,38 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             ],
         ),
     }
+}
+
+/// The fold of a `where` claim: the legacy comparison, or the written expression.
+// frob:ticket 01MBASPG0AG43JNHT831WKPCW3
+fn where_claim_t(w: &ClaimWhat, sp: Span) -> T {
+    let ClaimWhat::Where {
+        depends,
+        subject,
+        object,
+        key,
+        cmp,
+        lhs,
+        rhs,
+        subject_iface,
+        object_iface,
+        expr,
+    } = w
+    else {
+        unreachable!("where_claim_t is only called on a where claim")
+    };
+    let written = expr.as_ref().map(|e| Ident {
+        text: e.written(),
+        raw: false,
+        span: e.span,
+    });
+    let t = where_t(
+        *depends,
+        [subject, object, written.as_ref().unwrap_or(key), lhs, rhs],
+        if expr.is_some() { "expr" } else { cmp.text() },
+        sp,
+    );
+    bind_t(t, [subject_iface, object_iface], [subject, object])
 }
 
 /// The `where` claim sentence: `[subject, object, key, lhs, rhs]` in written order.

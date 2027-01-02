@@ -117,7 +117,7 @@ impl Checker<'_> {
 
     /// Every interface `name` extends, directly or not; a cycle does not loop.
     // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
-    fn ancestors(&self, name: &str) -> BTreeSet<String> {
+    pub(super) fn ancestors(&self, name: &str) -> BTreeSet<String> {
         let mut seen = BTreeSet::new();
         let mut todo = vec![name.to_owned()];
         while let Some(n) = todo.pop() {
@@ -515,6 +515,7 @@ impl Checker<'_> {
                     key,
                     subject_iface,
                     object_iface,
+                    expr,
                     ..
                 }) = &c.kind
                 else {
@@ -524,7 +525,11 @@ impl Checker<'_> {
                     .into_iter()
                     .flatten()
                     .any(|i| binds.contains(&i.text));
-                if reads && keys.contains(&key.text.as_str()) {
+                let touches = expr.as_ref().map_or_else(
+                    || keys.contains(&key.text.as_str()),
+                    |e| e.keys().iter().any(|k| keys.contains(&k.as_str())),
+                );
+                if reads && touches {
                     found.push((rec.file, c.span, rec.full.clone()));
                 }
             }
@@ -704,6 +709,43 @@ impl Checker<'_> {
             .collect()
     }
 
+    /// DECL015: the bound interface does not declare the key the claim compares.
+    // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
+    fn key_not_declared(
+        &mut self,
+        file: usize,
+        claim: &str,
+        (var, i): (&Ident, &Ident),
+        (key, with_key): (&str, &[String]),
+        anchor: &str,
+    ) {
+        let says = format!(
+            "claim `{claim}` binds `{}` to {}, which does not declare `attr {}`",
+            var.text, i.text, key
+        );
+        let e = self
+            .load_error("DECL015", file, i.span, &says)
+            .map(|e| self.quote(e, file, i.span))
+            .map(|e| {
+                e.with(
+                    Label::Why,
+                    &format!(
+                        "a node of {} that has no `attr {}` could only be an undecided member",
+                        i.text, key
+                    ),
+                )
+                .with(
+                    Label::Fix,
+                    &format!(
+                        "bind `{}` to an interface that declares it: {}",
+                        var.text,
+                        with_key.join(", ")
+                    ),
+                )
+            });
+        self.raise_load(e, file, i.span, anchor);
+    }
+
     /// DECL015 and MDL006 for the variables of a `where` claim: a variable not bound to an interface, a bound name that is no
     /// interface, and a bound interface that does not declare the key (comptime.md 4, M16).
     // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
@@ -725,26 +767,47 @@ impl Checker<'_> {
             rhs,
             subject_iface,
             object_iface,
+            expr,
         } = w
         else {
             return;
         };
+        let read_keys: Vec<String> = expr
+            .as_ref()
+            .map(|e| e.keys().into_iter().collect())
+            .unwrap_or_default();
+        let key = &crate::ast::Ident {
+            text: expr.as_ref().map_or_else(
+                || key.text.clone(),
+                |_| read_keys.first().cloned().unwrap_or_default(),
+            ),
+            ..key.clone()
+        };
+        let read_vars = expr.as_ref().map(|e| e.read_variables());
         let with_key = self.interfaces_with_key(&key.text);
         let guess = with_key
             .first()
             .cloned()
             .unwrap_or_else(|| "node".to_owned());
         let sentence = |a: &str, b: &str| {
+            let cond = expr.as_ref().map_or_else(
+                || {
+                    format!(
+                        "attr {} of {} {} attr {} of {}",
+                        key.text,
+                        lhs.text,
+                        cmp.text(),
+                        key.text,
+                        rhs.text
+                    )
+                },
+                |e| e.written(),
+            );
             format!(
-                "never {}: {a} {} {}: {b} where attr {} of {} {} attr {} of {}",
+                "never {}: {a} {} {}: {b} where {cond}",
                 subject.text,
                 if *depends { "depends on" } else { "flows to" },
                 object.text,
-                key.text,
-                lhs.text,
-                cmp.text(),
-                key.text,
-                rhs.text
             )
         };
         let fixed =
@@ -753,7 +816,11 @@ impl Checker<'_> {
         let mut unbound: Vec<&str> = Vec::new();
         for (var, iface) in [(subject, subject_iface), (object, object_iface)] {
             match iface {
-                None => unbound.push(&var.text),
+                None => {
+                    if read_vars.as_ref().is_none_or(|r| r.contains(&var.text)) {
+                        unbound.push(&var.text);
+                    }
+                }
                 Some(i) if i.text == "node" => {}
                 Some(i) if !self.ifaces.contains_key(&i.text) => {
                     let says = format!(
@@ -763,34 +830,10 @@ impl Checker<'_> {
                     self.unknown_interface(file, i, &says, anchor);
                 }
                 Some(i) => {
-                    if with_key.contains(&i.text) || with_key.is_empty() {
+                    if expr.is_some() || with_key.contains(&i.text) || with_key.is_empty() {
                         continue;
                     }
-                    let says = format!(
-                        "claim `{claim}` binds `{}` to {}, which does not declare `attr {}`",
-                        var.text, i.text, key.text
-                    );
-                    let e = self
-                        .load_error("DECL015", file, i.span, &says)
-                        .map(|e| self.quote(e, file, i.span))
-                        .map(|e| {
-                            e.with(
-                                Label::Why,
-                                &format!(
-                                    "a node of {} that has no `attr {}` could only be an undecided member",
-                                    i.text, key.text
-                                ),
-                            )
-                            .with(
-                                Label::Fix,
-                                &format!(
-                                    "bind `{}` to an interface that declares it: {}",
-                                    var.text,
-                                    with_key.join(", ")
-                                ),
-                            )
-                        });
-                    self.raise_load(e, file, i.span, anchor);
+                    self.key_not_declared(file, claim, (var, i), (&key.text, &with_key), anchor);
                 }
             }
         }

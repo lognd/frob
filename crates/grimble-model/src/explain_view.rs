@@ -224,9 +224,22 @@ fn lower_claim(
             _ => None,
         });
         let (w, span) = found?;
-        let spec = crate::where_claim::Spec::of(w, span)?;
+        let spec = crate::where_claim::Spec::of(w, span, &rec.ctx)?;
+        let cond = spec.expr.map_or_else(
+            || {
+                format!(
+                    "attr {} of {} {} attr {} of {}",
+                    spec.key,
+                    spec.lhs,
+                    spec.cmp.text(),
+                    spec.key,
+                    spec.rhs
+                )
+            },
+            crate::ast::WhereExpr::written,
+        );
         let sentence = format!(
-            "never {}{} {} {}{} where attr {} of {} {} attr {} of {}",
+            "never {}{} {} {}{} where {cond}",
             spec.subject,
             spec.subject_iface
                 .map_or_else(String::new, |i| format!(": {i}")),
@@ -238,11 +251,6 @@ fn lower_claim(
             spec.object,
             spec.object_iface
                 .map_or_else(String::new, |i| format!(": {i}")),
-            spec.key,
-            spec.lhs,
-            spec.cmp.text(),
-            spec.key,
-            spec.rhs
         );
         let lowered = crate::where_claim::lower(&idx, rec.file, &spec);
         return Some((rec.full.clone(), sentence, spec.key.to_owned(), lowered));

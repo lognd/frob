@@ -402,6 +402,52 @@ impl CmpOp {
     }
 }
 
+// frob:ticket 01MBASPG0AG43JNHT831WKPCW3
+/// A condition of a `where` claim (comptime.md 2.4): `and`, `or`, `not`, comparisons, `in [..]`, `has attr K of V`, the
+/// reflections `name of`, `namespace of`, `kind of`, `V is I`, `attr K of V`, and constants.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct WhereExpr {
+    /// Where it is written.
+    pub span: Span,
+    /// What it is.
+    pub kind: ExprKind,
+}
+
+/// The forms of a [`WhereExpr`].
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum ExprKind {
+    /// `L or R`.
+    Or(Box<WhereExpr>, Box<WhereExpr>),
+    /// `L and R`.
+    And(Box<WhereExpr>, Box<WhereExpr>),
+    /// `not E`.
+    Not(Box<WhereExpr>),
+    /// `L < R`, `L <= R`, `L = R`, `L != R`.
+    Cmp(CmpOp, Box<WhereExpr>, Box<WhereExpr>),
+    /// `T in [A, B, ...]`.
+    In(Box<WhereExpr>, Vec<WhereExpr>),
+    /// `has attr K of V`.
+    Has(Ident, Ident),
+    /// `V is I`.
+    Is(Ident, Ident),
+    /// `attr K of V`.
+    Attr(Ident, Ident),
+    /// `name of V`: the last segment of the node's name.
+    Name(Ident),
+    /// `namespace of V`: the node's name without its last segment.
+    Namespace(Ident),
+    /// `kind of V`: the node's `kind`, or the empty string.
+    Kind(Ident),
+    /// A claim variable.
+    Var(Ident),
+    /// A node named by path.
+    Ref(RefPath),
+    /// A written constant.
+    Lit(Value),
+    /// `true` or `false`.
+    Bool(bool),
+}
+
 /// What a claim proposes.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum ClaimWhat {
@@ -436,6 +482,10 @@ pub enum ClaimWhat {
         subject_iface: Option<Ident>,
         /// The interface the object variable is bound to, `B: J`.
         object_iface: Option<Ident>,
+        // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
+        /// The condition, when it is more than one comparison of one key (comptime.md 2.4, CT4); `None` is the single
+        /// comparison the fields above hold. Then `key` is empty and `lhs` and `rhs` are the two variables.
+        expr: Option<Box<WhereExpr>>,
     },
     // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
     /// `G survives A, B;` or `G survives all but A, B;`: the goal or scenario `G` is met while each unit is out (the exact form: while any unit but the listed ones is out) (design-guarantees.md 6).

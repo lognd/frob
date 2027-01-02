@@ -528,19 +528,28 @@ pub fn clause_text(k: &ClauseKind) -> String {
             rhs,
             subject_iface,
             object_iface,
-        }) => format!(
-            "never {}{} {} {}{} where attr {} of {} {} attr {} of {}",
-            subject.text,
-            bound_text(subject_iface.as_ref()),
-            if *depends { "depends on" } else { "flows to" },
-            object.text,
-            bound_text(object_iface.as_ref()),
-            key.text,
-            lhs.text,
-            cmp.text(),
-            key.text,
-            rhs.text
-        ),
+            expr,
+        }) => {
+            let head = format!(
+                "never {}{} {} {}{}",
+                subject.text,
+                bound_text(subject_iface.as_ref()),
+                if *depends { "depends on" } else { "flows to" },
+                object.text,
+                bound_text(object_iface.as_ref()),
+            );
+            match expr {
+                Some(e) => format!("{head} where {}", e.written()),
+                None => format!(
+                    "{head} where attr {} of {} {} attr {} of {}",
+                    key.text,
+                    lhs.text,
+                    cmp.text(),
+                    key.text,
+                    rhs.text
+                ),
+            }
+        }
         ClauseKind::What(ClaimWhat::DependsVia(a, b, via)) => format!(
             "{} depends on {} only via {}",
             a.written(),

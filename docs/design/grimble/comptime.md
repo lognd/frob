@@ -1,6 +1,6 @@
 # Load-time evaluation: Zig-style comptime, declared attr types and interfaces for grimble
 
-> **Status:** draft | **Owner:** grimble | **Decisions:** D1 to D18 argued and decided here (section 9); section 13 is open | **Audience:** contributor | **Implementation:** partial (CT0 to CT3 built; CT4 to CT10 planned; section 11)
+> **Status:** draft | **Owner:** grimble | **Decisions:** D1 to D18 argued and decided here (section 9); section 13 is open | **Audience:** contributor | **Implementation:** partial (CT0 to CT4 built; CT5 to CT10 planned; section 11)
 
 One purpose: answer the owner's four questions about [claim-compaction.md](claim-compaction.md), each with evidence:
 
@@ -1039,7 +1039,7 @@ Each slice lands with its tests, its golden messages and its doc rows, and is us
 | CT1 | **Declarations.** (**built**, ticket 01MBAH824487KEMWJR9PFTD2RV) `declare attr`, the types of 3.2, ranges and string sets; every value checked (DECL002, DECL003, DECL004, DECL014, UNIT002 with the declaration); the std pack declares every key the std checker reads; `explain attrs [suggest]`; this repository's tracked `.grmb` files migrated in the same commit | `parse.rs`, `ast.rs`, `fmt.rs`, `keywords.rs`, a new `decl.rs`, `check.rs`, the std pack | goldens M1, M3, M9, M15, M17; U2, U3, U4, U5, U6 each have a test that now fails loudly; `grimble fmt --check` round-trips; the repository's own models load with no DECL error |
 | CT2 | **Interfaces.** (**built**, ticket 01MBAK7H2PZJG9H7VS5H9TF1R7) `interface`, supers, `optional`, `implements` in nodes and `extend node`; I1 to I7 (DECL010, DECL013, DECL016, DECL018, DECL019); `explain interface` | `parse.rs`, `decl.rs`, `check.rs`, `explain_view.rs` | goldens M2, M14, M19; a node that implements and lacks a member fails with every missing member listed; U1 has a test that fails loudly |
 | CT3 | **Interface-bound claims.** `never A: I rel B: J where <CC's one comparison>`; domain = implementers; DECL015 for the unbound form; CC's property test (Q1 to Q6) re-run with interfaces; this repository's and lithos's claims migrated | `where_claim.rs`, `fold.rs` | golden M16; the CC equivalence property holds with domain = implementers; lithos's member count stays 557 |
-| CT4 | **Expressions in `where`.** `and`, `or`, `not`, constants, `in`, several keys, reflection, `has` (DECL006, DECL017) | a new `expr.rs`, `where_claim.rs` | golden M12; property test: members equal the pairs for which a reference evaluator of the expression holds, over random models |
+| CT4 | **Expressions in `where`.** (**built**, ticket 01MBASPG0AG43JNHT831WKPCW3) `and`, `or`, `not`, constants, `in`, several keys, reflection, `has` (DECL006, DECL017) | a new `expr.rs`, `where_claim.rs` | golden M12; property test: members equal the pairs for which a reference evaluator of the expression holds, over random models |
 | CT5 | **One-variable and fixed-end families.** `never A: I uses ATOM [where]`, `never A: I depends on REF`; members `C[X]`; `accept ... on C[X]` | `where_claim.rs`, `claim_fold.rs`, `grimble-bind` (names only) | each member equals its hand-written `never X uses ATOM` twin (the Q1 to Q5 analogue); the fold groups `C[X]` members |
 | CT6 | **`fn`.** Signatures, `key<T>`, definition checking of bodies, calls against signatures (DECL001, DECL005, DECL007, DECL008, DECL009, DECL011, DECL012), EVAL002 with chains | `expr.rs`, `decl.rs` | goldens M5, M6, M7, M10, M11, M13, M18; a body type error is reported once at the body even with zero callers; a bad argument is reported at the call with no body frame |
 | CT7 | **`fail` rules.** Interpolation of bound names and values; EVAL003 | `expr.rs`, `check.rs` | golden M8; the witness named is the first in sorted order; a passing `fail` rule prints nothing |
@@ -1087,6 +1087,17 @@ Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then 
 - **DECL010 judges the listed interface's own members.** The members of its supers are judged when the node lists the super (DECL016 forces it), so each missing member is reported once, under the interface that declares it.
 - **Owed.** `gen` for the six new rule pages, the embedded docs and the rules README. No repository-wide `frob check` was run for this slice.
 
+### 11.4 CT4 as built, and the choices it made
+
+- **What is built.** The condition of a `where` claim is an expression: `or`, `and`, `not` (loosest to tightest), comparisons `<`, `<=`, `=`, `!=`, `T in [a, b]`, parentheses, and the terms `attr K of V`, `has attr K of V`, `V is I`, `name of V`, `namespace of V`, `kind of V`, a variable, a node path, and str, number, quantity, date and `true`/`false` constants. The members are the ordered pairs of distinct implementers for which the condition holds. `and` and `or` decide from the left, so a guarded read is never evaluated for a node that lacks the key. The AST is in `ast.rs` (`WhereExpr`), the parser in `parse/expr.rs`, the evaluator and the canonical spelling in `expr.rs`, the static checks in `check/where_expr.rs`.
+- **One comparison of one key keeps its shape.** `attr K of A op attr K of B` parses to the CT3 fields, so every CT3 model, fold, formatter output and `explain where` page is unchanged. Any other condition is the expression form. For: no migration. Against: two shapes in the AST. Chosen: keep both; a comparison of two different keys, which CT3 refused with MDL009, is now an expression, and the old `and`/`or` refusal is gone.
+- **DECL006.** Fires for a `where` that is not a bool, `and`, `or` or `not` over a non-bool, `<` or `<=` over a term that is not an int, number or quantity, and `=`, `!=` or `in` over types that cannot be compared (an int and a number may be). Each carries here, wants, got, fix and see. The check runs before lowering, so a typed-wrong condition yields no members and no cascade.
+- **DECL017.** A read `attr K of V` is sound when `V`'s bound interface, or one of its supers, declares `K` as a required member, or when a `has attr K of V` is known at the read. Known facts flow left to right: `and` hands the left side's true facts to the right, `or` hands it the left side's false facts, and `not` swaps the two. An unbound variable guarantees nothing. The fix line is the guarded form. An undeclared key is DECL002 (the CT1 message), an unresolved node path is MDL006, and a variable the head does not bind is MDL009 `where-shape`.
+- **Undecided stays undecided.** A read of a missing key that a guard did not exclude makes the member undecided rather than dropping it, as in CT3. With the static checks passing, this arises only for a node that is not checked against its interface.
+- **The M12 golden differs from the sample.** The doc's M12 needs `fn` (CT6). The golden built here is the same error for a `where` that is not a bool, with exact text in `tests/it/where_expr.rs`, beside one for DECL017. The `fn`-typed M12 waits for CT6.
+- **Deferred.** `in range` (only `in [list]` is built), `some`, `no` and `count` over nodes, arithmetic and `++`, and `fn` calls (CT6) are refused at parse with a message saying so. `>` and `>=` keep their near-miss message. Only `and`, `or`, `not`, `in`, `is` and `has` are new words, all contextual, so no LANGUAGE.md row is owed for them beyond the claim-form row.
+- **Not verified here.** `gen` is owed for the two new rule pages (DECL006, DECL017), so the embedded pages are stand-ins until it runs. No repository-wide `grimble check` was run for this slice.
+
 ## 12. Non-goals
 
 - No types as values, user-defined types, type aliases or type parameters (D1). `key<T>` and interface-bound variables are the only genericity.
@@ -1114,7 +1125,7 @@ Order: CT0 first, then CT1 and CT2 (each alone catches real silent cases). Then 
 
 ## 14. Edits owed to other pages
 
-Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages, the embedded docs and the rules README, for the four DECL rule structs CT1 added (11.2) and the six CT2 added (11.3).
+Status (2027-01-02): the doc-only edits below are made, each marked planned where the feature is unbuilt (the claim-compaction, grmb-items, grmb-rules, grl-spec and units-from-lithos pages, and the types-quartzite section 6 edits to this page). Owed: `gen` for the generated rule pages, the embedded docs and the rules README, for the four DECL rule structs CT1 added (11.2) the six CT2 added (11.3) and the two CT4 added (11.4).
 
 | Page | Edit |
 |---|---|

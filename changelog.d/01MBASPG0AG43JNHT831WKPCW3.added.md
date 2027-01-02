@@ -1,0 +1,1 @@
+A `where` claim takes a full condition: `and`, `or`, `not`, constants, `in [..]`, several keys, `name of`, `namespace of`, `kind of`, `has attr K of A` and `A is I`, for example `where has attr layer of A and attr layer of A < attr cap of B`. A condition of the wrong type is DECL006 and an unguarded read of an optional key is DECL017, each with here, wants, got and fix lines.

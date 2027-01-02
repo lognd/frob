@@ -16,10 +16,10 @@ use gob_walk::selector::SyntaxError;
 
 use crate::ast::{
     Atom, Attachments, Callback, ClaimWhat, Clause, ClauseKind, CmpOp, Direction, Entity,
-    EntityKind, Evidence, ExcKind, Exception, FileStatus, FlowLabel, FlowVerb, Forbid, ForbidArg,
-    ForbidExcept, GrantSlot, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May, ModuleDecl,
-    ModuleKind, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel, Spanned, TemplateExcuse,
-    TopException, Value, VersionHeader, Versioning,
+    EntityKind, Evidence, ExcKind, Exception, ExprKind, FileStatus, FlowLabel, FlowVerb, Forbid,
+    ForbidArg, ForbidExcept, GrantSlot, Header, Ident, Include, Item, KeyVal, Link, LinkKind, May,
+    ModuleDecl, ModuleKind, ParsedFile, Provides, QuantKey, Quantity, RefPath, Sel, Spanned,
+    TemplateExcuse, TopException, Value, VersionHeader, Versioning,
 };
 use crate::keywords::is_keyword;
 use crate::lex::{Comment, CommentKind, Punct, Tok, Token, lex};
@@ -122,6 +122,7 @@ pub const MAX_SELECTOR_NESTING: usize = 64;
 pub const SUPPORTED_MAJOR: &str = "2";
 
 mod declare;
+mod expr;
 mod interface;
 mod plan;
 
@@ -1731,44 +1732,46 @@ impl Parser<'_> {
             raw: false,
             span: p.span,
         };
-        let (lhs_key, lhs) = self.where_term()?;
-        let cmp = self.where_cmp()?;
-        let (rhs_key, rhs) = self.where_term()?;
-        if rhs_key.text != lhs_key.text {
-            self.diags.push(Diagnostic::new(
-                "MDL009",
-                rhs_key.span,
-                format!(
-                    "where-shape: a `where` claim compares one key on both sides, found `{}` and `{}`; see `grimble explain where`",
-                    lhs_key.text, rhs_key.text
-                ),
-            ));
+        let expr = self.where_expr()?;
+        if let Tok::Ident(w) = self.peek().tok.clone()
+            && let Some(msg) = crate::keywords::where_exception_message(&w)
+        {
+            return fail(self.peek().span, msg);
         }
-        if let Tok::Ident(w) = self.peek().tok.clone() {
-            if let Some(msg) = crate::keywords::where_exception_message(&w) {
-                return fail(self.peek().span, msg);
-            }
-            if w == "and" || w == "or" {
-                self.diags.push(Diagnostic::new(
-                    "MDL009",
-                    self.peek().span,
-                    "where-shape: a `where` claim has exactly one comparison, with no `and` or `or`; see `grimble explain where`",
-                ));
-                while !self.at_p(Punct::Semi) && !self.at_p(Punct::RBrace) && !self.at_eof() {
-                    self.bump();
-                }
-            }
+        let (subject, object) = (var(a), var(b));
+        // One comparison of one key between two variables keeps the fields of the original form (claim-compaction.md 4.1).
+        if let ExprKind::Cmp(cmp, l, r) = &expr.kind
+            && let (ExprKind::Attr(lk, lv), ExprKind::Attr(rk, rv)) = (&l.kind, &r.kind)
+            && lk.text == rk.text
+        {
+            return Ok(ClaimWhat::Where {
+                depends,
+                subject,
+                object,
+                key: lk.clone(),
+                cmp: *cmp,
+                lhs: lv.clone(),
+                rhs: rv.clone(),
+                subject_iface,
+                object_iface,
+                expr: None,
+            });
         }
         Ok(ClaimWhat::Where {
             depends,
-            subject: var(a),
-            object: var(b),
-            key: lhs_key,
-            cmp,
-            lhs,
-            rhs,
+            key: Ident {
+                text: String::new(),
+                raw: false,
+                span: expr.span,
+            },
+            cmp: CmpOp::Eq,
+            lhs: subject.clone(),
+            rhs: object.clone(),
+            subject,
+            object,
             subject_iface,
             object_iface,
+            expr: Some(Box::new(expr)),
         })
     }
 
@@ -1794,37 +1797,6 @@ impl Parser<'_> {
             return Ok(None);
         }
         Ok(Some(self.name("an interface name")?))
-    }
-
-    // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
-    /// One term of a `where` comparison: `attr KEY of VAR`. `A.layer`, `layer(A)` and `attr(A, layer)` are MDL000.
-    fn where_term(&mut self) -> PResult<(Ident, Ident)> {
-        let span = self.peek().span;
-        let near = |what: &str| {
-            fail(
-                span,
-                format!(
-                    "`{what}` is not a `where` term; write `attr KEY of VAR`, for example `attr layer of A`; see `grimble explain where`"
-                ),
-            )
-        };
-        if self.at_kw("attr") && !self.peek_n(1).tok.is_word() {
-            return near("attr(A, KEY)");
-        }
-        if !self.at_kw("attr") {
-            if self.peek().tok.is_word() && self.peek_n(1).tok == Tok::P(Punct::LParen) {
-                return near("layer(A)");
-            }
-            if self.peek().tok.is_word() && self.peek_n(1).tok == Tok::P(Punct::Dot) {
-                return near("A.layer");
-            }
-            return self.unexpected("`attr KEY of VAR`");
-        }
-        self.bump();
-        let key = self.any_ident("an attribute key")?;
-        self.expect_kw("of")?;
-        let var = self.any_ident("a variable")?;
-        Ok((key, var))
     }
 
     // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9

@@ -865,7 +865,7 @@ impl Checker<'_> {
     /// DECL002: the key is not declared.
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
     // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
-    fn undeclared(
+    pub(super) fn undeclared(
         &mut self,
         file: usize,
         owner: &str,

@@ -253,12 +253,8 @@ fn shape_mistakes_are_mdl009() {
             "between the two variables",
         ),
         (
-            "never A: layered depends on B: layered where attr layer of A <= attr rank of B;",
-            "one key on both sides",
-        ),
-        (
-            "never A: layered depends on B: layered where attr layer of A <= attr layer of B and attr layer of B <= attr layer of A;",
-            "exactly one comparison",
+            "never A: layered depends on B: layered where A is layered and C is layered;",
+            "is not a variable of this claim",
         ),
     ] {
         let m = model(NODES, &[], &format!("claim fence {{\n  {claim}\n}}\n"));

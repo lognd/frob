@@ -16,7 +16,7 @@ use crate::units::{Exact, Rational, builtin};
 impl<'a> Spec<'a> {
     // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
     /// The lowering's view of a `where` clause; `None` for any other claim sentence.
-    pub(crate) fn of(w: &'a ClaimWhat, span: Span) -> Option<Self> {
+    pub(crate) fn of(w: &'a ClaimWhat, span: Span, ctx: &'a [String]) -> Option<Self> {
         let ClaimWhat::Where {
             subject,
             object,
@@ -26,6 +26,7 @@ impl<'a> Spec<'a> {
             rhs,
             subject_iface,
             object_iface,
+            expr,
             ..
         } = w
         else {
@@ -40,6 +41,8 @@ impl<'a> Spec<'a> {
             rhs: &rhs.text,
             subject_iface: subject_iface.as_ref().map(|i| i.text.as_str()),
             object_iface: object_iface.as_ref().map(|i| i.text.as_str()),
+            expr: expr.as_deref(),
+            ctx,
             span,
         })
     }
@@ -63,6 +66,10 @@ pub(crate) struct Spec<'a> {
     pub subject_iface: Option<&'a str>,
     /// The interface the object variable is bound to.
     pub object_iface: Option<&'a str>,
+    /// The condition when it is an expression (comptime.md 2.4, CT4); `None` is the single comparison above.
+    pub expr: Option<&'a crate::ast::WhereExpr>,
+    /// The scope the claim is written in, for the node paths of an expression.
+    pub ctx: &'a [String],
     /// The claim's span (the anchor of a finding with no better place).
     pub span: Span,
 }
@@ -160,7 +167,7 @@ pub(crate) enum Clash {
 
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 /// The exact reading of a value, read once when the carrier is built.
-fn measure_of(v: &Value) -> Measure {
+pub(crate) fn measure_of(v: &Value) -> Measure {
     let base = |q: &crate::ast::Quantity| match q.to_base(builtin()) {
         Ok(e) => Measure::Exact(e, builtin().unit_kind(&q.unit).map(str::to_owned)),
         Err(crate::units::UnitError::Overflow(_)) => Measure::Overflow,
@@ -183,7 +190,7 @@ fn measure_of(v: &Value) -> Measure {
 }
 
 /// True for the one-capital-letter variables of 4.1.
-fn is_var(s: &str) -> bool {
+pub(crate) fn is_var(s: &str) -> bool {
     s.len() == 1 && s.bytes().all(|b| b.is_ascii_uppercase())
 }
 
@@ -211,7 +218,7 @@ fn shape_errors(spec: &Spec<'_>) -> Vec<String> {
 }
 
 /// A problem of a `where` claim, with the pointer to its explanation.
-fn problem(file: usize, span: Span, m: &str) -> Problem {
+pub(crate) fn problem(file: usize, span: Span, m: &str) -> Problem {
     Problem {
         file,
         span,
@@ -364,6 +371,9 @@ fn shape_failure(file: usize, spec: &Spec<'_>) -> Option<Lowered> {
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
 /// Lower a `where` claim against the loaded model.
 pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
+    if let Some(e) = spec.expr {
+        return lower_expr(idx, file, spec, e);
+    }
     if let Some(failed) = shape_failure(file, spec) {
         return failed;
     }
@@ -384,11 +394,104 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
     }
 }
 
+// frob:ticket 01MBASPG0AG43JNHT831WKPCW3
+/// The ordered pairs of distinct nodes of the bound interfaces (every node for an unbound variable) for which the
+/// condition holds or cannot be decided. A variable the head does not bind is `where-shape`, and there are no members.
+fn lower_expr(
+    idx: &Index<'_>,
+    file: usize,
+    spec: &Spec<'_>,
+    expr: &crate::ast::WhereExpr,
+) -> Lowered {
+    let mut problems = Vec::new();
+    for v in [spec.subject, spec.object] {
+        if !is_var(v) {
+            problems.push(format!(
+                "`{v}` is not a variable: write one capital letter, for example `never A depends on B where ...`"
+            ));
+        }
+    }
+    if spec.subject == spec.object {
+        problems.push("the two variables must differ".to_owned());
+    }
+    for v in expr.variables() {
+        if v != spec.subject && v != spec.object {
+            problems.push(format!(
+                "`{v}` is not a variable of this claim; the condition may name `{}` and `{}`",
+                spec.subject, spec.object
+            ));
+        }
+    }
+    if !problems.is_empty() {
+        return Lowered {
+            members: Vec::new(),
+            problems: problems
+                .into_iter()
+                .map(|m| problem(file, spec.span, &format!("where-shape: {m}")))
+                .collect(),
+            domain: Vec::new(),
+        };
+    }
+    let (subj, obj) = pair_sets(idx, spec);
+    let all = all_nodes(idx);
+    let eval = crate::expr::Eval::new(idx, spec.ctx, (spec.subject, spec.object), expr);
+    let mut members = Vec::new();
+    for x in subj.as_ref().unwrap_or(&all) {
+        for y in obj.as_ref().unwrap_or(&all) {
+            if x == y {
+                continue;
+            }
+            let undecided = match eval.holds(expr, (x.as_str(), y.as_str())) {
+                Ok(false) => continue,
+                Ok(true) => None,
+                Err(why) => Some(why),
+            };
+            members.push(Member {
+                ends: (x.clone(), y.clone()),
+                note: format!("where {}", expr.written()),
+                undecided,
+            });
+        }
+    }
+    let mut problems = Vec::new();
+    if members.is_empty() {
+        problems.push(problem(
+            file,
+            spec.span,
+            &format!(
+                "where-vacuous: no two nodes satisfy `{}`; the claim says nothing",
+                expr.written()
+            ),
+        ));
+    }
+    Lowered {
+        members,
+        problems,
+        domain: Vec::new(),
+    }
+}
+
+/// The nodes each variable ranges over: the implementers of its interface, `None` for an unbound variable.
+fn pair_sets(
+    idx: &Index<'_>,
+    spec: &Spec<'_>,
+) -> (Option<BTreeSet<String>>, Option<BTreeSet<String>>) {
+    (
+        spec.subject_iface.map(|i| implementers(idx, i)),
+        spec.object_iface.map(|i| implementers(idx, i)),
+    )
+}
+
+/// The full name of every node.
+fn all_nodes(idx: &Index<'_>) -> BTreeSet<String> {
+    implementers(idx, "node")
+}
+
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 /// Whether the comparison holds between the left and right values. Two measures compare exactly after scaling, and only
 /// within one dimension and kind; anything else is a `Clash`, never `false`. `=` and `!=` on values that are not numbers
 /// compare the printed text.
-fn compare(cmp: CmpOp, l: &Carrier, r: &Carrier) -> Result<bool, Clash> {
+pub(crate) fn compare(cmp: CmpOp, l: &Carrier, r: &Carrier) -> Result<bool, Clash> {
     match (&l.measure, &r.measure) {
         (Measure::Missing, _) => Err(Clash::Missing(true)),
         (_, Measure::Missing) => Err(Clash::Missing(false)),
@@ -433,15 +536,19 @@ fn read_order<'a>(spec: &Spec<'_>, x: &'a Carrier, y: &'a Carrier) -> (&'a Carri
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 /// The CLAIM003 reason of a comparison that cannot be decided: what is wrong, and where, what is wanted, what was got, the
 /// fix and the page.
-fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -> String {
+pub(crate) fn clash_message(
+    (key, cmp): (&str, &str),
+    (l, r): (&Carrier, &Carrier),
+    clash: &Clash,
+) -> String {
     let side = |left: bool| if left { l } else { r };
     let (head, wants, fix) = match clash {
         Clash::NotNumber(left) => (
             format!(
                 "attr-undecided: `attr {}` of `{}` is not a number, so `{}` cannot be decided",
-                spec.key,
+                key,
                 side(*left).full,
-                spec.cmp.text()
+                cmp
             ),
             "a number or a quantity on both sides",
             "write a number or a quantity, for example `attr K = 5s`",
@@ -450,8 +557,8 @@ fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -
             format!(
                 "attr-undecided: `{}` implements the bound interface but does not set `attr {}`, so `{}` cannot be decided",
                 side(*left).full,
-                spec.key,
-                spec.cmp.text()
+                key,
+                cmp
             ),
             "`attr KEY` set on both nodes",
             "set the key on that node, or bind the claim to an interface whose nodes all set it",
@@ -459,7 +566,7 @@ fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -
         Clash::Overflow(left) => (
             format!(
                 "attr-undecided: `attr {}` of `{}` does not fit exact arithmetic",
-                spec.key,
+                key,
                 side(*left).full
             ),
             "a value within about 10^38 in base units",
@@ -468,10 +575,7 @@ fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -
         Clash::Dimension => (
             format!(
                 "attr-undecided: `attr {}` of `{}` and of `{}` differ in dimension, so `{}` is not decided",
-                spec.key,
-                l.full,
-                r.full,
-                spec.cmp.text()
+                key, l.full, r.full, cmp
             ),
             "one dimension on both sides",
             "write both values in one dimension, for example both in seconds",
@@ -479,22 +583,26 @@ fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -
         Clash::Kind => (
             format!(
                 "attr-undecided: `attr {}` of `{}` and of `{}` differ in kind, so `{}` is not decided",
-                spec.key,
-                l.full,
-                r.full,
-                spec.cmp.text()
+                key, l.full, r.full, cmp
             ),
             "one kind on both sides",
             "write both values in units of one kind",
         ),
     };
+    report(
+        &head,
+        &format!(
+            "`{}` is {} and `{}` is {}",
+            l.full, l.printed, r.full, r.printed
+        ),
+        (wants, &got_text(l, r), fix),
+    )
+}
+
+/// An undecided member's reason in the checker's fixed order: what is wrong, here, wants, got, fix, see.
+pub(crate) fn report(head: &str, here: &str, (wants, got, fix): (&str, &str, &str)) -> String {
     format!(
-        "{head}\n  here: `{}` is {} and `{}` is {}\n  wants: {wants}\n  got: {}\n  fix: {fix}\n  see: `grimble explain where`",
-        l.full,
-        l.printed,
-        r.full,
-        r.printed,
-        got_text(l, r)
+        "{head}\n  here: {here}\n  wants: {wants}\n  got: {got}\n  fix: {fix}\n  see: `grimble explain where`"
     )
 }
 
@@ -537,7 +645,9 @@ fn members(
             if verdict == Ok(false) {
                 continue;
             }
-            let undecided = verdict.err().map(|c| clash_message(spec, (l, r), &c));
+            let undecided = verdict
+                .err()
+                .map(|c| clash_message((spec.key, spec.cmp.text()), (l, r), &c));
             out.push(Member {
                 ends: (x.full.clone(), y.full.clone()),
                 note: format!(
@@ -560,11 +670,11 @@ fn members(
 #[must_use]
 pub fn member_pairs(
     idx: &Index<'_>,
-    file: usize,
+    (file, ctx): (usize, &[String]),
     w: &ClaimWhat,
     span: Span,
 ) -> Vec<(String, String)> {
-    let Some(spec) = Spec::of(w, span) else {
+    let Some(spec) = Spec::of(w, span, ctx) else {
         return Vec::new();
     };
     lower(idx, file, &spec)
@@ -591,6 +701,15 @@ pub(crate) fn root_of(
             .position(|r| r.entity.kind == EntityKind::Node && r.full == full)
     };
     let carrier = |n: usize| domain.iter().find(|c| c.full == idx.entities[n].full);
+    let by_expr = spec.expr.map(|e| {
+        let (subj, obj) = pair_sets(idx, spec);
+        (
+            e,
+            subj,
+            obj,
+            crate::expr::Eval::new(idx, spec.ctx, (spec.subject, spec.object), e),
+        )
+    });
     let mut at = node(ends.0)?;
     let to = node(ends.1)?;
     for name in crate::claim::flow_path(idx, graph, at, to)? {
@@ -607,6 +726,14 @@ pub(crate) fn root_of(
         );
         let next = if tail == at { head } else { tail };
         let not_down = match (carrier(at), carrier(next)) {
+            _ if by_expr.is_some() => by_expr.as_ref().is_none_or(|(e, subj, obj, eval)| {
+                let (a, b) = (&idx.entities[at].full, &idx.entities[next].full);
+                let inside = |set: &Option<BTreeSet<String>>, n: &String| {
+                    set.as_ref().is_none_or(|s| s.contains(n))
+                };
+                !(inside(subj, a) && inside(obj, b))
+                    || eval.holds(e, (a.as_str(), b.as_str())) != Ok(false)
+            }),
             (Some(from_c), Some(to_c)) => {
                 let (lhs, rhs) = read_order(spec, from_c, to_c);
                 compare(spec.cmp, lhs, rhs) != Ok(false)
@@ -667,7 +794,7 @@ pub fn accept_target(
             AcceptTarget::Plain
         };
     };
-    let pairs = member_pairs(idx, rec.file, w, span);
+    let pairs = member_pairs(idx, (rec.file, &rec.ctx), w, span);
     let names = || {
         pairs
             .iter()

@@ -499,6 +499,7 @@ fn alias_table(root: &LoadedRoot) -> (crate::units::UnitTable, Vec<crate::unit_a
 
 mod decl;
 mod interface;
+mod where_expr;
 pub use decl::attrs_page;
 pub use interface::interface_page;
 
@@ -3046,11 +3047,14 @@ impl<'a> Checker<'a> {
     /// member with the verdict of its hand-written twin. The parent's verdict is the conjunction (Q2).
     fn where_members(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, span: Span, anchor: &str) {
         let (ClaimWhat::Where { depends, .. }, Some(spec)) =
-            (w, crate::where_claim::Spec::of(w, span))
+            (w, crate::where_claim::Spec::of(w, span, &rec.ctx))
         else {
             return;
         };
         self.claim_binding(rec.file, &rec.full, w, span, anchor);
+        if !self.where_expr_sound((rec.file, &rec.ctx), &rec.full, w, anchor) {
+            return;
+        }
         let low = crate::where_claim::lower(&self.idx, rec.file, &spec);
         for p in low.problems {
             self.raise("MDL009", None, p.file, p.span, p.message, anchor);
