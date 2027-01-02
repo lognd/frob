@@ -5,10 +5,10 @@ type = "task"
 category = "todo"
 priority = "medium"
 points = 5
-parent = "01M5XNHDQCQBE228DR8FZ3G6WK"
+parent = "01MBA7A9P1Q02Z4HSJ6VBSPS86"
 reporter = "lognd"
 created = "2027-01-01T22:15:47Z"
-updated = "2027-01-01T22:15:47Z"
+updated = "2027-01-02T03:33:01Z"
 
 [[acceptance]]
 text = "Given an accept on C[X, Y] of a where claim, when the check runs, then only the finding for that pair is silenced and the other members still report."
