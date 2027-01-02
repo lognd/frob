@@ -9,6 +9,8 @@
 #               offset   optional exact rational (`273.15`, `"1/3"`): value in def units = magnitude * scale + offset
 #               pi       optional, must be 0 (regolith's pi exponent; a row with pi != 0 is refused at load)
 #               prefixes "none" (default), "si", "binary" or "si,binary"
+#               count    optional, `true` on a base row that counts things (req, msg): two dimensions that differ only
+#                        in count bases are UNIT010, not UNIT002
 #               kind     optional kind name (see [[kind]]); a unit row of one dimension may carry a kind
 # A def may name only rows above it, so the table is acyclic. A duplicate symbol is an error.
 # A whole symbol wins over a prefix split (`min` is never milli-in, `d` is the day).
@@ -120,18 +122,22 @@ prefixes = "si,binary"
 [[unit]]
 symbol = "req"
 base = "req"
+count = true
 
 [[unit]]
 symbol = "msg"
 base = "msg"
+count = true
 
 [[unit]]
 symbol = "evt"
 base = "evt"
+count = true
 
 [[unit]]
 symbol = "op"
 base = "op"
+count = true
 
 # Derived.
 [[unit]]

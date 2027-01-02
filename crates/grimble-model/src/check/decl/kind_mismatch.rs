@@ -1,0 +1,88 @@
+//! UNIT011 (types-quartzite.md slice QZ6): a quantity of the declared dimension whose unit has another kind
+//! than the declared `[U]<KIND>` (`5s`, a duration, against `[s]<instant>`). Kinds separate quantities of one
+//! dimension, so grimble never converts between them.
+
+// frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
+
+use crate::ast::{AttrType, Quantity};
+use crate::load_time::Label;
+use crate::units::UnitTable;
+
+use super::{Checker, Decl};
+
+/// The declared kind when `q` is of another kind, and the kind of `q`.
+// frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
+pub(super) fn kind_clash<'t>(
+    decl: &'t Decl,
+    q: &Quantity,
+    table: &'t UnitTable,
+) -> Option<(&'t str, &'t str)> {
+    let AttrType::Unit(_, Some(want)) = &decl.ty else {
+        return None;
+    };
+    if !table.kind_names().contains(&want.as_str()) {
+        return None; // DECL001, raised at the declaration
+    }
+    let got = table.unit_kind(&q.unit)?;
+    (got != want).then_some((want.as_str(), got))
+}
+
+/// `a duration`, `an instant`.
+fn a_kind(kind: &str) -> String {
+    let an = kind.starts_with(['a', 'e', 'i', 'o', 'u']);
+    format!("{} {kind}", if an { "an" } else { "a" })
+}
+
+impl Checker<'_> {
+    /// UNIT011 for attr `name` of `owner` given `q`, of kind `got` where `want` is declared.
+    // frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
+    pub(super) fn kind_error(
+        &mut self,
+        file: usize,
+        (owner, name): (&str, &str),
+        (decl, q): (&Decl, &Quantity),
+        anchor: &str,
+    ) {
+        let table = self.table.clone();
+        let Some((want, got)) = kind_clash(decl, q, &table) else {
+            return;
+        };
+        let written = format!("{}{}", q.number, q.unit);
+        let says = format!(
+            "attr `{name}` of {owner} is {}, but its declared type is {}",
+            a_kind(got),
+            a_kind(want)
+        );
+        let wants = format!(
+            "a value of kind `{want}`, declared {}: `{}`",
+            self.where_declared(decl),
+            Self::declared_text(decl)
+        );
+        let fix = format!(
+            "if `{written}` is the right value, declare the kind it has: `declare attr {name}: {}<{got}>;`",
+            match &decl.ty {
+                AttrType::Unit(u, _) => u.as_str(),
+                _ => "[s]",
+            }
+        );
+        let e = self
+            .load_error("UNIT011", file, q.span, &says)
+            .map(|e| self.quote(e, file, q.span))
+            .map(|e| {
+                e.with(Label::Wants, &wants)
+                    .with(Label::Got, &format!("`{written}`, of kind `{got}`"))
+                    .with(
+                        Label::Why,
+                        "a kind keeps quantities of one dimension apart (a duration is an amount, an instant a position), so grimble never converts between kinds",
+                    )
+                    .with(Label::Fix, &fix)
+                    .with(
+                        Label::Or,
+                        &format!(
+                            "if the declaration is right, write a quantity whose unit is of kind `{want}`"
+                        ),
+                    )
+            });
+        self.raise_load(e, file, q.span, anchor);
+    }
+}

@@ -20,6 +20,8 @@ use crate::units::{Rational, UnitTable};
 
 use super::Checker;
 
+mod count_base;
+mod kind_mismatch;
 mod quantity_type;
 mod range;
 
@@ -167,6 +169,8 @@ pub(super) enum Verdict {
     },
     /// A quantity of the wrong dimension.
     Dimension,
+    /// A quantity of the declared dimension whose unit has another kind than the declared one.
+    Kind,
 }
 
 /// A value in words: `a string`, `a number with a fraction`, `a bare word`.
@@ -432,7 +436,8 @@ fn constraint(decl: &Decl, v: &Value, table: &UnitTable) -> Verdict {
     }
 }
 
-/// A quantity against a declared unit or metric: the dimension, then the range.
+/// A quantity against a declared unit or metric: the dimension, the kind, then the range.
+// frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
 fn unit_of(decl: &Decl, q: &Quantity, table: &UnitTable) -> Verdict {
     if q.unit.is_empty() {
         return if accepts_bare(decl, table) {
@@ -457,6 +462,9 @@ fn unit_of(decl: &Decl, q: &Quantity, table: &UnitTable) -> Verdict {
     };
     if !fits {
         return Verdict::Dimension;
+    }
+    if kind_mismatch::kind_clash(decl, q, table).is_some() {
+        return Verdict::Kind;
     }
     constraint(decl, &Value::Quantity(q.clone()), table)
 }
@@ -740,6 +748,7 @@ impl Checker<'_> {
     }
 
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
+    // frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
     /// Judges one written `attr KEY [= VALUE];` against the declared type. `owner` reads the node `a.b`.
     pub(super) fn declared_attr(
         &mut self,
@@ -811,12 +820,19 @@ impl Checker<'_> {
                 };
                 self.dimension_error(file, owner, name, &decl, q, anchor);
             }
+            Verdict::Kind => {
+                let Some(Value::Quantity(q)) = v else {
+                    return;
+                };
+                self.kind_error(file, (owner, name), (&decl, q), anchor);
+            }
         }
     }
 
     /// UNIT002 with the declaration: the quantity is of another dimension than the declared type.
     // frob:ticket 01MBAH824487KEMWJR9PFTD2RV
     // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
+    // frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
     fn dimension_error(
         &mut self,
         file: usize,
@@ -867,6 +883,15 @@ impl Checker<'_> {
             },
             |m| m.example.clone(),
         );
+        if let Some(diff) = table.count_difference(&want_dim, &got.dim) {
+            let clash = count_base::CountClash {
+                want: &want_dim,
+                got: &got.dim,
+                want_unit: &unit_ex,
+            };
+            self.count_base_error(file, (owner, name), (decl, q), (&clash, &diff), anchor);
+            return;
+        }
         let got_line = format!(
             "{}{}, a quantity of dimension {}, not of dimension {}",
             q.number,

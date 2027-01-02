@@ -1,0 +1,1 @@
+grimble: a quantity that differs from its declared or metric dimension only in count bases (msg/s against req/s) is UNIT010 and a quantity of another kind than its declared [U]<KIND> is UNIT011, both in here/wants/got/fix/see form; the unit table marks count bases with count = true.

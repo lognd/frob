@@ -368,6 +368,8 @@ pub struct Metric {
 #[derive(Debug, Clone)]
 pub struct UnitTable {
     bases: Vec<String>,
+    /// The base symbols that count things (`req`, `msg`), marked `count = true` in the core table.
+    counts: Vec<String>,
     rows: BTreeMap<String, Row>,
     metrics: BTreeMap<String, Metric>,
     kinds: BTreeMap<String, Kind>,
@@ -489,6 +491,7 @@ impl UnitTable {
     pub fn load(core: &str, fragments: &[&str]) -> Result<Self, UnitError> {
         let mut t = Self {
             bases: Vec::new(),
+            counts: Vec::new(),
             rows: BTreeMap::new(),
             metrics: BTreeMap::new(),
             kinds: BTreeMap::new(),
@@ -633,7 +636,12 @@ impl UnitTable {
             };
             let (dim, scale) = match (str_field(u, "base")?, str_field(u, "def")?) {
                 (Some(_), _) if !core => return Err(UnitError::BaseRowInFragment(sym)),
-                (Some(b), None) => (self.new_base(b), scale),
+                (Some(b), None) => {
+                    if u.get("count").and_then(toml::Value::as_bool) == Some(true) {
+                        self.counts.push(b.to_string());
+                    }
+                    (self.new_base(b), scale)
+                }
                 (None, Some(d)) => {
                     let (dim, s) = self.eval_def(d)?;
                     (
@@ -870,6 +878,24 @@ impl UnitTable {
                 }
             }
         }
+    }
+
+    /// The count bases (`req`, `msg`) in which `a` and `b` differ when they differ in nothing else, else `None`.
+    /// Two dimensions that differ only this way are UNIT010 (no conversion), never UNIT002.
+    // frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
+    #[must_use]
+    pub fn count_difference(&self, a: &Dimension, b: &Dimension) -> Option<Vec<&str>> {
+        let mut differing = Vec::new();
+        for ((base, x), y) in self.bases.iter().zip(a.exponents()).zip(b.exponents()) {
+            if x == y {
+                continue;
+            }
+            if !self.counts.contains(base) {
+                return None;
+            }
+            differing.push(base.as_str());
+        }
+        (!differing.is_empty()).then_some(differing)
     }
 
     /// The base symbols in dimension-vector order.
@@ -1221,6 +1247,24 @@ mod tests {
                 proptest::prop_assert_eq!(x.exact_cmp(x), Ordering::Equal);
             }
         }
+    }
+
+    // frob:tests crates/grimble-model/src/units.rs::UnitTable.count_difference
+    #[test]
+    fn count_difference_names_only_count_bases() {
+        let t = builtin();
+        let dim = |u: &str| t.resolve(u).unwrap().dim;
+        assert_eq!(
+            t.count_difference(&dim("req/s"), &dim("msg/s")),
+            Some(vec!["req", "msg"])
+        );
+        assert_eq!(t.count_difference(&dim("req/s"), &dim("req/s")), None);
+        assert_eq!(t.count_difference(&dim("req/s"), &dim("B/s")), None);
+        assert_eq!(t.count_difference(&dim("s"), &dim("MiB")), None);
+        assert_eq!(
+            t.count_difference(&dim("s"), &dim("req*s")),
+            Some(vec!["req"])
+        );
     }
 
     #[test]

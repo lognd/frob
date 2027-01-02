@@ -1097,6 +1097,7 @@ impl<'a> Checker<'a> {
 
     // frob:ticket 01MA302FRPP5933YJJK8P6DJ1F
     // frob:ticket 01MA302GTR90HTBSVJ6A70Q0VR
+    // frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
     fn quantity(
         &mut self,
         rec: &EntityRec<'_>,
@@ -1113,8 +1114,33 @@ impl<'a> Checker<'a> {
             if i.rule == "UNIT002" && what.starts_with("`attr ") {
                 return;
             }
-            self.raise(i.rule, None, rec.file, i.span, i.message, anchor);
+            let message = if i.rule == "UNIT010" {
+                self.with_flow_line(q, &i.message)
+            } else {
+                i.message
+            };
+            self.raise(i.rule, None, rec.file, i.span, message, anchor);
         }
+    }
+
+    /// The UNIT010 message with an `or:` line naming a flow of the same dimension, or saying to declare one.
+    // frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
+    fn with_flow_line(&mut self, q: &Quantity, message: &str) -> String {
+        let found = match self.table.resolve(&q.unit) {
+            Ok(r) => self.flow_of_dimension(&r.dim),
+            Err(_) => None,
+        };
+        let or = match found {
+            Some(f) => format!(
+                "this model has a flow of that dimension, `{}` ({}); bound that flow instead",
+                f.flow, f.place
+            ),
+            None => format!(
+                "if the limit is on what `{}` counts, declare a flow whose rate is in it and bound that flow",
+                crate::unit_expr::unbracket(&q.unit)
+            ),
+        };
+        message.replacen("\n  see:", &format!("\n  or: {or}\n  see:"), 1)
     }
 
     /// UNIT005 for a compound unit written without brackets; true when it fired.

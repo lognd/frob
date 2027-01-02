@@ -14,7 +14,7 @@ use crate::units::{Dimension, Metric, UnitError, UnitTable, builtin};
 /// One unit finding about a quantity: the rule, where, and the message.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub struct QuantityIssue {
-    /// `UNIT001`, `UNIT002`, `UNIT003` or `UNIT004`.
+    /// `UNIT001`, `UNIT002`, `UNIT003`, `UNIT004` or `UNIT010`.
     pub rule: &'static str,
     /// The span of the quantity.
     pub span: Span,
@@ -81,10 +81,49 @@ pub fn quantity_issue(
     if metric.accepts.contains(&r.dim) {
         return overflow();
     }
+    if let Some(diff) = metric
+        .accepts
+        .iter()
+        .find_map(|a| table.count_difference(a, &r.dim))
+    {
+        return Some(issue(
+            "UNIT010",
+            count_mismatch_message(q, metric, (what, &diff), &r.dim, table),
+        ));
+    }
     Some(issue(
         "UNIT002",
         dimension_mismatch_message(q, metric, what, &r.dim, table),
     ))
+}
+
+/// The UNIT010 message: `q` differs from the metric's dimension only in the count bases `diff`. The caller
+/// may add an `or:` line before `see:`.
+// frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
+fn count_mismatch_message(
+    q: &Quantity,
+    metric: &Metric,
+    (what, diff): (&str, &[&str]),
+    found: &Dimension,
+    table: &UnitTable,
+) -> String {
+    let base = metric.example.as_str();
+    let eg = if base == "1" {
+        q.number.clone()
+    } else {
+        crate::unit_expr::glue(&q.number, base)
+    };
+    format!(
+        "{what} is given `{}`, which counts {} where a {} does not, and nothing converts one into the other\n  wants: a {} quantity ({}), such as `{eg}`\n  got: `{}`, of dimension {}\n  why: {} are count bases, and grimble never assumes one count is another\n  fix: write `{eg}`\n  see: `frob explain UNIT010`",
+        quantity_text(q),
+        diff.join(", "),
+        metric.noun,
+        table.class(&metric.dim),
+        table.describe(&metric.dim),
+        quantity_text(q),
+        table.describe(found),
+        diff.join(" and "),
+    )
 }
 
 /// The UNIT002 message: `q` is the wrong dimension for `metric`, with an example that fits.
