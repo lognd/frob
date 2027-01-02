@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble.toml [history] section: window, max_files_per_commit, max_units, fix_scopes_ignored"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given a grimble.toml with [history] window = 500, when grimble check reads the history window, then at most 500 transactions are read; given no [history] section, then behaviour is unchanged; given window = 0, then the check fails with a config error"]
+body = "Standalone: T1 leftover of docs/design/shared/smell-litmus-research.md; no open parent ticket"
+at = "2027-01-02T02:48:39Z"
+actor = "lognd"
+rev = 1
