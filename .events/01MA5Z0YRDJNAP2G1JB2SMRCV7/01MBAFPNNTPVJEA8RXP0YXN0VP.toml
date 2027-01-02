@@ -1,0 +1,83 @@
+kind = "evidence"
+accepts = [1]
+captured_at = "2027-01-02T05:58:37Z"
+digest = "3bbaca9448b73db5a97a055bb4d30c667a2cd4d6c926e0743d49c3d4365b5c69"
+exit_code = 0
+head = "68c3a46e8575ace6e00c51c946fef606712f28d5"
+inline = '''
+   Compiling windows-sys v0.61.2
+   Compiling syn v2.0.119
+   Compiling tracing-attributes v0.1.31
+   Compiling tracing v0.1.44
+   Compiling serde v1.0.230
+   Compiling serde_json v1.0.157
+   Compiling gob-path v0.533.13 (<worktree>\crates\gob-path)
+   Compiling winapi-util v0.1.11
+   Compiling same-file v1.0.6
+   Compiling walkdir v2.5.0
+   Compiling bstr v1.13.1
+   Compiling toml_datetime v1.1.1+spec-1.1.0
+   Compiling schemars v1.2.2
+   Compiling tempfile v3.27.0
+   Compiling globset v0.4.21
+   Compiling serde_spanned v1.1.1
+   Compiling toml v1.1.6+spec-1.1.0
+   Compiling ignore v0.4.33
+   Compiling gob-fs v0.533.13 (<worktree>\crates\gob-fs)
+   Compiling gob-caps v0.533.13 (<worktree>\crates\gob-caps)
+   Compiling anstyle-wincon v3.0.11
+   Compiling gob-walk v0.533.13 (<worktree>\crates\gob-walk)
+   Compiling anstyle-query v1.1.5
+   Compiling anstream v1.0.0
+   Compiling gob-ir v0.533.13 (<worktree>\crates\gob-ir)
+   Compiling gob-macros v0.533.13 (<worktree>\crates\gob-macros)
+   Compiling gob-languages v0.533.13 (<worktree>\crates\gob-languages)
+   Compiling tracing-serde v0.2.0
+   Compiling nu-ansi-term v0.50.3
+   Compiling smallvec v1.16.2
+   Compiling tracing-subscriber v0.3.23
+   Compiling gob-rules v0.533.13 (<worktree>\crates\gob-rules)
+   Compiling indexmap v2.14.2
+   Compiling clap_builder v4.6.7
+   Compiling toml_edit v0.25.15+spec-1.1.0
+   Compiling gob-log v0.533.13 (<worktree>\crates\gob-log)
+   Compiling gob-lock v0.533.13 (<worktree>\crates\gob-lock)
+   Compiling gob-exec v0.533.13 (<worktree>\crates\gob-exec)
+   Compiling gob-serve v0.533.13 (<worktree>\crates\gob-serve)
+   Compiling gob-config v0.533.13 (<worktree>\crates\gob-config)
+   Compiling gob-time v0.533.13 (<worktree>\crates\gob-time)
+   Compiling clap v4.6.7
+   Compiling gob-diagnostics v0.533.13 (<worktree>\crates\gob-diagnostics)
+   Compiling gob-term v0.533.13 (<worktree>\crates\gob-term)
+   Compiling gob-cli v0.533.13 (<worktree>\crates\gob-cli)
+    Finished `test` profile [unoptimized] target(s) in 49.18s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID f66ec7d9-e780-47db-ad4d-d9db913e0143 with nextest profile: default
+    Starting 14 tests across 2 binaries (189 tests skipped)
+        PASS [   0.021s] gob-cli::it walk::a_product_without_a_next_verb_has_a_dead_front_door
+        PASS [   0.030s] gob-cli walk::tests::a_chain_that_reaches_next_has_no_cycle
+        PASS [   0.035s] gob-cli walk::tests::an_allowlist_line_needs_four_fields_a_known_gap_and_a_reason
+        PASS [   0.036s] gob-cli::it walk::a_trail_that_reaches_next_has_no_gap
+        PASS [   0.039s] gob-cli walk::tests::every_gap_word_round_trips
+        PASS [   0.042s] gob-cli::it walk::a_listed_gap_that_is_gone_must_be_deleted
+        PASS [   0.063s] gob-cli walk::tests::a_chain_that_cycles_names_the_cycle_only
+        PASS [   0.067s] gob-cli::it walk::a_usage_error_without_its_example_is_a_usage_gap
+        PASS [   0.071s] gob-cli::it walk::a_listed_gap_is_no_problem
+        PASS [   0.080s] gob-cli::it walk::a_verb_that_takes_hyphenated_words_still_shows_its_usage_error
+        PASS [   0.092s] gob-cli::it walk::a_cycle_without_next_is_a_loop_gap_on_each_member
+        PASS [   0.094s] gob-cli::it walk::a_page_with_no_next_line_is_a_dead_end
+        PASS [   0.078s] gob-cli::it walk::an_unlisted_gap_is_a_walk_problem
+        PASS [   0.070s] gob-cli::it walk::the_shipped_allowlist_is_well_formed
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.101s] 14 tests run: 14 passed, 189 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p gob-cli walk::"
+size = 3639
+status = "measured"
+test_count = 14
+tests_digest = "aea53e5c88d645cc26a2c2bac3edbfa49ec9ecb607196db118fa655b7b31088a"
+at = "2027-01-02T05:58:37Z"
+actor = "lognd"
+rev = 1
