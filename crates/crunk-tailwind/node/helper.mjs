@@ -250,6 +250,21 @@ async function diffV4Theme(require, css, base) {
   return theme;
 }
 
+/** The runner for each request mode. */
+const RUNNERS = {
+  v3: runV3,
+  v4: runV4,
+  "v3-theme": runV3Theme,
+  "v4-theme": runV4Theme,
+};
+
+/** The JSON response for `request`: exactly one runner per mode, an in-band error for an unknown one. */
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+async function respond(request) {
+  const runner = Object.hasOwn(RUNNERS, request.mode) ? RUNNERS[request.mode] : null;
+  return runner ? runner(request) : { ok: false, error: `unknown mode: ${request.mode}` };
+}
+
 async function main() {
   let request;
   try {
@@ -261,19 +276,7 @@ async function main() {
   }
 
   try {
-    // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-    // frob:accept COH002 because="request entry point: the mode selects exactly one runner and one JSON reply, so the dispatch and the reply stay together"
-    if (request.mode === "v3") {
-      emit(await runV3(request));
-    } else if (request.mode === "v4") {
-      emit(await runV4(request));
-    } else if (request.mode === "v3-theme") {
-      emit(await runV3Theme(request));
-    } else if (request.mode === "v4-theme") {
-      emit(await runV4Theme(request));
-    } else {
-      emit({ ok: false, error: `unknown mode: ${request.mode}` });
-    }
+    emit(await respond(request));
   } catch (err) {
     logError(`helper.mjs: ${request.mode} failed: ${err.stack ?? err}`);
     emit({ ok: false, error: `${err.name}: ${err.message}` });

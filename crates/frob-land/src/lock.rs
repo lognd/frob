@@ -784,8 +784,41 @@ fn takeover_step(judged: u32, since: Duration, current: u32) -> Takeover {
     }
 }
 
+/// Carry out `step` for a takeover of `judged` while `pid` is in the sidecar: wait, forget the judgement, or replace the lock file.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
+fn apply_takeover(
+    step: Takeover,
+    judged: u32,
+    pid: u32,
+    (path, sidecar): (&Path, &Path),
+    file: File,
+    taken_over: &mut Option<(u32, Instant)>,
+) -> Result<File, LandError> {
+    match step {
+        Takeover::Wait => {}
+        Takeover::Forget => {
+            tracing::info!(
+                judged,
+                now = pid,
+                "the judged holder is gone and another holds the lock; takeover dropped"
+            );
+            *taken_over = None;
+        }
+        Takeover::Replace => {
+            tracing::warn!(
+                pid,
+                "stale holder still pins the lock; replacing the lock file"
+            );
+            *taken_over = None;
+            return replace_lock(path, sidecar, &file);
+        }
+    }
+    Ok(file)
+}
+
 /// Judge the current holder; terminate a stale one and, when it still pins the lock, replace the lock file.
 // frob:ticket 01M936G84P44950ZZ24Z8NT3D4
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn judge_holder(
     path: &Path,
     sidecar: &Path,
@@ -803,28 +836,8 @@ fn judge_holder(
     // Saturating: `FROB_LAND_STALL_SECS=18446744073709551615` must not overflow the doubling.
     let stale = alive && !busy && Duration::from_secs(idle) >= opts.stall_after.saturating_mul(2);
     if let Some((judged, at)) = *taken_over {
-        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-        // frob:accept COH002 because="lock takeover: the staleness decision and the replacement must interleave under the lock"
-        match takeover_step(judged, at.elapsed(), record.pid) {
-            Takeover::Wait => {}
-            Takeover::Forget => {
-                tracing::info!(
-                    judged,
-                    now = record.pid,
-                    "the judged holder is gone and another holds the lock; takeover dropped"
-                );
-                *taken_over = None;
-            }
-            Takeover::Replace => {
-                tracing::warn!(
-                    pid = record.pid,
-                    "stale holder still pins the lock; replacing the lock file"
-                );
-                *taken_over = None;
-                return replace_lock(path, sidecar, &file);
-            }
-        }
-        return Ok(file);
+        let step = takeover_step(judged, at.elapsed(), record.pid);
+        return apply_takeover(step, judged, record.pid, (path, sidecar), file, taken_over);
     }
     if !alive {
         tracing::warn!(pid = record.pid, stage = %record.stage, "land lock holder is dead but the lock is pinned; taking over");
@@ -855,19 +868,18 @@ fn judge_holder(
 /// Replace the lock file with a fresh inode so a pinned old one no longer blocks; only when `file` is still the one at `path`.
 ///
 /// Off Unix there is no cheap file identity, so nothing is removed (a waiter could delete a lock another waiter just took); the terminated holder's lock dies with its handle.
+// frob:ticket 01MA0G56B6WESXD6NHGY64FP7G
 fn replace_lock(path: &Path, sidecar: &Path, file: &File) -> Result<File, LandError> {
     #[cfg(unix)]
     {
         // Move the file aside first, then compare identity on the moved file: a lock a
         // racing waiter created at `path` after our check is never the one deleted.
         let grave = path.with_extension(format!("stale-{}", std::process::id()));
-        // frob:ticket 01M99MK2ZV40C4EKQ0QR1F0XYW
-        // frob:accept COH002 because="lock takeover renames the stale lock aside and reopens it, so rename and reopen must stay sequential under the lock"
-        if std::fs::rename(path, &grave).is_err() {
-            return open_lock(path);
-        }
-        let ours = grave_is_ours(&grave, file);
-        retire_grave(path, sidecar, &grave, ours);
+        // A failed rename leaves nothing to retire: the lock is reopened either way.
+        let _ = std::fs::rename(path, &grave).map(|()| {
+            let ours = grave_is_ours(&grave, file);
+            retire_grave(path, sidecar, &grave, ours);
+        });
     }
     #[cfg(not(unix))]
     let _ = (file, sidecar);
