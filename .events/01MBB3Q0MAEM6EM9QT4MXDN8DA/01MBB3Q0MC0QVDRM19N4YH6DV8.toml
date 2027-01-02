@@ -1,0 +1,12 @@
+kind = "create"
+title = "De-duplicate the generated rule-stub impls with a repo_noop! macro"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+acceptance = ["Given the shipped dup_min_tokens, when the dup work-budget test runs, then the cost is under the 800M ceiling"]
+body = "Standalone: Keep the DUP001 work budget honest by removing duplicated rule-stub source instead of raising the ceiling"
+at = "2027-01-02T11:49:13Z"
+actor = "lognd"
+rev = 1
