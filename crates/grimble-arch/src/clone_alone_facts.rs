@@ -201,4 +201,16 @@ mod tests {
         let toks = tokens("fn f(a: i64) -> i64;", false);
         assert!(body_end(&toks, 0).is_none());
     }
+
+    // frob:tests crates/grimble-arch/src/clone_alone_facts.rs::clone_alone_facts
+    #[test]
+    fn a_zero_floor_or_no_changed_file_gives_no_facts() {
+        let graph = SymbolGraph::default();
+        let none = |_: &str| None;
+        let changed: BTreeSet<String> = ["a.rs".to_owned()].into();
+        let off = clone_alone_facts(&graph, &none, &none, 0, &changed);
+        assert!(off.units.is_empty());
+        let unchanged = clone_alone_facts(&graph, &none, &none, 25, &BTreeSet::new());
+        assert!(unchanged.units.is_empty());
+    }
 }

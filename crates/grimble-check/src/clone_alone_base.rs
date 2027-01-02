@@ -32,3 +32,58 @@ pub fn base_reader(root: &Path, rev: &str) -> impl Fn(&str) -> Option<String> {
         String::from_utf8(bytes).ok()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Run git in `dir`, panicking on failure.
+    fn git(dir: &Path, args: &[&str]) {
+        let st = std::process::Command::new("git")
+            .args([
+                "-c",
+                "user.name=t",
+                "-c",
+                "user.email=t@t",
+                "-c",
+                "commit.gpgsign=false",
+            ])
+            .args(args)
+            .current_dir(dir)
+            .status()
+            .expect("git");
+        assert!(st.success(), "git {args:?}");
+    }
+
+    /// A repo with one commit holding `a.txt` and a second commit that rewrites it.
+    fn repo() -> tempfile::TempDir {
+        let dir = tempfile::tempdir().expect("tempdir");
+        git(dir.path(), &["init", "-q", "-b", "main"]);
+        std::fs::write(dir.path().join("a.txt"), "old\n").expect("write");
+        git(dir.path(), &["add", "."]);
+        git(dir.path(), &["commit", "-q", "-m", "one"]);
+        git(dir.path(), &["branch", "base"]);
+        std::fs::write(dir.path().join("a.txt"), "new\n").expect("write");
+        git(dir.path(), &["commit", "-q", "-am", "two"]);
+        dir
+    }
+
+    // frob:tests crates/grimble-check/src/clone_alone_base.rs::base_rev
+    #[test]
+    fn no_base_ref_or_an_unknown_one_gives_no_revision() {
+        let dir = repo();
+        assert_eq!(base_rev(dir.path(), None), None);
+        assert_eq!(base_rev(dir.path(), Some("no-such-ref")), None);
+    }
+
+    // frob:tests crates/grimble-check/src/clone_alone_base.rs::base_rev
+    // frob:tests crates/grimble-check/src/clone_alone_base.rs::base_reader
+    #[test]
+    fn the_reader_sees_the_file_as_it_was_at_the_merge_base() {
+        let dir = repo();
+        let rev = base_rev(dir.path(), Some("base")).expect("merge base");
+        let read = base_reader(dir.path(), &rev);
+        assert_eq!(read("a.txt").as_deref(), Some("old\n"));
+        assert_eq!(read("missing.txt"), None);
+    }
+}
