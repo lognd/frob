@@ -5,6 +5,6 @@ node a : trusted { clearance Secret;
   owns "a/**" | "b/**" & !"c/**";
   owns ("a/**" | "b/**") & lang(rust);
   owns kind(function, method) & attr(vis = "pub");
-  owns "x/**" & attr(timeout <= 30 s) & !attr(deprecated);
+  owns "x/**" & attr(timeout <= 30s) & !attr(deprecated);
   surface !"private/**" | lang(python);
 }

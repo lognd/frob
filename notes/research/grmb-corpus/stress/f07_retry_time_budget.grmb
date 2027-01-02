@@ -11,4 +11,4 @@
 // NOT EXPRESSIBLE (open questions: docs/design/grmb-spec.md 19)
 //   nothing since cycle 1 (this was gap G3)
 
-scenario pay { u.pays => { declined => retry max 3 within 30 s; ok => end ok; } }
+scenario pay { u.pays => { declined => retry max 3 within 30s; ok => end ok; } }

@@ -153,7 +153,7 @@ fn a_string_set_admits_its_members_only() {
 fn m3_a_quantity_of_the_wrong_dimension_is_unit002_with_its_declaration() {
     let body = format!(
         "declare attr timeout: [s];\n{}",
-        node("  attr timeout = 5 KiB;\n")
+        node("  attr timeout = 5KiB;\n")
     );
     let m = one(&body, "UNIT002");
     assert!(m.contains("declared at design/model.grmb:3:"), "{m}");
@@ -162,16 +162,16 @@ fn m3_a_quantity_of_the_wrong_dimension_is_unit002_with_its_declaration() {
 // frob:tests crates/grimble-model/src/check/decl.rs::Checker.declared_attr
 #[test]
 fn a_std_metric_key_keeps_its_dimension_and_unit002_fires() {
-    let m = one(&node("  attr delay = 5 MiB;\n"), "UNIT002");
+    let m = one(&node("  attr delay = 5MiB;\n"), "UNIT002");
     assert!(m.contains("std"), "{m}");
-    assert!(run(&node("  attr delay = 5 s;\n")).is_empty());
+    assert!(run(&node("  attr delay = 5s;\n")).is_empty());
 }
 
 // frob:tests crates/grimble-model/src/check/decl.rs::Checker.collect_declarations
 #[test]
 fn a_quantity_bound_of_another_dimension_is_unit002() {
     assert_eq!(
-        codes("declare attr t: [s] in 1 KiB..=2 KiB;\n"),
+        codes("declare attr t: [s] in 1KiB..=2KiB;\n"),
         ["UNIT002", "UNIT002"]
     );
 }
@@ -239,7 +239,7 @@ fn malformed_declarations_are_parse_errors() {
 fn explain_attrs_lists_declared_keys_and_suggests_the_missing_ones() {
     let text = format!(
         "{HEAD}declare attr layer: int in 0..=8;\n{}",
-        node("  attr tmo = 5 s;\n  attr layer = 1;\n")
+        node("  attr tmo = 5s;\n  attr layer = 1;\n")
     );
     let model = ModelFiles::new().with_file("design/model.grmb", text.as_bytes());
     let plain = explain_view::attrs(&model, false).join("\n");

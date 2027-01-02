@@ -15,19 +15,19 @@ node low : foreign { clearance Public;
 
 flow f1 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 flow f2 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 flow f3 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 flow f4 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// the receiver owns the check
 boundary ok_own endorse f1 : foreign -> trusted via "src/b/auth.py::verify";

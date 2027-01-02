@@ -317,7 +317,7 @@ fn sinks(node: &Entity) -> bool {
         .any(|g| matches!(g.atom.as_str(), "fs" | "fs.write" | "log" | "log.write"))
 }
 
-/// The quantity written as `30 d`, `30d` or `30`.
+/// The quantity written as `30d` or `30`.
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 fn parse_quantity(text: &str) -> Quantity {
     let split = text
@@ -523,7 +523,7 @@ fn no_erasure(model: &Model, label: &str, rows: &[&RestRow], out: &mut Output) {
         "FLOW013",
         Severity::Error,
         format!(
-            "no-erasure: `{label}` rests in {} and no scenario erases it. Write `erases {label} everywhere within 30 d;` on the scenario that closes an account, or stop the label with a `declassify` boundary. Run `grimble explain rest {label}` and `grimble explain FLOW013`.",
+            "no-erasure: `{label}` rests in {} and no scenario erases it. Write `erases {label} everywhere within 30d;` on the scenario that closes an account, or stop the label with a `declassify` boundary. Run `grimble explain rest {label}` and `grimble explain FLOW013`.",
             places.join(", ")
         ),
         &format!("model|no-erasure|{label}"),

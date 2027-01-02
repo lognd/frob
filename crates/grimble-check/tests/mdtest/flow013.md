@@ -23,7 +23,7 @@ Data that is copied into a search index, a queue or a vendor outlives the reques
 
 ## Remedy
 
-Run `grimble explain rest LABEL` to see each resting node and the flow that brought the label there. Write `erases Pii everywhere within 30 d;` on the scenario that closes an account, or stop the label with `boundary b declassify FLOW : Pii -> Public;` on the flow that should not carry it.
+Run `grimble explain rest LABEL` to see each resting node and the flow that brought the label there. Write `erases Pii everywhere within 30d;` on the scenario that closes an account, or stop the label with `boundary b declassify FLOW : Pii -> Public;` on the flow that should not carry it.
 
 ## Examples
 
@@ -64,7 +64,7 @@ system s {
   goal u { attr dimension = action; close; }
   step u.go;
   scenario sc satisfies u.close {
-    erases Pii everywhere within 30 d;
+    erases Pii everywhere within 30d;
     u.go -> end ok;
   }
 }

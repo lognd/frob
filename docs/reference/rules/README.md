@@ -833,6 +833,7 @@
 | [UNIT006](UNIT006.md) | unit-instant-in-duration-position | error | manual | P+ | false | A date is written where a duration is expected, or a duration where a date is expected. |
 | [UNIT007](UNIT007.md) | unit-metric-unregistered | error | manual | P+ | false | A `bound` names a metric that has no registered dimension. |
 | [UNIT008](UNIT008.md) | unit-alias-collision | error | manual | P+ | false | A unit alias collides with a table symbol, is declared twice, or never resolves. |
+| [UNIT013](UNIT013.md) | unit-detached | error | manual | P+ | false | A space separates a number from its unit. |
 
 ## UNITY
 

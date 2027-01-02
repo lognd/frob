@@ -1,0 +1,10 @@
+# a space between a number and its unit is UNIT013 (the quantity still loads); a bare compound
+# also earns UNIT005; the three attrs are undeclared (DECL002), which is not under test
+error: DECL002
+error: DECL002
+error: DECL002
+error: UNIT005
+error: UNIT013
+error: UNIT013
+error: UNIT013
+error: UNIT013

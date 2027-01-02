@@ -19,11 +19,23 @@ pub fn unbracket(unit: &str) -> &str {
         .unwrap_or(unit)
 }
 
-/// True when the unit is written bare (not bracketed) and needs the bracket form: it has a `*`,
-/// a `^`, a group, or more than one `/`.
-// frob:ticket 01MA302JQ19H270KM894ZBTHW0
+/// True when the unit is written bare (not bracketed) and is a compound: it has a `/`, a `*`, a
+/// `^` or a group. Every compound is bracketed (types-quartzite Q2, rule UNIT005).
+// frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
 pub fn is_bare_compound(unit: &str) -> bool {
-    !unit.starts_with('[') && (unit.contains(['*', '^', '(']) || unit.matches('/').count() > 1)
+    !unit.starts_with('[') && unit.contains(OPS)
+}
+
+/// The glued literal for `number` and `unit`: `30s`, `99.9%`, `100[req/s]`. A single unit is
+/// glued bare (`30[s]` prints `30s`); a compound, bracketed or not as written, prints bracketed.
+// frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
+pub fn glue(number: &str, unit: &str) -> String {
+    let inner = unbracket(unit);
+    if inner.contains(OPS) {
+        format!("{number}[{inner}]")
+    } else {
+        format!("{number}{inner}")
+    }
 }
 
 /// True when the (unbracketed) text has any operator.
@@ -147,16 +159,30 @@ mod tests {
         assert_eq!(unbracket("req/s"), "req/s");
     }
 
-    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
     #[test]
-    fn bare_compound_is_beyond_one_slash() {
-        assert!(!is_bare_compound("req/s"));
-        assert!(!is_bare_compound("%/d"));
-        assert!(!is_bare_compound("[KiB/req/s]"));
+    fn every_bare_compound_needs_brackets() {
+        assert!(is_bare_compound("req/s"));
+        assert!(is_bare_compound("%/d"));
         assert!(is_bare_compound("KiB/req/s"));
         assert!(is_bare_compound("req*s"));
         assert!(is_bare_compound("s^2"));
         assert!(is_bare_compound("KiB/(req*s)"));
+        assert!(!is_bare_compound("[req/s]"));
+        assert!(!is_bare_compound("[KiB/req/s]"));
+        assert!(!is_bare_compound("s"));
+        assert!(!is_bare_compound("%"));
+    }
+
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
+    #[test]
+    fn glue_prints_single_units_bare_and_compounds_bracketed() {
+        assert_eq!(glue("30", "s"), "30s");
+        assert_eq!(glue("30", "[s]"), "30s");
+        assert_eq!(glue("99.9", "%"), "99.9%");
+        assert_eq!(glue("100", "[req/s]"), "100[req/s]");
+        assert_eq!(glue("100", "req/s"), "100[req/s]");
+        assert_eq!(glue("3", "KiB/(req*s)"), "3[KiB/(req*s)]");
     }
 
     // frob:ticket 01MA302JQ19H270KM894ZBTHW0

@@ -103,7 +103,7 @@ node store : trusted {
 }
 flow save : app writes store {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 EOF
 grimble fmt --check || test $? -eq 1
@@ -166,7 +166,7 @@ node store : trusted {
 
 flow save : app writes store {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 
 /// only the scrubbed copy of the secret leaves
@@ -295,7 +295,7 @@ node store : trusted {
 }
 flow save : app writes store {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 '@
 grimble fmt --check   # exit 1 here means "would change"; that is expected

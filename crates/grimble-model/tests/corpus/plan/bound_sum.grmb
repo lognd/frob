@@ -10,8 +10,8 @@ goal customer { attr dimension = action;
   pay { verified_by "tests/e2e/pay.spec.ts"; }
 }
 
-step customer.lands { attr delay = 300 ms; }
-step customer.pays { attr delay = 1200 ms; }
+step customer.lands { attr delay = 300ms; }
+step customer.pays { attr delay = 1200ms; }
 step customer.waits;
 
 scenario fast satisfies customer.pay {
@@ -22,6 +22,6 @@ scenario slow satisfies customer.pay {
   customer.lands -> customer.waits -> end ok;
 }
 
-claim within { bound latency s.fast <= 2 s; }
-claim over { bound latency s.fast <= 1400 ms; }
-claim undeclared { bound latency s.slow <= 2 s; }
+claim within { bound latency s.fast <= 2s; }
+claim over { bound latency s.fast <= 1400ms; }
+claim undeclared { bound latency s.slow <= 2s; }

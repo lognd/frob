@@ -31,9 +31,9 @@ Rename the alias to a name that is not a table symbol (`sprint`, `rps`), keep on
 ```grmb expect=fire file=design/model.grmb
 grimble = "2";
 module m;
-unit s = 14 d;
+unit s = 14d;
 node a : trusted {
-  attr t = 3 s;
+  attr t = 3s;
 }
 ```
 
@@ -45,7 +45,7 @@ module m;
 unit a = b;
 unit b = a;
 node n : trusted {
-  attr t = 3 a;
+  attr t = 3a;
 }
 ```
 
@@ -55,8 +55,8 @@ node n : trusted {
 grimble = "2";
 module m;
 unit rps = req/s;
-unit sprint = 14 d;
+unit sprint = 14d;
 node a : trusted {
-  attr t = 5 rps;
+  attr t = 5rps;
 }
 ```

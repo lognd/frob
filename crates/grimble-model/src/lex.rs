@@ -578,6 +578,7 @@ impl Lexer<'_> {
         let unit_start = look;
         if let Some((end, text)) = self.bracket_unit(look) {
             self.pos = end;
+            self.detached(start, unit_start, end, &number, &text);
             self.push(Tok::Quantity { number, unit: text }, start);
             return;
         }
@@ -593,7 +594,25 @@ impl Lexer<'_> {
             return;
         }
         self.pos = look;
+        self.detached(start, unit_start, look, &number, &unit);
         self.push(Tok::Quantity { number, unit }, start);
+    }
+
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
+    /// UNIT013 when blanks separate the number (ending at the unit's start) from its unit: the
+    /// quantity still lexes, so the rest of the file is judged, and the fix is the glued form.
+    fn detached(&mut self, start: usize, unit_start: usize, end: usize, number: &str, unit: &str) {
+        if unit_start == start + number.len() {
+            return;
+        }
+        let written = &self.src[start..end];
+        let fix = crate::unit_expr::glue(number, unit);
+        let msg = format!(
+            "`{written}` has a space between the number and its unit\n  here: `{written}`\n  wants: the unit glued to its number (`30s`), or a compound in brackets right after it (`100[req/s]`)\n  got: `{written}`, where `{unit}` would read as a separate name\n  fix: write `{fix}`, or run `grimble fmt`, which glues every spaced quantity\n  see: `frob explain UNIT013`"
+        );
+        self.out
+            .diags
+            .push(Diagnostic::new("UNIT013", Span::new(start, end), msg));
     }
 
     // frob:ticket 01MA302JQ19H270KM894ZBTHW0
@@ -813,7 +832,7 @@ mod tests {
     #[test]
     fn quantities_dates_and_strings() {
         assert_eq!(
-            toks("30 s 5req/s 15 %/d 2026-12-01 \"a\\n\\u{e9}\""),
+            toks("30s 5req/s 15%/d 2026-12-01 \"a\\n\\u{e9}\""),
             vec![
                 Tok::Quantity {
                     number: "30".into(),
@@ -841,12 +860,54 @@ mod tests {
             Tok::Quantity { unit, .. } => unit,
             t => panic!("{t:?}"),
         };
-        assert_eq!(unit("5 [req/s]"), "[req/s]");
         assert_eq!(unit("5[req/s]"), "[req/s]");
-        assert_eq!(unit("3 [ KiB / (req * s) ]"), "[KiB/(req*s)]");
-        assert_eq!(unit("3 KiB/req/s"), "KiB/req/s");
-        assert_eq!(unit("3 req*s"), "req*s");
-        assert_eq!(unit("3 s^2"), "s^2");
+        assert_eq!(unit("3[ KiB / (req * s) ]"), "[KiB/(req*s)]");
+        assert_eq!(unit("3KiB/req/s"), "KiB/req/s");
+        assert_eq!(unit("3req*s"), "req*s");
+        assert_eq!(unit("3s^2"), "s^2");
+    }
+
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
+    #[test]
+    fn a_glued_quantity_raises_no_unit013() {
+        for src in ["30s", "5[req/s]", "99.9%", "5MiB"] {
+            let l = lex(src);
+            assert!(l.diags.is_empty(), "{src}: {:?}", l.diags);
+        }
+    }
+
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
+    #[test]
+    fn a_spaced_quantity_is_unit013_with_the_glued_fix() {
+        for (src, fix) in [
+            ("30 s", "30s"),
+            ("5 [req/s]", "5[req/s]"),
+            ("5 req/s", "5[req/s]"),
+            ("15 %", "15%"),
+        ] {
+            let l = lex(src);
+            assert_eq!(l.diags.len(), 1, "{src}: {:?}", l.diags);
+            let d = &l.diags[0];
+            assert_eq!(d.rule, "UNIT013");
+            assert_eq!(d.span, Span::new(0, src.len()));
+            for part in ["here:", "wants:", "got:", "fix:", "see:"] {
+                assert!(d.message.contains(part), "{src}: {}", d.message);
+            }
+            assert!(
+                d.message.contains(&format!("write `{fix}`")),
+                "{}",
+                d.message
+            );
+            assert!(matches!(l.tokens[0].tok, Tok::Quantity { .. }));
+        }
+    }
+
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
+    #[test]
+    fn a_number_before_else_or_within_is_not_a_unit() {
+        for src in ["max 3 else", "max 3 within"] {
+            assert!(lex(src).diags.is_empty(), "{src}");
+        }
     }
 
     // frob:ticket 01MA302JQ19H270KM894ZBTHW0

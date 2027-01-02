@@ -1,4 +1,4 @@
-//! Model-file unit aliases: `unit rps = req/s;`, `unit krps = 1000 req/s;` (units rank 7).
+//! Model-file unit aliases: `unit rps = req/s;`, `unit krps = 1000[req/s];` (units rank 7).
 //!
 //! An alias names a unit expression with an optional exact scale. It adds no dimension: the
 //! row it makes has the dimension of its right side. Aliases may name earlier or later aliases;
@@ -83,8 +83,9 @@ fn resolve_alias(table: &UnitTable, d: &Decl<'_>) -> Result<(Resolved, Option<St
         issue(
             "UNIT004",
             format!(
-                "`unit {} = {n} {}` does not fit exact arithmetic",
-                a.name.text, a.unit
+                "`unit {} = {}` does not fit exact arithmetic",
+                a.name.text,
+                crate::unit_expr::glue(n, &a.unit)
             ),
         )
     };
@@ -335,7 +336,7 @@ mod tests {
     fn collect_finds_every_alias_in_source_order() {
         let parsed = crate::parse::parse_file(
             "m.grmb",
-            b"grimble = \"2\";\nmodule m;\nunit rps = req/s;\nunit sprint = 14 d;\n",
+            b"grimble = \"2\";\nmodule m;\nunit rps = req/s;\nunit sprint = 14d;\n",
         );
         let mut out = Vec::new();
         collect(0, &parsed.items, &mut out);

@@ -100,11 +100,7 @@ fn preprocess(src: &str) -> String {
             let end = l[i..].find(';').map_or(l.len(), |j| i + j);
             l.replace_range(i..end, "verified_by \"tests/x.py::t\"");
         }
-        for pat in [
-            " within 3 s",
-            " within 5 s",
-            " assuming spring_return_valve",
-        ] {
+        for pat in [" within 3s", " within 5s", " assuming spring_return_valve"] {
             l = l.replace(pat, "");
         }
         out.push_str(&l);
@@ -150,7 +146,7 @@ fn terminal_evidence_never_uses_and_survives_parse() {
 #[test]
 fn goal_bound_parses_and_a_renamed_metric_is_refused() {
     let d = clean(&format!(
-        "{HEAD}system s {{\n  goal g {{\n    v {{ bound latency <= 200 ms; }}\n  }}\n}}\n"
+        "{HEAD}system s {{\n  goal g {{\n    v {{ bound latency <= 200ms; }}\n  }}\n}}\n"
     ));
     assert!(d.contains("Bound"), "{d}");
     let p = parse(&format!(

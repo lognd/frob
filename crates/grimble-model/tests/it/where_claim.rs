@@ -463,32 +463,24 @@ fn pair(la: &str, lb: &str, cmp: &str) -> Vec<(String, String, String)> {
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 #[test]
 fn a_thousand_milliseconds_equal_one_second() {
-    let got = pair("1000 ms", "1 s", "=");
+    let got = pair("1000ms", "1s", "=");
     assert_eq!(got.len(), 1, "{got:?}");
-    assert!(
-        got[0].2.contains("attr layer 1000 ms = 1 s"),
-        "{}",
-        got[0].2
-    );
-    assert!(pair("1000 ms", "1 s", "!=").is_empty());
-    assert!(pair("1000 ms", "2 s", "=").is_empty());
-    assert_eq!(pair("1000 ms", "2 s", "!=").len(), 1);
+    assert!(got[0].2.contains("attr layer 1000ms = 1s"), "{}", got[0].2);
+    assert!(pair("1000ms", "1s", "!=").is_empty());
+    assert!(pair("1000ms", "2s", "=").is_empty());
+    assert_eq!(pair("1000ms", "2s", "!=").len(), 1);
 }
 
 // frob:tests crates/grimble-model/src/where_claim.rs::compare
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 #[test]
 fn orders_compare_quantities_exactly_in_mixed_units() {
-    assert_eq!(pair("1 s", "1500 ms", "<").len(), 1);
-    assert!(pair("2 s", "1500 ms", "<").is_empty());
-    assert_eq!(pair("1000 ms", "1 s", "<=").len(), 1);
-    assert!(pair("1000 ms", "1 s", "<").is_empty());
-    assert_eq!(pair("1 KiB", "1025 B", "<").len(), 1);
-    let m = model(
-        &[("a", "1 s"), ("b", "2 s")],
-        &[("a", "b")],
-        &cmp_claim("<="),
-    );
+    assert_eq!(pair("1s", "1500ms", "<").len(), 1);
+    assert!(pair("2s", "1500ms", "<").is_empty());
+    assert_eq!(pair("1000ms", "1s", "<=").len(), 1);
+    assert!(pair("1000ms", "1s", "<").is_empty());
+    assert_eq!(pair("1KiB", "1025B", "<").len(), 1);
+    let m = model(&[("a", "1s"), ("b", "2s")], &[("a", "b")], &cmp_claim("<="));
     assert!(findings(&m, "MDL009").is_empty());
 }
 
@@ -513,7 +505,7 @@ fn a_decimal_is_compared_exactly_and_kept_as_written() {
 #[test]
 fn a_dimension_clash_keeps_the_member_undecided_in_here_wants_got_fix_see_form() {
     for cmp in ["=", "!=", "<", "<="] {
-        let got = pair("5 MiB", "1 s", cmp);
+        let got = pair("5MiB", "1s", cmp);
         assert_eq!(got.len(), 2, "{cmp}: {got:?}");
         assert_eq!(got[0].0, "CLAIM003", "{cmp}");
         let text = &got[0].2;
@@ -535,7 +527,7 @@ fn a_dimension_clash_keeps_the_member_undecided_in_here_wants_got_fix_see_form()
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 #[test]
 fn a_bare_number_against_a_quantity_is_a_dimension_clash() {
-    let got = pair("5", "5 s", "=");
+    let got = pair("5", "5s", "=");
     assert_eq!(got.len(), 2, "{got:?}");
     assert!(got[0].2.contains("differ in dimension"), "{}", got[0].2);
 }
@@ -544,10 +536,10 @@ fn a_bare_number_against_a_quantity_is_a_dimension_clash() {
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 #[test]
 fn a_string_against_a_quantity_is_unequal_and_an_order_over_it_is_not_a_number() {
-    assert!(pair("\"1 s\"", "1 s", "=").is_empty());
-    assert_eq!(pair("\"x\"", "1 s", "!=").len(), 1);
+    assert!(pair("\"1s\"", "1s", "=").is_empty());
+    assert_eq!(pair("\"x\"", "1s", "!=").len(), 1);
     let m = model(
-        &[("a", "\"x\""), ("b", "1 s")],
+        &[("a", "\"x\""), ("b", "1s")],
         &[("a", "b")],
         &cmp_claim("<"),
     );
@@ -558,8 +550,8 @@ fn a_string_against_a_quantity_is_unequal_and_an_order_over_it_is_not_a_number()
 // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
 #[test]
 fn a_value_beyond_exact_arithmetic_is_undecided_not_false() {
-    let big = "1000000000000000000000000000000000000000 s";
-    let got = pair(big, "1 s", "=");
+    let big = "1000000000000000000000000000000000000000s";
+    let got = pair(big, "1s", "=");
     assert_eq!(got.len(), 2, "{got:?}");
     assert!(
         got[0].2.contains("does not fit exact arithmetic"),

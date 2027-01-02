@@ -25,7 +25,7 @@ module game;
 system arcade { on_fault terminate; }
 node client : trusted { owns "Assets/Scripts/**"; }
 actor player : human;
-actor frame : timer { attr period = 16 ms; }
+actor frame : timer { attr period = 16ms; }
 goal player { dodge; }
 step player.presses_jump;
 step system.applies_force : { ok, blocked };

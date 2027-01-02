@@ -22,8 +22,8 @@
 
 grimble = "2";
 module etl;
-system nightly { on_fault restart max 2 within 1 h else propagate; }
-actor scheduler : timer { attr period = 24 h; }
+system nightly { on_fault restart max 2 within 1h else propagate; }
+actor scheduler : timer { attr period = 24h; }
 goal scheduler { refresh; }
 step scheduler.fires;
 step system.extracts : { ok, source_down } idempotent;

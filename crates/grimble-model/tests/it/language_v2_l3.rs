@@ -172,10 +172,7 @@ fn erases_prints_in_one_spelling() {
         "{HEAD}system s {{\n  actor u : human;\n  goal u {{ attr dimension = action; buy; }}\n  step u.go;\n  scenario sc satisfies u.buy {{\n    erases   Pii everywhere within 30d;\n    u.go -> end ok;\n  }}\n}}\n"
     );
     let once = format_file(&parse_file("design/model.grmb", src.as_bytes())).expect("formats");
-    assert!(
-        once.contains("erases Pii everywhere within 30 d;"),
-        "{once}"
-    );
+    assert!(once.contains("erases Pii everywhere within 30d;"), "{once}");
 }
 
 // frob:ticket 01MA567N6YHPAX0DQZJ7AZX5KH
@@ -283,19 +280,18 @@ fn ships_with_an_unknown_node_or_itself_or_outside_a_node_is_refused() {
 // frob:ticket 01MA7EE2T7SXFP40FYB4CKTWQG
 #[test]
 fn offers_retention_parses_prints_and_checks_while_other_dimensions_stay_refused() {
-    let src = node("offers retention = 7 d;\n  offers retention(backup) = 30 d;");
+    let src = node("offers retention = 7d;\n  offers retention(backup) = 30d;");
     let parsed = parse_file("design/model.grmb", src.as_bytes());
     assert!(!parsed.is_damaged(), "{:?}", parsed.diags);
     let once = format_file(&parsed).expect("formats");
     assert!(
-        once.contains("offers retention = 7 d;")
-            && once.contains("offers retention(backup) = 30 d;"),
+        once.contains("offers retention = 7d;") && once.contains("offers retention(backup) = 30d;"),
         "{once}"
     );
     let twice = format_file(&parse_file("design/model.grmb", once.as_bytes())).expect("formats");
     assert_eq!(once, twice);
     assert_eq!(refusals(&src), "", "{src}");
-    let bad = refusals(&node("offers rpo = 5 min;"));
+    let bad = refusals(&node("offers rpo = 5min;"));
     assert!(
         bad.contains("not built"),
         "other dimensions stay refused: {bad}"

@@ -85,7 +85,7 @@ fn a_clause_the_verb_does_not_carry_is_mdl009() {
 fn a_missing_direction_clause_is_mdl008() {
     let f = found("flow f : a calls b { sends Public; }");
     assert!(has(&f, "MDL008", "returns"), "{f:?}");
-    let f = found("flow f : a writes b { rate 1 req/s; }");
+    let f = found("flow f : a writes b { rate 1[req/s]; }");
     assert!(has(&f, "MDL008", "sends"), "{f:?}");
 }
 

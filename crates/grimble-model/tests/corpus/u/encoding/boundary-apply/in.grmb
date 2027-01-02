@@ -6,7 +6,7 @@ node b : trusted { clearance Secret;
 }
 flow f : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// the payload is accepted only when its checksum verifies
 boundary bd endorse f : foreign -> trusted;

@@ -6,6 +6,6 @@ declare attr timeout: [s];
 node n : trusted { clearance Secret;
   kind component;
   owns "crates/a/**";
-  attr timeout = 30 s;
+  attr timeout = 30s;
   accept SYS004 owner=lognd until=2999-01-01 because="by design";
 }

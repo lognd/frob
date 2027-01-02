@@ -8,5 +8,5 @@ flow f : a writes b {
   sends Public;
 }
 claim c {
-  bound rate f <= 100 req/s;
+  bound rate f <= 100[req/s];
 }

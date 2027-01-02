@@ -499,14 +499,17 @@ mod tests {
         assert_eq!(fmt(&once), once);
     }
 
-    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
     #[test]
-    fn bracket_units_print_canonically_and_idempotently() {
-        let src = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  attr t = 3[ KiB / ( req * s ) ];\n  attr u = 5 [req/s];\n  attr v = 15 %/d;\n}\n";
+    fn bracket_units_print_glued_and_idempotently() {
+        let src = "grimble = \"2\";\nmodule m;\nnode a : trusted {\n  attr t = 3[ KiB / ( req * s ) ];\n  attr u = 5 [req/s];\n  attr v = 15 %/d;\n  attr w = 30 s;\n  attr x = 30[s];\n  attr y = 5req/s;\n}\n";
         let once = fmt(src);
-        assert!(once.contains("attr t = 3 [KiB/(req*s)];"), "{once}");
-        assert!(once.contains("attr u = 5 [req/s];"), "{once}");
-        assert!(once.contains("attr v = 15%/d;"), "{once}");
+        assert!(once.contains("attr t = 3[KiB/(req*s)];"), "{once}");
+        assert!(once.contains("attr u = 5[req/s];"), "{once}");
+        assert!(once.contains("attr v = 15[%/d];"), "{once}");
+        assert!(once.contains("attr w = 30s;"), "{once}");
+        assert!(once.contains("attr x = 30s;"), "{once}");
+        assert!(once.contains("attr y = 5[req/s];"), "{once}");
         assert_eq!(fmt(&once), once);
     }
 

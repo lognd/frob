@@ -494,7 +494,7 @@ impl UnitTable {
         Ok(())
     }
 
-    /// Add a model-file alias (`unit sprint = 14 d;`) as a row that takes no prefixes. The
+    /// Add a model-file alias (`unit sprint = 14d;`) as a row that takes no prefixes. The
     /// alias carries `kind` (an alias of one duration symbol is still a duration).
     ///
     /// # Errors

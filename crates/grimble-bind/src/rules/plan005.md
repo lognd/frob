@@ -63,7 +63,7 @@ node b : trusted {
 }
 flow f : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// only signed-in users reach the ledger
 boundary b1 endorse f : foreign -> trusted;
@@ -83,7 +83,7 @@ node b : trusted {
 }
 flow f : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// only signed-in users reach the ledger
 boundary b1 endorse f : foreign -> trusted {

@@ -6,7 +6,7 @@ node b : trusted { clearance Secret;
 }
 flow f : a writes b {
   sends Internal;
-  rate 100 req/s;
-  age 5 min;
-  size 4 KiB;
+  rate 100[req/s];
+  age 5min;
+  size 4KiB;
 }

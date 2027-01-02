@@ -26,7 +26,7 @@ node a : trusted {
 }
 flow f : a writes a {
   sends Public;
-  rate 5 s;
+  rate 5s;
 }
 ```
 
@@ -39,6 +39,6 @@ node a : trusted {
 }
 flow f : a writes a {
   sends Public;
-  rate 5 req/s;
+  rate 5[req/s];
 }
 ```

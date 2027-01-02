@@ -37,7 +37,7 @@ fn leaf() -> impl Strategy<Value = String> {
         Just("kind(function, method)".to_owned()),
         Just("kind(type)".to_owned()),
         Just("attr(vis = \"pub\")".to_owned()),
-        Just("attr(timeout <= 30 s)".to_owned()),
+        Just("attr(timeout <= 30s)".to_owned()),
         Just("attr(marker)".to_owned()),
     ]
 }
@@ -86,7 +86,7 @@ fn node_clause() -> impl Strategy<Value = String> {
         }),
         Just("may net.connect(\"a.com\", \"b.com\");".to_owned()),
         selector().prop_map(|s| format!("offers fs.write(\"data/**\") via {s};")),
-        Just("attr timeout = 30 s;".to_owned()),
+        Just("attr timeout = 30s;".to_owned()),
         Just("attr marker;".to_owned()),
         Just("attr tags = [\"a\", \"b\"];".to_owned()),
         Just("alias legacy;".to_owned()),
@@ -112,8 +112,8 @@ fn other_entity(i: usize) -> BoxedStrategy<String> {
         0 => clause_block(
             prop_oneof![
                 Just("sends Public;".to_owned()),
-                Just("rate 100 req/s;".to_owned()),
-                Just("age 5 min;".to_owned()),
+                Just("rate 100[req/s];".to_owned()),
+                Just("age 5min;".to_owned()),
             ]
             .boxed(),
         )

@@ -15,7 +15,7 @@ system irrigator;
 
 system irrigator {
   /// A power cut or crash restarts the controller; the valve must be closed again afterwards.
-  on_fault restart max 3 within 60 s else propagate {
+  on_fault restart max 3 within 60s else propagate {
     verified_by "tests/fault/test_restart.py::test_valve_is_closed_after_a_restart";
   }
 
@@ -31,7 +31,7 @@ system irrigator {
 
 /// Wakes the controller every fifteen minutes.
 actor clock : timer {
-  attr period = 15 min;
+  attr period = 15min;
   channel isr;
 }
 
@@ -58,7 +58,7 @@ actor gardener : human {
 goal clock {
   /// Soil below the dry mark at a tick gets water within the tick.
   water_when_dry {
-    bound latency <= 20 s;                 // tick to valve open: a claim on every scenario that satisfies this goal
+    bound latency <= 20s;                 // tick to valve open: a claim on every scenario that satisfies this goal
     survives weather_api;                  // watering must not depend on the forecast feed
     critical;                              // two kinds of evidence; every leaf of its scenarios owes a test (V3-P01)
     approval human;                        // a person signs the goal off, not an agent (IA tier)
@@ -76,7 +76,7 @@ goal weather_api {
 goal gardener {
   /// The gardener can open the valve by hand and it closes by itself after ten minutes.
   water_by_hand {
-    bound latency <= 5 s;
+    bound latency <= 5s;
     verified_by "tests/accept/test_manual.py::test_manual_run_closes_after_ten_minutes";
   }
 }
@@ -122,7 +122,7 @@ step system {
   }
 
   /// Fetches the rain forecast. The feed is owned elsewhere, so its outcomes are open; a slow feed is `timeout`.
-  fetches_forecast : open { ok, rain_expected, timeout } within 3 s {
+  fetches_forecast : open { ok, rain_expected, timeout } within 3s {
     in node controller;
     handler "src/net/forecast.c::fetch";
     ok            verified_by "tests/unit/test_forecast.py::test_clear_forecast";
@@ -132,7 +132,7 @@ step system {
   }
 
   /// Opens the valve and arms the close timer in one transaction on the controller's state.
-  opens_valve : { ok, stuck, timeout } atomic idempotent within 5 s {
+  opens_valve : { ok, stuck, timeout } atomic idempotent within 5s {
     in node controller;
     driver valve "src/valve.c::open";
     ok      verified_by "tests/unit/test_valve.py::test_open_arms_the_close_timer";

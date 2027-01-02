@@ -1,0 +1,12 @@
+grimble = "2";
+module m;
+
+node a : trusted { clearance Secret;
+  attr t1 = 30 s;
+  attr t2 = 5 [req/s];
+  attr t3 = 15 %;
+}
+flow f : a writes a {
+  sends Public;
+  rate 100 req/s;
+}

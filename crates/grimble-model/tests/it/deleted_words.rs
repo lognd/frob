@@ -25,7 +25,7 @@ fn messages(body: &str) -> Vec<String> {
 fn each_deleted_flow_clause_is_refused_with_a_hint() {
     for (body, hint) in [
         ("transport http;", "`transport` was removed"),
-        ("growth 5 req/s;", "`growth` was removed"),
+        ("growth 5[req/s];", "`growth` was removed"),
         ("fanout 3;", "`fanout` was removed"),
         ("condition x;", "`condition` was removed"),
     ] {

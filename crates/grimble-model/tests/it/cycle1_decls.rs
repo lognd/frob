@@ -80,10 +80,10 @@ fn arm_fat_arrow_and_bridged_arrow_are_accepted() {
 // frob:tests crates/grimble-model/src/parse.rs::parse_file
 fn retry_forms_are_accepted() {
     clean(
-        "scenario s {\n  system.a => {\n    ok => end ok;\n    e => retry max 3 within 30 s;\n  }\n}\n",
+        "scenario s {\n  system.a => {\n    ok => end ok;\n    e => retry max 3 within 30s;\n  }\n}\n",
     );
     clean(
-        "scenario s {\n  system.a => {\n    ok => end ok;\n    e => retry system.a max 3 within 30 s else end err(e);\n  }\n}\n",
+        "scenario s {\n  system.a => {\n    ok => end ok;\n    e => retry system.a max 3 within 30s else end err(e);\n  }\n}\n",
     );
     clean("scenario s {\n  system.a => {\n    ok => end ok;\n    e => retry;\n  }\n}\n");
 }

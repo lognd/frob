@@ -501,7 +501,7 @@ impl Parser<'_> {
                     span: t.span,
                 })
             }
-            _ => self.unexpected("a quantity such as `30 s`"),
+            _ => self.unexpected("a quantity such as `30s`"),
         }
     }
 
@@ -990,7 +990,7 @@ impl Parser<'_> {
             return fail(
                 name.span,
                 format!(
-                    "`{}` cannot name a unit: a unit symbol is ASCII letters only, so `3 {}` could not be read",
+                    "`{}` cannot name a unit: a unit symbol is ASCII letters only, so `3{}` could not be read",
                     name.text, name.text
                 ),
             );
@@ -1005,7 +1005,7 @@ impl Parser<'_> {
                 return fail(
                     t.span,
                     format!(
-                        "unexpected {}, expected a unit such as `req/s` or a scaled unit such as `14 d`",
+                        "unexpected {}, expected a unit such as `req/s` or a scaled unit such as `14d`",
                         t.tok.describe()
                     ),
                 );

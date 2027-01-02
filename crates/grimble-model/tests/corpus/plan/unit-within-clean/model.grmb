@@ -10,7 +10,7 @@ system s {
   scenario t {
     u.go -> system.flaky => {
       ok => end ok;
-      bad => retry system.flaky max 3 within 1500 ms;
+      bad => retry system.flaky max 3 within 1500ms;
     }
   }
 }

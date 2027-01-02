@@ -92,7 +92,7 @@ fn show(v: &Exact, metric: &Metric, table: &UnitTable) -> String {
     let unit = metric.example.as_str();
     let scaled = in_unit(v, unit, table);
     match exact_digits(scaled.num(), scaled.den()) {
-        Some((digits, value)) => format!("{} {unit}", decimal_text(value, digits)),
+        Some((digits, value)) => crate::unit_expr::glue(&decimal_text(value, digits), unit),
         None => format!("{}/{} {unit}", scaled.num(), scaled.den()),
     }
 }
@@ -301,10 +301,10 @@ pub fn flow_bound(
     };
     let Some(q) = declared else {
         return unresolved(format!(
-            "`bound {m} {subject}`: `{subject}` declares no {m}, so the bound is undecided. Declare it on the flow: `attr {k} = 5 {eg};`",
+            "`bound {m} {subject}`: `{subject}` declares no {m}, so the bound is undecided. Declare it on the flow: `attr {k} = {eg};`",
             m = metric.name,
             k = declared_key(metric),
-            eg = metric.example,
+            eg = crate::unit_expr::glue("5", &metric.example),
         ));
     };
     match to_exact(q, table) {

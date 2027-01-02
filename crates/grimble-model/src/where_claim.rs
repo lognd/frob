@@ -375,7 +375,7 @@ fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -
                 spec.cmp.text()
             ),
             "a number or a quantity on both sides",
-            "write a number or a quantity, for example `attr K = 5 s`",
+            "write a number or a quantity, for example `attr K = 5s`",
         ),
         Clash::Overflow(left) => (
             format!(
@@ -384,7 +384,7 @@ fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -
                 side(*left).full
             ),
             "a value within about 10^38 in base units",
-            "write a smaller number or a larger unit, such as `1 TiB` for `1024 GiB`",
+            "write a smaller number or a larger unit, such as `1TiB` for `1024GiB`",
         ),
         Clash::Dimension => (
             format!(

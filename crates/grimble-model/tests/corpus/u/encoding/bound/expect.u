@@ -1,17 +1,17 @@
 === in.grmb
 lang_param="grimble=\"2\""
-decl:unit kind=module role=declaration @0..184 symref=in.grmb
+decl:unit kind=module role=declaration @0..185 symref=in.grmb
   decl:attr name=grimble-version @0..14
     exp:lit kind=string "2" @0..14
   decl:attr name=module @15..24
     exp:lit kind=ident "m" @22..23
-  exp:group unordered @0..184
-    decl:unit kind=claim role=declaration name=c @143..183 anchor=claim/c symref=in.grmb::c
-      exp:group unordered @143..183
-        exp:apply kind=bound @155..181 anchor=claim/c/bound[0]
+  exp:group unordered @0..185
+    decl:unit kind=claim role=declaration name=c @143..184 anchor=claim/c symref=in.grmb::c
+      exp:group unordered @143..184
+        exp:apply kind=bound @155..182 anchor=claim/c/bound[0]
           exp:lit kind=ident "rate" @161..165
           use:ref "f" @166..167
-          exp:lit kind=quantity "100 req/s" @171..180
+          exp:lit kind=quantity "100[req/s]" @171..181
     decl:unit kind=flow role=declaration name=f @103..142 anchor=flow/f symref=in.grmb::f
       exp:apply kind=writes @112..122 facet=sig
         use:ref "a" @112..113

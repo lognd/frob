@@ -2,15 +2,15 @@ grimble = "2";
 module m;
 declare attr t: [req/s];
 
-unit s = 14 d;
-unit ms = 2 s;
+unit s = 14d;
+unit ms = 2s;
 unit rps = req/s;
 unit rps = op/s;
 unit ca = cb;
 unit cb = ca;
-unit zero = 0 d;
-unit odd = 3 frob;
+unit zero = 0d;
+unit odd = 3frob;
 
 node a : trusted { clearance Secret;
-  attr t = 5 rps;
+  attr t = 5rps;
 }

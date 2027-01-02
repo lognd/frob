@@ -28,12 +28,12 @@
 grimble = "2";
 module thermostat;
 /// Thermostat
-system fw { on_fault restart max 2 within 10 s else terminate; }
+system fw { on_fault restart max 2 within 10s else terminate; }
 node mcu : trusted { owns "src/**"; }
 node sensor : foreign { kind external; }
-flow f_read : sensor -> mcu { label Internal; rate 10 msg/s; }
+flow f_read : sensor -> mcu { label Internal; rate 10[msg/s]; }
 boundary b_adc endorse f_read : foreign -> trusted when "crc checked";
-actor tick : timer { attr period = 1 s; }
+actor tick : timer { attr period = 1s; }
 actor temp_sensor : external { in node sensor; }
 goal tick { regulate; }
 step tick.fires;

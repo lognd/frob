@@ -1102,15 +1102,17 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// UNIT005 for a compound unit written bare beyond one `/`; true when it fired.
-    // frob:ticket 01MA302JQ19H270KM894ZBTHW0
+    /// UNIT005 for a compound unit written without brackets; true when it fired.
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
     fn compound_bare(&mut self, rec: &EntityRec<'_>, q: &Quantity, anchor: &str) -> bool {
         if !crate::unit_expr::is_bare_compound(&q.unit) {
             return false;
         }
+        let glued = crate::unit_expr::glue(&q.number, &q.unit);
+        let written = format!("{}{}", q.number, q.unit);
         let msg = format!(
-            "`{} {}` writes a compound unit bare. A bare unit may have one `/` (`5 req/s`); anything with `*`, `^`, a group or a second `/` goes in brackets, with the denominator grouped: `{} [{}]`",
-            q.number, q.unit, q.number, q.unit
+            "`{written}` is a compound unit written without brackets\n  here: `{written}`\n  wants: a compound in brackets right after its number, with the denominator grouped (`3[KiB/(req*s)]`)\n  got: `{written}`, where the grouping of `{}` is a guess\n  fix: write `{glued}`\n  see: `frob explain UNIT005`",
+            q.unit
         );
         self.raise("UNIT005", None, rec.file, q.span, msg, anchor);
         true
@@ -1132,8 +1134,8 @@ impl<'a> Checker<'a> {
             return false;
         }
         let msg = format!(
-            "`{key}=` needs a date (an instant) but `{} {}` is a duration. Write a calendar date, YYYY-MM-DD; a duration is only for `age`, `period` and `bound`",
-            q.number, q.unit
+            "`{key}=` needs a date (an instant) but `{}` is a duration. Write a calendar date, YYYY-MM-DD; a duration is only for `age`, `period` and `bound`",
+            crate::text::quantity_text(q)
         );
         self.raise("UNIT006", None, file, v.span, msg, anchor);
         true

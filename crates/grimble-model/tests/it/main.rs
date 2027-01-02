@@ -21,6 +21,7 @@ mod external_owns;
 mod flow_verbs;
 mod for_idempotent;
 mod forbid;
+mod glued_literals;
 mod inline;
 mod kernel;
 mod keywords;

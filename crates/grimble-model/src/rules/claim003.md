@@ -64,9 +64,9 @@ node b : trusted {
 }
 flow f : a writes b {
   sends Public;
-  attr delay = 1500 ms;
+  attr delay = 1500ms;
 }
 claim c {
-  bound latency f <= 2 s;
+  bound latency f <= 2s;
 }
 ```

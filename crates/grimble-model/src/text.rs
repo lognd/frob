@@ -33,14 +33,13 @@ pub fn quote(s: &str) -> String {
     out
 }
 
-/// `N unit` with `%` attached; a missing unit prints the bare number.
+/// The glued literal (`30s`, `100[req/s]`); a missing unit prints the bare number.
+// frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
 pub fn quantity_text(q: &Quantity) -> String {
     if q.unit.is_empty() {
         q.number.clone()
-    } else if q.unit.starts_with('%') {
-        format!("{}{}", q.number, q.unit)
     } else {
-        format!("{} {}", q.number, q.unit)
+        crate::unit_expr::glue(&q.number, &q.unit)
     }
 }
 

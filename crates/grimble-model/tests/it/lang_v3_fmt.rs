@@ -200,8 +200,8 @@ fn example(f: &str) -> String {
                 l.replace_range(i..end, "verified_by \"tests/x.py::t\"");
             }
             let l = l
-                .replace(" within 3 s", "")
-                .replace(" within 5 s", "")
+                .replace(" within 3s", "")
+                .replace(" within 5s", "")
                 .replace(" assuming spring_return_valve", "");
             out.push_str(&l);
             out.push('\n');
@@ -245,7 +245,7 @@ fn channel_clause_prints_canonically_and_idempotently() {
 #[test]
 fn goal_bound_formats_and_is_a_fixed_point() {
     let out = checked(&format!(
-        "{HEAD}system s {{\n  goal g {{\n    v {{ bound   latency <= 200 ms; critical; }}\n  }}\n}}\n"
+        "{HEAD}system s {{\n  goal g {{\n    v {{ bound   latency <= 200ms; critical; }}\n  }}\n}}\n"
     ));
-    assert!(out.contains("bound latency <= 200 ms;"), "{out}");
+    assert!(out.contains("bound latency <= 200ms;"), "{out}");
 }

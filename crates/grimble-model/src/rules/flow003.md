@@ -42,6 +42,6 @@ node b : foreign {
 }
 flow f1 : a writes b {
   sends Public;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 ```

@@ -66,9 +66,9 @@ fn retry_within_and_omitted_step_round_trip() {
     let body =
         |chain: &str| format!("scenario s {{\n  system.a => {{\n    _ => {chain};\n  }}\n}}\n");
     for chain in [
-        "retry system.a max 3 within 5 s",
+        "retry system.a max 3 within 5s",
         "retry max 3",
-        "retry max 3 within 5 s else end ok",
+        "retry max 3 within 5s else end ok",
     ] {
         keeps(&body(chain));
     }

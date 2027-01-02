@@ -7,7 +7,7 @@
 use grimble_bind::{BindInput, Binding};
 use grimble_model::ModelFiles;
 
-const MODEL: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; }\nnode d : trusted { owns \"design/**\"; }\nnode users : trusted { kind store; clearance Pii; }\nflow f : a writes users { sends Pii; }\nsystem s {\n  actor u : human;\n  goal u { attr dimension = action; close; }\n  step u.purge;\n  scenario sc satisfies u.close {\n    erases Pii everywhere within 30 d;\n    u.purge -> end ok;\n  }\n  impl u.purge for * {\n    handler \"a/job.py::purge\";\n  }\n}\n";
+const MODEL: &str = "grimble = \"2\";\nmodule m;\nnode a : trusted { kind component; owns \"a/**\"; }\nnode d : trusted { owns \"design/**\"; }\nnode users : trusted { kind store; clearance Pii; }\nflow f : a writes users { sends Pii; }\nsystem s {\n  actor u : human;\n  goal u { attr dimension = action; close; }\n  step u.purge;\n  scenario sc satisfies u.close {\n    erases Pii everywhere within 30d;\n    u.purge -> end ok;\n  }\n  impl u.purge for * {\n    handler \"a/job.py::purge\";\n  }\n}\n";
 
 fn bind(code: &str) -> Binding {
     let dir = tempfile::tempdir().unwrap();

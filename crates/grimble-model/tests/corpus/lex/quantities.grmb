@@ -11,17 +11,17 @@ declare attr t8: [B/(req*s)];
 
 node a : trusted { clearance Secret;
   attr t1 = 30s;
-  attr t2 = 30 s;
+  attr t2 = 30s;
   attr t3 = 4KiB;
-  attr t4 = 5 req/s;
+  attr t4 = 5[req/s];
   attr t5 = 15%;
-  attr t6 = 1.5 h;
-  attr t7 = 5 [req/s];
-  attr t8 = 3 [KiB/(req*s)];
+  attr t6 = 1.5h;
+  attr t7 = 5[req/s];
+  attr t8 = 3[KiB/(req*s)];
 }
 flow f : a writes a {
   sends Public;
-  rate 100 req/s;
-  age 5 min;
-  size 4 KiB;
+  rate 100[req/s];
+  age 5min;
+  size 4KiB;
 }

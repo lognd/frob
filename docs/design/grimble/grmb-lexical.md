@@ -71,20 +71,17 @@ One keyword, one meaning, for the words that appear in several clauses
   value position, never in a selector. There are no raw strings.
 - `date` is an ISO calendar date, UTC, validated (month 01-12, day valid
   for the month). It is the only date form (`until=`).
-- A `quantity` is a number followed by a unit from the CLOSED table
-  below. The unit may be attached (`30s`) or separated by blanks
-  (`30 s`); `grimble fmt` prints one space, except `%` which is
-  attached. A unit outside the table is MDL009. A unit is a table
-  symbol, a bare compound with at most one `/` (`5 req/s`), or the
-  bracket form `[...]` (`5 [req/s]`, `3 [KiB/(req*s)]`): `*`, `^`, a
-  parenthesised group or a second `/` are allowed only inside brackets
-  (a bare one is UNIT005). Inside brackets `*` and `/` read left to
-  right, `^` takes an integer power, and `grimble fmt` prints no inner
-  spaces. The table is closed
+- A `quantity` is a number glued to a unit from the CLOSED table
+  below: `30s`, `99.9%`. A space between them is UNIT013
+  (`grimble fmt` closes it). A unit outside the table is MDL009. A
+  compound unit is written in brackets, `100[req/s]`,
+  `3[KiB/(req*s)]`; a bare compound (`5req/s`) is UNIT005. Inside
+  brackets `*` and `/` read left to right, `^` takes an integer power,
+  and `grimble fmt` prints no inner spaces. The table is closed
   because a unit is a type, as in v1; a pack may add an alias for an
   existing unit but not a dimension. A model file may name a unit with
-  `unit NAME = [NUMBER] UNIT;` (`unit rps = req/s;`, `unit sprint = 14 d;`,
-  `unit krps = 1000 req/s;`, an exact positive decimal scale); a name that
+  `unit NAME = [NUMBER] UNIT;` (`unit rps = req/s;`, `unit sprint = 14d;`,
+  `unit krps = 1000[req/s];`, an exact positive decimal scale); a name that
   is a table symbol is UNIT008. A quantity also has a kind: the time units
   are the kind `duration` and a `YYYY-MM-DD` date is an `instant`, and a date
   where a duration is expected (or the reverse) is UNIT006; a `bound` metric

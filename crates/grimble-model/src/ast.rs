@@ -972,7 +972,7 @@ pub struct Ceiling {
     pub span: Span,
 }
 
-/// A unit alias (`unit rps = req/s;`, `unit sprint = 14 d;`): a model-file name for a unit
+/// A unit alias (`unit rps = req/s;`, `unit sprint = 14d;`): a model-file name for a unit
 /// expression, with an optional exact scale (units rank 7).
 // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -981,7 +981,7 @@ pub struct UnitAlias {
     pub id: usize,
     /// The alias name.
     pub name: Ident,
-    /// The scale as written (`14` in `14 d`), or `None` for a pure alias.
+    /// The scale as written (`14` in `14d`), or `None` for a pure alias.
     pub number: Option<String>,
     /// The unit expression as written (`d`, `req/s`, `[KiB/(req*s)]`).
     pub unit: String,
@@ -990,13 +990,12 @@ pub struct UnitAlias {
 }
 
 impl UnitAlias {
-    /// The canonical spelling: `unit sprint = 14 d;`, `unit rps = req/s;`.
-    // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+    /// The canonical spelling: `unit sprint = 14d;`, `unit rps = req/s;`.
+    // frob:ticket 01MBAJ4NDGAH2G26F48E8951J9
     pub fn written(&self) -> String {
         let rhs = match &self.number {
             None => self.unit.clone(),
-            Some(n) if self.unit.starts_with('%') => format!("{n}{}", self.unit),
-            Some(n) => format!("{n} {}", self.unit),
+            Some(n) => crate::unit_expr::glue(n, &self.unit),
         };
         format!("unit {} = {rhs};", self.name.written())
     }

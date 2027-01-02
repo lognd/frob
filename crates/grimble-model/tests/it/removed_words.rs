@@ -27,7 +27,7 @@ fn flow_with(clause: &str) -> String {
 // frob:tests crates/grimble-model/src/parse.rs::Parser.clause
 #[test]
 fn a_flow_clause_with_a_deleted_word_is_an_error() {
-    for clause in ["fanout 3;", "condition on_ok;", "growth 15 %/d;"] {
+    for clause in ["fanout 3;", "condition on_ok;", "growth 15[%/d];"] {
         let found = rules(&flow_with(clause));
         assert!(
             found.iter().any(|(r, _)| r == "MDL000"),
@@ -40,7 +40,7 @@ fn a_flow_clause_with_a_deleted_word_is_an_error() {
 #[test]
 fn the_utilization_metric_is_not_a_metric() {
     let found = rules(
-        "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nnode b : trusted { clearance Secret; }\nflow f : a writes b { sends Internal; }\nclaim c {\n  bound utilization f <= 80 %;\n}\n",
+        "grimble = \"2\";\nmodule m;\nnode a : trusted { clearance Secret; }\nnode b : trusted { clearance Secret; }\nflow f : a writes b { sends Internal; }\nclaim c {\n  bound utilization f <= 80%;\n}\n",
     );
     assert!(
         found

@@ -5,7 +5,7 @@ declare attr marker: flag;
 declare attr tags: list<str>;
 declare attr day: date;
 node a : trusted { clearance Secret;
-  attr timeout = 30 s;
+  attr timeout = 30s;
   attr marker;
   attr tags = ["x", "y"];
   attr day = 2026-10-02;

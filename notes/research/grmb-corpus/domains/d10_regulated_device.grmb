@@ -36,4 +36,4 @@ scenario infuse satisfies nurse.start_infusion.library_drug {
   }
   verified_by "tests/hil/infuse.rs";
 }
-claim infuse_fast { bound latency pump.infuse <= 50 ms; }
+claim infuse_fast { bound latency pump.infuse <= 50ms; }

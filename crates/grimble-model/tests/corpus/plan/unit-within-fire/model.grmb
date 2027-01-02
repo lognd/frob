@@ -2,7 +2,7 @@ grimble = "2";
 module m;
 
 system s {
-  on_fault retry max 3 within 30 parsecs else propagate { verified_by "tests/a.py"; }
+  on_fault retry max 3 within 30parsecs else propagate { verified_by "tests/a.py"; }
   actor u : human;
   step u.go;
   step system.flaky : { ok, bad, slow } idempotent;
@@ -10,7 +10,7 @@ system s {
   scenario t {
     u.go -> system.flaky => {
       ok => end ok;
-      bad => retry system.flaky max 3 within 5 MiB;
+      bad => retry system.flaky max 3 within 5MiB;
       slow => retry system.flaky max 3 within 5;
     }
   }

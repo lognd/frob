@@ -3,17 +3,17 @@ module m;
 declare attr other: [B];
 
 node a : trusted { clearance Secret;
-  attr period = 5 KiB;
-  attr other = 5 KiB;
+  attr period = 5KiB;
+  attr other = 5KiB;
 }
 flow f : a writes a {
   sends Public;
 }
 claim k1 {
-  bound jitter f <= 5 ms;
+  bound jitter f <= 5ms;
 }
 claim k2 {
-  bound latency f <= 5 KiB;
+  bound latency f <= 5KiB;
 }
 claim k3 {
   bound latency f <= 5;
@@ -22,5 +22,5 @@ claim k4 {
   bound fan_out a <= 1;
 }
 claim k5 {
-  bound fan_out a <= 2 s;
+  bound fan_out a <= 2s;
 }

@@ -17,7 +17,7 @@ claim c2 {
   evidence ref "docs/design/cli.md#x";
 }
 claim c3 {
-  bound age f <= 5 min;
+  bound age f <= 5min;
   assumed owner=logan until=2026-10-15 because="measured once";
   verified_by "crates/frob/tests/wiring.rs";
 }

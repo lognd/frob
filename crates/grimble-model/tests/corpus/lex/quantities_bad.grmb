@@ -3,10 +3,10 @@ module m;
 declare attr t1: [s];
 
 node a : trusted { clearance Secret;
-  attr t1 = 30 parsec;
+  attr t1 = 30parsec;
 }
 flow f : a writes a {
   sends Public;
-  rate 5 s;
-  age 4 KiB;
+  rate 5s;
+  age 4KiB;
 }

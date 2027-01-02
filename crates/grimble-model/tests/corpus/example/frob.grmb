@@ -34,7 +34,7 @@ node gob : trusted {
 
 flow f_walk : gob writes frob {
   sends Internal contract walk_result;
-  rate 100 req/s;
+  rate 100[req/s];
 }
 
 flow f_symref : gob writes grimble {

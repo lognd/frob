@@ -28,7 +28,7 @@ flow f : a writes a {
   sends Public;
 }
 claim k {
-  bound jitter f <= 5 ms;
+  bound jitter f <= 5ms;
 }
 ```
 
@@ -43,6 +43,6 @@ flow f : a writes a {
   sends Public;
 }
 claim k {
-  bound latency f <= 5 ms;
+  bound latency f <= 5ms;
 }
 ```

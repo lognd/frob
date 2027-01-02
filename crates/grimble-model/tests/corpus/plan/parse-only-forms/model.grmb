@@ -4,7 +4,7 @@ module m;
 node a : trusted; node b : trusted;
 
 system portal {
-  on_fault restart max 3 within 60 s else propagate;
+  on_fault restart max 3 within 60s else propagate;
   non_goal cross_tenant_read;
 }
 system guarded { on_fault terminate { verified_by "tests/ambient.py"; } }

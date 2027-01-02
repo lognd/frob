@@ -8,6 +8,7 @@
 
 use crate::ast::Quantity;
 use crate::span::Span;
+use crate::text::quantity_text;
 use crate::units::{Dimension, Metric, UnitError, UnitTable, builtin};
 
 /// One unit finding about a quantity: the rule, where, and the message.
@@ -41,8 +42,8 @@ pub fn overflow_message(q: &Quantity, table: &UnitTable) -> Option<String> {
         return None;
     };
     Some(format!(
-        "`{} {}` does not fit exact arithmetic (limit about 10^38 in base units), so it is Unknown and any claim on it stays unresolved. Write a smaller number or a larger unit, such as `1 TiB` for `1024 GiB`",
-        q.number, q.unit
+        "`{}` does not fit exact arithmetic (limit about 10^38 in base units), so it is Unknown and any claim on it stays unresolved. Write a smaller number or a larger unit, such as `1TiB` for `1024GiB`",
+        quantity_text(q)
     ))
 }
 
@@ -67,7 +68,8 @@ pub fn quantity_issue(
             return overflow();
         }
         let msg = format!(
-            "{what} needs a quantity, found bare `{n}`. Write {n} {base}",
+            "{what} needs a quantity, found bare `{n}`. Write {}",
+            crate::unit_expr::glue(&q.number, base),
             n = q.number
         );
         return Some(issue("UNIT003", msg));
@@ -98,7 +100,7 @@ fn dimension_mismatch_message(
     let eg = if base == "1" {
         q.number.clone()
     } else {
-        format!("{} {base}", q.number)
+        crate::unit_expr::glue(&q.number, base)
     };
     format!(
         "{what} needs a {} quantity ({}) but `{}` is {} ({}). Write a {} such as {eg}",

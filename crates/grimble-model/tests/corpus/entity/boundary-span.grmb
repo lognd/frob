@@ -7,7 +7,7 @@ node b : trusted { clearance Internal;
 
 flow f : a writes b {
   sends Secret;
-  rate 1 req/s;
+  rate 1[req/s];
 }
 /// the pair starts below the flow's source trust
 boundary b1 endorse f : foreign -> trusted;
