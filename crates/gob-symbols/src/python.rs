@@ -689,6 +689,45 @@ impl<'a> Fold<'a> {
         self.cx.hole(n)
     }
 
+    // frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
+    /// Records the function value the identifier `v` names, unless a local binding shadows it.
+    fn record_value_use(&mut self, caller: usize, v: Node<'_>) {
+        let name = self.id(v);
+        if self.is_bound(&name) {
+            return;
+        }
+        self.sites.push(Site {
+            caller,
+            value: true,
+            name: name.into_owned(),
+            qualifier: None,
+            method: false,
+            receiver: None,
+            node: None,
+            args: 0,
+            qual_path: Vec::new(),
+            line: line_of(v),
+            span: (0, 0),
+            text: String::new(),
+        });
+    }
+
+    // frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
+    /// Records the calls in `decorators`, and each bare `@name` decorator as a use of the function `name`.
+    fn scan_decorators(&mut self, decorators: &[Node<'_>]) {
+        for d in decorators {
+            self.scan_calls(*d);
+            let bare = children(*d)
+                .into_iter()
+                .find(|c| c.is_named() && !is_comment(*c))
+                .filter(|e| e.kind() == "identifier");
+            if let Some(e) = bare {
+                let caller = self.caller();
+                self.record_value_use(caller, e);
+            }
+        }
+    }
+
     /// Records the calls inside `root` without building term nodes (collapsed subtrees, decorators, defaults).
     fn scan_calls(&mut self, root: Node<'_>) {
         let mut stack = vec![root];
@@ -909,23 +948,7 @@ impl<'a> Fold<'a> {
                 Some(*a)
             };
             if let Some(v) = value.filter(|v| v.kind() == "identifier") {
-                let name = self.id(v);
-                if !self.is_bound(&name) {
-                    self.sites.push(Site {
-                        caller,
-                        value: true,
-                        name: name.into_owned(),
-                        qualifier: None,
-                        method: false,
-                        receiver: None,
-                        node: None,
-                        args: 0,
-                        qual_path: Vec::new(),
-                        line: line_of(v),
-                        span: (0, 0),
-                        text: String::new(),
-                    });
-                }
+                self.record_value_use(caller, v);
             }
         }
         if let Some(attr) = self.getattr_literal(&target, &arg_nodes) {
@@ -1322,9 +1345,7 @@ impl<'a> Fold<'a> {
         let in_function = !self.units.is_empty() && !in_class;
         let params = def.child_by_field_name("parameters");
         // Decorators and defaults run in the enclosing scope.
-        for d in decorators {
-            self.scan_calls(*d);
-        }
+        self.scan_decorators(decorators);
         if let Some(p) = params {
             self.scan_calls(p);
         }
@@ -1386,9 +1407,7 @@ impl<'a> Fold<'a> {
         let name = self.id(name_node).into_owned();
         let in_function = self.units.last().is_some_and(|u| !u.1);
         let supers = def.child_by_field_name("superclasses");
-        for d in decorators {
-            self.scan_calls(*d);
-        }
+        self.scan_decorators(decorators);
         if let Some(s) = supers {
             self.scan_calls(s);
         }

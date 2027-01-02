@@ -1474,3 +1474,22 @@ fn stab001_ignores_dev_dependencies() {
         .collect();
     assert!(found.is_empty(), "{found:?}");
 }
+
+// frob:ticket 01M97NZ8B1ZDR4F02PBCAAYP81
+#[test]
+fn dead001_counts_a_bare_decorator_as_reached() {
+    // frob:tests crates/grimble-arch/src/dead.rs::check
+    let dir = tempfile::tempdir().expect("tempdir");
+    write(
+        dir.path(),
+        "src/m.py",
+        "def _deco(f):\n    return f\n\n@_deco\ndef run():\n    pass\n\nclass A:\n    @_deco\n    def go(self):\n        pass\n\ndef _unused(f):\n    return f\n\ndef main():\n    run()\n    A().go()\n",
+    );
+    let found: Vec<String> = run(dir.path(), 0)
+        .into_iter()
+        .filter(|f| f.rule == "DEAD001")
+        .map(|f| f.message)
+        .collect();
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert!(found[0].contains("_unused"), "{found:?}");
+}
