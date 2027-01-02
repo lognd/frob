@@ -8,7 +8,10 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use gob_git::{HistoryOpts, HistoryWindow, LogMemo, Repo, parse_log, transactions};
+use gob_git::{
+    CODE_CORRUPT, CODE_REBUILT, CODE_WRITE, CacheSource, HistoryCache, HistoryOpts, HistoryWindow,
+    LogMemo, Repo, parse_log, transactions,
+};
 
 fn unit(p: &str) -> Option<String> {
     let rest = p.strip_prefix("crates/")?;
@@ -149,4 +152,228 @@ fn parsing_and_grouping_100k_commits_takes_under_two_seconds() {
     // An unoptimised build is about ten times slower than the release one the 2 s bound is stated for.
     let budget = Duration::from_secs(if cfg!(debug_assertions) { 20 } else { 2 });
     assert!(took < budget, "mining took {took:?}");
+}
+
+fn git_in(dir: &std::path::Path, args: &[&str]) {
+    let ok = Command::new("git")
+        .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+        .args(["-c", "commit.gpgsign=false"])
+        .args(args)
+        .current_dir(dir)
+        .stdout(Stdio::null())
+        .status()
+        .expect("git")
+        .success();
+    assert!(ok, "git {args:?}");
+}
+
+fn commit_file(dir: &std::path::Path, file: &str, msg: &str) {
+    let p = dir.join(file);
+    std::fs::create_dir_all(p.parent().expect("parent")).expect("mkdir");
+    std::fs::write(&p, format!("{msg}\n")).expect("write");
+    git_in(dir, &["add", "-A"]);
+    git_in(dir, &["commit", "-q", "-m", msg]);
+}
+
+fn cached(repo: &Repo, dir: &std::path::Path, cache: &std::path::Path) -> gob_git::CachedWindow {
+    let hc = HistoryCache {
+        dir: cache,
+        unit_digest: "test",
+    };
+    repo.history_window_cached(dir, None, &HistoryOpts::default(), &unit, &hc)
+        .expect("cached")
+}
+
+fn plain(repo: &Repo, dir: &std::path::Path) -> HistoryWindow {
+    repo.history_window(dir, None, &HistoryOpts::default(), &unit)
+        .expect("plain")
+}
+
+fn cache_file(cache: &std::path::Path) -> std::path::PathBuf {
+    let mut files: Vec<_> = std::fs::read_dir(cache)
+        .expect("cache dir")
+        .map(|e| e.expect("entry").path())
+        .collect();
+    assert_eq!(files.len(), 1, "{files:?}");
+    files.remove(0)
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history_cache.rs::history_window_cached
+#[test]
+fn a_cold_then_warm_cached_window_equals_the_uncached_one() {
+    let Some((dir, repo)) = synthetic_repo(300) else {
+        return;
+    };
+    let cache = tempfile::tempdir().expect("cache");
+    let cold = cached(&repo, dir.path(), cache.path());
+    let warm = cached(&repo, dir.path(), cache.path());
+    assert_eq!(
+        (cold.source, warm.source),
+        (CacheSource::Cold, CacheSource::Warm)
+    );
+    assert!(cold.notes.is_empty() && warm.notes.is_empty());
+    assert_eq!(cold.window, plain(&repo, dir.path()));
+    assert_eq!(warm.window, cold.window);
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history_cache.rs::history_window_cached
+#[test]
+fn new_commits_extend_the_cache_and_equal_a_cold_read() {
+    let Some((dir, repo)) = synthetic_repo(300) else {
+        return;
+    };
+    let cache = tempfile::tempdir().expect("cache");
+    cached(&repo, dir.path(), cache.path());
+    commit_file(dir.path(), "crates/c1/new.rs", "feat: one");
+    commit_file(dir.path(), "crates/brandnew/new.rs", "fix: two");
+    let inc = cached(&repo, dir.path(), cache.path());
+    assert_eq!(inc.source, CacheSource::Incremental, "{:?}", inc.notes);
+    assert_eq!(inc.window, plain(&repo, dir.path()));
+    let warm = cached(&repo, dir.path(), cache.path());
+    assert_eq!(warm.source, CacheSource::Warm);
+    assert_eq!(warm.window, inc.window);
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history_cache.rs::history_window_cached
+#[test]
+fn a_full_window_keeps_extending_exactly_as_the_walk_bound_slides() {
+    let Some((dir, repo)) = synthetic_repo(60) else {
+        return;
+    };
+    let opts = HistoryOpts {
+        window: 5,
+        ..HistoryOpts::default()
+    };
+    let cache = tempfile::tempdir().expect("cache");
+    let hc = HistoryCache {
+        dir: cache.path(),
+        unit_digest: "t",
+    };
+    let run = || {
+        repo.history_window_cached(dir.path(), None, &opts, &unit, &hc)
+            .expect("cached")
+    };
+    run();
+    for i in 0..30 {
+        commit_file(
+            dir.path(),
+            &format!("crates/c{}/x.rs", i % 7),
+            &format!("feat: n{i}"),
+        );
+        let got = run();
+        let want = repo
+            .history_window(dir.path(), None, &opts, &unit)
+            .expect("plain");
+        assert_eq!(
+            got.window, want,
+            "step {i}: {:?} {:?}",
+            got.source, got.notes
+        );
+    }
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history_cache.rs::load
+#[test]
+fn a_corrupt_cache_is_reported_rebuilt_and_never_changes_the_result() {
+    let Some((dir, repo)) = synthetic_repo(50) else {
+        return;
+    };
+    let cache = tempfile::tempdir().expect("cache");
+    let first = cached(&repo, dir.path(), cache.path());
+    let file = cache_file(cache.path());
+    let mut bytes = std::fs::read(&file).expect("read");
+    let mid = bytes.len() / 2;
+    bytes[mid] ^= 0xff;
+    std::fs::write(&file, &bytes).expect("corrupt");
+    let again = cached(&repo, dir.path(), cache.path());
+    assert_eq!(again.source, CacheSource::Cold);
+    assert_eq!(again.notes.len(), 1, "{:?}", again.notes);
+    assert_eq!(again.notes[0].code, CODE_CORRUPT);
+    assert_eq!(again.window, first.window);
+    let healed = cached(&repo, dir.path(), cache.path());
+    assert_eq!((healed.source, healed.notes.len()), (CacheSource::Warm, 0));
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history_cache.rs::history_window_cached
+#[test]
+fn a_cache_from_an_unrelated_anchor_is_rebuilt_with_a_note() {
+    let Some((dir, repo)) = synthetic_repo(50) else {
+        return;
+    };
+    let cache = tempfile::tempdir().expect("cache");
+    git_in(dir.path(), &["checkout", "-q", "-b", "side", "main~10"]);
+    commit_file(dir.path(), "crates/c2/z.rs", "feat: other");
+    cached(&repo, dir.path(), cache.path());
+    git_in(dir.path(), &["checkout", "-q", "main"]);
+    let got = cached(&repo, dir.path(), cache.path());
+    assert_eq!(got.source, CacheSource::Cold);
+    assert_eq!(
+        got.notes.iter().map(|n| n.code).collect::<Vec<_>>(),
+        [CODE_REBUILT]
+    );
+    assert_eq!(got.window, plain(&repo, dir.path()));
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history_cache.rs::extend
+#[test]
+fn a_rename_a_shared_ticket_and_a_merge_each_force_a_noted_rebuild() {
+    let Some((dir, repo)) = synthetic_repo(40) else {
+        return;
+    };
+    let d = dir.path();
+    let cache = tempfile::tempdir().expect("cache");
+    let t = "01MB9EG6RZ4EX5PJ9XGXQ99DKM";
+    commit_file(d, "crates/c1/t.rs", &format!("feat: a ({t})"));
+    cached(&repo, d, cache.path());
+    commit_file(d, "crates/c2/t.rs", &format!("feat: b ({t})"));
+    let shared = cached(&repo, d, cache.path());
+    assert_eq!(
+        (shared.source, shared.notes[0].code),
+        (CacheSource::Cold, CODE_REBUILT)
+    );
+    assert_eq!(shared.window, plain(&repo, d));
+    std::fs::create_dir_all(d.join("crates/c9")).expect("mkdir");
+    git_in(d, &["mv", "crates/c1/t.rs", "crates/c9/t.rs"]);
+    git_in(d, &["commit", "-q", "-m", "move"]);
+    let moved = cached(&repo, d, cache.path());
+    assert_eq!(
+        (moved.source, moved.notes[0].code),
+        (CacheSource::Cold, CODE_REBUILT)
+    );
+    assert_eq!(moved.window, plain(&repo, d));
+    git_in(d, &["checkout", "-q", "-b", "topic"]);
+    commit_file(d, "crates/c3/t.rs", "feat: side");
+    git_in(d, &["checkout", "-q", "main"]);
+    commit_file(d, "crates/c4/t.rs", "feat: main");
+    git_in(d, &["merge", "-q", "--no-ff", "-m", "merge topic", "topic"]);
+    let merged = cached(&repo, d, cache.path());
+    assert_eq!(
+        (merged.source, merged.notes[0].code),
+        (CacheSource::Cold, CODE_REBUILT)
+    );
+    assert_eq!(merged.window, plain(&repo, d));
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history_cache.rs::store
+#[test]
+fn an_unwritable_cache_is_a_warning_and_the_window_is_still_right() {
+    let Some((dir, repo)) = synthetic_repo(20) else {
+        return;
+    };
+    let holder = tempfile::tempdir().expect("holder");
+    let blocked = holder.path().join("file");
+    std::fs::write(&blocked, "x").expect("file");
+    let got = cached(&repo, dir.path(), &blocked.join("history"));
+    assert_eq!(
+        got.notes.iter().map(|n| n.code).collect::<Vec<_>>(),
+        [CODE_WRITE]
+    );
+    assert_eq!(got.window, plain(&repo, dir.path()));
 }

@@ -15,6 +15,7 @@ mod error;
 mod fallback;
 mod git_spec;
 mod history;
+mod history_cache;
 mod ledger;
 mod read;
 mod relpath;
@@ -35,6 +36,10 @@ pub use history::{
     DEFAULT_NOISE, DEFAULT_SKIP_SUBJECTS, HistoryOpts, HistoryWindow, LOG_FORMAT, LogMemo,
     PathChange, REASON_SHALLOW, RawCommit, Transaction, TxKey, follow_renames, parse_log, resolve,
     ticket_of, transactions,
+};
+pub use history_cache::{
+    CODE_CORRUPT, CODE_REBUILT, CODE_VERSION, CODE_WRITE, CacheNote, CacheSource, CachedWindow,
+    HistoryCache,
 };
 pub use ledger::{CommitOptions, CommitOutcome, UnsyncedCheckout};
 pub use read::{Head, MAX_BATCH_READ_BYTES, MAX_READ_BYTES, Repo, WorktreeInfo};

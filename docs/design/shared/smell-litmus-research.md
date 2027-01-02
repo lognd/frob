@@ -119,8 +119,19 @@ One reader, one cache and one set of determinism rules, in a new `gob-history` m
 | Shallow clones | If `git rev-parse --is-shallow-repository` is true and fewer than `window` qualifying transactions are reachable, the rule reports Unresolved (non-required) with reason `history-shallow`. The remedy names `fetch-depth: 0` (actions/checkout defaults to one commit) or `git fetch --shallow-since`. |
 | Weighting | Binary: a node counts once per transaction, however many lines changed (dispute D1). |
 | Measures | s = transactions touching both; c(A to B) = s / n_A; L = s x N / (n_A x n_B), where N is the window size. All are integers or ratios of integers, printed as counts. |
-| Cache | `.frob/cache/history/<digest>.bin`, where the digest covers the anchor sha, `[history]` config, the owns globs and the tool version. It stores one node bitset per transaction (u128 covers 75 crates; a Vec of u64 words beyond that). A new anchor reads only `git rev-list old..new`, appends, and trims the oldest. If the old anchor is not an ancestor of the new one, it rebuilds. |
+| Cache | `.frob/cache/history/<digest>.bin`, built (ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM, `gob-git` `history_cache.rs`, `Repo::history_window_cached`). The digest covers the format version, the tool version, the caller's unit digest (the `owns` globs) and every `[history]` knob; the anchor sha is stored inside the file, not in the name, so a new anchor can extend the old entry. The file stores one bitset per transaction over a unit table, plus the bookkeeping below. See "Cache decisions". |
 | Performance | Measured here: `git log --no-merges --name-only -n 4000` took 0.9 s, and the whole 30,868-commit history with Python parsing took 9 s. A 2,000-transaction window needs at most a few thousand commits, even in a repo where ledger commits outnumber crate commits. Pair counting is the sum of k squared over transactions, with k capped by `max_nodes`, so microseconds. Budget: cold 2 s, warm 50 ms on a 75-crate workspace with 100k+ commits. This holds because the window bounds the walk, not the history length. |
+
+Cache decisions (built; these close the open questions of the cache row):
+
+- Same anchor: the cache is read and git is not walked. A warm read equals a cold read byte for byte; `history_scale.rs` checks this, and checks a 30-step slide of a small window against uncached reads.
+- New anchor: the cache is extended only when that is provably what a cold read gives. The old anchor must be an ancestor of the new one, the range must have no merge commits (so the walk order is the range followed by the old walk), no new commit may rename a path (older paths would then need remapping), no new ticket id or ticketless cherry-pick signature may occur in the old read (it would fold into or remove an older transaction), and the window must not reach the `4 * window` commit read bound (a cold read would see a truncated older transaction). Otherwise the window is rebuilt cold and the note `I-HISTORY-CACHE-REBUILT` says which rule applied. Rebuilding is correct and slower, never wrong.
+- The commit read bound stays `4 * window`; the cache records how many commits it read and how deep its window reaches so the last rule above is exact.
+- A file that fails its checksum, is malformed, or was written for another configuration is `W-HISTORY-CACHE-CORRUPT`; a file of another format version is `W-HISTORY-CACHE-VERSION`. Both are returned as notes, the window is rebuilt from git and the file rewritten. A cache is never trusted after a failed check, and a failed write is `W-HISTORY-CACHE-WRITE` (the result is right, the next run is cold).
+- Stale files of older tool versions are not deleted (the name changes with the version); `.frob/cache` is disposable.
+- Units are a bitset of `u64` words over the file's unit table, so any workspace size works; there is no `u128` special case.
+- Shallow detection is not cached: it is applied to the cached transactions at read time.
+- Callers surface the notes (`frob check` and `grimble check` as warnings); wiring them is the job of the rows that use the substrate.
 
 ### 3.1 HIST001 `arch-hidden-cochange`
 

@@ -266,21 +266,48 @@ fn is_noise(path: &str, opts: &HistoryOpts) -> bool {
         .any(|n| path.starts_with(n))
 }
 
+/// The grouped transactions of a commit list plus what an incremental update must know about it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Grouped {
+    /// The kept transactions, newest first, at most `window`.
+    pub txs: Vec<Transaction>,
+    /// For each kept transaction, the index of its oldest commit in the input.
+    pub depths: Vec<usize>,
+    /// The deepest commit index of any group (kept or dropped) at or before the last kept one.
+    pub reach: usize,
+    /// Every ticket id of a counted commit, kept or not.
+    pub tickets: BTreeSet<String>,
+    /// Every cherry-pick signature of a ticketless counted commit.
+    pub picks: BTreeSet<u64>,
+}
+
 /// Group `commits` (newest first, renames already followed) into transactions and apply the filters.
 ///
 /// A commit whose subject matches `skip_subjects` is dropped; noise paths are removed; commits sharing a ticket id
 /// fold into one transaction and a ticketless cherry-pick (same author, subject and paths) counts once; a transaction over `max_files` files or `max_units` units, or touching no unit, is
 /// dropped; at most `window` transactions are kept. `unit_of` maps a current path to its unit.
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
 pub fn transactions(
     commits: &[RawCommit],
     opts: &HistoryOpts,
     unit_of: &dyn Fn(&str) -> Option<String>,
 ) -> Vec<Transaction> {
+    group(commits, opts, unit_of).txs
+}
+
+/// [`transactions`] with the bookkeeping the history cache keeps.
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+pub(crate) fn group(
+    commits: &[RawCommit],
+    opts: &HistoryOpts,
+    unit_of: &dyn Fn(&str) -> Option<String>,
+) -> Grouped {
     let mut order: Vec<TxKey> = Vec::new();
     let mut files: BTreeMap<TxKey, BTreeSet<&str>> = BTreeMap::new();
     let mut kinds: BTreeMap<TxKey, (bool, bool)> = BTreeMap::new();
-    let mut picks: BTreeSet<u64> = BTreeSet::new();
-    for c in commits {
+    let mut depth: BTreeMap<TxKey, usize> = BTreeMap::new();
+    let mut seen = Grouped::default();
+    for (idx, c) in commits.iter().enumerate() {
         if opts
             .skip_subjects
             .iter()
@@ -289,14 +316,19 @@ pub fn transactions(
             continue;
         }
         let ticket = ticket_of(&c.subject);
-        if ticket.is_none() && pick_signature(c).is_some_and(|sig| !picks.insert(sig)) {
+        if let Some(t) = &ticket {
+            seen.tickets.insert(t.clone());
+        } else if let Some(sig) = pick_signature(c)
+            && !seen.picks.insert(sig)
+        {
             continue;
         }
         let key = ticket.map_or_else(|| TxKey::Commit(c.sha.clone()), TxKey::Ticket);
         let kind = subject_kind(&c.subject, &opts.fix_scopes_ignored);
-        let seen = kinds.entry(key.clone()).or_default();
-        seen.0 |= kind.fix;
-        seen.1 |= kind.conventional;
+        let state = kinds.entry(key.clone()).or_default();
+        state.0 |= kind.fix;
+        state.1 |= kind.conventional;
+        depth.insert(key.clone(), idx);
         let paths = c.changes.iter().filter_map(|ch| match ch {
             PathChange::Touch(p) if !is_noise(p, opts) => Some(p.as_str()),
             _ => None,
@@ -308,23 +340,31 @@ pub fn transactions(
             files.insert(key, paths.collect());
         }
     }
-    order
-        .into_iter()
-        .filter_map(|key| {
-            let paths = files.remove(&key)?;
-            let units: BTreeSet<String> = paths.iter().filter_map(|p| unit_of(p)).collect();
-            let keep =
-                !units.is_empty() && paths.len() <= opts.max_files && units.len() <= opts.max_units;
+    let mut reach = 0;
+    for key in order {
+        let Some(paths) = files.remove(&key) else {
+            continue;
+        };
+        reach = reach.max(depth.get(&key).copied().unwrap_or(0));
+        let units: BTreeSet<String> = paths.iter().filter_map(|p| unit_of(p)).collect();
+        let keep =
+            !units.is_empty() && paths.len() <= opts.max_files && units.len() <= opts.max_units;
+        if keep {
             let (fix, conventional) = kinds.get(&key).copied().unwrap_or_default();
-            keep.then_some(Transaction {
+            seen.depths.push(depth.get(&key).copied().unwrap_or(0));
+            seen.txs.push(Transaction {
                 key,
                 units,
                 fix,
                 conventional,
-            })
-        })
-        .take(opts.window)
-        .collect()
+            });
+            if seen.txs.len() >= opts.window {
+                break;
+            }
+        }
+    }
+    seen.reach = reach;
+    seen
 }
 
 /// Apply the shallow rule: too few transactions on a shallow clone is unresolved.
@@ -415,6 +455,21 @@ impl Repo {
         if let Some(text) = memo.and_then(|m| (m.load)(&memo_key)) {
             return Ok(text);
         }
+        let text = self.log_text(cwd, &anchor_hex, count)?;
+        if let Some(m) = memo {
+            (m.store)(&memo_key, &text);
+        }
+        Ok(text)
+    }
+
+    /// The raw `git log` text of at most `count` non-merge commits of `spec` (a commit or a range).
+    // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+    pub(crate) fn log_text(
+        &self,
+        cwd: &Path,
+        spec: &str,
+        count: usize,
+    ) -> Result<String, GitError> {
         let n = format!("-n{count}");
         let args = [
             "-c",
@@ -426,19 +481,17 @@ impl Repo {
             "--use-mailmap",
             LOG_FORMAT,
             n.as_str(),
-            anchor_hex.as_str(),
+            spec,
         ];
         let out = self.git(cwd, &args, &GitOpts::default())?;
-        if !out.ok() {
-            return Err(GitError::Rev {
-                spec: anchor_hex,
+        if out.ok() {
+            Ok(out.stdout)
+        } else {
+            Err(GitError::Rev {
+                spec: spec.to_owned(),
                 detail: out.text,
-            });
+            })
         }
-        if let Some(m) = memo {
-            (m.store)(&memo_key, &out.stdout);
-        }
-        Ok(out.stdout)
     }
 }
 
