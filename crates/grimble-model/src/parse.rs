@@ -1097,15 +1097,17 @@ impl Parser<'_> {
         })
     }
 
-    /// `[X, Y]` after an `accept ... on C`: the two nodes of one member of a `where` claim.
+    /// `[X, Y]` or `[X]` after an `accept ... on C`: the nodes of one member of a `where` claim or of a family.
     // frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
-    fn member_ref(&mut self) -> PResult<(RefPath, RefPath)> {
+    // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+    fn member_ref(&mut self) -> PResult<Vec<RefPath>> {
         self.expect_p(Punct::LBracket)?;
-        let x = self.ref_path("a node name")?;
-        self.expect_p(Punct::Comma)?;
-        let y = self.ref_path("a node name")?;
+        let mut ends = vec![self.ref_path("a node name")?];
+        if self.eat_p(Punct::Comma) {
+            ends.push(self.ref_path("a node name")?);
+        }
         self.expect_p(Punct::RBracket)?;
-        Ok((x, y))
+        Ok(ends)
     }
 
     /// `[for ATOM | for PART] [at "SEL"]` of an exception, folded into the `atom`, `part` and `at`
@@ -1556,6 +1558,12 @@ impl Parser<'_> {
             "never" if self.never_relation_ahead() => {
                 let a = self.ref_path("a node name")?;
                 let a_iface = self.bound_iface()?;
+                // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+                if let Some(i) = a_iface.clone()
+                    && self.at_kw("uses")
+                {
+                    return Ok(ClauseKind::What(self.family_uses(&a, i)?));
+                }
                 let depends = self.at_kw("depends");
                 if depends {
                     self.bump();
@@ -1566,6 +1574,18 @@ impl Parser<'_> {
                 }
                 let b = self.ref_path("a node name")?;
                 let b_iface = self.bound_iface()?;
+                // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+                if depends
+                    && b_iface.is_none()
+                    && Self::is_fixed_end(&b, a_iface.is_some())
+                    && let Some(i) = a_iface.clone()
+                {
+                    return Ok(ClauseKind::What(self.family_tail(
+                        &a,
+                        i,
+                        crate::ast::FamilyEnd::Depends(b),
+                    )?));
+                }
                 if self.at_kw("where") {
                     return Ok(ClauseKind::What(self.where_claim(
                         depends,
@@ -1787,7 +1807,10 @@ impl Parser<'_> {
         {
             n += 2;
         }
-        rel(n - 1) || (matches!(self.peek_n(n - 1).tok, Tok::P(Punct::Colon)) && rel(n + 1))
+        let uses = |n: usize| matches!(&self.peek_n(n).tok, Tok::Ident(w) if w == "uses");
+        rel(n - 1)
+            || (matches!(self.peek_n(n - 1).tok, Tok::P(Punct::Colon))
+                && (rel(n + 1) || uses(n + 1)))
     }
 
     // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5

@@ -304,7 +304,13 @@ impl Checker<'_> {
 
     /// MDL006 for a name that is no interface, with the nearest interface.
     // frob:ticket 01MBAK7H2PZJG9H7VS5H9TF1R7
-    fn unknown_interface(&mut self, file: usize, name: &Ident, says: &str, anchor: &str) {
+    pub(super) fn unknown_interface(
+        &mut self,
+        file: usize,
+        name: &Ident,
+        says: &str,
+        anchor: &str,
+    ) {
         let close = self.nearest_interface(&name.text);
         let mut e = self
             .load_error("MDL006", file, name.span, says)

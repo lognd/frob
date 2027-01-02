@@ -222,10 +222,16 @@ pub fn clause_key(k: &ClauseKind) -> &'static str {
         ClauseKind::What(ClaimWhat::Reach(..)) => "reach",
         // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
         ClauseKind::What(
-            ClaimWhat::Depends(..) | ClaimWhat::DependsVia(..) | ClaimWhat::Where { .. },
+            ClaimWhat::Depends(..)
+            | ClaimWhat::DependsVia(..)
+            | ClaimWhat::Where { .. }
+            | ClaimWhat::Family {
+                end: crate::ast::FamilyEnd::Depends(_),
+                ..
+            },
         ) => "depends",
         ClauseKind::What(ClaimWhat::Survives { .. }) => "survives",
-        ClauseKind::What(ClaimWhat::Never { .. }) => "never",
+        ClauseKind::What(ClaimWhat::Family { .. } | ClaimWhat::Never { .. }) => "never",
         ClauseKind::What(ClaimWhat::Assumed { .. }) => "assumed statement",
         ClauseKind::What(ClaimWhat::Bound { .. }) => "bound",
         ClauseKind::Assumed(_) => "assumed",
@@ -549,6 +555,22 @@ pub fn clause_text(k: &ClauseKind) -> String {
                     rhs.text
                 ),
             }
+        }
+        // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+        ClauseKind::What(ClaimWhat::Family {
+            var,
+            iface,
+            end,
+            expr,
+        }) => {
+            let end = match end {
+                crate::ast::FamilyEnd::Uses(a) => format!("uses {}", atom_text(a)),
+                crate::ast::FamilyEnd::Depends(r) => format!("depends on {}", r.written()),
+            };
+            let cond = expr
+                .as_ref()
+                .map_or_else(String::new, |e| format!(" where {}", e.written()));
+            format!("never {}: {} {end}{cond}", var.text, iface.text)
         }
         ClauseKind::What(ClaimWhat::DependsVia(a, b, via)) => format!(
             "{} depends on {} only via {}",

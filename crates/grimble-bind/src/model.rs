@@ -1372,6 +1372,55 @@ fn member_entities(idx: &Index<'_>) -> Vec<(usize, String, grimble_model::ast::E
             }
         }
     }
+    out.extend(family_entities(idx));
+    out
+}
+
+// frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+/// One synthetic claim per member of every one-variable family, named `C[X]`: the family sentence replaced by
+/// `never X uses ATOM` or `never X depends on END` over full names, every other clause copied (comptime.md 11.5).
+fn family_entities(idx: &Index<'_>) -> Vec<(usize, String, grimble_model::ast::Entity)> {
+    use grimble_model::ast::FamilyEnd;
+    let mut out = Vec::new();
+    for rec in idx.entities.iter().chain(idx.extensions.iter()) {
+        for c in &rec.entity.clauses {
+            let ClauseKind::What(w @ ClaimWhat::Family { end, .. }) = &c.kind else {
+                continue;
+            };
+            let path = |full: &str| RefPath {
+                rooted: false,
+                segments: full.split('.').map(str::to_owned).collect(),
+                span: c.span,
+            };
+            let fixed = match end {
+                FamilyEnd::Depends(r) => match idx.resolve(&rec.ctx, r) {
+                    Some(h) => Some(idx.entities[h.rec].full.clone()),
+                    None => continue,
+                },
+                FamilyEnd::Uses(_) => None,
+            };
+            for x in grimble_model::family_members(idx, (rec.file, &rec.ctx), w, c.span) {
+                let what = match (end, &fixed) {
+                    (FamilyEnd::Uses(atom), _) => ClaimWhat::Never {
+                        subject: path(&x),
+                        atom: atom.clone(),
+                        args: Vec::new(),
+                        slots: Vec::new(),
+                        except_via: None,
+                    },
+                    (FamilyEnd::Depends(_), Some(y)) => ClaimWhat::Depends(path(&x), path(y)),
+                    (FamilyEnd::Depends(_), None) => continue,
+                };
+                let mut member = rec.entity.clone();
+                for k in &mut member.clauses {
+                    if matches!(&k.kind, ClauseKind::What(ClaimWhat::Family { .. })) {
+                        k.kind = ClauseKind::What(what.clone());
+                    }
+                }
+                out.push((rec.file, format!("{}[{x}]", rec.full), member));
+            }
+        }
+    }
     out
 }
 
@@ -1406,10 +1455,12 @@ fn collect(root: &LoadedRoot, out: &mut Model) {
         let e = rec.entity;
         // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
         // The parent of a `where` claim owes nothing itself: its clauses sit on its members.
-        let where_parent = e
-            .clauses
-            .iter()
-            .any(|c| matches!(&c.kind, ClauseKind::What(ClaimWhat::Where { .. })));
+        let where_parent = e.clauses.iter().any(|c| {
+            matches!(
+                &c.kind,
+                ClauseKind::What(ClaimWhat::Where { .. } | ClaimWhat::Family { .. })
+            )
+        });
         let anchor = format!("{}/{}", e.kind.keyword(), rec.full);
         let file = idx.path(rec.file).to_owned();
         let ent = out

@@ -18,6 +18,7 @@ mod deleted_words;
 mod double;
 mod explain_view;
 mod external_owns;
+mod family;
 mod flow_verbs;
 mod for_idempotent;
 mod forbid;

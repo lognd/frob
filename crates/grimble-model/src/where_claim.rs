@@ -770,21 +770,44 @@ pub enum AcceptTarget {
     Parent(Vec<String>),
     /// A member was written that the claim does not have; the members it has.
     NoMember(Vec<String>),
-    /// The member's anchor, `claim/C[X, Y]`.
+    /// The member's anchor, `claim/C[X, Y]` (or `claim/C[X]` for a family).
     Member(String),
 }
 
+// frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+/// The nodes of every member of a `where` claim (two each) or of a one-variable family (one each), in sorted order.
+fn member_keys(
+    idx: &Index<'_>,
+    at: (usize, &[String]),
+    w: &ClaimWhat,
+    span: Span,
+) -> Vec<Vec<String>> {
+    match w {
+        ClaimWhat::Family { .. } => crate::family::family_members(idx, at, w, span)
+            .into_iter()
+            .map(|x| vec![x])
+            .collect(),
+        _ => member_pairs(idx, at, w, span)
+            .into_iter()
+            .map(|(x, y)| vec![x, y])
+            .collect(),
+    }
+}
+
 // frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
-/// Judge what an accept on the item `rec` names (claim-compaction.md 4.4). `ends` holds the full names of the two nodes of
-/// `on C[X, Y]`, `None` when no member was written. Pure: it reads the lowering only.
+// frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+/// Judge what an accept on the item `rec` names (claim-compaction.md 4.4). `ends` holds the full names of the nodes of
+/// `on C[X, Y]` or `on C[X]`, `None` when no member was written. Pure: it reads the lowering only.
 #[must_use]
 pub fn accept_target(
     rec: &EntityRec<'_>,
     idx: &Index<'_>,
-    ends: Option<(&str, &str)>,
+    ends: Option<&[String]>,
 ) -> AcceptTarget {
     let found = rec.entity.clauses.iter().find_map(|c| match &c.kind {
-        ClauseKind::What(w @ ClaimWhat::Where { .. }) => Some((w, c.span)),
+        ClauseKind::What(w @ (ClaimWhat::Where { .. } | ClaimWhat::Family { .. })) => {
+            Some((w, c.span))
+        }
         _ => None,
     });
     let Some((w, span)) = found else {
@@ -794,38 +817,39 @@ pub fn accept_target(
             AcceptTarget::Plain
         };
     };
-    let pairs = member_pairs(idx, (rec.file, &rec.ctx), w, span);
+    let keys = member_keys(idx, (rec.file, &rec.ctx), w, span);
     let names = || {
-        pairs
-            .iter()
-            .map(|(x, y)| format!("{}[{x}, {y}]", rec.full))
+        keys.iter()
+            .map(|k| format!("{}[{}]", rec.full, k.join(", ")))
             .collect::<Vec<_>>()
     };
     match ends {
         None => AcceptTarget::Parent(names()),
-        Some((x, y)) if pairs.iter().any(|(a, b)| a == x && b == y) => {
-            AcceptTarget::Member(format!("claim/{}[{x}, {y}]", rec.full))
+        Some(e) if keys.iter().any(|k| k.as_slice() == e) => {
+            AcceptTarget::Member(format!("claim/{}[{}]", rec.full, e.join(", ")))
         }
         Some(_) => AcceptTarget::NoMember(names()),
     }
 }
 
 // frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
-/// The anchor of the member an `accept ... on C[X, Y]` names, resolved from the scope `ctx`; `None` when the exception
-/// writes no member or any part does not resolve to one.
+// frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+/// The anchor of the member an `accept ... on C[X, Y]` (or `C[X]`) names, resolved from the scope `ctx`; `None` when the
+/// exception writes no member or any part does not resolve to one.
 #[must_use]
 pub fn accept_member_anchor(
     idx: &Index<'_>,
     ctx: &[String],
     x: &crate::ast::Exception,
 ) -> Option<String> {
-    let (on, (a, b)) = (x.on.as_ref()?, x.member.as_ref()?);
+    let (on, ends) = (x.on.as_ref()?, x.member.as_ref()?);
     let node = |p: &crate::ast::RefPath| {
         let r = idx.resolve(ctx, p)?;
         (idx.kind(r.rec) == EntityKind::Node).then(|| idx.entities[r.rec].full.clone())
     };
     let rec = &idx.entities[idx.resolve(ctx, on)?.rec];
-    match accept_target(rec, idx, Some((&node(a)?, &node(b)?))) {
+    let full: Option<Vec<String>> = ends.iter().map(node).collect();
+    match accept_target(rec, idx, Some(&full?)) {
         AcceptTarget::Member(anchor) => Some(anchor),
         _ => None,
     }

@@ -55,6 +55,7 @@ mod double_outage;
 mod drift;
 mod edges;
 mod evidence_counts;
+mod family_bind;
 mod flow_approval;
 mod flow_double;
 mod flow_grants;

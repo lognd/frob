@@ -498,6 +498,7 @@ fn alias_table(root: &LoadedRoot) -> (crate::units::UnitTable, Vec<crate::unit_a
 }
 
 mod decl;
+mod family;
 mod interface;
 mod where_expr;
 pub use decl::attrs_page;
@@ -3123,6 +3124,7 @@ impl<'a> Checker<'a> {
     fn what(&mut self, rec: &EntityRec<'_>, w: &ClaimWhat, anchor: &str) {
         match w {
             ClaimWhat::Where { subject, .. } => self.where_members(rec, w, subject.span, anchor),
+            ClaimWhat::Family { .. } => self.family_members(rec, w, anchor),
             ClaimWhat::DependsVia(a, b, via) => {
                 for r in [a, b].into_iter().chain(via) {
                     self.resolve_kind(
@@ -3604,25 +3606,28 @@ impl<'a> Checker<'a> {
         use crate::where_claim::{AcceptTarget, accept_target};
         let x = &top.exc.exception;
         let ctx = (top.file, top.ctx.as_slice());
-        let ends = x.member.as_ref().map(|(a, b)| {
-            let mut full = |p: &RefPath| {
-                let at = self.resolve_kind(ctx, p, &[EntityKind::Node], "MDL006", anchor)?;
-                Some(self.idx.entities[at].full.clone())
-            };
-            (full(a), full(b))
+        let ends: Option<Vec<Option<String>>> = x.member.as_ref().map(|ps| {
+            ps.iter()
+                .map(|p| {
+                    let at = self.resolve_kind(ctx, p, &[EntityKind::Node], "MDL006", anchor)?;
+                    Some(self.idx.entities[at].full.clone())
+                })
+                .collect()
         });
-        let names = match &ends {
-            Some((Some(a), Some(b))) => Some((a.as_str(), b.as_str())),
-            Some(_) => return,
+        let names: Option<Vec<String>> = match ends {
+            Some(e) => match e.into_iter().collect::<Option<Vec<String>>>() {
+                Some(full) => Some(full),
+                None => return,
+            },
             None => None,
         };
         let span = x.on.as_ref().map_or(top.exc.span, |o| o.span);
-        let target = accept_target(&self.idx.entities[rec], &self.idx, names);
+        let target = accept_target(&self.idx.entities[rec], &self.idx, names.as_deref());
         let (rule, msg) = match target {
             AcceptTarget::Plain | AcceptTarget::Member(_) => return,
             AcceptTarget::NotWhere => (
                 "MDL009",
-                "`[X, Y]` names a member of a `where` claim, and this item is not one; see `grimble explain where`".to_owned(),
+                "`[X, Y]` and `[X]` name a member of a `where` claim or of a one-variable family, and this item is neither; see `grimble explain where`".to_owned(),
             ),
             AcceptTarget::Parent(all) => {
                 // frob:ticket 01MB9N5JXSFWQY6R0W4C93J93F
@@ -3638,6 +3643,8 @@ impl<'a> Checker<'a> {
                     .cloned()
                     .collect();
                 let written = x.on.as_ref().map(RefPath::written).unwrap_or_default();
+                // a family names one node per member, a `where` claim two
+                let shape = if all.iter().any(|n| n.contains(", ")) { "X, Y" } else { "X" };
                 let which = if refuted.is_empty() {
                     format!("no member is refuted now; members: {}", list_head(&all))
                 } else {
@@ -3646,7 +3653,7 @@ impl<'a> Checker<'a> {
                 (
                     "MDL009",
                     format!(
-                        "accept-names-member: an accept on a `where` claim would silence pairs that break later; name one member, `accept {} on {written}[X, Y] ...` ({which}; `grimble explain claim {written}` lists every member)",
+                        "accept-names-member: an accept on a `where` claim would silence members that break later; name one member, `accept {} on {written}[{shape}] ...` ({which}; `grimble explain claim {written}` lists every member)",
                         x.rule.text,
                     ),
                 )

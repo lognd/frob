@@ -122,15 +122,33 @@ impl Checker<'_> {
         else {
             return true;
         };
+        self.expr_sound(
+            (file, ctx),
+            claim,
+            [
+                (&subject.text, subject_iface.as_ref()),
+                (&object.text, object_iface.as_ref()),
+            ],
+            (expr, anchor),
+        )
+    }
+
+    // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+    /// Checks a condition whose variables are bound as `bound` says (a one-variable family binds one and leaves the other
+    /// empty), and reports whether it is sound enough to lower.
+    pub(super) fn expr_sound(
+        &mut self,
+        (file, ctx): (usize, &[String]),
+        claim: &str,
+        bound: [(&str, Option<&Ident>); 2],
+        (expr, anchor): (&WhereExpr, &str),
+    ) -> bool {
         let scope = Scope {
             file,
             ctx,
             claim,
             anchor,
-            bound: [
-                (&subject.text, subject_iface.as_ref()),
-                (&object.text, object_iface.as_ref()),
-            ],
+            bound,
         };
         let before = self.out.len();
         let ty = self.type_of(&scope, expr);

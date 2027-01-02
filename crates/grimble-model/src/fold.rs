@@ -1041,6 +1041,7 @@ fn flow_label_t(key: &str, l: &FlowLabel, sp: Span) -> (T, Place) {
 fn what_t(w: &ClaimWhat, sp: Span) -> T {
     match w {
         ClaimWhat::Where { .. } => where_claim_t(w, sp),
+        ClaimWhat::Family { .. } => family_t(w, sp),
         ClaimWhat::Depends(a, b) => apply(
             "depends",
             sp,
@@ -1126,6 +1127,32 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             ],
         ),
     }
+}
+
+// frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+/// The fold of a one-variable family: `family(KIND, VAR, IFACE, END[, EXPR])`, with the atom or the fixed end as `END`.
+fn family_t(w: &ClaimWhat, sp: Span) -> T {
+    let ClaimWhat::Family {
+        var,
+        iface,
+        end,
+        expr,
+    } = w
+    else {
+        unreachable!("family_t is only called on a family claim")
+    };
+    let (kind, end) = match end {
+        crate::ast::FamilyEnd::Uses(a) => ("uses", reference(&a.written(), a.span)),
+        crate::ast::FamilyEnd::Depends(r) => ("depends", reference(&r.written(), r.span)),
+    };
+    let mut operands = vec![
+        lit("text", kind, sp),
+        reference(&var.text, var.span),
+        reference(&iface.text, iface.span),
+        end,
+    ];
+    operands.extend(expr.iter().map(|e| lit("text", &e.written(), e.span)));
+    apply("family", sp, operands)
 }
 
 /// The fold of a `where` claim: the legacy comparison, or the written expression.

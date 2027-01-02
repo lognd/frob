@@ -350,20 +350,29 @@ pub struct Exception {
     pub rule: Ident,
     /// `on REF`, if written.
     pub on: Option<RefPath>,
-    /// The two node references of `on C[X, Y]`, naming one member of a `where` claim (claim-compaction.md 4.4).
-    pub member: Option<(RefPath, RefPath)>,
+    /// The node references of `on C[X, Y]` (two) or `on C[X]` (one), naming one member of a `where` claim or of a
+    /// one-variable family (claim-compaction.md 4.4, comptime.md CT5).
+    pub member: Option<Vec<RefPath>>,
     /// The `key=value` attributes.
     pub attrs: Vec<KeyVal>,
 }
 
 impl Exception {
-    /// The `on` target as written: `C` or `C[X, Y]`.
+    /// The `on` target as written: `C`, `C[X]` or `C[X, Y]`.
     // frob:ticket 01MB9EGJ5QRTKTMDTMV0WG9WKN
+    // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
     #[must_use]
     pub fn on_written(&self) -> Option<String> {
         let on = self.on.as_ref()?;
         Some(match &self.member {
-            Some((x, y)) => format!("{}[{}, {}]", on.written(), x.written(), y.written()),
+            Some(ends) => format!(
+                "{}[{}]",
+                on.written(),
+                ends.iter()
+                    .map(RefPath::written)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
             None => on.written(),
         })
     }
@@ -374,6 +383,16 @@ impl Exception {
 pub struct Versioning {
     /// The pairs.
     pub attrs: Vec<KeyVal>,
+}
+
+// frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+/// What each member of a one-variable family says about its node.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum FamilyEnd {
+    /// `uses ATOM`: no code the node owns uses the atom.
+    Uses(Atom),
+    /// `depends on REF`: no declared dependency path from the node to the fixed end `REF`.
+    Depends(RefPath),
 }
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
@@ -485,6 +504,20 @@ pub enum ClaimWhat {
         // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
         /// The condition, when it is more than one comparison of one key (comptime.md 2.4, CT4); `None` is the single
         /// comparison the fields above hold. Then `key` is empty and `lhs` and `rhs` are the two variables.
+        expr: Option<Box<WhereExpr>>,
+    },
+    // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+    /// `never A: I uses ATOM [where EXPR];` or `never A: I depends on REF [where EXPR];` (comptime.md 2.5, CT5): a family
+    /// over one variable. The members are the implementers of `I` for which the condition holds, one `never X uses ATOM`
+    /// or `never X depends on REF` each, named `C[X]`.
+    Family {
+        /// The variable `A`.
+        var: Ident,
+        /// The interface the variable is bound to.
+        iface: Ident,
+        /// What every member says about its node.
+        end: FamilyEnd,
+        /// The condition, when written; it may name only `var`.
         expr: Option<Box<WhereExpr>>,
     },
     // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT

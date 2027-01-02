@@ -9,7 +9,7 @@
 
 // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
 
-use crate::ast::{ExprKind, Ident, WhereExpr};
+use crate::ast::{Atom, ClaimWhat, ExprKind, FamilyEnd, Ident, RefPath, WhereExpr};
 use crate::lex::{Punct, Tok};
 
 use super::{PResult, Parser, fail};
@@ -20,6 +20,53 @@ fn is_variable(s: &str) -> bool {
 }
 
 impl Parser<'_> {
+    // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+    /// Whether a `depends on` claim is a fixed-end family: its subject is bound to an interface and its object is a
+    /// node path, not a second variable, so `never A: I depends on lithos.io` has one variable.
+    pub(super) fn is_fixed_end(object: &RefPath, bound: bool) -> bool {
+        bound && !(object.segments.len() == 1 && is_variable(&object.segments[0]))
+    }
+
+    // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+    /// `uses ATOM [where EXPR]` after `never A: I`, with the cursor on `uses`.
+    pub(super) fn family_uses(&mut self, var: &RefPath, iface: Ident) -> PResult<ClaimWhat> {
+        self.bump();
+        let atom: Atom = self.atom()?;
+        if self.at_p(Punct::LParen) || self.at_kw("except") {
+            return fail(
+                self.peek().span,
+                "here: after the atom of a family claim; wants: `where EXPR` or the end of the sentence; got: a narrowing of the atom (arguments or `except via`); fix: write the claim without it, or one `never NODE uses ATOM(...)` per node; see `grimble explain where`",
+            );
+        }
+        self.family_tail(var, iface, FamilyEnd::Uses(atom))
+    }
+
+    // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8
+    /// The optional `where EXPR` of a one-variable family, then the claim.
+    pub(super) fn family_tail(
+        &mut self,
+        var: &RefPath,
+        iface: Ident,
+        end: FamilyEnd,
+    ) -> PResult<ClaimWhat> {
+        let expr = if self.at_kw("where") {
+            self.bump();
+            Some(Box::new(self.where_expr()?))
+        } else {
+            None
+        };
+        Ok(ClaimWhat::Family {
+            var: Ident {
+                text: var.segments.join("."),
+                raw: false,
+                span: var.span,
+            },
+            iface,
+            end,
+            expr,
+        })
+    }
+
     /// A condition, with the cursor on its first token.
     // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
     pub(super) fn where_expr(&mut self) -> PResult<WhereExpr> {

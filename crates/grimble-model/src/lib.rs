@@ -40,6 +40,7 @@ pub mod directive;
 pub mod dump;
 pub mod explain_view;
 mod expr;
+mod family;
 pub mod fmt;
 pub mod fold;
 pub mod host;
@@ -63,6 +64,7 @@ pub mod unit_alias;
 pub mod unit_expr;
 pub mod units;
 mod where_claim;
+pub use family::family_members;
 pub use removed_members::{RemovedMember, judge_removed};
 pub use where_claim::{
     AcceptTarget, accept_member_anchor, accept_target, member_pairs, member_parent,

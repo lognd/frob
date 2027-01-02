@@ -1,0 +1,1 @@
+CT5: a one-variable family, `never A: I uses ATOM [where EXPR]` and `never A: I depends on REF [where EXPR]`, lowers to one member `C[X]` per implementer, each judged as its hand-written twin is, and `accept ... on C[X]` names one member.
