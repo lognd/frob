@@ -67,7 +67,7 @@ impl Default for HistoryOpts {
 }
 
 /// One path change of a commit.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum PathChange {
     /// Added, modified or deleted.
     Touch(String),
@@ -245,6 +245,19 @@ pub fn follow_renames(commits: &mut [RawCommit]) {
     }
 }
 
+/// What identifies a cherry-pick of `c`: the same author, subject and changed paths.
+///
+/// Stands in for `git patch-id` (design Q3) without a diff per commit; `None` when the commit changes nothing.
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+fn pick_signature(c: &RawCommit) -> Option<u64> {
+    use std::hash::{DefaultHasher, Hash, Hasher};
+    let mut h = DefaultHasher::new();
+    (!c.changes.is_empty()).then(|| {
+        (&c.author, &c.subject, &c.changes).hash(&mut h);
+        h.finish()
+    })
+}
+
 fn is_noise(path: &str, opts: &HistoryOpts) -> bool {
     DEFAULT_NOISE
         .iter()
@@ -256,7 +269,7 @@ fn is_noise(path: &str, opts: &HistoryOpts) -> bool {
 /// Group `commits` (newest first, renames already followed) into transactions and apply the filters.
 ///
 /// A commit whose subject matches `skip_subjects` is dropped; noise paths are removed; commits sharing a ticket id
-/// fold into one transaction; a transaction over `max_files` files or `max_units` units, or touching no unit, is
+/// fold into one transaction and a ticketless cherry-pick (same author, subject and paths) counts once; a transaction over `max_files` files or `max_units` units, or touching no unit, is
 /// dropped; at most `window` transactions are kept. `unit_of` maps a current path to its unit.
 pub fn transactions(
     commits: &[RawCommit],
@@ -266,6 +279,7 @@ pub fn transactions(
     let mut order: Vec<TxKey> = Vec::new();
     let mut files: BTreeMap<TxKey, BTreeSet<&str>> = BTreeMap::new();
     let mut kinds: BTreeMap<TxKey, (bool, bool)> = BTreeMap::new();
+    let mut picks: BTreeSet<u64> = BTreeSet::new();
     for c in commits {
         if opts
             .skip_subjects
@@ -274,7 +288,11 @@ pub fn transactions(
         {
             continue;
         }
-        let key = ticket_of(&c.subject).map_or_else(|| TxKey::Commit(c.sha.clone()), TxKey::Ticket);
+        let ticket = ticket_of(&c.subject);
+        if ticket.is_none() && pick_signature(c).is_some_and(|sig| !picks.insert(sig)) {
+            continue;
+        }
+        let key = ticket.map_or_else(|| TxKey::Commit(c.sha.clone()), TxKey::Ticket);
         let kind = subject_kind(&c.subject, &opts.fix_scopes_ignored);
         let seen = kinds.entry(key.clone()).or_default();
         seen.0 |= kind.fix;
@@ -504,7 +522,7 @@ mod tests {
     #[test]
     fn the_window_keeps_only_the_newest_transactions() {
         let cs: Vec<RawCommit> = (0..5)
-            .map(|i| commit(&format!("c{i}"), "s", &["crates/a/x.rs"]))
+            .map(|i| commit(&format!("c{i}"), &format!("s{i}"), &["crates/a/x.rs"]))
             .collect();
         let opts = HistoryOpts {
             window: 2,
@@ -743,5 +761,42 @@ mod tests {
         assert_eq!(got.len(), 2);
         assert!(got[0].fix && got[0].conventional);
         assert!(!got[1].fix && !got[1].conventional);
+    }
+
+    // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+    // frob:tests crates/gob-git/src/history.rs::transactions
+    #[test]
+    fn a_ticketless_cherry_pick_counts_once_in_the_transactions() {
+        let commits = [
+            commit(
+                "b2",
+                "fix: same change",
+                &["crates/x/a.rs", "crates/y/a.rs"],
+            ),
+            commit("m1", "feat: other", &["crates/x/a.rs"]),
+            commit(
+                "b1",
+                "fix: same change",
+                &["crates/x/a.rs", "crates/y/a.rs"],
+            ),
+        ];
+        let got = transactions(&commits, &HistoryOpts::default(), &unit);
+        let keys: Vec<_> = got.iter().map(|t| t.key.clone()).collect();
+        assert_eq!(
+            keys,
+            vec![TxKey::Commit("b2".into()), TxKey::Commit("m1".into())]
+        );
+    }
+
+    // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+    // frob:tests crates/gob-git/src/history.rs::transactions
+    #[test]
+    fn same_subject_over_different_paths_is_not_a_cherry_pick() {
+        let commits = [
+            commit("a", "fix: tweak", &["crates/x/a.rs"]),
+            commit("b", "fix: tweak", &["crates/y/a.rs"]),
+        ];
+        let got = transactions(&commits, &HistoryOpts::default(), &unit);
+        assert_eq!(got.len(), 2);
     }
 }
