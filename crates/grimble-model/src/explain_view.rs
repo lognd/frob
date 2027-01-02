@@ -226,14 +226,18 @@ fn lower_claim(
         let (w, span) = found?;
         let spec = crate::where_claim::Spec::of(w, span)?;
         let sentence = format!(
-            "never {} {} {} where attr {} of {} {} attr {} of {}",
+            "never {}{} {} {}{} where attr {} of {} {} attr {} of {}",
             spec.subject,
+            spec.subject_iface
+                .map_or_else(String::new, |i| format!(": {i}")),
             if matches!(w, crate::ast::ClaimWhat::Where { depends: true, .. }) {
                 "depends on"
             } else {
                 "flows to"
             },
             spec.object,
+            spec.object_iface
+                .map_or_else(String::new, |i| format!(": {i}")),
             spec.key,
             spec.lhs,
             spec.cmp.text(),

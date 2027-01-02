@@ -33,6 +33,8 @@ pub mod decl010;
 pub mod decl013;
 /// Rule `DECL014`.
 pub mod decl014;
+/// Rule `DECL015`.
+pub mod decl015;
 /// Rule `DECL016`.
 pub mod decl016;
 /// Rule `DECL018`.
@@ -189,6 +191,7 @@ gob_rules::rule_set! {
     decl010 Decl010 Repo,
     decl013 Decl013 Repo,
     decl014 Decl014 Repo,
+    decl015 Decl015 Repo,
     decl016 Decl016 Repo,
     decl018 Decl018 Repo,
     decl019 Decl019 Repo,

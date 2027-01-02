@@ -43,8 +43,11 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 |---|---|---|---|---|
 | `ceiling` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `declare` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
+| `implements` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
+| `interface` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `key` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `lang` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
+| `optional` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `outside` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#33-words-used-by-the-grammar-that-are-not-in-the-keyword-table) |
 | `stands_for` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `to` | keyword | adopted | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
@@ -256,8 +259,6 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `fail` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `fn` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `has` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
-| `implements` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
-| `interface` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `needs` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `no` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
 | `order` | keyword | planned | - | [LANGUAGE.md](../design/grimble/LANGUAGE.md#34-words-the-draft-pages-add) |
@@ -348,7 +349,6 @@ Start with `grimble tutorial`; the full language reference is [LANGUAGE.md](../d
 | `must` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `namespace` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `noflow` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
-| `optional` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `producer` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `proof` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |
 | `public` | keyword | removed | grimble-model | [LANGUAGE.md](../design/grimble/LANGUAGE.md#31-reserved-words) |

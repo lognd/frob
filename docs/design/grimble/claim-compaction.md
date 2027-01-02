@@ -112,7 +112,7 @@ cmp        = "<" | "<=" | "=" | "!=" ;
 - **Exactly one comparison**, of **one key**, between the **two variables**: `attr K of V1 cmp attr K of V2`, where {V1, V2} are the subject and object variables in either order. No `and`/`or`, no constants, no second key, no nesting. Anything else is MDL009 `where-shape` with the reason. A wider predicate language is deferred to GRL, or to a later page with its own polls (D1).
 - **Two spellings of one set are refused.** `>` and `>=` are MDL000 with a fix line that swaps the operands (`attr layer of B <= attr layer of A`). `A.layer` and `layer(A)` are MDL000 naming `attr layer of A` (the dot is the namespace separator: poll R2).
 - The claim carries every clause a claim may carry (`verified_by`, `critical`, `satisfies`, `///` doc). `accept` lines name members (4.4).
-- **Planned, not built** ([comptime.md](comptime.md) D16, ticket 01MBACM33QG0VES6135RPP9RAB): a variable may be bound to an interface, `never A: crate_node depends on B where ...;`, and a quantified variable not bound to one is DECL015. The grammar above is the unbound form and stays until CT5 lands.
+- **Built in CT3** ([comptime.md](comptime.md) D16, ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5): a variable is bound to an interface, `never A: crate_node depends on B: crate_node where ...;`, and the domain is the implementers. A node that implements it but sets no `attr K` is an undecided member (CLAIM003), never dropped. A variable not bound to an interface, or bound to one that does not declare the key, is DECL015 with the rewritten claim as its fix line. The grammar above without `: I` is the unbound form the check still lowers so a migration can be read, but it is an error.
 
 ### 4.2 Meaning
 

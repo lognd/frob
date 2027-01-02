@@ -53,7 +53,7 @@ pub(crate) fn rows(root: &Path, name: &str) -> Result<Vec<String>, CliError> {
     let files = grimble_check::read_repo_models(root).map_err(crate::workspace::check_error)?;
     let unknown = || {
         CliError::Usage(format!(
-            "no `where` claim named `{name}` in the model; a `where` claim reads `claim NAME {{ never A depends on B where attr K of A <= attr K of B; }}`, see `grimble explain where`"
+            "no `where` claim named `{name}` in the model; a `where` claim reads `claim NAME {{ never A: I depends on B: I where attr K of A <= attr K of B; }}`, see `grimble explain where`"
         ))
     };
     grimble_model::explain_view::claim(&files, name, &[], false).ok_or_else(unknown)?;

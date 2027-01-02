@@ -1048,7 +1048,12 @@ fn what_t(w: &ClaimWhat, sp: Span) -> T {
             cmp,
             lhs,
             rhs,
-        } => where_t(*depends, [subject, object, key, lhs, rhs], cmp.text(), sp),
+            subject_iface,
+            object_iface,
+        } => {
+            let t = where_t(*depends, [subject, object, key, lhs, rhs], cmp.text(), sp);
+            bind_t(t, [subject_iface, object_iface], [subject, object])
+        }
         ClaimWhat::Depends(a, b) => apply(
             "depends",
             sp,
@@ -1153,6 +1158,18 @@ fn where_t(depends: bool, at: [&Ident; 5], cmp: &str, sp: Span) -> T {
             reference(&rhs.text, rhs.span),
         ],
     )
+}
+
+/// The interface bindings of a `where` claim appended to its operands, one `VAR:IFACE` literal per bound variable.
+// frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+fn bind_t(mut t: T, ifaces: [&Option<Ident>; 2], vars: [&Ident; 2]) -> T {
+    for (i, v) in ifaces.into_iter().zip(vars) {
+        if let Some(i) = i {
+            t.children
+                .push(lit("text", &format!("{}:{}", v.text, i.text), i.span));
+        }
+    }
+    t
 }
 
 /// The `assumed` claim sentence.

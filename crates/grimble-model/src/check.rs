@@ -3050,6 +3050,7 @@ impl<'a> Checker<'a> {
         else {
             return;
         };
+        self.claim_binding(rec.file, &rec.full, w, span, anchor);
         let low = crate::where_claim::lower(&self.idx, rec.file, &spec);
         for p in low.problems {
             self.raise("MDL009", None, p.file, p.span, p.message, anchor);

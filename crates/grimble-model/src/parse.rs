@@ -1552,9 +1552,9 @@ impl Parser<'_> {
             "versioning" => ClauseKind::Versioning(Versioning {
                 attrs: self.versioning_keys()?,
             }),
-            "never" if matches!(&self.peek_n(1).tok, Tok::Ident(n) if n == "flows" || n == "depends") =>
-            {
+            "never" if self.never_relation_ahead() => {
                 let a = self.ref_path("a node name")?;
+                let a_iface = self.bound_iface()?;
                 let depends = self.at_kw("depends");
                 if depends {
                     self.bump();
@@ -1564,8 +1564,19 @@ impl Parser<'_> {
                     self.expect_kw("to")?;
                 }
                 let b = self.ref_path("a node name")?;
+                let b_iface = self.bound_iface()?;
                 if self.at_kw("where") {
-                    return Ok(ClauseKind::What(self.where_claim(depends, (&a, &b))?));
+                    return Ok(ClauseKind::What(self.where_claim(
+                        depends,
+                        (&a, &b),
+                        (a_iface, b_iface),
+                    )?));
+                }
+                if let Some(i) = a_iface.or(b_iface) {
+                    return fail(
+                        i.span,
+                        "`: INTERFACE` binds a claim variable, so it is written only in a `where` claim, `never A: I depends on B: J where attr K of A < attr K of B`; see `grimble explain where`",
+                    );
                 }
                 if depends && self.at_kw("except") {
                     return fail(
@@ -1693,7 +1704,12 @@ impl Parser<'_> {
     /// `where attr K of V1 CMP attr K of V2` after `never A depends on B` / `never A flows to B`
     /// (claim-compaction.md 4.1). The variables and the shared key are checked where the model is
     /// (MDL009); the near misses of 4.7 are refused here with their fix line.
-    fn where_claim(&mut self, depends: bool, (a, b): (&RefPath, &RefPath)) -> PResult<ClaimWhat> {
+    fn where_claim(
+        &mut self,
+        depends: bool,
+        (a, b): (&RefPath, &RefPath),
+        (subject_iface, object_iface): (Option<Ident>, Option<Ident>),
+    ) -> PResult<ClaimWhat> {
         self.bump();
         let var = |p: &RefPath| Ident {
             text: p.segments.join("."),
@@ -1736,7 +1752,25 @@ impl Parser<'_> {
             cmp,
             lhs,
             rhs,
+            subject_iface,
+            object_iface,
         })
+    }
+
+    // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+    /// Whether the clause after `never` is a `never A [: I] depends on | flows to B [: J]` claim.
+    fn never_relation_ahead(&self) -> bool {
+        let rel = |n: usize| matches!(&self.peek_n(n).tok, Tok::Ident(w) if w == "flows" || w == "depends");
+        rel(1) || (matches!(self.peek_n(1).tok, Tok::P(Punct::Colon)) && rel(3))
+    }
+
+    // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+    /// The `: INTERFACE` after a claim variable, when written.
+    fn bound_iface(&mut self) -> PResult<Option<Ident>> {
+        if !self.eat_p(Punct::Colon) {
+            return Ok(None);
+        }
+        Ok(Some(self.name("an interface name")?))
     }
 
     // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9

@@ -4,6 +4,8 @@
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
 
+use std::collections::BTreeSet;
+
 use crate::ast::{ClaimWhat, ClauseKind, CmpOp, EntityKind, Header, Value};
 use crate::claim::Graph;
 use crate::model::{EntityRec, Index};
@@ -22,6 +24,8 @@ impl<'a> Spec<'a> {
             cmp,
             lhs,
             rhs,
+            subject_iface,
+            object_iface,
             ..
         } = w
         else {
@@ -34,6 +38,8 @@ impl<'a> Spec<'a> {
             cmp: *cmp,
             lhs: &lhs.text,
             rhs: &rhs.text,
+            subject_iface: subject_iface.as_ref().map(|i| i.text.as_str()),
+            object_iface: object_iface.as_ref().map(|i| i.text.as_str()),
             span,
         })
     }
@@ -53,6 +59,10 @@ pub(crate) struct Spec<'a> {
     pub lhs: &'a str,
     /// The variable of the right term.
     pub rhs: &'a str,
+    /// The interface the subject variable is bound to (`A: I`); `None` is the unbound form.
+    pub subject_iface: Option<&'a str>,
+    /// The interface the object variable is bound to.
+    pub object_iface: Option<&'a str>,
     /// The claim's span (the anchor of a finding with no better place).
     pub span: Span,
 }
@@ -87,6 +97,30 @@ pub(crate) struct Lowered {
     pub domain: Vec<Carrier>,
 }
 
+/// The full names of the nodes that implement `iface`; every node for the built-in `node`.
+// frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+pub(crate) fn implementers(idx: &Index<'_>, iface: &str) -> BTreeSet<String> {
+    if iface == "node" {
+        return idx
+            .entities
+            .iter()
+            .filter(|r| r.entity.kind == EntityKind::Node)
+            .map(|r| r.full.clone())
+            .collect();
+    }
+    idx.entities
+        .iter()
+        .chain(idx.extensions.iter())
+        .filter(|r| {
+            r.entity
+                .clauses
+                .iter()
+                .any(|c| matches!(&c.kind, ClauseKind::Implements(i) if i.text == iface))
+        })
+        .map(|r| r.full.clone())
+        .collect()
+}
+
 /// One node of the domain: a node that carries the key.
 pub(crate) struct Carrier {
     pub full: String,
@@ -103,6 +137,8 @@ pub(crate) enum Measure {
     Other,
     /// A number or quantity that does not fit exact arithmetic (UNIT004).
     Overflow,
+    /// The node implements the bound interface but does not set the key: an undecided member, never dropped (comptime.md 4).
+    Missing,
     /// An exact magnitude in base units, and the kind of its unit (`None` for a bare number).
     Exact(Exact, Option<String>),
 }
@@ -114,6 +150,8 @@ pub(crate) enum Clash {
     NotNumber(bool),
     /// A value outside exact arithmetic (the left one when true).
     Overflow(bool),
+    /// A node that does not set the key (the left one when true).
+    Missing(bool),
     /// The dimensions differ.
     Dimension,
     /// The dimensions agree and the kinds differ.
@@ -183,13 +221,25 @@ fn problem(file: usize, span: Span, m: &str) -> Problem {
 
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
 /// The carrier a node gives a `where` claim, or `None` when it has no such attribute; its problems go to `problems`.
-fn carrier(rec: &EntityRec<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) -> Option<Carrier> {
+fn carrier(
+    rec: &EntityRec<'_>,
+    spec: &Spec<'_>,
+    problems: &mut Vec<Problem>,
+    bound: bool,
+) -> Option<Carrier> {
     let numeric = matches!(spec.cmp, CmpOp::Lt | CmpOp::Le);
     let mut measure = Measure::Other;
-    let (span, value) = rec.entity.clauses.iter().find_map(|c| match &c.kind {
+    let Some((span, value)) = rec.entity.clauses.iter().find_map(|c| match &c.kind {
         ClauseKind::Attr { key, value } if key.text == spec.key => Some((c.span, value)),
         _ => None,
-    })?;
+    }) else {
+        return bound.then(|| Carrier {
+            full: rec.full.clone(),
+            printed: String::new(),
+            number: None,
+            measure: Measure::Missing,
+        });
+    };
     if rec
         .entity
         .clauses
@@ -250,15 +300,28 @@ fn carrier(rec: &EntityRec<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) ->
 }
 
 // frob:ticket 01MB9DQ8EEW8S9FEGP1E8R2HQ9
-/// The carriers of every node, sorted by full name; nodes that carry the attribute badly add a problem.
-fn domain_of(idx: &Index<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) -> Vec<Carrier> {
+/// The carriers of every node, sorted by full name; nodes that carry the attribute badly add a problem. A node of a
+/// bound variable's interface that lacks the key gets a `Missing` carrier; a node outside every bound interface adds none.
+fn domain_of(
+    idx: &Index<'_>,
+    spec: &Spec<'_>,
+    (subj, obj): (&Option<BTreeSet<String>>, &Option<BTreeSet<String>>),
+    problems: &mut Vec<Problem>,
+) -> Vec<Carrier> {
     let mut domain = Vec::new();
     for rec in idx
         .entities
         .iter()
         .filter(|r| r.entity.kind == EntityKind::Node)
     {
-        domain.extend(carrier(rec, spec, problems));
+        let bound = [subj, obj]
+            .into_iter()
+            .flatten()
+            .any(|s| s.contains(&rec.full));
+        if subj.is_some() && obj.is_some() && !bound {
+            continue;
+        }
+        domain.extend(carrier(rec, spec, problems, bound));
     }
     domain.sort_by(|a, b| a.full.cmp(&b.full));
     domain
@@ -305,8 +368,12 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
         return failed;
     }
     let mut problems = Vec::new();
-    let domain = domain_of(idx, spec, &mut problems);
-    let members = members(spec, &domain);
+    let sets = (
+        spec.subject_iface.map(|i| implementers(idx, i)),
+        spec.object_iface.map(|i| implementers(idx, i)),
+    );
+    let domain = domain_of(idx, spec, (&sets.0, &sets.1), &mut problems);
+    let members = members(spec, &domain, (&sets.0, &sets.1));
     if members.is_empty() && problems.is_empty() {
         problems.push(vacuous(file, spec));
     }
@@ -323,6 +390,8 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
 /// compare the printed text.
 fn compare(cmp: CmpOp, l: &Carrier, r: &Carrier) -> Result<bool, Clash> {
     match (&l.measure, &r.measure) {
+        (Measure::Missing, _) => Err(Clash::Missing(true)),
+        (_, Measure::Missing) => Err(Clash::Missing(false)),
         (Measure::Overflow, _) => Err(Clash::Overflow(true)),
         (_, Measure::Overflow) => Err(Clash::Overflow(false)),
         (Measure::Exact(a, ka), Measure::Exact(b, kb)) => {
@@ -376,6 +445,16 @@ fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -
             ),
             "a number or a quantity on both sides",
             "write a number or a quantity, for example `attr K = 5s`",
+        ),
+        Clash::Missing(left) => (
+            format!(
+                "attr-undecided: `{}` implements the bound interface but does not set `attr {}`, so `{}` cannot be decided",
+                side(*left).full,
+                spec.key,
+                spec.cmp.text()
+            ),
+            "`attr KEY` set on both nodes",
+            "set the key on that node, or bind the claim to an interface whose nodes all set it",
         ),
         Clash::Overflow(left) => (
             format!(
@@ -437,10 +516,19 @@ fn got_text(l: &Carrier, r: &Carrier) -> String {
 
 /// The ordered pairs of distinct carriers for which the comparison holds, or cannot be decided.
 // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
-fn members(spec: &Spec<'_>, domain: &[Carrier]) -> Vec<Member> {
+fn members(
+    spec: &Spec<'_>,
+    domain: &[Carrier],
+    (subj, obj): (&Option<BTreeSet<String>>, &Option<BTreeSet<String>>),
+) -> Vec<Member> {
     let mut out = Vec::new();
-    for x in domain {
-        for y in domain {
+    // A bound variable ranges over its interface's implementers; an unbound one over the nodes that carry the key.
+    let allowed = |set: &Option<BTreeSet<String>>, c: &Carrier| match set {
+        Some(s) => s.contains(&c.full),
+        None => !matches!(c.measure, Measure::Missing),
+    };
+    for x in domain.iter().filter(|c| allowed(subj, c)) {
+        for y in domain.iter().filter(|c| allowed(obj, c)) {
             if x.full == y.full {
                 continue;
             }

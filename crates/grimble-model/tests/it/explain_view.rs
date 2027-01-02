@@ -52,10 +52,11 @@ fn flow_prints_verb_labels_and_surface() {
 }
 
 const LAYERED: &str = "grimble = \"2\";\nmodule m;\n\
-node db : trusted { clearance Secret; attr layer = 1; }\n\
-node api : trusted { clearance Secret; attr layer = 5; }\n\
+interface layered { attr layer: int; }\n\
+node db : trusted { clearance Secret; implements layered; attr layer = 1; }\n\
+node api : trusted { clearance Secret; implements layered; attr layer = 5; }\n\
 flow f_api_db : api reads db { sends Public; }\n\
-claim crate_fence { never A depends on B where attr layer of A <= attr layer of B; }\n";
+claim crate_fence { never A: layered depends on B: layered where attr layer of A <= attr layer of B; }\n";
 
 // frob:ticket 01MB9EGK16101RMN3WAB9R9ZVW
 // frob:tests crates/grimble-model/src/explain_view.rs::claim
@@ -65,7 +66,7 @@ fn claim_prints_the_domain_with_derived_ranks_and_room_left_on_purpose() {
     let text = out.join("\n");
     assert!(
         text.contains(
-            "claim crate_fence: never A depends on B where attr layer of A <= attr layer of B"
+            "claim crate_fence: never A: layered depends on B: layered where attr layer of A <= attr layer of B"
         ),
         "{text}"
     );

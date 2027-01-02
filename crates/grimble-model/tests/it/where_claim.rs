@@ -9,15 +9,16 @@ use grimble_model::fmt::format_file;
 use grimble_model::parse::parse_file;
 use grimble_model::{ModelFiles, check_model};
 
-const FENCE: &str = "never A depends on B where attr layer of A <= attr layer of B;";
+const FENCE: &str =
+    "never A: layered depends on B: layered where attr layer of A <= attr layer of B;";
 
 /// A module of `nodes` (name, layer text) and `flows` (from, to) written as `writes` flows, then `claims`.
 fn model(nodes: &[(&str, &str)], flows: &[(&str, &str)], claims: &str) -> String {
-    let mut s = String::from("grimble = \"2\";\nmodule m;\n");
+    let mut s = String::from("grimble = \"2\";\nmodule m;\ninterface layered {\n}\n");
     for (n, layer) in nodes {
         writeln!(s, "node {n} : trusted {{\n  clearance Secret;").unwrap();
         if !layer.is_empty() {
-            writeln!(s, "  attr layer = {layer};").unwrap();
+            writeln!(s, "  implements layered;\n  attr layer = {layer};").unwrap();
         }
         s.push_str("}\n");
     }
@@ -86,6 +87,56 @@ fn compact_claim_has_the_findings_of_its_twins() {
     }
 }
 
+// frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+// frob:tests crates/grimble-model/src/where_claim.rs::lower
+#[test]
+fn the_bound_claim_equals_its_twins_over_random_models() {
+    // A small deterministic generator; the domain is the implementers, so the unranked node stays outside.
+    let mut seed: u64 = 0x2545_F491_4F6C_DD1D;
+    let mut next = move |n: u64| {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        seed % n
+    };
+    let names = ["a", "b", "c", "d", "e", "u"];
+    for _ in 0..25 {
+        let nodes: Vec<(&str, String)> = names
+            .iter()
+            .map(|n| {
+                (
+                    *n,
+                    if *n == "u" {
+                        String::new()
+                    } else {
+                        next(4).to_string()
+                    },
+                )
+            })
+            .collect();
+        let nodes: Vec<(&str, &str)> = nodes.iter().map(|(n, l)| (*n, l.as_str())).collect();
+        let flows: Vec<(&str, &str)> = (0..next(6))
+            .map(|_| {
+                (
+                    names[usize::try_from(next(6)).unwrap()],
+                    names[usize::try_from(next(6)).unwrap()],
+                )
+            })
+            .filter(|(x, y)| x != y)
+            .collect();
+        let compact = findings(
+            &model(&nodes, &flows, &format!("claim fence {{\n  {FENCE}\n}}\n")),
+            "CLAIM",
+        );
+        let expanded = findings(&model(&nodes, &flows, &twins(&nodes)), "CLAIM");
+        let got: Vec<_> = compact
+            .iter()
+            .map(|(r, s, m)| (r.clone(), s.clone(), without_note(m)))
+            .collect();
+        assert_eq!(got, expanded, "nodes {nodes:?} flows {flows:?}");
+    }
+}
+
 // frob:tests crates/grimble-model/src/where_claim.rs::lower
 #[test]
 fn a_member_names_its_pair_and_the_values_it_read() {
@@ -108,8 +159,7 @@ fn a_member_names_its_pair_and_the_values_it_read() {
 // frob:tests crates/grimble-model/src/where_claim.rs::lower
 #[test]
 fn a_strict_comparison_leaves_same_layer_nodes_unfenced() {
-    let claim =
-        "claim fence {\n  never A depends on B where attr layer of A < attr layer of B;\n}\n";
+    let claim = "claim fence {\n  never A: layered depends on B: layered where attr layer of A < attr layer of B;\n}\n";
     assert!(findings(&model(NODES, &[("b", "c")], claim), "CLAIM").is_empty());
     assert_eq!(
         findings(&model(NODES, &[("d", "a")], claim), "CLAIM").len(),
@@ -120,7 +170,7 @@ fn a_strict_comparison_leaves_same_layer_nodes_unfenced() {
 // frob:tests crates/grimble-model/src/where_claim.rs::lower
 #[test]
 fn equality_compares_printed_values() {
-    let eq = "claim same {\n  never A depends on B where attr layer of A = attr layer of B;\n}\n";
+    let eq = "claim same {\n  never A: layered depends on B: layered where attr layer of A = attr layer of B;\n}\n";
     assert_eq!(findings(&model(NODES, &[("b", "c")], eq), "CLAIM").len(), 1);
     assert!(findings(&model(NODES, &[("a", "b")], eq), "CLAIM").is_empty());
 }
@@ -128,14 +178,14 @@ fn equality_compares_printed_values() {
 // frob:tests crates/grimble-model/src/where_claim.rs::lower
 #[test]
 fn inequality_compares_printed_values() {
-    let ne = "claim diff {\n  never A depends on B where attr layer of A != attr layer of B;\n}\n";
+    let ne = "claim diff {\n  never A: layered depends on B: layered where attr layer of A != attr layer of B;\n}\n";
     assert_eq!(findings(&model(NODES, &[("a", "b")], ne), "CLAIM").len(), 1);
 }
 
 // frob:tests crates/grimble-model/src/where_claim.rs::lower
 #[test]
 fn flows_to_members_use_the_data_graph() {
-    let claim = "claim data {\n  never A flows to B where attr layer of A <= attr layer of B;\n}\n";
+    let claim = "claim data {\n  never A: layered flows to B: layered where attr layer of A <= attr layer of B;\n}\n";
     let got = findings(&model(NODES, &[("b", "c")], claim), "CLAIM");
     assert_eq!(got.len(), 1, "{got:?}");
     assert!(got[0].2.contains("`never b flows to c`"), "{}", got[0].2);
@@ -199,15 +249,15 @@ fn shape_mistakes_are_mdl009() {
             "is not a variable",
         ),
         (
-            "never A depends on B where attr layer of A <= attr layer of C;",
+            "never A: layered depends on B: layered where attr layer of A <= attr layer of C;",
             "between the two variables",
         ),
         (
-            "never A depends on B where attr layer of A <= attr rank of B;",
+            "never A: layered depends on B: layered where attr layer of A <= attr rank of B;",
             "one key on both sides",
         ),
         (
-            "never A depends on B where attr layer of A <= attr layer of B and attr layer of B <= attr layer of A;",
+            "never A: layered depends on B: layered where attr layer of A <= attr layer of B and attr layer of B <= attr layer of A;",
             "exactly one comparison",
         ),
     ] {
@@ -258,11 +308,11 @@ fn near_misses_are_refused_with_the_canonical_form() {
             "quantifies over the nodes that carry the attr",
         ),
         (
-            "never A depends on B where attr layer of A > attr layer of B;",
+            "never A: layered depends on B: layered where attr layer of A > attr layer of B;",
             "swap the operands and write `<`",
         ),
         (
-            "never A depends on B where attr layer of A >= attr layer of B;",
+            "never A: layered depends on B: layered where attr layer of A >= attr layer of B;",
             "swap the operands and write `<=`",
         ),
         (
@@ -278,11 +328,11 @@ fn near_misses_are_refused_with_the_canonical_form() {
             "attr KEY of VAR",
         ),
         (
-            "never A depends on B where attr layer of A <= attr layer of B except a;",
+            "never A: layered depends on B: layered where attr layer of A <= attr layer of B except a;",
             "has no exceptions",
         ),
         (
-            "never A depends on B where attr layer of A <= attr layer of B allow a;",
+            "never A: layered depends on B: layered where attr layer of A <= attr layer of B allow a;",
             "has no exceptions",
         ),
     ] {
@@ -298,7 +348,7 @@ fn near_misses_are_refused_with_the_canonical_form() {
 // frob:tests crates/grimble-model/src/text.rs::clause_text
 #[test]
 fn the_formatter_prints_the_claim_on_one_line_and_is_a_fixed_point() {
-    let src = "grimble = \"2\";\nmodule m;\nclaim fence {\n  never   A depends on B\n    where attr layer of A<=attr layer of B;\n}\n".to_owned();
+    let src = "grimble = \"2\";\nmodule m;\nclaim fence {\n  never   A : layered depends on B :layered\n    where attr layer of A<=attr layer of B;\n}\n".to_owned();
     let once = format_file(&parse_file("design/m.grmb", src.as_bytes())).expect("formats");
     assert!(once.contains(&format!("  {FENCE}\n")), "{once}");
     let twice = format_file(&parse_file("design/m.grmb", once.as_bytes())).expect("formats");
@@ -448,9 +498,11 @@ fn the_parent_accept_fix_line_says_when_no_member_is_refuted() {
     assert!(msg.contains("no member is refuted now"), "{msg}");
 }
 
-/// The claim `never A depends on B where attr layer of A CMP attr layer of B;` named `q`.
+/// The claim `never A: layered depends on B: layered where attr layer of A CMP attr layer of B;` named `q`.
 fn cmp_claim(cmp: &str) -> String {
-    format!("claim q {{\n  never A depends on B where attr layer of A {cmp} attr layer of B;\n}}\n")
+    format!(
+        "claim q {{\n  never A: layered depends on B: layered where attr layer of A {cmp} attr layer of B;\n}}\n"
+    )
 }
 
 /// The CLAIM findings of the flow `a writes b` under the claim, for the layers of a and b.
@@ -558,4 +610,95 @@ fn a_value_beyond_exact_arithmetic_is_undecided_not_false() {
         "{}",
         got[0].2
     );
+}
+
+// frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+// frob:tests crates/grimble-model/src/where_claim.rs::lower
+#[test]
+fn a_bound_claim_ranges_over_the_implementers_and_a_node_without_the_key_is_undecided() {
+    // `u` implements `layered` but sets no layer; `z` sets a layer but does not implement it.
+    let mut nodes = NODES.to_vec();
+    nodes.push(("z", "9"));
+    let mut m = model(&nodes, &[("u", "a")], "");
+    m = m.replacen(
+        "node u : trusted {\n",
+        "node u : trusted {\n  implements layered;\n",
+        1,
+    );
+    m = m.replacen(
+        "node z : trusted {\n  clearance Secret;\n  implements layered;\n",
+        "node z : trusted {\n  clearance Secret;\n",
+        1,
+    );
+    m.push_str("claim fence {\n  never A: layered depends on B: layered where attr layer of A <= attr layer of B;\n}\n");
+    let got = findings(&m, "CLAIM");
+    assert!(
+        got.iter()
+            .any(|f| f.2.contains("never u") && f.2.contains("does not set `attr layer`")),
+        "{got:?}"
+    );
+    assert!(
+        got.iter().all(|f| !f.2.contains(" z ")
+            && !f.2.contains("never z")
+            && !f.2.contains("depends on z")),
+        "{got:?}"
+    );
+}
+
+// frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+// frob:tests crates/grimble-model/src/check/interface.rs::Checker.claim_binding
+#[test]
+fn an_unbound_variable_is_decl015_with_the_rewritten_claim() {
+    let base = "interface crate_node {\n  attr layer: int;\n}\nnode n : trusted {\n  clearance Secret;\n  implements crate_node;\n  attr layer = 1;\n}\n";
+    let text = format!(
+        "grimble = \"2\";\nmodule m;\n{base}claim fence {{\n  never A depends on B where attr layer of A <= attr layer of B;\n}}\n"
+    );
+    let got = findings(&text, "DECL015");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].2.contains("`A` and `B` can be any node"),
+        "{}",
+        got[0].2
+    );
+    assert!(
+        got[0].2.contains("fix     claim fence { never A: crate_node depends on B: crate_node where attr layer of A <= attr layer of B; }"),
+        "{}",
+        got[0].2
+    );
+    // Bound to an interface that does not declare the key: DECL015 names the interfaces that do.
+    let text = format!(
+        "grimble = \"2\";\nmodule m;\ninterface other {{\n  attr rank: int;\n}}\n{base}claim fence {{\n  never A: other depends on B: crate_node where attr layer of A <= attr layer of B;\n}}\n"
+    );
+    let got = findings(&text, "DECL015");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].2.contains("which does not declare `attr layer`") && got[0].2.contains("crate_node"),
+        "{}",
+        got[0].2
+    );
+}
+
+// frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+// frob:tests crates/grimble-model/src/check/interface.rs::Checker.claims_reading
+#[test]
+fn decl010_names_the_claims_a_missing_key_blocks() {
+    let text = "grimble = \"2\";\nmodule m;\ninterface crate_node {\n  attr layer: int;\n}\nnode n : trusted {\n  clearance Secret;\n  implements crate_node;\n}\nclaim fence {\n  never A: crate_node depends on B: crate_node where attr layer of A <= attr layer of B;\n}\n";
+    let got = findings(text, "DECL010");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].2.contains("blocks  claim fence (design/model.grmb:"),
+        "{}",
+        got[0].2
+    );
+}
+
+// frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+// frob:tests crates/grimble-model/src/check/interface.rs::Checker.claim_binding
+#[test]
+fn m16_golden_an_unbound_claim_variable() {
+    let text = "grimble = \"2\";\nmodule m;\ninterface crate_node {\n  attr layer: int;\n}\nclaim crate_fence {\n  never A depends on B where attr layer of A <= attr layer of B;\n}\n";
+    let got = findings(text, "DECL015");
+    assert_eq!(got.len(), 1, "{got:?}");
+    let want = "`A` and `B` can be any node, but `attr layer` exists only on nodes that implement crate_node\n  here    never A depends on B where attr layer of A <= attr layer of B;\n                ^\n  why     without an interface, nodes with no such attr would silently drop out of the claim\n  fix     claim crate_fence { never A: crate_node depends on B: crate_node where attr layer of A <= attr layer of B; }\n  see     frob explain DECL015";
+    assert_eq!(got[0].2, want, "{}", got[0].2);
 }

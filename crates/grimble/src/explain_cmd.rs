@@ -230,6 +230,7 @@ static PAGES: &[Page] = gob_cli::rule_pages![
     "DECL007",
     "DECL010",
     "DECL013",
+    "DECL015",
     "DECL016",
     "DECL018",
     "DECL019",

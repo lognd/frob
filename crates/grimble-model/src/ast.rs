@@ -432,6 +432,10 @@ pub enum ClaimWhat {
         lhs: Ident,
         /// The variable of the right term.
         rhs: Ident,
+        /// The interface the subject variable is bound to, `A: I` (comptime.md 4); `None` is the unbound form (DECL015).
+        subject_iface: Option<Ident>,
+        /// The interface the object variable is bound to, `B: J`.
+        object_iface: Option<Ident>,
     },
     // frob:ticket 01MA5Q7EBJYZKEX23T5HQDM8HT
     /// `G survives A, B;` or `G survives all but A, B;`: the goal or scenario `G` is met while each unit is out (the exact form: while any unit but the listed ones is out) (design-guarantees.md 6).

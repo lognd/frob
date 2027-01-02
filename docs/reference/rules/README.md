@@ -211,6 +211,7 @@
 | [DECL010](DECL010.md) | interface-member-missing | error | manual | P+ | false | A node implements an interface but does not set every member. |
 | [DECL013](DECL013.md) | interface-key-outside | error | manual | P+ | false | An item sets an interface key but does not implement the interface. |
 | [DECL014](DECL014.md) | attr-declared-twice | error | manual | P+ | false | A key has two `declare attr` rows. |
+| [DECL015](DECL015.md) | variable-unbound | error | manual | P+ | false | A quantified claim variable is not bound to an interface. |
 | [DECL016](DECL016.md) | interface-super-unlisted | error | manual | P+ | false | A node implements an interface but does not list its super. |
 | [DECL018](DECL018.md) | implements-twice | error | manual | P+ | false | A node lists the same interface twice. |
 | [DECL019](DECL019.md) | implements-foreign | error | manual | P+ | false | A pack file says that a node implements an interface. |

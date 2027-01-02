@@ -474,6 +474,10 @@ impl Checker<'_> {
             .map(|m| format!("attr {}: {}", m.key, typed(m)))
             .collect();
         let sets: Vec<String> = missing.iter().map(|m| set_line(m)).collect();
+        let blocked = self.claims_reading(
+            &imp.name,
+            &missing.iter().map(|m| m.key.as_str()).collect::<Vec<_>>(),
+        );
         let e = self
             .load_error("DECL010", imp.file, imp.clause, &says)
             .map(|e| self.quote(e, imp.file, imp.clause))
@@ -492,8 +496,43 @@ impl Checker<'_> {
                     "nothing is assumed for a missing attr: it is never read as 0, \"\" or skipped",
                 )
                 .with(Label::Fix, &format!("add to {full}:  {}", sets.join("  ")))
-            });
+            })
+            .map(|e| blocked.iter().fold(e, |e, b| e.with(Label::Blocks, b)));
         self.raise_load(e, imp.file, imp.clause, &format!("node/{full}"));
+    }
+
+    /// The `where` claims that read one of `keys` over the interface `name` (or one it extends, or `node`): what a node
+    /// missing the key leaves unchecked. One `claim NAME (file:line:col)` each.
+    // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+    fn claims_reading(&mut self, name: &str, keys: &[&str]) -> Vec<String> {
+        let mut binds: BTreeSet<String> = self.ancestors(name);
+        binds.insert(name.to_owned());
+        binds.insert("node".to_owned());
+        let mut found: Vec<(usize, Span, String)> = Vec::new();
+        for rec in self.idx.entities.iter().chain(self.idx.extensions.iter()) {
+            for c in &rec.entity.clauses {
+                let ClauseKind::What(crate::ast::ClaimWhat::Where {
+                    key,
+                    subject_iface,
+                    object_iface,
+                    ..
+                }) = &c.kind
+                else {
+                    continue;
+                };
+                let reads = [subject_iface, object_iface]
+                    .into_iter()
+                    .flatten()
+                    .any(|i| binds.contains(&i.text));
+                if reads && keys.contains(&key.text.as_str()) {
+                    found.push((rec.file, c.span, rec.full.clone()));
+                }
+            }
+        }
+        found
+            .into_iter()
+            .map(|(file, span, full)| format!("claim {full} ({})", self.at(file, span)))
+            .collect()
     }
 
     /// DECL016: a node lists an interface but not one of its supers.
@@ -643,6 +682,161 @@ impl Checker<'_> {
                 }
             });
         self.raise_load(e, file, clause.span, anchor);
+    }
+}
+
+impl Checker<'_> {
+    /// The interfaces that declare `key` themselves or through a super, sorted.
+    // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+    fn interfaces_with_key(&self, key: &str) -> Vec<String> {
+        self.ifaces
+            .keys()
+            .filter(|n| {
+                std::iter::once((*n).clone())
+                    .chain(self.ancestors(n))
+                    .any(|m| {
+                        self.ifaces
+                            .get(&m)
+                            .is_some_and(|i| i.members.iter().any(|x| x.key == key))
+                    })
+            })
+            .cloned()
+            .collect()
+    }
+
+    /// DECL015 and MDL006 for the variables of a `where` claim: a variable not bound to an interface, a bound name that is no
+    /// interface, and a bound interface that does not declare the key (comptime.md 4, M16).
+    // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+    pub(super) fn claim_binding(
+        &mut self,
+        file: usize,
+        claim: &str,
+        w: &crate::ast::ClaimWhat,
+        span: Span,
+        anchor: &str,
+    ) {
+        let crate::ast::ClaimWhat::Where {
+            depends,
+            subject,
+            object,
+            key,
+            cmp,
+            lhs,
+            rhs,
+            subject_iface,
+            object_iface,
+        } = w
+        else {
+            return;
+        };
+        let with_key = self.interfaces_with_key(&key.text);
+        let guess = with_key
+            .first()
+            .cloned()
+            .unwrap_or_else(|| "node".to_owned());
+        let sentence = |a: &str, b: &str| {
+            format!(
+                "never {}: {a} {} {}: {b} where attr {} of {} {} attr {} of {}",
+                subject.text,
+                if *depends { "depends on" } else { "flows to" },
+                object.text,
+                key.text,
+                lhs.text,
+                cmp.text(),
+                key.text,
+                rhs.text
+            )
+        };
+        let fixed =
+            |i: &Option<Ident>| i.as_ref().map_or_else(|| guess.clone(), |i| i.text.clone());
+        let rewritten = sentence(&fixed(subject_iface), &fixed(object_iface));
+        let mut unbound: Vec<&str> = Vec::new();
+        for (var, iface) in [(subject, subject_iface), (object, object_iface)] {
+            match iface {
+                None => unbound.push(&var.text),
+                Some(i) if i.text == "node" => {}
+                Some(i) if !self.ifaces.contains_key(&i.text) => {
+                    let says = format!(
+                        "claim `{claim}` binds `{}` to `{}`, which is not an interface",
+                        var.text, i.text
+                    );
+                    self.unknown_interface(file, i, &says, anchor);
+                }
+                Some(i) => {
+                    if with_key.contains(&i.text) || with_key.is_empty() {
+                        continue;
+                    }
+                    let says = format!(
+                        "claim `{claim}` binds `{}` to {}, which does not declare `attr {}`",
+                        var.text, i.text, key.text
+                    );
+                    let e = self
+                        .load_error("DECL015", file, i.span, &says)
+                        .map(|e| self.quote(e, file, i.span))
+                        .map(|e| {
+                            e.with(
+                                Label::Why,
+                                &format!(
+                                    "a node of {} that has no `attr {}` could only be an undecided member",
+                                    i.text, key.text
+                                ),
+                            )
+                            .with(
+                                Label::Fix,
+                                &format!(
+                                    "bind `{}` to an interface that declares it: {}",
+                                    var.text,
+                                    with_key.join(", ")
+                                ),
+                            )
+                        });
+                    self.raise_load(e, file, i.span, anchor);
+                }
+            }
+        }
+        if unbound.is_empty() {
+            return;
+        }
+        let at = (file, span, anchor);
+        self.unbound_variables(
+            at,
+            &unbound,
+            (&key.text, &with_key),
+            &format!("claim {claim} {{ {rewritten}; }}"),
+        );
+    }
+
+    /// The DECL015 for variables with no interface: what each may be, and the rewritten claim as the fix.
+    // frob:ticket 01MBAN9Y16ACZ2FBHZC3BQ6FT5
+    fn unbound_variables(
+        &mut self,
+        (file, span, anchor): (usize, Span, &str),
+        unbound: &[&str],
+        (key, with_key): (&str, &[String]),
+        fix: &str,
+    ) {
+        let vars = unbound.iter().map(|v| format!("`{v}`")).collect::<Vec<_>>();
+        let says = format!(
+            "{} can be any node, but `attr {}` exists only on nodes that implement {}",
+            vars.join(" and "),
+            key,
+            if with_key.is_empty() {
+                "an interface that declares it".to_owned()
+            } else {
+                with_key.join(" or ")
+            }
+        );
+        let e = self
+            .load_error("DECL015", file, span, &says)
+            .map(|e| self.quote(e, file, span))
+            .map(|e| {
+                e.with(
+                    Label::Why,
+                    "without an interface, nodes with no such attr would silently drop out of the claim",
+                )
+                .with(Label::Fix, fix)
+            });
+        self.raise_load(e, file, span, anchor);
     }
 }
 

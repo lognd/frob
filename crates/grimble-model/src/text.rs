@@ -394,6 +394,11 @@ fn provides_text(p: &crate::ast::Provides) -> String {
     out
 }
 
+/// The `: I` a bound claim variable is written with, or nothing for the unbound form.
+fn bound_text(iface: Option<&crate::ast::Ident>) -> String {
+    iface.map_or_else(String::new, |i| format!(": {}", i.text))
+}
+
 /// The canonical one-line text of a clause body (no `;`, no wrapping).
 // frob:ticket 01M9XFK6WXJPFRWZAFFQFSQZ9J
 #[allow(clippy::too_many_lines)] // one arm per clause kind; splitting hurts readability
@@ -521,11 +526,15 @@ pub fn clause_text(k: &ClauseKind) -> String {
             cmp,
             lhs,
             rhs,
+            subject_iface,
+            object_iface,
         }) => format!(
-            "never {} {} {} where attr {} of {} {} attr {} of {}",
+            "never {}{} {} {}{} where attr {} of {} {} attr {} of {}",
             subject.text,
+            bound_text(subject_iface.as_ref()),
             if *depends { "depends on" } else { "flows to" },
             object.text,
+            bound_text(object_iface.as_ref()),
             key.text,
             lhs.text,
             cmp.text(),
