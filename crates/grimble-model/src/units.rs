@@ -323,6 +323,8 @@ struct Row {
     si: bool,
     binary: bool,
     kind: Option<String>,
+    /// Added after scaling: value in def units = magnitude * scale + offset (zero for linear rows).
+    offset: Rational,
 }
 
 /// A registered kind: what separates quantities of equal dimension.
@@ -334,6 +336,8 @@ pub struct Kind {
     pub absolute: bool,
     /// The literal syntax that carries this kind (`date`), if any.
     pub literal: Option<String>,
+    /// The one dimension every unit of this kind has, if the kind pins one.
+    pub dim: Option<Dimension>,
 }
 
 /// Why two kinds do not combine (rule `UNIT006` words the first).
@@ -389,6 +393,79 @@ fn need<'a>(t: &'a toml::Table, key: &str) -> Result<&'a str, UnitError> {
     str_field(t, key)?.map_or_else(|| bad(format!("missing `{key}`")), Ok)
 }
 
+/// Read a rational from a string (`"1/3"`, `"-273.15"`), an integer or a float (by its shortest
+/// decimal text, so `273.15` is exactly 27315/100).
+// frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+fn read_rational(v: &toml::Value) -> Option<Rational> {
+    let text = match v {
+        toml::Value::String(s) => s.trim().to_string(),
+        toml::Value::Integer(i) => i.to_string(),
+        toml::Value::Float(f) => f.to_string(),
+        _ => return None,
+    };
+    let (neg, body) = text
+        .strip_prefix('-')
+        .map_or((false, text.as_str()), |b| (true, b));
+    let n = if body.contains('/') {
+        Rational::parse(body)?
+    } else {
+        Rational::parse_decimal(body)?
+    };
+    if neg {
+        Rational::ZERO.checked_sub(n)
+    } else {
+        Some(n)
+    }
+}
+
+// frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+fn read_offset(u: &toml::Table, sym: &str) -> Result<Rational, UnitError> {
+    u.get("offset").map_or(Ok(Rational::ZERO), |v| {
+        read_rational(v).map_or_else(|| bad(format!("bad offset for `{sym}`")), Ok)
+    })
+}
+
+/// Refuse a unit row whose `pi` is not 0 (regolith's `pi^pi` factor has no place in this table),
+/// naming the line of the `pi` key.
+// frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+fn refuse_pi(src: &str, doc: &toml::Table) -> Result<(), UnitError> {
+    for u in rows_of(doc, "unit")? {
+        let Some(pi) = u.get("pi") else { continue };
+        if pi.as_integer() == Some(0) {
+            continue;
+        }
+        let sym = str_field(u, "symbol")?.unwrap_or("?");
+        let line = pi_line(src, sym);
+        return bad(format!(
+            "unit row `{sym}` has `pi = {pi}` (line {line})\n  here: `{sym}`, line {line}\n  wants: `pi = 0` or no `pi` key, because grimble's table has no pi factor\n  got: `pi = {pi}`\n  fix: delete the `pi` line and fold the factor into an exact `scale`\n  see: docs/design/grimble/types-quartzite.md (section 5, scaled units)"
+        ));
+    }
+    Ok(())
+}
+
+/// The 1-based line of the `pi` key in the row whose `symbol` is `sym` (its symbol line if none).
+// frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+fn pi_line(src: &str, sym: &str) -> usize {
+    let mut at = 0;
+    let mut in_row = false;
+    for (i, l) in src.lines().enumerate() {
+        let t = l.trim();
+        if t.starts_with("[[") {
+            in_row = false;
+        }
+        let key = t.split_once('=').map(|(k, v)| (k.trim(), v.trim()));
+        match key {
+            Some(("symbol", v)) if v.trim_matches('"') == sym => {
+                in_row = true;
+                at = i + 1;
+            }
+            Some(("pi", _)) if in_row => return i + 1,
+            _ => {}
+        }
+    }
+    at.max(1)
+}
+
 fn rows_of<'a>(doc: &'a toml::Table, key: &str) -> Result<Vec<&'a toml::Table>, UnitError> {
     match doc.get(key) {
         None => Ok(Vec::new()),
@@ -409,6 +486,7 @@ impl UnitTable {
     /// # Errors
     /// A malformed table, a duplicate symbol, or a base row in a fragment.
     // frob:ticket 01MA302DSKXRE1B3664Y611T7C
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
     pub fn load(core: &str, fragments: &[&str]) -> Result<Self, UnitError> {
         let mut t = Self {
             bases: Vec::new(),
@@ -423,6 +501,7 @@ impl UnitTable {
         let doc: toml::Table = core
             .parse()
             .map_err(|e| UnitError::Malformed(format!("{e}")))?;
+        refuse_pi(core, &doc)?;
         t.add_prefixes(&doc)?;
         t.add_units(&doc, true)?;
         t.add_metrics(&doc)?;
@@ -431,6 +510,7 @@ impl UnitTable {
             let doc: toml::Table = f
                 .parse()
                 .map_err(|e| UnitError::Malformed(format!("{e}")))?;
+            refuse_pi(f, &doc)?;
             if !rows_of(&doc, "prefix")?.is_empty() {
                 return bad("a pack fragment may not add prefixes");
             }
@@ -500,6 +580,7 @@ impl UnitTable {
     /// # Errors
     /// `Duplicate` when `name` already resolves to a table symbol or an earlier alias.
     // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
     pub fn add_alias(
         &mut self,
         name: &str,
@@ -517,6 +598,7 @@ impl UnitTable {
                 si: false,
                 binary: false,
                 kind,
+                offset: Rational::ZERO,
             },
         );
         Ok(())
@@ -554,12 +636,14 @@ impl UnitTable {
         Ok(())
     }
 
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
     fn add_units(&mut self, doc: &toml::Table, core: bool) -> Result<(), UnitError> {
         for u in rows_of(doc, "unit")? {
             let sym = need(u, "symbol")?.to_string();
             if self.rows.contains_key(&sym) {
                 return Err(UnitError::Duplicate(sym));
             }
+            let offset = read_offset(u, &sym)?;
             let scale = match str_field(u, "scale")? {
                 None => Rational::ONE,
                 Some(s) => {
@@ -595,6 +679,7 @@ impl UnitTable {
                     si,
                     binary,
                     kind: str_field(u, "kind")?.map(str::to_string),
+                    offset,
                 },
             );
         }
@@ -603,6 +688,7 @@ impl UnitTable {
 
     /// Add `[[kind]]` rows (`name`, `absolute`, `literal`) and `[[kind_op]]` rows (`a`, `op`, `b`, `result`).
     // frob:ticket 01MA302HQCVSXD6GHY40646PX3
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
     fn add_kinds(&mut self, doc: &toml::Table) -> Result<(), UnitError> {
         for k in rows_of(doc, "kind")? {
             let name = need(k, "name")?.to_string();
@@ -612,10 +698,15 @@ impl UnitTable {
                 Some(_) => return bad(format!("`absolute` of kind `{name}` must be a boolean")),
             };
             let literal = str_field(k, "literal")?.map(str::to_string);
+            let dim = match str_field(k, "dim")? {
+                None => None,
+                Some(e) => Some(self.eval_def(e)?.0),
+            };
             let kind = Kind {
                 name: name.clone(),
                 absolute,
                 literal,
+                dim,
             };
             if self.kinds.insert(name.clone(), kind).is_some() {
                 return Err(UnitError::Duplicate(format!("kind {name}")));
@@ -623,11 +714,15 @@ impl UnitTable {
         }
         for o in rows_of(doc, "kind_op")? {
             let op = match need(o, "op")? {
-                "+" => '+',
-                "-" => '-',
-                "*" => '*',
-                "/" => '/',
-                other => return bad(format!("kind_op `op` is one of + - * /, found `{other}`")),
+                "+" | "add" => '+',
+                "-" | "sub" => '-',
+                "*" | "mul" => '*',
+                "/" | "div" => '/',
+                other => {
+                    return bad(format!(
+                        "kind_op `op` is one of + - * / or add sub mul div, found `{other}`"
+                    ));
+                }
             };
             let key = (need(o, "a")?.to_string(), op, need(o, "b")?.to_string());
             let result = need(o, "result")?.to_string();
@@ -642,13 +737,19 @@ impl UnitTable {
     }
 
     /// Every kind a unit row or `[[kind_op]]` row names is a registered kind.
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
     fn check_kinds(&self) -> Result<(), UnitError> {
         let known = |k: &str| self.kinds.contains_key(k);
         for (sym, r) in &self.rows {
-            if let Some(k) = r.kind.as_deref()
-                && !known(k)
-            {
+            let Some(k) = r.kind.as_deref() else { continue };
+            let Some(kind) = self.kinds.get(k) else {
                 return bad(format!("unit `{sym}` names unregistered kind `{k}`"));
+            };
+            if kind.dim.as_ref().is_some_and(|d| *d != r.dim) {
+                return bad(format!(
+                    "unit `{sym}` is of kind `{k}`, which pins another dimension than `{}`",
+                    self.describe(&r.dim)
+                ));
             }
         }
         for ((a, _, b), res) in &self.kind_ops {
@@ -840,11 +941,12 @@ impl UnitTable {
     /// The coarse family of a dimension, as the checker words it: `Time`, `Size`, `Count`,
     /// `Ratio` (dimensionless), `Rate` (a count, size or ratio per time) or `Compound`.
     // frob:ticket 01MA302DSKXRE1B3664Y611T7C
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
     pub fn class(&self, dim: &Dimension) -> &'static str {
         const COUNTS: [&str; 4] = ["req", "msg", "evt", "op"];
         let one = |b: &str| self.base_dim(b);
         let is_count = |d: &Dimension| COUNTS.iter().any(|c| one(c).as_ref() == Some(d));
-        let (Some(time), Some(size)) = (one("s"), one("B")) else {
+        let (Some(time), Some(size)) = (one("s"), one("bit")) else {
             return "Compound";
         };
         if dim.is_dimensionless() {
@@ -925,10 +1027,20 @@ impl UnitTable {
         scored.into_iter().take(n).map(|(_, c)| c).collect()
     }
 
-    /// The dimension of the named base alone, `None` for a non-base name.
+    /// The dimension of the named base alone; a row symbol that is not a base (`B` is 8 `bit`)
+    /// gives that row's dimension; `None` for an unknown name.
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
     pub fn base_dim(&self, base: &str) -> Option<Dimension> {
-        let at = self.bases.iter().position(|b| b == base)?;
+        let Some(at) = self.bases.iter().position(|b| b == base) else {
+            return self.rows.get(base).map(|r| r.dim.clone());
+        };
         Some(Dimension::unit_base(self.bases.len(), at))
+    }
+
+    /// The additive offset of a row (`degC`), zero for a linear row; `None` for a non-row symbol.
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+    pub fn offset(&self, symbol: &str) -> Option<Rational> {
+        self.rows.get(symbol).map(|r| r.offset)
     }
 }
 
@@ -963,6 +1075,14 @@ mod tests {
 
     fn r(n: i128, d: i128) -> Rational {
         Rational::new(n, d).unwrap()
+    }
+
+    impl UnitTable {
+        /// Scale of `unit` measured in bytes (`B`), for the size tests.
+        fn to_bytes(&self, unit: &str) -> Rational {
+            let per = self.lookup(unit).unwrap().scale;
+            per.checked_div(self.lookup("B").unwrap().scale).unwrap()
+        }
     }
 
     #[test]
@@ -1118,7 +1238,7 @@ mod tests {
 
     #[test]
     fn builtin_parses_and_has_the_bases() {
-        assert_eq!(builtin().bases(), ["s", "B", "req", "msg", "evt", "op"]);
+        assert_eq!(builtin().bases(), ["s", "bit", "req", "msg", "evt", "op"]);
     }
 
     #[test]
@@ -1128,8 +1248,8 @@ mod tests {
         assert_eq!(t.lookup("us").unwrap().scale, r(1, 1_000_000));
         assert_eq!(t.lookup("min").unwrap().scale, r(60, 1));
         assert_eq!(t.lookup("d").unwrap().scale, r(86400, 1));
-        assert_eq!(t.lookup("KiB").unwrap().scale, r(1024, 1));
-        assert_eq!(t.lookup("TiB").unwrap().scale, r(1 << 40, 1));
+        assert_eq!(t.lookup("KiB").unwrap().scale, r(8 * 1024, 1));
+        assert_eq!(t.lookup("TiB").unwrap().scale, r(8 << 40, 1));
         assert_eq!(t.lookup("%").unwrap().scale, r(1, 100));
     }
 
@@ -1160,7 +1280,7 @@ mod tests {
         assert!(t.resolve("KiB/req").is_ok());
         assert!(t.resolve("%/s").is_ok());
         assert!(t.resolve("KiB/min").is_ok());
-        assert_eq!(t.lookup("kB"), Err(UnitError::Unknown("kB".into())));
+        assert_eq!(t.lookup("kB").unwrap().scale, r(8000, 1));
         assert!(t.lookup("d").is_ok());
         assert_eq!(t.lookup("ds"), Err(UnitError::Unknown("ds".into())));
         assert_eq!(t.class(&t.resolve("KiB/min").unwrap().dim), "Rate");
@@ -1180,6 +1300,97 @@ mod tests {
         // `min` is the minute, never milli-`in`; `m` alone is no unit.
         assert_eq!(t.lookup("min").unwrap().scale, r(60, 1));
         assert!(t.lookup("m").is_err());
+    }
+
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+    #[test]
+    fn bytes_are_eight_bits_and_prefixes_are_exact_and_case_sensitive() {
+        let t = builtin();
+        let byte = |u: &str| t.to_bytes(u);
+        assert_eq!(byte("kB"), r(1000, 1));
+        assert_eq!(byte("KiB"), r(1024, 1));
+        assert_eq!(t.lookup("B").unwrap().dim, t.lookup("bit").unwrap().dim);
+        assert_eq!(t.base_dim("B"), t.base_dim("bit"));
+        assert_eq!(t.lookup("kbit").unwrap().scale, r(1000, 1));
+        assert_eq!(t.class(&t.lookup("B").unwrap().dim), "Size");
+        assert_eq!(t.lookup("PB").unwrap().scale, r(8_000_000_000_000_000, 1));
+        assert_eq!(t.lookup("ps").unwrap().scale, r(1, 1_000_000_000_000));
+        assert_eq!(t.lookup("ys").unwrap().scale, r(1, 10_i128.pow(24)));
+        assert_eq!(t.lookup("Ts").unwrap().scale, r(10_i128.pow(12), 1));
+        assert_eq!(t.lookup("ppm").unwrap().scale, r(1, 1_000_000));
+        assert!(t.lookup("ppm").unwrap().dim.is_dimensionless());
+        // Case matters: `Ms` is mega, `ms` is milli, `mS` and `MS` are nothing.
+        assert_eq!(t.lookup("Ms").unwrap().scale, r(1_000_000, 1));
+        assert!(t.lookup("mS").is_err() && t.lookup("MS").is_err());
+        assert!(t.lookup("KB").is_err() && t.lookup("kiB").is_err());
+    }
+
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+    #[test]
+    fn a_whole_symbol_shadows_its_prefix_split_and_c_d_da_h_are_no_prefixes() {
+        let t = builtin();
+        // `min` is the minute (not milli-`in`), `d` the day, `h` the hour, `ppm` not pico-`pm`.
+        assert_eq!(t.lookup("min").unwrap().scale, r(60, 1));
+        assert_eq!(t.lookup("d").unwrap().scale, r(86_400, 1));
+        assert_eq!(t.lookup("h").unwrap().scale, r(3600, 1));
+        assert_eq!(t.lookup("ppm").unwrap().scale, r(1, 1_000_000));
+        // `c`, `d`, `da`, `h` do not prefix: centi-, deci-, deca-, hecto-seconds are unknown.
+        for bad in ["cs", "ds", "das", "hs", "cB", "dB", "hB"] {
+            assert!(t.lookup(bad).is_err(), "{bad}");
+        }
+    }
+
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+    #[test]
+    fn a_pi_row_is_refused_with_its_line_and_pi_zero_loads() {
+        let row = |pi: &str| format!("[[unit]]\nsymbol = \"w\"\ndef = \"s\"\n{pi}\n");
+        let UnitError::Malformed(msg) = UnitTable::load(CORE, &[&row("pi = 1")]).unwrap_err()
+        else {
+            panic!("a pi = 1 row is malformed");
+        };
+        assert!(
+            msg.contains("line 4") && msg.contains("here:") && msg.contains("fix:"),
+            "{msg}"
+        );
+        assert!(UnitTable::load(CORE, &[&row("pi = \"1\"")]).is_err());
+        assert!(UnitTable::load(CORE, &[&row("pi = 0")]).is_ok());
+        assert!(UnitTable::load(CORE, &[&row("")]).is_ok());
+    }
+
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+    #[test]
+    fn offset_reads_as_a_rational_and_kind_dim_pins_its_units() {
+        let off = |v: &str| {
+            let f = format!("[[unit]]\nsymbol = \"dC\"\ndef = \"s\"\noffset = {v}\n");
+            UnitTable::load(CORE, &[&f]).map(|t| t.offset("dC").unwrap())
+        };
+        assert_eq!(off("273.15"), Ok(r(27_315, 100)));
+        assert_eq!(off("\"-1/3\""), Ok(r(-1, 3)));
+        assert_eq!(off("5"), Ok(r(5, 1)));
+        assert!(off("true").is_err());
+        assert_eq!(builtin().offset("s"), Some(Rational::ZERO));
+        let ok = "[[kind]]\nname=\"wide\"\ndim=\"B\"\n[[unit]]\nsymbol=\"wd\"\ndef=\"B\"\nkind=\"wide\"\n";
+        assert!(UnitTable::load(CORE, &[ok]).is_ok());
+        let wrong = "[[kind]]\nname=\"wide\"\ndim=\"B\"\n[[unit]]\nsymbol=\"wd\"\ndef=\"s\"\nkind=\"wide\"\n";
+        assert!(matches!(
+            UnitTable::load(CORE, &[wrong]),
+            Err(UnitError::Malformed(m)) if m.contains("wd")
+        ));
+    }
+
+    // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
+    #[test]
+    fn kind_op_accepts_word_and_symbol_spellings() {
+        let frag = "[[kind]]\nname=\"e\"\nabsolute=true\n[[kind_op]]\na=\"e\"\nop=\"sub\"\nb=\"e\"\nresult=\"duration\"\n[[kind_op]]\na=\"e\"\nop=\"add\"\nb=\"duration\"\nresult=\"e\"\n";
+        let t = UnitTable::load(CORE, &[frag]).unwrap();
+        let (e, d) = (Some("e"), Some("duration"));
+        assert_eq!(t.kind_op(e, '-', e), Ok(Some("duration".into())));
+        assert_eq!(t.kind_op(e, '+', d), Ok(Some("e".into())));
+        let mulish = "[[kind_op]]\na=\"duration\"\nop=\"mul\"\nb=\"duration\"\nresult=\"duration\"\n[[kind_op]]\na=\"duration\"\nop=\"div\"\nb=\"duration\"\nresult=\"duration\"\n";
+        let t = UnitTable::load(CORE, &[mulish]).unwrap();
+        assert_eq!(t.kind_op(d, '*', d), Ok(Some("duration".into())));
+        let nope = "[[kind_op]]\na=\"duration\"\nop=\"pow\"\nb=\"duration\"\nresult=\"duration\"\n";
+        assert!(UnitTable::load(CORE, &[nope]).is_err());
     }
 
     #[test]
