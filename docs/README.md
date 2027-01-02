@@ -137,6 +137,8 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/grimble/claim-compaction.md](design/grimble/claim-compaction.md) | Claim compaction: one quantified claim for a layer fence, and the rest of lithos's boilerplate | draft | grimble |
 | [design/grimble/code-proofs.md](design/grimble/code-proofs.md) | Code proofs: when static analysis may discharge a claim, and what a step keyword forbids | draft | grimble |
 | [design/grimble/cohesion.md](design/grimble/cohesion.md) | Cohesion: flows, use cases, the V-model and capabilities as one language | draft | grimble |
+| [design/grimble/comptime-polls.md](design/grimble/comptime-polls.md) | Load-time evaluation: raw poll tables and bibliography | draft | grimble |
+| [design/grimble/comptime.md](design/grimble/comptime.md) | Load-time evaluation: Zig-style comptime, declared attr types and interfaces for grimble | draft | grimble |
 | [design/grimble/concurrency.md](design/grimble/concurrency.md) | Concurrency: overlap is the default, and the words that remove it are checked | draft | grimble |
 | [design/grimble/conformance.md](design/grimble/conformance.md) | The .grmb language: conformance, example and milestones | draft | grimble |
 | [design/grimble/debt-forms.md](design/grimble/debt-forms.md) | Debt forms: four words, and permanent told apart from temporary | draft | grimble |
