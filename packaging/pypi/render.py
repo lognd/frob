@@ -69,12 +69,18 @@ def fill(template: str, fields: dict[str, str]) -> str:
 
 
 # frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
+def unknown_product_message(name: str) -> str:
+    """The error text for a product `name` that products.toml does not list."""
+    known = [p["name"] for p in products()]
+    return f"render: unknown product {name!r}; known: {known}"
+
+
+# frob:ticket 01MBAAPF0YXKNCRW656SQ0TN34
 def product_named(name: str) -> dict:
     """The products.toml table named `name`; an unknown name ends the run."""
     table = next((p for p in products() if p["name"] == name), None)
     if table is None:
-        known = [p["name"] for p in products()]
-        raise SystemExit(f"render: unknown product {name!r}; known: {known}")
+        raise SystemExit(unknown_product_message(name))
     return table
 
 

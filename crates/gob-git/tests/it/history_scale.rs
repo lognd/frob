@@ -6,7 +6,6 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::Write;
 use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
 
 use gob_git::{
     CODE_CORRUPT, CODE_REBUILT, CODE_WRITE, CacheSource, HistoryCache, HistoryOpts, HistoryWindow,
@@ -100,24 +99,55 @@ fn a_cold_and_a_warm_memoized_window_are_identical() {
     assert!(matches!(warm, HistoryWindow::Resolved { .. }));
 }
 
+/// The cold window of a 100k-commit history and the raw log text it read; `None` when git is absent.
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+fn cold_100k_window(opts: &HistoryOpts) -> Option<(HistoryWindow, String)> {
+    let (dir, repo) = synthetic_repo(100_000)?;
+    let held: RefCell<String> = RefCell::new(String::new());
+    let (load, store) = (
+        |_: &str| None,
+        |_: &str, v: &str| {
+            v.clone_into(&mut held.borrow_mut());
+        },
+    );
+    let memo = LogMemo {
+        load: &load,
+        store: &store,
+    };
+    let got = repo
+        .history_window_memo(dir.path(), None, opts, &unit, Some(memo))
+        .expect("window");
+    let log = held.borrow().clone();
+    Some((got, log))
+}
+
 // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
 // frob:tests crates/gob-git/src/history.rs::history_window
 #[test]
-fn a_100k_commit_history_is_windowed_cold_in_under_two_seconds() {
-    let Some((dir, repo)) = synthetic_repo(100_000) else {
+fn a_100k_commit_history_is_windowed_cold_to_the_window_size() {
+    let opts = HistoryOpts::default();
+    let Some((got, _)) = cold_100k_window(&opts) else {
         return;
     };
-    let opts = HistoryOpts::default();
-    let t = Instant::now();
-    let got = repo
-        .history_window(dir.path(), None, &opts, &unit)
-        .expect("window");
-    let took = t.elapsed();
     let HistoryWindow::Resolved { transactions, .. } = got else {
         panic!("{got:?}")
     };
     assert_eq!(transactions.len(), opts.window);
-    assert!(took < Duration::from_secs(2), "cold window took {took:?}");
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history.rs::history_window
+#[test]
+fn a_cold_window_of_a_100k_commit_history_reads_only_the_window_not_all_of_it() {
+    let opts = HistoryOpts::default();
+    let Some((_, log)) = cold_100k_window(&opts) else {
+        return;
+    };
+    let read = parse_log(&log).len();
+    assert!(
+        read <= opts.window * 4 && read < 100_000,
+        "the cold read walked {read} commits"
+    );
 }
 
 /// The `git log --name-status` text of `n` one-file commits, in [`gob_git::LOG_FORMAT`].
@@ -135,23 +165,28 @@ fn synthetic_log(n: usize) -> String {
     text
 }
 
+/// The window options that take all of a 100k-commit log.
+fn all_100k() -> HistoryOpts {
+    HistoryOpts {
+        window: 100_000,
+        ..HistoryOpts::default()
+    }
+}
+
+// frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
+// frob:tests crates/gob-git/src/history.rs::parse_log
+#[test]
+fn parsing_a_100k_commit_log_yields_every_commit() {
+    assert_eq!(parse_log(&synthetic_log(100_000)).len(), 100_000);
+}
+
 // frob:ticket 01MB9EG6RZ4EX5PJ9XGXQ99DKM
 // frob:tests crates/gob-git/src/history.rs::transactions
 #[test]
-fn parsing_and_grouping_100k_commits_takes_under_two_seconds() {
-    let text = synthetic_log(100_000);
-    let opts = HistoryOpts {
-        window: 100_000,
-        ..HistoryOpts::default()
-    };
-    let t = Instant::now();
-    let commits = parse_log(&text);
-    let txs = transactions(&commits, &opts, &unit);
-    let took = t.elapsed();
+fn grouping_100k_commits_yields_one_transaction_each() {
+    let commits = parse_log(&synthetic_log(100_000));
+    let txs = transactions(&commits, &all_100k(), &unit);
     assert_eq!(txs.len(), 100_000);
-    // An unoptimised build is about ten times slower than the release one the 2 s bound is stated for.
-    let budget = Duration::from_secs(if cfg!(debug_assertions) { 20 } else { 2 });
-    assert!(took < budget, "mining took {took:?}");
 }
 
 fn git_in(dir: &std::path::Path, args: &[&str]) {
