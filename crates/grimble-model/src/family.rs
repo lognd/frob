@@ -96,6 +96,14 @@ pub(crate) fn lower_family(idx: &Index<'_>, file: usize, spec: &FamilySpec<'_>) 
                 .collect(),
         };
     }
+    let members = decided_members(idx, spec);
+    let problems = vacuity_problems(file, spec, members.is_empty());
+    FamilyLowered { members, problems }
+}
+
+/// The implementers of the bound interface for which the condition holds or cannot be decided.
+// frob:ticket 01MBBD1N6W1C3VCEKQGBJNP0ZX
+fn decided_members(idx: &Index<'_>, spec: &FamilySpec<'_>) -> Vec<FamilyMember> {
     let domain = implementers(idx, spec.iface);
     let eval = spec
         .expr
@@ -115,23 +123,28 @@ pub(crate) fn lower_family(idx: &Index<'_>, file: usize, spec: &FamilySpec<'_>) 
             undecided,
         });
     }
-    let mut problems = Vec::new();
-    if members.is_empty() {
-        let says = match spec.expr {
-            Some(e) => format!(
-                "no implementer of `{}` satisfies `{}`",
-                spec.iface,
-                e.written()
-            ),
-            None => format!("no node implements `{}`", spec.iface),
-        };
-        problems.push(problem(
-            file,
-            spec.span,
-            &format!("where-vacuous: {says}; the claim says nothing"),
-        ));
+    members
+}
+
+/// The `where-vacuous` problem of a family with no member, and none otherwise.
+// frob:ticket 01MBBD1N6W1C3VCEKQGBJNP0ZX
+fn vacuity_problems(file: usize, spec: &FamilySpec<'_>, empty: bool) -> Vec<Problem> {
+    if !empty {
+        return Vec::new();
     }
-    FamilyLowered { members, problems }
+    let says = match spec.expr {
+        Some(e) => format!(
+            "no implementer of `{}` satisfies `{}`",
+            spec.iface,
+            e.written()
+        ),
+        None => format!("no node implements `{}`", spec.iface),
+    };
+    vec![problem(
+        file,
+        spec.span,
+        &format!("where-vacuous: {says}; the claim says nothing"),
+    )]
 }
 
 // frob:ticket 01MBAZN5Z3QJ7WXS9GKMZGNBV8

@@ -161,35 +161,42 @@ pub fn run_corpus(opts: &Options, say: &mut dyn FnMut(&str)) -> Report {
             continue;
         }
         say(&format!("ecosystem: {}", project.name));
-        let mut pr = ProjectReport {
-            name: project.name.clone(),
-            language: project.language,
-            sha: project.sha.clone(),
-            setup_error: None,
-            tools: Vec::new(),
-        };
-        match checkout(&runner, &opts.work, project) {
-            Err(e) => {
-                tracing::warn!(project = %project.name, error = %e, "checkout failed");
-                pr.setup_error = Some(e.to_string());
-            }
-            Ok(dir) => {
-                for (i, tool) in project.tools().into_iter().enumerate() {
-                    let go = |bin: &Path| run_tool(&runner, bin, tool, &dir, opts.timeout);
-                    let (base, head) = if i % 2 == 0 {
-                        let b = go(&opts.base_bin);
-                        (b, go(&opts.head_bin))
-                    } else {
-                        let h = go(&opts.head_bin);
-                        (go(&opts.base_bin), h)
-                    };
-                    pr.tools.push(compare(tool, &base, &head));
-                }
-            }
-        }
-        report.projects.push(pr);
+        report.projects.push(run_project(&runner, opts, project));
     }
     report
+}
+
+/// Check out one project and run its tools with both builds; a checkout that fails is recorded on the
+/// project's report.
+// frob:ticket 01MBBD1N6W1C3VCEKQGBJNP0ZX
+fn run_project(runner: &Runner, opts: &Options, project: &Project) -> ProjectReport {
+    let mut pr = ProjectReport {
+        name: project.name.clone(),
+        language: project.language,
+        sha: project.sha.clone(),
+        setup_error: None,
+        tools: Vec::new(),
+    };
+    match checkout(runner, &opts.work, project) {
+        Err(e) => {
+            tracing::warn!(project = %project.name, error = %e, "checkout failed");
+            pr.setup_error = Some(e.to_string());
+        }
+        Ok(dir) => {
+            for (i, tool) in project.tools().into_iter().enumerate() {
+                let go = |bin: &Path| run_tool(runner, bin, tool, &dir, opts.timeout);
+                let (base, head) = if i % 2 == 0 {
+                    let b = go(&opts.base_bin);
+                    (b, go(&opts.head_bin))
+                } else {
+                    let h = go(&opts.head_bin);
+                    (go(&opts.base_bin), h)
+                };
+                pr.tools.push(compare(tool, &base, &head));
+            }
+        }
+    }
+    pr
 }
 
 #[cfg(all(test, unix))]

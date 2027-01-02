@@ -38,16 +38,22 @@ fn civil_text(days: i128) -> String {
     format!("{y:04}-{m:02}-{d:02}")
 }
 
-/// The seconds since the epoch of a `YYYY-MM-DD` text, or `None` when it is not a date.
-fn date_seconds(text: &str) -> Option<i128> {
+/// True when `text` is spelled `YYYY-MM-DD`: ten bytes, digits around two dashes.
+// frob:ticket 01MBBD1N6W1C3VCEKQGBJNP0ZX
+fn has_date_shape(text: &str) -> bool {
     let b = text.as_bytes();
-    let ok = b.len() == 10
+    b.len() == 10
         && b[4] == b'-'
         && b[7] == b'-'
         && b.iter()
             .enumerate()
-            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit());
-    if !ok {
+            .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+}
+
+/// The seconds since the epoch of a `YYYY-MM-DD` text, or `None` when it is not a date.
+// frob:ticket 01MBBD1N6W1C3VCEKQGBJNP0ZX
+fn date_seconds(text: &str) -> Option<i128> {
+    if !has_date_shape(text) {
         return None;
     }
     let (y, m, d) = (

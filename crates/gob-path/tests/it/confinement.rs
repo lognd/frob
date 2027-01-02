@@ -118,7 +118,7 @@ const CONFINED: &[Confined] = &[
             ("crunk", 16),
             ("crunk-check", 1),
             ("crunk-ingest", 4),
-            ("crunk-rules", 6),
+            ("crunk-rules", 1),
             ("crunk-spec", 5),
             ("crunk-tokens", 4),
             ("frob", 28),

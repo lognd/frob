@@ -408,32 +408,49 @@ fn lower_expr(
 ) -> Lowered {
     let shape = where_shape_problems(spec, expr);
     if !shape.is_empty() {
-        return Lowered {
-            members: Vec::new(),
-            problems: shape
-                .into_iter()
-                .map(|m| problem(file, spec.span, &format!("where-shape: {m}")))
-                .collect(),
-            domain: Vec::new(),
-        };
+        return expr_shape_failure(file, spec.span, shape);
     }
     let members = expr_members(idx, spec, expr);
-    let mut problems = Vec::new();
-    if members.is_empty() {
-        problems.push(problem(
-            file,
-            spec.span,
-            &format!(
-                "where-vacuous: no two nodes satisfy `{}`; the claim says nothing",
-                expr.written()
-            ),
-        ));
-    }
+    let problems = vacuous_problems(file, spec, expr, members.is_empty());
     Lowered {
         members,
         problems,
         domain: Vec::new(),
     }
+}
+
+/// A lowering with no member and one `where-shape` problem for each reason in `shape`.
+// frob:ticket 01MBBD1N6W1C3VCEKQGBJNP0ZX
+fn expr_shape_failure(file: usize, span: Span, shape: Vec<String>) -> Lowered {
+    Lowered {
+        members: Vec::new(),
+        problems: shape
+            .into_iter()
+            .map(|m| problem(file, span, &format!("where-shape: {m}")))
+            .collect(),
+        domain: Vec::new(),
+    }
+}
+
+/// The `where-vacuous` problem of a condition no pair satisfies, and none otherwise.
+// frob:ticket 01MBBD1N6W1C3VCEKQGBJNP0ZX
+fn vacuous_problems(
+    file: usize,
+    spec: &Spec<'_>,
+    expr: &crate::ast::WhereExpr,
+    empty: bool,
+) -> Vec<Problem> {
+    if !empty {
+        return Vec::new();
+    }
+    vec![problem(
+        file,
+        spec.span,
+        &format!(
+            "where-vacuous: no two nodes satisfy `{}`; the claim says nothing",
+            expr.written()
+        ),
+    )]
 }
 
 // frob:ticket 01MBASPG0AG43JNHT831WKPCW3

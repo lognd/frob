@@ -1,3 +1,8 @@
+#![allow(
+    clippy::disallowed_methods,
+    reason = "tests read the log a fake tool wrote to a temp dir"
+)]
+
 /// Trusts exactly the digests it was given.
 #[cfg(unix)]
 #[derive(Debug)]

@@ -74,6 +74,12 @@ fn no_hand_rolled_temp_and_rename_outside_the_helper() {
             if ALLOWED.iter().any(|(a, _)| *a == rel) {
                 continue;
             }
+            // A moved unit-test module (`tests/` dir or `tests.rs`) is test code, not production.
+            if file.components().any(|c| c.as_os_str() == "tests")
+                || file.file_name().is_some_and(|n| n == "tests.rs")
+            {
+                continue;
+            }
             // Only production code: stop at the unit-test module.
             let text = fs::read_to_string(&file).unwrap();
             let prod = text.split("#[cfg(test)]").next().unwrap_or("");

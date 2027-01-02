@@ -102,11 +102,16 @@ fn a_family_with_no_member_is_vacuous() {
 
 // frob:tests crates/grimble-model/src/check/family.rs::family_members
 #[test]
-fn an_unknown_interface_or_end_is_mdl006() {
+fn an_unknown_interface_is_mdl006() {
     let m = model(&[], "claim k {\n  never A: layerd depends on a;\n}\n");
     let f = findings(&m, "MDL006");
     assert_eq!(f.len(), 1, "{f:?}");
     assert!(f[0].2.contains("layerd"), "{f:?}");
+}
+
+// frob:tests crates/grimble-model/src/check/family.rs::family_members
+#[test]
+fn an_unknown_end_is_mdl006() {
     let m = model(&[], "claim k {\n  never A: layered depends on ghost;\n}\n");
     assert_eq!(findings(&m, "MDL006").len(), 1);
 }
@@ -193,7 +198,7 @@ fn accept_names_one_member_of_a_family() {
 
 // frob:tests crates/grimble-model/src/where_claim.rs::accept_target
 #[test]
-fn accept_on_the_family_or_a_non_member_is_refused() {
+fn accept_on_the_family_is_refused() {
     let parent = accept_findings(&format!("accept CLAIM003 on fence {ACC};"));
     assert_eq!(parent.len(), 1, "{parent:?}");
     assert_eq!(parent[0].0, "MDL009");
@@ -201,6 +206,11 @@ fn accept_on_the_family_or_a_non_member_is_refused() {
         parent[0].2.contains("fence[b]") || parent[0].2.contains("[X]"),
         "{parent:?}"
     );
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::accept_target
+#[test]
+fn accept_on_a_non_member_is_refused() {
     let other = accept_findings(&format!("accept CLAIM003 on fence[u] {ACC};"));
     assert_eq!(other.len(), 1, "{other:?}");
     assert_eq!(other[0].0, "MDL006");

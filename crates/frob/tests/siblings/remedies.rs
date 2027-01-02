@@ -41,6 +41,8 @@ fn source_files() -> Vec<PathBuf> {
                 }
             } else if path.extension().is_some_and(|e| e == "rs")
                 && dir.components().any(|c| c.as_os_str() == "src")
+                && !dir.components().any(|c| c.as_os_str() == "tests")
+                && name != "tests.rs"
             {
                 out.push(path);
             }
