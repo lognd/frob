@@ -81,8 +81,17 @@ fn explain_layers_and_flow_read_the_declared_flows() {
     );
     assert_eq!(code, 0, "{out}{err}");
     assert!(out.contains("flow f_web_api: web calls api"), "{out}");
+    // the binding's half: the crossing, the approval and the claims that read the flow
+    // frob:ticket 01MBB9RKR7KR81HMRX2DM4895V
+    assert!(out.contains("crossing:"), "{out}");
+    assert!(out.contains("approval:"), "{out}");
+    assert!(out.contains("claims: none reads this flow"), "{out}");
     let (code, out, err) = run_for_test(&cli, &["explain", "flow", "nope", "--text"], dir.path());
     assert_eq!(code, 2, "{out}{err}");
+    let all = format!("{out}{err}");
+    for label in ["here:", "wants:", "got:", "fix:", "see:"] {
+        assert!(all.contains(label), "{label} missing: {all}");
+    }
 }
 
 // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7

@@ -52,7 +52,11 @@ fn is_code_node(model: &Model, name: &str) -> bool {
 }
 
 /// The operands of the allowed surface of `flow` onto `object`: its `only`, else the node's `surface`.
-fn allowed<'m>(model: &'m Model, flow: &'m Entity, object: &str) -> (&'m [Selector], &'m [String]) {
+pub(crate) fn allowed<'m>(
+    model: &'m Model,
+    flow: &'m Entity,
+    object: &str,
+) -> (&'m [Selector], &'m [String]) {
     if !flow.only.is_empty() {
         return (&flow.only, &flow.seam_text.only);
     }
@@ -62,7 +66,7 @@ fn allowed<'m>(model: &'m Model, flow: &'m Entity, object: &str) -> (&'m [Select
         .map_or((&[], &[]), |n| (&n.surface, &n.seam_text.surface))
 }
 
-fn selects(sels: &[Selector], to: &Symref) -> bool {
+pub(crate) fn selects(sels: &[Selector], to: &Symref) -> bool {
     sels.iter()
         .any(|s| gob_walk::selects_unit_or_enclosing(s, to.path(), to.segments()))
 }

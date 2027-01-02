@@ -119,6 +119,12 @@ pub struct Output {
     /// The automatic `static` item of each `noflow` claim, by claim anchor.
     // frob:ticket 01MA229YD4EH1BSHMWT61SKQEM
     pub noflow_items: BTreeMap<String, crate::noflow::NoflowItem>,
+    /// The dependency claims that hold on the declared graph with premise `E1` (flows-v2.md 5.3).
+    // frob:ticket 01MBB9RKR7KR81HMRX2DM4895V
+    pub proven_claims: std::collections::BTreeSet<String>,
+    /// The measured view of each flow between two nodes, by flow anchor, for `explain flow`.
+    // frob:ticket 01MBB9RKR7KR81HMRX2DM4895V
+    pub flow_views: BTreeMap<String, crate::flow_view::FlowView>,
 }
 
 impl Output {

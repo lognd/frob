@@ -37,4 +37,4 @@ design/model.grmb:17:17: unresolved CLAIM003 `bound fan_out out`: `fan_out` coun
 design/model.grmb:18:1: error FLOW008 `units_used in` is 0 but the bound is 2: the budget is slack; tight form: bound units_used in <= 0;
 ```
 
-CLAIM001 is a promise the flows refute. CLAIM003 is a claim the model cannot decide (out is a flow, not a node). FLOW008 is a budget above the measure, so a count never drifts up unreviewed. Run `grimble explain CLAIM001 --text` for the rule page. Unknown fails closed: an unmeasured claim is never a pass.
+CLAIM001 is a promise the flows refute. CLAIM003 is a claim the model cannot decide (out is a flow, not a node). FLOW008 is a budget above the measure, so a count never drifts up unreviewed. Run `grimble explain CLAIM001 --text` for the rule page. Unknown fails closed: an unmeasured claim is never a pass. A `never` or `only via` claim that holds with every edge of the nodes it reads placed (premise E1) is proven and owes no evidence; `grimble explain flow NAME` shows a flow's crossing, which allowed operands are unused, its approval and the claims that read it.

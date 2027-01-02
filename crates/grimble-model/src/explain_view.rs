@@ -122,8 +122,8 @@ fn label_line(dir: &str, l: &FlowLabel) -> String {
 /// The declared shape of the flow `name` (its full name, or a unique last segment), or `None`.
 ///
 /// Prints the verb, both ends, the labels, the `only` operands and the object's `surface`. The
-/// crossing, the unused operands, the approval and the claims that read the flow need the binding
-/// and are not shown here.
+/// crossing, the unused operands, the approval and the claims that read the flow need the binding:
+/// `grimble explain flow` appends them (`crates/grimble/src/explain_flow.rs`).
 // frob:ticket 01MA7668AFTXSQX5JPG4QAHTQG
 pub fn flow(files: &ModelFiles, name: &str) -> Option<Vec<String>> {
     for root in load_roots(files) {

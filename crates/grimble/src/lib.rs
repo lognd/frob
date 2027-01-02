@@ -19,6 +19,7 @@ pub mod doctor;
 pub mod exceptions;
 mod explain_claim;
 pub mod explain_cmd;
+mod explain_flow;
 pub mod fmt_cmd;
 pub mod graph_cmd;
 pub mod groups;

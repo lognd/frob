@@ -392,6 +392,7 @@ impl Explain {
 
     /// `explain layers` and `explain flow NAME`: views of the declared flows (flows-v2.md 7).
     // frob:ticket 01MA59QQTQQE4TDBAMKQP3VV3M
+    // frob:ticket 01MBB9RKR7KR81HMRX2DM4895V
     fn flow_rows(&self, root: &std::path::Path, word: &str) -> Result<Vec<String>, CliError> {
         let files = grimble_check::read_repo_models(root).map_err(crate::workspace::check_error)?;
         if word == "layers" {
@@ -400,8 +401,7 @@ impl Explain {
         let name = self.name.as_deref().ok_or_else(|| {
             CliError::Usage("`explain flow` needs a flow name: `explain flow NAME`".to_owned())
         })?;
-        grimble_model::explain_view::flow(&files, name)
-            .ok_or_else(|| CliError::Usage(format!("no flow named `{name}` in the model")))
+        crate::explain_flow::rows(root, name)
     }
 
     // frob:ticket 01MA5Z10HQF3R5F20KT32PMFZ7

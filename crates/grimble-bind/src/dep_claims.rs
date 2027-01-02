@@ -11,9 +11,12 @@
 //! Scope: a claim covers same-language code edges; cross-language use (a subprocess, FFI, a socket)
 //! is not an edge here and is judged by the capability rules.
 //!
-//! Not built: the `proven` shortcut (with `E1` the claim owes no class C evidence). The P1 and P2
-//! premises of the certificate have no fact kind here, so a claim that holds on `E1` still owes its
-//! evidence as before.
+//! The `proven` shortcut (flows-v2.md 5.3, F4): a claim that holds on the declared graph (no path
+//! for `never`; every path through a mediator, and at least one path, for `only via`) and whose read
+//! part raises no CLAIM003 is recorded in `Output::proven_claims`; it owes no class C evidence. The
+//! P1 and P2 premises of the certificate have no fact kind here, so `E1` above is the whole premise
+//! this module can see; the model checker's degraded verdict and FLOW010 are joined by the reader
+//! (`Binding::is_proven`, `grimble explain flow`), never guessed here.
 
 // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
 
@@ -26,8 +29,24 @@ use crate::eval::{Cx, Output};
 use crate::model::{DepClaim, Entity, Model};
 use crate::types::Reason;
 
+/// The declared dependency graph: each subject node and the objects its flows reach.
+// frob:ticket 01MBB9RKR7KR81HMRX2DM4895V
+pub(crate) fn graph(model: &Model) -> BTreeMap<&str, Vec<&str>> {
+    let mut edges: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for f in model
+        .entities
+        .values()
+        .filter(|e| e.kind == EntityKind::Flow)
+    {
+        if let Some((Some(a), Some(b))) = &f.ends {
+            edges.entry(a.as_str()).or_default().push(b.as_str());
+        }
+    }
+    edges
+}
+
 /// The nodes `from` reaches on the declared dependency graph without entering one of `avoid`, itself included.
-fn read_part(
+pub(crate) fn read_part(
     edges: &BTreeMap<&str, Vec<&str>>,
     from: &str,
     avoid: &BTreeSet<&str>,
@@ -70,18 +89,9 @@ pub fn claim003_inapplicable(model: &Model) -> Option<&'static str> {
 /// Judge `E1` for every dependency claim of the model.
 // frob:ticket 01MA5FD2PHKHJ16BG6P2KZ1ZSH
 // frob:ticket 01MA5J9YD69T2CDTKJSSJJWGXQ
+// frob:ticket 01MBB9RKR7KR81HMRX2DM4895V
 pub(crate) fn evaluate(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
-    let mut edges: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
-    for f in cx
-        .model
-        .entities
-        .values()
-        .filter(|e| e.kind == EntityKind::Flow)
-    {
-        if let Some((Some(a), Some(b))) = &f.ends {
-            edges.entry(a.as_str()).or_default().push(b.as_str());
-        }
-    }
+    let edges = graph(cx.model);
     let claims: Vec<(&Entity, &DepClaim)> = cx
         .model
         .entities
@@ -110,6 +120,8 @@ pub(crate) fn evaluate(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
             // refuted on the declared graph already: a possible edge adds nothing
             continue;
         }
+        // `only via` with no path at all is vacuous, not proven: the claim should say `never`
+        let vacuous = !avoid.is_empty() && !read_part(&edges, a, &BTreeSet::new()).contains(b);
         // an unplaced edge only matters when it could end in B, or in a node that reaches B on the
         // declared graph: one whose every possible end is elsewhere cannot be the path
         let targets = reaching(&edges, b, &avoid);
@@ -119,6 +131,9 @@ pub(crate) fn evaluate(cx: &Cx<'_>, table: &CrossingTable, out: &mut Output) {
             .filter(|n| table.may_reach(n, &targets) || has_blind_file(cx, n))
             .collect();
         if hidden.is_empty() {
+            if !vacuous {
+                out.proven_claims.insert(claim.anchor.clone());
+            }
             continue;
         }
         let sample: Vec<&str> = hidden

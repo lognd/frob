@@ -49,6 +49,7 @@ pub mod flow_approval;
 pub mod flow_double;
 pub mod flow_grants;
 pub mod flow_sig;
+pub mod flow_view;
 pub mod frob_owned;
 pub mod grant_ack;
 pub mod grants;
@@ -169,6 +170,15 @@ pub struct Binding {
     never_certs: Vec<(String, grimble_model::proof::Certificate)>,
     /// The automatic `static` item of each `noflow` claim, by claim anchor (evidence-strength.md 4).
     pub noflow_items: BTreeMap<String, noflow::NoflowItem>,
+    /// The dependency claims proven on premise `E1`: they hold on the declared graph, no edge the
+    /// model cannot place could break them, and no FLOW010 leak is open (flows-v2.md 5.3). They owe
+    /// no class C evidence. The model checker's own verdict (CLAIM001, CLAIM003 on a degraded model)
+    /// is not seen here: a reader joins it from the check's findings.
+    // frob:ticket 01MBB9RKR7KR81HMRX2DM4895V
+    pub proven_claims: std::collections::BTreeSet<String>,
+    /// The measured view of each flow with two distinct ends, by flow anchor (`grimble explain flow`).
+    // frob:ticket 01MBB9RKR7KR81HMRX2DM4895V
+    pub flow_views: BTreeMap<String, flow_view::FlowView>,
     /// Every scenario against every unit it crosses into, for `explain outage`; empty unless the model
     /// has a `survives` claim or a `critical;` goal (language-v2 L12).
     pub outage: Vec<outage::OutageRow>,
@@ -704,6 +714,8 @@ pub fn bind_with_error_facts(
         cells: out.cells,
         never_certs: out.never_certs,
         noflow_items: out.noflow_items,
+        proven_claims: flow_view::proven(&out.findings, out.proven_claims),
+        flow_views: out.flow_views,
         outage: outage_rows,
         rest: rest::closure(&model, &erase),
         matrix: out.matrix,

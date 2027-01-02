@@ -60,6 +60,7 @@ mod flow_approval;
 mod flow_double;
 mod flow_grants;
 mod flow_sig;
+mod flow_view;
 mod grant_ack;
 mod grants;
 mod identical_files_owned;
