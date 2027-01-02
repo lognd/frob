@@ -45,6 +45,7 @@ unicode-normalization = "0.1"
 
 [dev-dependencies]
 insta = "1"
+gob-exec = { version = "0.533.13", path = "../gob-exec" }
 gob-mdtest = { path = "../gob-mdtest" }
 tempfile = "3"
 

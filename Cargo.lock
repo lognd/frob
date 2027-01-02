@@ -3494,6 +3494,7 @@ dependencies = [
  "gob-config",
  "gob-diagnostics",
  "gob-directives",
+ "gob-exec",
  "gob-fs",
  "gob-git",
  "gob-ir",

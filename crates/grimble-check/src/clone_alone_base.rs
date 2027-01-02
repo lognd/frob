@@ -37,22 +37,20 @@ pub fn base_reader(root: &Path, rev: &str) -> impl Fn(&str) -> Option<String> {
 mod tests {
     use super::*;
 
-    /// Run git in `dir`, panicking on failure.
+    /// Run git in `dir` through the process runner, panicking on failure.
     fn git(dir: &Path, args: &[&str]) {
-        let st = std::process::Command::new("git")
-            .args([
-                "-c",
-                "user.name=t",
-                "-c",
-                "user.email=t@t",
-                "-c",
-                "commit.gpgsign=false",
-            ])
-            .args(args)
-            .current_dir(dir)
-            .status()
-            .expect("git");
-        assert!(st.success(), "git {args:?}");
+        let runner = gob_exec::Runner::new(gob_exec::Limits::default());
+        let mut full = vec![
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@t",
+            "-c",
+            "commit.gpgsign=false",
+        ];
+        full.extend_from_slice(args);
+        let out = gob_git::run_git(&runner, dir, &full, &gob_git::GitOpts::default()).expect("git");
+        assert!(out.ok(), "git {args:?}: {}", out.text);
     }
 
     /// A repo with one commit holding `a.txt` and a second commit that rewrites it.
