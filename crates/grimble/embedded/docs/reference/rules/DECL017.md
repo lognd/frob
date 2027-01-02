@@ -20,19 +20,19 @@
 <!-- mdtest: rule=DECL017 -->
 # DECL017 optional-unguarded
 
-A node implements an interface but does not list its super.
+A `where` reads an optional or top-level key with no `has` guard.
 
 ## What it does
 
-When a node says `implements I;` and I extends J, directly or through others, the node has to say `implements J;` too. The error names the super that is missing.
+A `where` condition that reads `attr K of V` must know that every node `V` can be has `K`. The bound interface guarantees it when it declares `K` as a required member. Otherwise the read needs a guard: `has attr K of V and ...`. A guard holds through `and`, through the right side of `or` after its false side, and is flipped by `not`.
 
 ## Why it matters
 
-Every interface a node implements is written on the node, so a search for `implements J` finds all of them.
+A read of a key a node lacks is undecided for that node, and an undecided member is never dropped. Asking for the guard makes the intent explicit: nodes without the key are excluded on purpose.
 
 ## Remedy
 
-Add `implements J;` to the node.
+Guard the read: `where has attr layer of A and attr layer of A < 3`, or make the member required in the interface.
 
 ## Examples
 
@@ -41,17 +41,21 @@ Add `implements J;` to the node.
 ```grmb expect=fire file=design/model.grmb
 grimble = "2";
 module m;
-interface j {
-  attr a: int;
+interface crate_node {
+  optional attr layer: int;
 }
-interface i : j {
-  attr b: int;
-}
-node n : trusted {
+node a : trusted {
   clearance Secret;
-  implements i;
-  attr a = 1;
-  attr b = 2;
+  implements crate_node;
+  attr layer = 1;
+}
+node b : trusted {
+  clearance Secret;
+  implements crate_node;
+  attr layer = 2;
+}
+claim fence {
+  never A: crate_node depends on B: crate_node where attr layer of A < 3;
 }
 ```
 
@@ -60,18 +64,21 @@ node n : trusted {
 ```grmb expect=clean file=design/model.grmb
 grimble = "2";
 module m;
-interface j {
-  attr a: int;
+interface crate_node {
+  optional attr layer: int;
 }
-interface i : j {
-  attr b: int;
-}
-node n : trusted {
+node a : trusted {
   clearance Secret;
-  implements i;
-  implements j;
-  attr a = 1;
-  attr b = 2;
+  implements crate_node;
+  attr layer = 1;
+}
+node b : trusted {
+  clearance Secret;
+  implements crate_node;
+  attr layer = 2;
+}
+claim fence {
+  never A: crate_node depends on B: crate_node where has attr layer of A and attr layer of A < 3;
 }
 ```
 
@@ -82,36 +89,43 @@ node n : trusted {
 ```grmb
 grimble = "2";
 module m;
-interface j {
-  attr a: int;
+interface crate_node {
+  optional attr layer: int;
 }
-interface i : j {
-  attr b: int;
-}
-node n : trusted {
+node a : trusted {
   clearance Secret;
-  implements i;
-  attr a = 1;
-  attr b = 2;
+  implements crate_node;
+  attr layer = 1;
+}
+node b : trusted {
+  clearance Secret;
+  implements crate_node;
+  attr layer = 2;
+}
+claim fence {
+  never A: crate_node depends on B: crate_node where attr layer of A < 3;
 }
 ```
 
-### DECL017 optional-unguarded / Examples / Clean case 2 #2 (line 41) (clean)
+### DECL017 optional-unguarded / Examples / Clean case 2 #2 (line 45) (clean)
 
 ```grmb
 grimble = "2";
 module m;
-interface j {
-  attr a: int;
+interface crate_node {
+  optional attr layer: int;
 }
-interface i : j {
-  attr b: int;
-}
-node n : trusted {
+node a : trusted {
   clearance Secret;
-  implements i;
-  implements j;
-  attr a = 1;
-  attr b = 2;
+  implements crate_node;
+  attr layer = 1;
+}
+node b : trusted {
+  clearance Secret;
+  implements crate_node;
+  attr layer = 2;
+}
+claim fence {
+  never A: crate_node depends on B: crate_node where has attr layer of A and attr layer of A < 3;
 }
 ```

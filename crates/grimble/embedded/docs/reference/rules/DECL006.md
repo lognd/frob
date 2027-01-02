@@ -20,19 +20,19 @@
 <!-- mdtest: rule=DECL006 -->
 # DECL006 expr-type
 
-A node implements an interface but does not list its super.
+A `where` condition whose types do not fit.
 
 ## What it does
 
-When a node says `implements I;` and I extends J, directly or through others, the node has to say `implements J;` too. The error names the super that is missing.
+A `where` condition is an expression. It must be a bool as a whole, `and`, `or` and `not` join bools, `<` and `<=` order int, number and quantity terms only, and `=`, `!=` and `in` compare terms of one type. The error names the term, its type, and the fix.
 
 ## Why it matters
 
-Every interface a node implements is written on the node, so a search for `implements J` finds all of them.
+A condition of the wrong type has no truth value, so the claim would silently include or drop every pair. The check runs at load time, before any member is lowered, so a wrong condition never produces a wrong verdict.
 
 ## Remedy
 
-Add `implements J;` to the node.
+Compare the value: `where attr layer of A < 3`. To order something that has no order, use `=` or `!=`, or compare a number.
 
 ## Examples
 
@@ -41,17 +41,21 @@ Add `implements J;` to the node.
 ```grmb expect=fire file=design/model.grmb
 grimble = "2";
 module m;
-interface j {
-  attr a: int;
+interface crate_node {
+  attr layer: int;
 }
-interface i : j {
-  attr b: int;
-}
-node n : trusted {
+node a : trusted {
   clearance Secret;
-  implements i;
-  attr a = 1;
-  attr b = 2;
+  implements crate_node;
+  attr layer = 1;
+}
+node b : trusted {
+  clearance Secret;
+  implements crate_node;
+  attr layer = 2;
+}
+claim fence {
+  never A: crate_node depends on B: crate_node where attr layer of A;
 }
 ```
 
@@ -60,18 +64,21 @@ node n : trusted {
 ```grmb expect=clean file=design/model.grmb
 grimble = "2";
 module m;
-interface j {
-  attr a: int;
+interface crate_node {
+  attr layer: int;
 }
-interface i : j {
-  attr b: int;
-}
-node n : trusted {
+node a : trusted {
   clearance Secret;
-  implements i;
-  implements j;
-  attr a = 1;
-  attr b = 2;
+  implements crate_node;
+  attr layer = 1;
+}
+node b : trusted {
+  clearance Secret;
+  implements crate_node;
+  attr layer = 2;
+}
+claim fence {
+  never A: crate_node depends on B: crate_node where attr layer of A < 3;
 }
 ```
 
@@ -82,36 +89,43 @@ node n : trusted {
 ```grmb
 grimble = "2";
 module m;
-interface j {
-  attr a: int;
+interface crate_node {
+  attr layer: int;
 }
-interface i : j {
-  attr b: int;
-}
-node n : trusted {
+node a : trusted {
   clearance Secret;
-  implements i;
-  attr a = 1;
-  attr b = 2;
+  implements crate_node;
+  attr layer = 1;
+}
+node b : trusted {
+  clearance Secret;
+  implements crate_node;
+  attr layer = 2;
+}
+claim fence {
+  never A: crate_node depends on B: crate_node where attr layer of A;
 }
 ```
 
-### DECL006 expr-type / Examples / Clean case 2 #2 (line 41) (clean)
+### DECL006 expr-type / Examples / Clean case 2 #2 (line 45) (clean)
 
 ```grmb
 grimble = "2";
 module m;
-interface j {
-  attr a: int;
+interface crate_node {
+  attr layer: int;
 }
-interface i : j {
-  attr b: int;
-}
-node n : trusted {
+node a : trusted {
   clearance Secret;
-  implements i;
-  implements j;
-  attr a = 1;
-  attr b = 2;
+  implements crate_node;
+  attr layer = 1;
+}
+node b : trusted {
+  clearance Secret;
+  implements crate_node;
+  attr layer = 2;
+}
+claim fence {
+  never A: crate_node depends on B: crate_node where attr layer of A < 3;
 }
 ```
