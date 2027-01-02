@@ -1,0 +1,8 @@
+kind = "transition"
+from = "todo"
+to = "done"
+outcome = "done"
+reason = "Landed in 3ae6e487132 on staging; criterion bound by nextest at staging 68c3a46e857 (gob-cli walk:: 14 passed; frob-cli breadcrumb walk vs allowlist 1 passed). Fragment already consumed into CHANGELOG.md line 208 by the 0.533.9 cut"
+at = "2027-01-02T06:10:30Z"
+actor = "lognd"
+rev = 1

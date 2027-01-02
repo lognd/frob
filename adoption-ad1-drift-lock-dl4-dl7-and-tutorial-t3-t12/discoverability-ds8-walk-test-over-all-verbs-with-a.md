@@ -2,7 +2,8 @@
 id = "01MA5Z0YRDJNAP2G1JB2SMRCV7"
 title = "Discoverability DS8: walk test over all verbs with a shrinking allowlist"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MA2PT7PQM98J6R0K2MVTJABQ"
