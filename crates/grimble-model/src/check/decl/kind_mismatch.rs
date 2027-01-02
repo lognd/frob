@@ -10,21 +10,30 @@ use crate::units::UnitTable;
 
 use super::{Checker, Decl};
 
-/// The declared kind when `q` is of another kind, and the kind of `q`.
+/// The declared kind when `q` is of another kind, and the kind of `q`. The declared kind is the `<KIND>` word, or
+/// (QZ8) the kind of the declared unit itself, so `[baud]` refuses `115200Hz`. A kind-free quantity fits any kind,
+/// and a literal of an absolute kind in a slot of its delta kind is a delta (`20K` in a `[K]<delta>` slot).
 // frob:ticket 01MBB1R48WJMPXHWKA3TKQC9J0
+// frob:ticket 01MBBCHND9ZSG5HWNHEYZXQ6KF
 pub(super) fn kind_clash<'t>(
     decl: &'t Decl,
     q: &Quantity,
     table: &'t UnitTable,
 ) -> Option<(&'t str, &'t str)> {
-    let AttrType::Unit(_, Some(want)) = &decl.ty else {
+    let AttrType::Unit(unit, word) = &decl.ty else {
         return None;
     };
-    if !table.kind_names().contains(&want.as_str()) {
-        return None; // DECL001, raised at the declaration
-    }
+    let want = match word {
+        Some(w) if table.kind_names().contains(&w.as_str()) => w.as_str(),
+        Some(_) => return None, // DECL001, raised at the declaration
+        None => table.unit_kind(unit)?,
+    };
     let got = table.unit_kind(&q.unit)?;
-    (got != want).then_some((want.as_str(), got))
+    if got == want {
+        return None;
+    }
+    let delta = table.kind_op(Some(got), '-', Some(got));
+    (delta.ok().flatten().as_deref() != Some(want)).then_some((want, got))
 }
 
 /// `a duration`, `an instant`.
@@ -58,13 +67,20 @@ impl Checker<'_> {
             self.where_declared(decl),
             Self::declared_text(decl)
         );
-        let fix = format!(
-            "if `{written}` is the right value, declare the kind it has: `declare attr {name}: {}<{got}>;`",
-            match &decl.ty {
-                AttrType::Unit(u, _) => u.as_str(),
-                _ => "[s]",
-            }
-        );
+        let unit = match &decl.ty {
+            AttrType::Unit(u, _) => u.as_str(),
+            _ => "[s]",
+        };
+        let fix = if matches!(&decl.ty, AttrType::Unit(_, Some(_))) {
+            format!(
+                "if `{written}` is the right value, declare the kind it has: `declare attr {name}: {unit}<{got}>;`"
+            )
+        } else {
+            format!(
+                "if `{written}` is the right value, declare the unit it has: `declare attr {name}: [{}];`",
+                crate::unit_expr::unbracket(&q.unit)
+            )
+        };
         let e = self
             .load_error("UNIT011", file, q.span, &says)
             .map(|e| self.quote(e, file, q.span))

@@ -73,7 +73,10 @@ fn resolve_alias(table: &UnitTable, d: &Decl<'_>) -> Result<(Resolved, Option<St
             unit: a.unit.clone(),
             span: a.span,
         };
-        issue("UNIT001", unknown_message(&q, &e))
+        issue(
+            crate::quantity_check::unknown_rule(&e),
+            unknown_message(&q, &e),
+        )
     })?;
     let kind = table.unit_kind(&a.unit).map(str::to_owned);
     let Some(n) = &a.number else {

@@ -1,0 +1,171 @@
+# The std.units.si pack (types-quartzite.md slice QZ8): linear SI units, Hz, baud, and temperature.
+# It is a fragment of the unit table (schema in units.toml) that a model loads with
+# `pack si { version "1.0.0"; ref "std.units.si"; }`; without it none of these symbols is a unit (UNIT001).
+# Only this pack may add base rows. The mass base is `g`, so `kg` is the `k` prefix of `g`.
+# Log units (dB, dBm, dBV, ...) are not rows: they are refused by name (UNIT015).
+# `degC` is affine: value in K = magnitude + 273.15. `K` and `degC` are of the absolute kind
+# `temperature`; a difference of two is of kind `delta` (`80degC - 60degC` is `20[K]<delta>`).
+
+# Bases.
+
+[[unit]]
+symbol = "m"
+base = "m"
+prefixes = "si"
+
+[[unit]]
+symbol = "g"
+base = "g"
+prefixes = "si"
+
+[[unit]]
+symbol = "A"
+base = "A"
+prefixes = "si"
+
+[[unit]]
+symbol = "mol"
+base = "mol"
+prefixes = "si"
+
+[[unit]]
+symbol = "cd"
+base = "cd"
+prefixes = "si"
+
+[[unit]]
+symbol = "K"
+base = "K"
+kind = "temperature"
+prefixes = "si"
+
+# Derived.
+
+[[unit]]
+symbol = "Hz"
+def = "1/s"
+kind = "frequency"
+prefixes = "si"
+
+[[unit]]
+symbol = "baud"
+def = "1/s"
+kind = "symbol_rate"
+prefixes = "si"
+
+[[unit]]
+symbol = "N"
+def = "g*m/s^2"
+scale = "1000"
+prefixes = "si"
+
+[[unit]]
+symbol = "Pa"
+def = "N/m^2"
+prefixes = "si"
+
+[[unit]]
+symbol = "J"
+def = "N*m"
+prefixes = "si"
+
+[[unit]]
+symbol = "W"
+def = "J/s"
+prefixes = "si"
+
+[[unit]]
+symbol = "C"
+def = "A*s"
+prefixes = "si"
+
+[[unit]]
+symbol = "V"
+def = "W/A"
+prefixes = "si"
+
+[[unit]]
+symbol = "F"
+def = "C/V"
+prefixes = "si"
+
+[[unit]]
+symbol = "ohm"
+def = "V/A"
+prefixes = "si"
+
+[[unit]]
+symbol = "S"
+def = "A/V"
+prefixes = "si"
+
+[[unit]]
+symbol = "Wb"
+def = "V*s"
+prefixes = "si"
+
+[[unit]]
+symbol = "T"
+def = "Wb/m^2"
+prefixes = "si"
+
+[[unit]]
+symbol = "H"
+def = "Wb/A"
+prefixes = "si"
+
+[[unit]]
+symbol = "L"
+def = "m^3"
+scale = "1/1000"
+prefixes = "si"
+
+[[unit]]
+symbol = "degC"
+def = "K"
+offset = "273.15"
+kind = "temperature"
+prefixes = "none"
+
+# Kinds.
+[[kind]]
+name = "frequency"
+dim = "1/s"
+
+[[kind]]
+name = "symbol_rate"
+dim = "1/s"
+
+[[kind]]
+name = "temperature"
+absolute = true
+dim = "K"
+
+[[kind]]
+name = "delta"
+dim = "K"
+
+# Position rule: absolute minus absolute is a delta; absolute plus or minus a delta is an absolute.
+[[kind_op]]
+a = "temperature"
+op = "-"
+b = "temperature"
+result = "delta"
+
+[[kind_op]]
+a = "temperature"
+op = "+"
+b = "delta"
+result = "temperature"
+
+[[kind_op]]
+a = "delta"
+op = "+"
+b = "temperature"
+result = "temperature"
+
+[[kind_op]]
+a = "temperature"
+op = "-"
+b = "delta"
+result = "temperature"

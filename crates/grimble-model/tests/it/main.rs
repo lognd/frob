@@ -64,6 +64,7 @@ mod surface_hardening;
 mod survives;
 mod sys015_group;
 mod tracked_paths;
+mod units_si;
 mod vmodel_ref;
 mod vmodel_verified_by;
 mod where_claim;

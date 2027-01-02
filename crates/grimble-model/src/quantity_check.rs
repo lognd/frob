@@ -22,10 +22,34 @@ pub struct QuantityIssue {
     pub message: String,
 }
 
-/// UNIT001 message: `sym` is not in the closed unit table.
+/// The rule of a unit that did not resolve: `UNIT015` for a log unit, else `UNIT001`.
+// frob:ticket 01MBBCHND9ZSG5HWNHEYZXQ6KF
+#[must_use]
+pub fn unknown_rule(err: &UnitError) -> &'static str {
+    if matches!(err, UnitError::LogUnit(_)) {
+        "UNIT015"
+    } else {
+        "UNIT001"
+    }
+}
+
+/// UNIT015 message: `q` is written in a log unit, which is refused by name.
+// frob:ticket 01MBBCHND9ZSG5HWNHEYZXQ6KF
+fn log_message(q: &Quantity) -> String {
+    let written = quantity_text(q);
+    format!(
+        "`{written}` is a log unit, and log units are not built\n  wants: a linear quantity or a plain ratio\n  got: `{written}`, a level on a log scale\n  why: a log unit is a view of a linear quantity, so adding two levels or mixing one with a ratio needs rules grimble does not have yet, and reading `{}` as a plain number would be wrong\n  fix: write the linear value the level stands for, a power ratio as a plain number (`2` for about 3dB) or a power as a quantity (`1mW` for 0dBm)\n  see: `frob explain UNIT015`",
+        q.unit
+    )
+}
+
+/// UNIT001 message: `sym` is not in the closed unit table (or, for a log unit, the UNIT015 message).
 // frob:ticket 01MA302EQBJCY8G5PFD76E91MQ
 #[must_use]
 pub fn unknown_message(q: &Quantity, err: &UnitError) -> String {
+    if matches!(err, UnitError::LogUnit(_)) {
+        return log_message(q);
+    }
     let sym = match err {
         UnitError::Unknown(s) => s.as_str(),
         _ => q.unit.as_str(),
@@ -75,7 +99,7 @@ pub fn quantity_issue(
         return Some(issue("UNIT003", msg));
     }
     let r = match table.resolve(&q.unit) {
-        Err(e) => return Some(issue("UNIT001", unknown_message(q, &e))),
+        Err(e) => return Some(issue(unknown_rule(&e), unknown_message(q, &e))),
         Ok(r) => r,
     };
     if metric.accepts.contains(&r.dim) {

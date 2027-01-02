@@ -1,0 +1,1 @@
+A model can load the SI unit pack with `pack si { version "1.0.0"; ref "std.units.si"; }`: the SI rows, `Hz`, `baud`, `K` and `degC` (an exact offset) become units, `80degC` compares exactly with `353.15K`, and a `baud` value in a `[Hz]` slot (or the reverse) is UNIT011. Without the pack these symbols stay UNIT001. A log unit (`3dB`, `20dBm`) is UNIT015, with or without the pack.

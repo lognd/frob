@@ -485,16 +485,26 @@ fn owned_globs(idx: &Index<'_>) -> BTreeMap<String, Option<Vec<gob_walk::Glob>>>
     by_full
 }
 
-/// The unit table of one root: the built-in table plus every file's aliases.
+/// The unit table of one root: the built-in table (with the SI pack when `si` says the model loads it) plus
+/// every file's aliases.
 // frob:ticket 01MA302KSVSXQW35E2VKP4QY4Q
-fn alias_table(root: &LoadedRoot) -> (crate::units::UnitTable, Vec<crate::unit_alias::Issue>) {
+// frob:ticket 01MBBCHND9ZSG5HWNHEYZXQ6KF
+fn alias_table(
+    root: &LoadedRoot,
+    si: bool,
+) -> (crate::units::UnitTable, Vec<crate::unit_alias::Issue>) {
     let mut decls = Vec::new();
     for (fi, f) in root.files.iter().enumerate() {
         if f.parsed.status == FileStatus::Parsed {
             crate::unit_alias::collect(fi, &f.parsed.items, &mut decls);
         }
     }
-    crate::unit_alias::extend(crate::units::builtin(), &decls)
+    let base = if si {
+        crate::units::si()
+    } else {
+        crate::units::builtin()
+    };
+    crate::unit_alias::extend(base, &decls)
 }
 
 mod call;
@@ -575,7 +585,11 @@ impl<'a> Checker<'a> {
                 .or_insert_with(|| pack_id(e.entity).map(str::to_owned));
         }
         let owns_by_full = owned_globs(&idx);
-        let (table, alias_issues) = alias_table(root);
+        let si = pack_refs
+            .values()
+            .flatten()
+            .any(|id| id == crate::units::SI_PACK);
+        let (table, alias_issues) = alias_table(root, si);
         let decls = decl::DeclTable::std(&table);
         Self {
             input,
@@ -1238,7 +1252,14 @@ impl<'a> Checker<'a> {
         anchor: &str,
     ) {
         let msg = crate::quantity_check::unknown_message(q, err);
-        self.raise("UNIT001", None, rec.file, q.span, msg, anchor);
+        self.raise(
+            crate::quantity_check::unknown_rule(err),
+            None,
+            rec.file,
+            q.span,
+            msg,
+            anchor,
+        );
     }
 
     fn value_dates(&mut self, rec: &EntityRec<'_>, v: &Value, span: Span, anchor: &str) {
@@ -3835,6 +3856,9 @@ impl<'a> Checker<'a> {
             }
             let anchor = format!("pack/{}", rec.full);
             let Some(id) = pack_id(e) else { continue };
+            if id == crate::units::SI_PACK {
+                continue; // built in: its rows are compiled into the binary, so there is no file to pin
+            }
             let pin = |key: &str| {
                 e.clauses.iter().find_map(|c| match (&c.kind, key) {
                     (ClauseKind::Version(s), "version") | (ClauseKind::Digest(s), "digest") => {

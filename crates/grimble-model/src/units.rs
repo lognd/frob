@@ -2,7 +2,8 @@
 //!
 //! One TOML file (`data/units.toml`, embedded with `include_str!`, so cargo tracks it as a
 //! build input) defines base dimensions, prefix families and unit rows. A pack fragment may add
-//! `def` rows; it may not add a base row, and a duplicate symbol is an error.
+//! `def` rows; it may not add a base row (only the opt-in `std.units.si` pack, see [`si`], may), and a
+//! duplicate symbol is an error.
 
 // frob:ticket 01MA302DSKXRE1B3664Y611T7C
 
@@ -15,6 +16,14 @@ use thiserror::Error;
 use crate::ast::Quantity;
 
 const CORE: &str = include_str!("../data/units.toml");
+const SI: &str = include_str!("../data/units-si.toml");
+
+/// The id a model writes in `pack NAME { ref "std.units.si"; }` to load the SI unit pack (slice QZ8).
+pub const SI_PACK: &str = "std.units.si";
+
+/// The log-unit symbols that are refused by name (UNIT015): log units are views of linear quantities and
+/// the views are not built, so none may be read as a plain dimensionless unit.
+const LOG_SYMBOLS: [&str; 9] = ["dB", "dBm", "dBW", "dBV", "dBu", "dBi", "dBc", "dBFS", "Np"];
 
 /// An exact rational in lowest terms with a positive denominator.
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -163,9 +172,22 @@ impl Rational {
     }
 }
 
-/// A dimension: one rational exponent per base, in the table's base order.
-#[derive(Clone, PartialEq, Eq, Debug)]
+/// A dimension: one rational exponent per base, in the table's base order. A vector is as wide as its table's
+/// bases, and a missing trailing exponent is zero, so a dimension of the core table equals the same dimension of
+/// the table with the SI pack loaded.
+#[derive(Clone, Eq, Debug)]
 pub struct Dimension(Vec<Rational>);
+
+impl PartialEq for Dimension {
+    // frob:ticket 01MBBCHND9ZSG5HWNHEYZXQ6KF
+    fn eq(&self, o: &Self) -> bool {
+        let n = self.0.len().max(o.0.len());
+        (0..n).all(|i| {
+            self.0.get(i).copied().unwrap_or(Rational::ZERO)
+                == o.0.get(i).copied().unwrap_or(Rational::ZERO)
+        })
+    }
+}
 
 impl Dimension {
     pub(crate) fn zero(n: usize) -> Self {
@@ -189,12 +211,11 @@ impl Dimension {
     }
 
     /// Product of dimensions: exponents add. `None` on overflow.
+    // frob:ticket 01MBBCHND9ZSG5HWNHEYZXQ6KF
     pub fn mul(&self, o: &Self) -> Option<Self> {
-        let v = self
-            .0
-            .iter()
-            .zip(&o.0)
-            .map(|(a, b)| a.checked_add(*b))
+        let at = |d: &Self, i: usize| d.0.get(i).copied().unwrap_or(Rational::ZERO);
+        let v = (0..self.0.len().max(o.0.len()))
+            .map(|i| at(self, i).checked_add(at(o, i)))
             .collect::<Option<Vec<_>>>()?;
         Some(Self(v))
     }
@@ -239,6 +260,9 @@ pub enum UnitError {
     /// A symbol is not in the table.
     #[error("`{0}` is not a unit in the closed table")]
     Unknown(String),
+    /// A log-unit symbol (`dB`, `dBm`), refused by name until log views are built (rule `UNIT015`).
+    #[error("`{0}` is a log unit, and log units are not built")]
+    LogUnit(String),
     /// A quantity does not fit exact `i128` rational arithmetic (rule `UNIT004`).
     #[error("`{0}` does not fit exact arithmetic")]
     Overflow(String),
@@ -319,8 +343,12 @@ impl Quantity {
             });
         }
         let r = table.resolve(&self.unit)?;
+        let at = n.checked_mul(r.scale).ok_or_else(overflow)?;
+        let offset = table
+            .offset(crate::unit_expr::unbracket(&self.unit))
+            .unwrap_or(Rational::ZERO);
         Ok(Exact {
-            value: n.checked_mul(r.scale).ok_or_else(overflow)?,
+            value: at.checked_add(offset).ok_or_else(overflow)?,
             dim: r.dim,
         })
     }
@@ -499,6 +527,12 @@ impl UnitTable {
     // frob:ticket 01MA302DSKXRE1B3664Y611T7C
     // frob:ticket 01MBAMHKNS34XDWD3WJMPPR6E8
     pub fn load(core: &str, fragments: &[&str]) -> Result<Self, UnitError> {
+        Self::load_with(core, fragments, false)
+    }
+
+    /// [`load`](Self::load), where `bases` lets a fragment add base rows (the SI pack's `m`, `g`, `A`, `K`).
+    // frob:ticket 01MBBCHND9ZSG5HWNHEYZXQ6KF
+    fn load_with(core: &str, fragments: &[&str], bases: bool) -> Result<Self, UnitError> {
         let mut t = Self {
             bases: Vec::new(),
             counts: Vec::new(),
@@ -525,7 +559,7 @@ impl UnitTable {
             if !rows_of(&doc, "prefix")?.is_empty() {
                 return bad("a pack fragment may not add prefixes");
             }
-            t.add_units(&doc, false)?;
+            t.add_units(&doc, bases)?;
             t.add_metrics(&doc)?;
             t.add_kinds(&doc)?;
         }
@@ -939,7 +973,13 @@ impl UnitTable {
         };
         split(&self.binary, true)
             .or_else(|| split(&self.si, false))
-            .ok_or_else(|| UnitError::Unknown(symbol.to_string()))
+            .ok_or_else(|| {
+                if LOG_SYMBOLS.contains(&symbol) {
+                    UnitError::LogUnit(symbol.to_string())
+                } else {
+                    UnitError::Unknown(symbol.to_string())
+                }
+            })
     }
 
     /// Resolve a unit as written in a quantity: a symbol, a compound (`a/b`, or the bracket
@@ -1090,6 +1130,16 @@ pub(crate) fn edit_distance(a: &str, b: &str) -> usize {
 pub fn builtin() -> &'static UnitTable {
     static T: OnceLock<UnitTable> = OnceLock::new();
     T.get_or_init(|| UnitTable::load(CORE, &[]).expect("data/units.toml is valid"))
+}
+
+/// The built-in table with the `std.units.si` pack loaded, parsed once.
+///
+/// # Panics
+/// Never at run time: a malformed `data/units-si.toml` fails the unit tests.
+// frob:ticket 01MBBCHND9ZSG5HWNHEYZXQ6KF
+pub fn si() -> &'static UnitTable {
+    static T: OnceLock<UnitTable> = OnceLock::new();
+    T.get_or_init(|| UnitTable::load_with(CORE, &[SI], true).expect("data/units-si.toml is valid"))
 }
 
 #[cfg(test)]
