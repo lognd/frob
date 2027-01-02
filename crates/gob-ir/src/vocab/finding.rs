@@ -102,6 +102,8 @@ pub struct Fix {
 pub struct MemberOf {
     /// The anchor of the `where` claim (`claim/crate_fence`).
     pub parent: String,
+    /// The anchor of the member itself (`claim/crate_fence[a, b]`), so an exception can name this member and no other.
+    pub anchor: String,
     /// The anchor of the flow that is the first edge of the witness path not known to go strictly down; `None` when the
     /// finding is not a refutation or the path has none.
     pub root: Option<String>,
@@ -186,9 +188,10 @@ impl Finding {
     // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
     /// Record the `where` claim this finding is a member of, and the root edge of a refuted member.
     #[must_use]
-    pub fn with_member(mut self, parent: &str, root: Option<&str>) -> Self {
+    pub fn with_member(mut self, parent: &str, anchor: &str, root: Option<&str>) -> Self {
         self.member = Some(MemberOf {
             parent: parent.to_owned(),
+            anchor: anchor.to_owned(),
             root: root.map(str::to_owned),
         });
         self

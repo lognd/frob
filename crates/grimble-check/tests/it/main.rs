@@ -29,6 +29,7 @@ mod example_model;
 mod finding_floods;
 mod log_cache;
 mod log_rules;
+mod member_accept;
 mod mermaid;
 mod models_read;
 mod neat037;

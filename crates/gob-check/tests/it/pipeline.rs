@@ -160,6 +160,7 @@ impl Product for Toy {
             },
             path: "a.txt".to_owned(),
             range: None,
+            member: None,
         }]
     }
 

@@ -323,6 +323,7 @@ fn a_refuted_member_carries_its_parent_and_the_root_edge() {
     let member = f.member.as_ref().expect("a member finding has a parent");
     assert_eq!(member.parent, "claim/fence");
     assert_eq!(member.root.as_deref(), Some("flow/f0"));
+    assert_eq!(member.anchor, "claim/fence[b, c]");
 }
 
 // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1

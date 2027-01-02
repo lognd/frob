@@ -319,7 +319,11 @@ impl BindFinding {
         let finding = Finding::new(id, self.severity, span, self.message, &self.anchor);
         // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
         let finding = match grimble_model::member_parent(&self.anchor) {
-            Some(parent) => finding.with_member(parent, None),
+            Some(parent) => finding.with_member(
+                parent,
+                self.anchor.split('|').next().unwrap_or(&self.anchor),
+                None,
+            ),
             None => finding,
         };
         let finding = match self.reason {

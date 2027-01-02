@@ -383,6 +383,7 @@ pub fn exceptions(path: &str, text: &str) -> Vec<BoundException> {
                 },
                 path: path.to_owned(),
                 range: Some(range),
+                member: None,
             })
         })
         .collect()

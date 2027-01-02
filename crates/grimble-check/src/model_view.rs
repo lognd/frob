@@ -177,6 +177,8 @@ struct Site<'a> {
     on: String,
     cover_file: &'a str,
     cover: (usize, usize),
+    /// The anchor of the one `where`-claim member an `accept ... on C[X, Y]` names, resolved; `None` when it names none.
+    member: Option<String>,
 }
 
 // frob:ticket 01MAFY8J81GSF02B94AZ5XZ8EV
@@ -203,11 +205,11 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
         .parse::<RuleId>()
         .ok()
         .filter(|_| !grimble_model::check::is_cap_exception_rule(&x.rule.text))
-        // An accept on `C[X, Y]` binds nothing yet: every member finding of C shares C's span, so the
-        // span cover would silence all members (a widening). Matching one member needs the finding's
-        // anchor in the exception cover (a gob-rules change a reviewer must approve), so until then
-        // the member accept is inert and every member stays in force.
-        .filter(|_| x.member.is_none())
+        // frob:ticket 01MB9N5HT87Y0KBT2XFQ21BWS3
+        // An accept on `C[X, Y]` binds to that one member: every member finding of C shares C's span, so
+        // the cover also names the member anchor and a finding of any other member stays in force. A
+        // written member that did not resolve to a member of the claim binds nothing (fails closed).
+        .filter(|_| x.member.is_none() || site.member.is_some())
         .map(|rule| BoundException {
             exception: Exception {
                 kind: bound_kind(x.kind),
@@ -219,6 +221,7 @@ fn exception_row(x: &grimble_model::ast::Exception, site: &Site<'_>) -> Exceptio
             },
             path: site.cover_file.to_owned(),
             range: Some(site.cover.0..site.cover.1),
+            member: site.member.clone(),
         });
     let vouches = x.kind == ExcKind::Accept
         && !grimble_model::check::is_cap_exception_rule(&x.rule.text)
@@ -400,6 +403,7 @@ impl ModelView {
                             on: format!("{}/{}", e.kind.keyword(), rec.full),
                             cover_file: &parsed.path,
                             cover: (e.span.start, e.span.end),
+                            member: None,
                         };
                         exceptions
                             .insert((parsed.path.clone(), c.span.start), exception_row(x, &site));
@@ -442,6 +446,7 @@ impl ModelView {
                     on: x.on_written().unwrap_or_default(),
                     cover_file,
                     cover,
+                    member: grimble_model::accept_member_anchor(&idx, &top.ctx, x),
                 };
                 exceptions.insert(
                     (parsed.path.clone(), top.exc.span.start),
@@ -591,6 +596,8 @@ pub fn file_row(path: &str, bytes: &[u8]) -> FileRow {
 
 #[cfg(test)]
 mod tests {
+    use std::fmt::Write as _;
+
     use super::*;
 
     // frob:ticket 01M9ZZQXEV20H6T10AA9TEHWKR
@@ -613,5 +620,47 @@ mod tests {
         view.settle(today, &grimble_bind::tickets::Tickets::unavailable());
         assert!(view.exceptions[row].lapsed.is_some());
         assert!(view.exceptions[row].bound.is_none());
+    }
+
+    /// The member anchor each `accept CLAIM001` of a three-node fence binds to, in source order.
+    fn member_binds(accepts: &str) -> Vec<Option<String>> {
+        let mut src = String::from("grimble = \"2\";\nmodule m;\n");
+        for (n, l) in [("a", 2), ("b", 1), ("c", 1)] {
+            write!(
+                src,
+                "node {n} : trusted {{\n  clearance Secret;\n  attr layer = {l};\n}}\n"
+            )
+            .unwrap();
+        }
+        src.push_str(
+            "claim fence {\n  never A depends on B where attr layer of A <= attr layer of B;\n}\n",
+        );
+        src.push_str(accepts);
+        let mut files = ModelFiles::new();
+        files.files.insert("m.grmb".to_owned(), src.into_bytes());
+        ModelView::build(&files)
+            .exceptions
+            .iter()
+            .filter(|e| e.rule == "CLAIM001")
+            .map(|e| {
+                e.bound
+                    .as_ref()
+                    .map(|b| b.member.clone().unwrap_or_default())
+            })
+            .collect()
+    }
+
+    // frob:ticket 01MB9N5HT87Y0KBT2XFQ21BWS3
+    // frob:tests crates/grimble-check/src/model_view.rs::exception_row
+    #[test]
+    fn a_member_accept_binds_to_its_member_and_an_unresolved_one_binds_nothing() {
+        let acc = "owner=\"me\" until=2099-01-01 because=\"legacy\"";
+        let got = member_binds(&format!(
+            "accept CLAIM001 on fence[b, c] {acc};\naccept CLAIM001 on fence[b, nope] {acc};\naccept CLAIM001 on fence[a, b] {acc};\n"
+        ));
+        assert_eq!(got.len(), 3);
+        assert_eq!(got[0].as_deref(), Some("claim/fence[b, c]"));
+        assert_eq!(got[1], None, "an unknown node binds nothing");
+        assert_eq!(got[2], None, "a pair the claim does not have binds nothing");
     }
 }

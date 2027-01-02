@@ -46,12 +46,23 @@ pub struct BoundException {
     pub path: String,
     /// Byte range inside `path`; `None` means the whole file.
     pub range: Option<Range<usize>>,
+    /// The anchor of the one `where`-claim member this exception names (`claim/C[X, Y]`); `None` for every other exception.
+    /// A member exception covers a finding only when that finding is of exactly this member, so it never silences more
+    /// than it names (every member finding of a claim shares the claim's span).
+    pub member: Option<String>,
 }
 
 impl BoundException {
     /// True when `f` is of this exception's rule and lies inside its binding.
     pub fn covers(&self, f: &Finding, ctx: &ExceptionCtx<'_>) -> bool {
         if f.rule != self.exception.rule {
+            return false;
+        }
+        // frob:ticket 01MB9N5HT87Y0KBT2XFQ21BWS3
+        // Fail closed: a member exception covers only a finding that names that same member.
+        if let Some(want) = &self.member
+            && f.member.as_ref().map(|m| m.anchor.as_str()) != Some(want.as_str())
+        {
             return false;
         }
         let Some(span) = f.span else {
@@ -174,6 +185,7 @@ mod tests {
             },
             path: path.into(),
             range,
+            member: None,
         }
     }
 
@@ -236,6 +248,34 @@ mod tests {
     #[test]
     fn other_rules_still_need_the_whole_finding_inside_the_binding() {
         assert!(!accept_covers_block("COV001", 35..60));
+    }
+
+    // frob:ticket 01MB9N5HT87Y0KBT2XFQ21BWS3
+    // frob:tests crates/gob-rules/src/exception.rs::BoundException.covers
+    #[test]
+    fn a_member_exception_covers_only_its_own_member_finding() {
+        let mut files = FileInterner::new();
+        let of = |files: &mut FileInterner, member: Option<&str>| {
+            let f = finding(files, "a.rs", 10, 20);
+            match member {
+                Some(m) => f.with_member("claim/c", m, None),
+                None => f,
+            }
+        };
+        let (mine, other, plain) = (
+            of(&mut files, Some("claim/c[x, y]")),
+            of(&mut files, Some("claim/c[x, z]")),
+            of(&mut files, None),
+        );
+        let mut exc = bound("a.rs", Some(0..30));
+        exc.member = Some("claim/c[x, y]".into());
+        let ctx = ExceptionCtx { files: &files };
+        assert!(exc.covers(&mine, &ctx));
+        assert!(!exc.covers(&other, &ctx), "another member stays in force");
+        assert!(
+            !exc.covers(&plain, &ctx),
+            "a finding naming no member stays"
+        );
     }
 
     #[test]

@@ -1,0 +1,1 @@
+An `accept RULE on C[X, Y]` of a `where` claim now silences only the finding of that one member: the exception cover carries the member anchor and a finding of any other member, or one naming no member, stays in force. A member that does not resolve to a member of the claim binds nothing, so its findings keep reporting.

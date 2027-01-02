@@ -521,7 +521,7 @@ struct Checker<'a> {
     alias_issues: Vec<crate::unit_alias::Issue>,
     // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
     /// While a member of a `where` claim is judged: the claim's anchor and the root edge of a refuted member.
-    member: Option<(String, Option<String>)>,
+    member: Option<(String, String, Option<String>)>,
 }
 
 impl<'a> Checker<'a> {
@@ -619,7 +619,7 @@ impl<'a> Checker<'a> {
         tracing::debug!(rule, path = %path, %span, %msg, "mdl finding");
         let finding = Finding::new(id, severity, Some(TextSpan::new(fid, range)), msg, anchor);
         self.out.push(match &self.member {
-            Some((parent, root)) => finding.with_member(parent, root.as_deref()),
+            Some((parent, member, root)) => finding.with_member(parent, member, root.as_deref()),
             None => finding,
         });
     }
@@ -3068,7 +3068,7 @@ impl<'a> Checker<'a> {
                     )
                 })
                 .flatten();
-            self.member = Some((anchor.to_owned(), root));
+            self.member = Some((anchor.to_owned(), name.clone(), root));
             self.claim_verdict(rec, span, &v, &name);
             self.member = None;
         }
