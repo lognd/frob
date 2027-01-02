@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-19T14:30:18Z"
-updated = "2027-01-02T05:39:45Z"
+updated = "2027-01-02T05:41:44Z"
 labels = ["standalone"]
 
 [[acceptance]]
@@ -17,7 +17,7 @@ bound = true
 
 [[acceptance]]
 text = "From the older slice ticket ~ZMPE4C4: FV bank row 5"
-bound = false
+bound = true
 
 [[acceptance]]
 text = "From the older slice ticket ~ZMPE4C4: Per language one leak and one honest twin"
