@@ -1,0 +1,30 @@
+kind = "evidence"
+accepts = [3]
+captured_at = "2027-01-02T05:43:06Z"
+digest = "ac26d3c1032189aeece01aa4a5d2ddff638a9d972a850a0761d2593e461a6aa3"
+exit_code = 0
+head = "68c3a46e8575ace6e00c51c946fef606712f28d5"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.66s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID d84190a5-66e2-45d0-bc3c-e4449983b631 with nextest profile: default
+    Starting 6 tests across 2 binaries (1254 tests skipped)
+        PASS [   0.103s] grimble-bind::it flow_sig::rust_mediator_returning_the_object_type_fires
+        PASS [   0.120s] grimble-bind::it flow_sig::python_mediator_returning_its_own_dto_is_clean
+        PASS [   0.125s] grimble-bind::it flow_sig::python_mediator_returning_the_object_type_fires
+        PASS [   0.127s] grimble-bind::it flow_sig::rust_mediator_returning_its_own_dto_is_clean
+        PASS [   0.127s] grimble-bind::it flow_sig::typescript_mediator_returning_its_own_dto_is_clean
+        PASS [   0.133s] grimble-bind::it flow_sig::typescript_mediator_returning_the_object_type_fires
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.138s] 6 tests run: 6 passed, 1254 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p grimble-bind flow_sig::python_mediator_returning flow_sig::rust_mediator flow_sig::typescript_mediator"
+size = 1060
+status = "measured"
+test_count = 6
+tests_digest = "c8ac356f7e44180e261dd3b93d89e4f4d978fd3d5a413da4fd1a1a8e37eb0340"
+at = "2027-01-02T05:43:06Z"
+actor = "lognd"
+rev = 1
