@@ -742,6 +742,7 @@ fn walk_items<'a>(
             Item::Include(_)
             | Item::Declare(_)
             | Item::Fn(_)
+            | Item::Fail(_)
             | Item::Interface(_)
             | Item::Unit(_)
             | Item::Ceiling(_)

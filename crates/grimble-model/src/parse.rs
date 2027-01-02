@@ -123,6 +123,7 @@ pub const SUPPORTED_MAJOR: &str = "2";
 
 mod declare;
 mod expr;
+mod fail_rule;
 mod func;
 mod interface;
 mod plan;
@@ -867,6 +868,8 @@ impl Parser<'_> {
             "declare" => self.declare_attr().map(Item::Declare),
             "interface" => self.interface_decl().map(Item::Interface),
             "fn" => self.fn_decl().map(Item::Fn),
+            "fail" => self.fail_decl().map(Item::Fail),
+            w if fail_rule::NEAR_MISSES.contains(&w) => Self::assert_near_miss(w, start),
             "baseline" => fail(
                 start,
                 "`baseline` is never written in a .grmb file; pools live in the ratchet lock",

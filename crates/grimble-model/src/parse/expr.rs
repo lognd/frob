@@ -10,7 +10,7 @@
 
 // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
 
-use crate::ast::{ArithOp, Atom, ClaimWhat, ExprKind, FamilyEnd, Ident, RefPath, WhereExpr};
+use crate::ast::{ArithOp, Atom, ClaimWhat, ExprKind, FamilyEnd, Ident, Quant, RefPath, WhereExpr};
 use crate::lex::{Punct, Tok};
 
 use super::{PResult, Parser, fail};
@@ -236,6 +236,9 @@ impl Parser<'_> {
                 };
                 Ok(mk(v.span, kind))
             }
+            "some" | "no" if next.is_word() && self.peek_n(2).tok == Tok::P(Punct::Colon) => {
+                self.quantifier(w == "some", at)
+            }
             "some" | "no" | "count" if next.is_word() || next == Tok::P(Punct::LParen) => fail(
                 at,
                 format!(
@@ -262,6 +265,33 @@ impl Parser<'_> {
                 Ok(mk(p.span, ExprKind::Ref(p)))
             }
         }
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// `some V: I where E` or `no V: I where E`, with the cursor on the word. `V` is a variable in `E`; `E` reaches as
+    /// far as an expression does, so parentheses end it.
+    fn quantifier(&mut self, some: bool, at: crate::span::Span) -> PResult<WhereExpr> {
+        self.bump();
+        let v = self.any_ident("a variable")?;
+        self.expect_p(Punct::Colon)?;
+        let i = self.name("an interface name")?;
+        if !self.at_kw("where") {
+            return self.unexpected("`where` and the condition each candidate must meet");
+        }
+        self.bump();
+        self.fn_params.push(v.text.clone());
+        let body = self.where_expr();
+        self.fn_params.pop();
+        let body = body?;
+        Ok(WhereExpr {
+            span: at.to(body.span),
+            kind: ExprKind::Quant(
+                if some { Quant::Some } else { Quant::No },
+                v,
+                i,
+                Box::new(body),
+            ),
+        })
     }
 
     // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC

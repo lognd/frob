@@ -8,7 +8,8 @@ use std::collections::BTreeSet;
 
 use super::Checker;
 use crate::ast::{
-    AttrType, ClaimWhat, CmpOp, EntityKind, ExprKind, FnParam, Ident, ParamTy, Value, WhereExpr,
+    AttrType, ClaimWhat, CmpOp, EntityKind, ExprKind, FnParam, Ident, ParamTy, Quant, RefPath,
+    Value, WhereExpr,
 };
 use crate::load_time::Label;
 use crate::span::Span;
@@ -110,7 +111,98 @@ pub(super) struct Scope<'a> {
     pub params: &'a [FnParam],
 }
 
+impl Scope<'_> {
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// The scope inside `some V: I where ...`: the same names, and `V` bound to the interface `I`.
+    pub(super) fn inside<'b>(&'b self, v: &'b Ident, i: &'b Ident) -> Scope<'b> {
+        let mut bound: Vec<(&'b str, Option<&'b Ident>)> = self.bound.clone();
+        bound.push((&v.text, Some(i)));
+        Scope {
+            file: self.file,
+            ctx: self.ctx,
+            claim: self.claim,
+            what: self.what.clone(),
+            anchor: self.anchor,
+            bound,
+            params: self.params,
+        }
+    }
+}
+
 impl Checker<'_> {
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// `some V: I where E` and `no V: I where E`: `I` must be an interface and `E` a bool with `V` bound to it.
+    fn quant_type(
+        &mut self,
+        sc: &Scope<'_>,
+        (quant, var, iface): (Quant, &Ident, &Ident),
+        body: &WhereExpr,
+    ) -> Ty {
+        if !self.ifaces.contains_key(&iface.text) {
+            let says = format!(
+                "{} quantifies over `{}`, which is not an interface",
+                sc.what, iface.text
+            );
+            self.unknown_interface(sc.file, iface, &says, sc.anchor);
+            return Ty::Broken;
+        }
+        self.expect_bool(&sc.inside(var, iface), body, quant.word());
+        Ty::Bool
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// DECL011: a short name that is written as a node path but names two or more nodes by their last segment.
+    /// A name that resolves as written is never ambiguous; only a path that would otherwise be MDL006 is looked at.
+    pub(super) fn ambiguous_name(&mut self, sc: &Scope<'_>, p: &RefPath) -> bool {
+        if p.segments.len() != 1 || self.idx.resolve(sc.ctx, p).is_some() {
+            return false;
+        }
+        self.ambiguous_short(sc, &p.segments[0], p.span)
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// DECL011 for the node `v` of `attr K of v`, unless it is a bound variable or a parameter.
+    fn ambiguous_target(&mut self, sc: &Scope<'_>, v: &Ident) -> bool {
+        let named = sc.bound.iter().any(|(n, _)| *n == v.text)
+            || sc.params.iter().any(|p| p.name.text == v.text);
+        !named && self.ambiguous_short(sc, &v.text, v.span)
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// DECL011 for the short name `short` written at `span` (see [`Self::ambiguous_name`]).
+    pub(super) fn ambiguous_short(&mut self, sc: &Scope<'_>, short: &str, span: Span) -> bool {
+        let mut nodes: Vec<String> = self
+            .idx
+            .entities
+            .iter()
+            .filter(|r| r.entity.kind == EntityKind::Node)
+            .filter(|r| r.full.rsplit('.').next() == Some(short))
+            .map(|r| r.full.clone())
+            .collect();
+        nodes.sort();
+        nodes.dedup();
+        if nodes.len() < 2 {
+            return false;
+        }
+        let list = nodes
+            .iter()
+            .map(|n| format!("`{n}`"))
+            .collect::<Vec<_>>()
+            .join(" and ");
+        let says = format!("`{short}` names {} nodes: {list}", nodes.len());
+        let fix = nodes
+            .iter()
+            .map(|n| format!("`{n}`"))
+            .collect::<Vec<_>>()
+            .join(" or ");
+        let err = self
+            .load_error("DECL011", sc.file, span, &says)
+            .map(|x| self.quote(x, sc.file, span))
+            .map(|x| x.with(Label::Fix, &format!("write the full name: {fix}")));
+        self.raise_load(err, sc.file, span, sc.anchor);
+        true
+    }
+
     // frob:ticket 01MBASPG0AG43JNHT831WKPCW3
     /// Checks the expression of a `where` claim and reports whether it is sound enough to lower.
     pub(super) fn where_expr_sound(
@@ -233,7 +325,13 @@ impl Checker<'_> {
                 _ => Ty::Node,
             },
             ExprKind::Call(name, args) => self.call_type(sc, e, name, args),
+            ExprKind::Quant(quant, var, iface, body) => {
+                self.quant_type(sc, (*quant, var, iface), body)
+            }
             ExprKind::Ref(p) => {
+                if self.ambiguous_name(sc, p) {
+                    return Ty::Broken;
+                }
                 match self.resolve_kind(
                     (sc.file, sc.ctx),
                     p,
@@ -245,7 +343,10 @@ impl Checker<'_> {
                     None => Ty::Broken,
                 }
             }
-            ExprKind::Attr(k, _) => {
+            ExprKind::Attr(k, v) => {
+                if self.ambiguous_target(sc, v) {
+                    return Ty::Broken;
+                }
                 if let Some(FnParam {
                     ty: ParamTy::Key(t),
                     ..
@@ -433,6 +534,16 @@ impl Checker<'_> {
                     self.guards(sc, a, known);
                 }
                 none()
+            }
+            ExprKind::Quant(quant, var, iface, body) => {
+                let (facts, _) = self.guards(&sc.inside(var, iface), body, known);
+                let mine: Facts = facts.into_iter().filter(|(_, v)| *v == var.text).collect();
+                let kept = if *quant == Quant::Some {
+                    mine
+                } else {
+                    Facts::new()
+                };
+                (kept, Facts::new())
             }
             ExprKind::Attr(k, v) => {
                 if !known.contains(&(k.text.clone(), v.text.clone()))

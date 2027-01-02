@@ -53,6 +53,10 @@ fn rename(e: &mut WhereExpr, from: &str, to: &str) {
             rename(r, from, to);
         }
         ExprKind::Not(x) => rename(x, from, to),
+        ExprKind::Quant(_, v, _, body) => {
+            fix(v);
+            rename(body, from, to);
+        }
         ExprKind::In(t, items) => {
             rename(t, from, to);
             for i in items {

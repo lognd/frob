@@ -583,6 +583,11 @@ impl Folder<'_> {
                     );
                     out.push(attr("interface", i.span, kids).tagged(i.id));
                 }
+                Item::Fail(f) => {
+                    self.anchors.insert(f.id, crate::func::fail_anchor(f));
+                    let rhs = lit("fail", &f.written(), f.span);
+                    out.push(attr("fail", f.span, vec![rhs]).tagged(f.id));
+                }
                 Item::Fn(f) => {
                     self.anchors.insert(f.id, format!("fn/{}", f.name.text));
                     let rhs = lit("fn", &f.written(), f.span);

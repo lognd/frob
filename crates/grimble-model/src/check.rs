@@ -499,6 +499,7 @@ fn alias_table(root: &LoadedRoot) -> (crate::units::UnitTable, Vec<crate::unit_a
 
 mod call;
 mod decl;
+mod fail_rule;
 mod family;
 mod func;
 mod interface;
@@ -662,6 +663,7 @@ impl<'a> Checker<'a> {
         self.check_implements();
         self.plan_claims();
         self.plan_header_claims();
+        self.fail_rules();
         self.alias_findings();
         self.duplicates();
         self.link_duplicates();

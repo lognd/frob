@@ -10,7 +10,8 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::ast::{
-    Clause, ClauseKind, CmpOp, EntityKind, ExprKind, FnDecl, ParamTy, Value, WhereExpr,
+    Clause, ClauseKind, CmpOp, EntityKind, ExprKind, FnDecl, Ident, MsgPart, ParamTy, Quant, Value,
+    WhereExpr,
 };
 use crate::model::Index;
 use crate::text::value_text;
@@ -28,9 +29,10 @@ impl WhereExpr {
         self.show(0)
     }
 
-    /// The binding strength: `or` 1, `and` 2, `not` 3, a comparison 4, a sum 5, a product 6, a term 7.
+    /// The binding strength: a quantifier 0, `or` 1, `and` 2, `not` 3, a comparison 4, a sum 5, a product 6, a term 7.
     fn strength(&self) -> u8 {
         match &self.kind {
+            ExprKind::Quant(..) => 0,
             ExprKind::Or(..) => 1,
             ExprKind::And(..) => 2,
             ExprKind::Not(..) => 3,
@@ -71,6 +73,9 @@ impl WhereExpr {
             ExprKind::Ref(p) => p.written(),
             ExprKind::Lit(v) => value_text(v),
             ExprKind::Bool(b) => b.to_string(),
+            ExprKind::Quant(q, v, i, body) => {
+                format!("{} {}: {} where {}", q.word(), v.text, i.text, body.show(0))
+            }
             ExprKind::Call(n, args) => format!(
                 "{}({})",
                 n.text,
@@ -98,7 +103,7 @@ impl WhereExpr {
                 l.visit(f);
                 r.visit(f);
             }
-            ExprKind::Not(e) => e.visit(f),
+            ExprKind::Not(e) | ExprKind::Quant(_, _, _, e) => e.visit(f),
             ExprKind::In(t, items) => {
                 t.visit(f);
                 for i in items {
@@ -111,6 +116,39 @@ impl WhereExpr {
                 }
             }
             _ => {}
+        }
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// The names a `some` or `no` inside the expression binds.
+    #[must_use]
+    pub fn bound_names(&self) -> BTreeSet<String> {
+        let mut out = BTreeSet::new();
+        self.visit(&mut |e| {
+            if let ExprKind::Quant(_, v, _, _) = &e.kind {
+                out.insert(v.text.clone());
+            }
+        });
+        out
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// The `(variable, interface)` pairs the condition binds for a witness, in reading order: the quantifiers `some`
+    /// reaches through `and` and through the body of an outer `some`. A `fail` message may name these.
+    #[must_use]
+    pub fn witnesses(&self) -> Vec<(&Ident, &Ident)> {
+        match &self.kind {
+            ExprKind::Quant(Quant::Some, v, i, body) => {
+                let mut out = vec![(v, i)];
+                out.extend(body.witnesses());
+                out
+            }
+            ExprKind::And(l, r) => {
+                let mut out = l.witnesses();
+                out.extend(r.witnesses());
+                out
+            }
+            _ => Vec::new(),
         }
     }
 
@@ -130,6 +168,9 @@ impl WhereExpr {
             }
             _ => {}
         });
+        for b in self.bound_names() {
+            out.remove(&b);
+        }
         out
     }
 
@@ -142,6 +183,9 @@ impl WhereExpr {
                 out.insert(v.text.clone());
             }
         });
+        for b in self.bound_names() {
+            out.remove(&b);
+        }
         out
     }
 
@@ -174,6 +218,8 @@ enum Bound {
 pub(crate) struct Eval<'i> {
     fns: BTreeMap<String, &'i FnDecl>,
     frames: RefCell<Vec<BTreeMap<String, Bound>>>,
+    /// The nodes the quantifiers being evaluated stand on, innermost last, as `(variable, full name)`.
+    quant: RefCell<Vec<(String, String)>>,
     nodes: BTreeMap<String, Vec<&'i Clause>>,
     implements: BTreeMap<String, BTreeSet<String>>,
     refs: BTreeMap<String, String>,
@@ -187,8 +233,19 @@ impl<'i> Eval<'i> {
     pub(crate) fn new(
         idx: &'i Index<'_>,
         ctx: &[String],
-        (subject, object): (&str, &str),
+        pair: (&str, &str),
         expr: &WhereExpr,
+    ) -> Self {
+        Self::reading(idx, ctx, pair, &[expr])
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// Reads the model once for every expression of `exprs` (a `fail` rule has its condition and its message terms).
+    pub(crate) fn reading(
+        idx: &'i Index<'_>,
+        ctx: &[String],
+        (subject, object): (&str, &str),
+        exprs: &[&WhereExpr],
     ) -> Self {
         let mut nodes: BTreeMap<String, Vec<&'i Clause>> = BTreeMap::new();
         for rec in idx.entities.iter().chain(idx.extensions.iter()) {
@@ -204,7 +261,7 @@ impl<'i> Eval<'i> {
         let fns = crate::func::fn_table(idx.root);
         let mut scan = |e: &WhereExpr| {
             e.visit(&mut |e| match &e.kind {
-                ExprKind::Is(_, i) => {
+                ExprKind::Is(_, i) | ExprKind::Quant(_, _, i, _) => {
                     implements
                         .entry(i.text.clone())
                         .or_insert_with(|| implementers(idx, &i.text));
@@ -219,13 +276,16 @@ impl<'i> Eval<'i> {
                 _ => {}
             });
         };
-        scan(expr);
+        for expr in exprs {
+            scan(expr);
+        }
         for f in fns.values() {
             scan(&f.body);
         }
         Self {
             fns,
             frames: RefCell::new(Vec::new()),
+            quant: RefCell::new(Vec::new()),
             nodes,
             implements,
             refs,
@@ -236,6 +296,9 @@ impl<'i> Eval<'i> {
 
     /// The full name a variable stands for: a parameter of the `fn` being called, else a member of the pair `(x, y)`.
     fn node(&self, var: &str, (x, y): (&str, &str)) -> String {
+        if let Some((_, full)) = self.quant.borrow().iter().rev().find(|(n, _)| n == var) {
+            return full.clone();
+        }
         if let Some(frame) = self.frames.borrow().last() {
             return match frame.get(var) {
                 Some(Bound::Node(n)) => n.clone(),
@@ -306,7 +369,9 @@ impl<'i> Eval<'i> {
         };
         let frame = self.bind(f, args, pair)?;
         self.frames.borrow_mut().push(frame);
+        let outer = std::mem::take(&mut *self.quant.borrow_mut());
         let out = run(self, &f.body);
+        *self.quant.borrow_mut() = outer;
         self.frames.borrow_mut().pop();
         out
     }
@@ -420,6 +485,7 @@ impl<'i> Eval<'i> {
             ExprKind::Call(name, args) => {
                 self.call((&name.text, args), pair, |s, body| s.holds(body, pair))
             }
+            ExprKind::Quant(q, v, i, body) => self.quantify(*q, (v, i, body), pair),
             ExprKind::Cmp(op, l, r) => {
                 let (lc, rc) = (self.value(l, pair)?, self.value(r, pair)?);
                 compare(*op, &lc, &rc)
@@ -456,6 +522,86 @@ impl<'i> Eval<'i> {
         }
     }
 
+    /// The implementers of `iface`, in sorted order of full name.
+    fn candidates(&self, iface: &str) -> Vec<String> {
+        self.implements
+            .get(iface)
+            .map(|s| s.iter().cloned().collect())
+            .unwrap_or_default()
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// `some` or `no` over the implementers: a decided witness settles it; else an undecided one makes it undecided.
+    fn quantify(
+        &self,
+        quant: Quant,
+        (var, iface, body): (&Ident, &Ident, &WhereExpr),
+        pair: (&str, &str),
+    ) -> Verdict {
+        let mut why = None;
+        for cand in self.candidates(&iface.text) {
+            self.quant.borrow_mut().push((var.text.clone(), cand));
+            let result = self.holds(body, pair);
+            self.quant.borrow_mut().pop();
+            match result {
+                Ok(true) => return Ok(quant == Quant::Some),
+                Ok(false) => {}
+                Err(msg) => {
+                    why.get_or_insert(msg);
+                }
+            }
+        }
+        why.map_or(Ok(quant == Quant::No), Err)
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// Binds the first witness, in sorted order, of every `some` the condition reaches (see `WhereExpr::witnesses`),
+    /// leaving them bound for `text`. Returns `(variable, full name)` in reading order.
+    pub(crate) fn witness(&self, e: &WhereExpr, pair: (&str, &str)) -> Vec<(String, String)> {
+        let mut out = Vec::new();
+        self.bind_witness(e, pair, &mut out);
+        out
+    }
+
+    fn bind_witness(&self, e: &WhereExpr, pair: (&str, &str), out: &mut Vec<(String, String)>) {
+        match &e.kind {
+            ExprKind::Quant(Quant::Some, v, i, body) => {
+                for c in self.candidates(&i.text) {
+                    self.quant.borrow_mut().push((v.text.clone(), c.clone()));
+                    if self.holds(body, pair) == Ok(true) {
+                        out.push((v.text.clone(), c));
+                        self.bind_witness(body, pair, out);
+                        return;
+                    }
+                    self.quant.borrow_mut().pop();
+                }
+            }
+            ExprKind::And(l, r) => {
+                self.bind_witness(l, pair, out);
+                self.bind_witness(r, pair, out);
+            }
+            _ => {}
+        }
+    }
+
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// The message of a `fail` rule with each interpolation printed, under the witnesses bound by [`Self::witness`].
+    pub(crate) fn text(&self, parts: &[MsgPart]) -> Result<String, String> {
+        let mut out = String::new();
+        for p in parts {
+            match p {
+                MsgPart::Text(t) => out.push_str(t),
+                MsgPart::Expr(e) => out.push_str(&plain(&self.value(e, ("", ""))?.printed)),
+            }
+        }
+        Ok(out)
+    }
+
+    /// Unbinds the witnesses.
+    pub(crate) fn clear(&self) {
+        self.quant.borrow_mut().clear();
+    }
+
     /// `and` (false) or `or` (true): the left side decides first; an undecidable side is hidden by a deciding one.
     fn connect(&self, or: bool, (l, r): (&WhereExpr, &WhereExpr), pair: (&str, &str)) -> Verdict {
         let left = self.holds(l, pair);
@@ -469,6 +615,29 @@ impl<'i> Eval<'i> {
             _ => Ok(!or),
         }
     }
+}
+
+/// A printed value as message text: a quoted string loses its quotes and escapes.
+fn plain(printed: &str) -> String {
+    let Some(inner) = printed.strip_prefix('"').and_then(|p| p.strip_suffix('"')) else {
+        return printed.to_owned();
+    };
+    let mut out = String::new();
+    let mut chars = inner.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('r') => out.push('\r'),
+            Some(o) => out.push(o),
+            None => {}
+        }
+    }
+    out
 }
 
 /// The attr key a comparison talks about, for its message: the first `attr` term, else `value`.

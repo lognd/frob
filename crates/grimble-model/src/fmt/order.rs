@@ -16,6 +16,7 @@ mod sec {
     pub const DECLARE: u8 = 4;
     pub const INTERFACE: u8 = 5;
     pub const FN: u8 = 6;
+    pub const FAIL: u8 = 7;
     pub const NEED: u8 = 10;
     pub const REQ_SPEC: u8 = 11;
     pub const SYS_SPEC: u8 = 12;
@@ -264,6 +265,7 @@ fn place(item: &Item, chain: Option<&Vec<String>>) -> (u8, Shape, bool) {
         ),
         Item::Interface(i) => (sec::INTERFACE, alpha(i.name.text.clone(), i.head()), false),
         Item::Declare(d) => (sec::DECLARE, alpha(d.key.text.clone(), d.written()), false),
+        Item::Fail(f) => (sec::FAIL, alpha(f.message_written(), f.written()), false),
         Item::Fn(f) => (sec::FN, alpha(f.name.text.clone(), f.written()), false),
         Item::Unit(u) => (sec::UNIT, alpha(u.name.text.clone(), u.written()), false),
         Item::Entity(e) => entity_place(e, chain),

@@ -497,12 +497,36 @@ pub enum ExprKind {
     // frob:ticket 01MBB1R5XYCW3NFXEGQC49F4QC
     /// `NAME(ARG, ...)`: a call of a load-time `fn`.
     Call(Ident, Vec<WhereExpr>),
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    /// `some V: I where E` or `no V: I where E`: a quantifier over the implementers of `I`, in sorted order.
+    Quant(Quant, Ident, Ident, Box<WhereExpr>),
     /// A node named by path.
     Ref(RefPath),
     /// A written constant.
     Lit(Value),
     /// `true` or `false`.
     Bool(bool),
+}
+
+// frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+/// The two quantifiers of an expression (comptime.md 2.4); `count` is not built.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Quant {
+    /// `some V: I where E`: at least one implementer meets `E`.
+    Some,
+    /// `no V: I where E`: no implementer meets `E`.
+    No,
+}
+
+impl Quant {
+    /// The word as written.
+    #[must_use]
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Some => "some",
+            Self::No => "no",
+        }
+    }
 }
 
 /// What a claim proposes.
@@ -1430,9 +1454,68 @@ impl FnDecl {
     }
 }
 
+// frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+/// One piece of the message of a `fail` rule.
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub enum MsgPart {
+    /// Text as written (a doubled brace stands for one).
+    Text(String),
+    /// `{EXPR}`: the value of a term, printed.
+    Expr(WhereExpr),
+}
+
+/// `fail "message {TERM}" when EXPR;`: an error the model author raises when the condition holds (comptime.md 2.4).
+// frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+#[derive(Clone, PartialEq, Eq, Debug)]
+pub struct FailDecl {
+    /// Unique id within the file.
+    pub id: usize,
+    /// The message, cut at its `{...}` interpolations.
+    pub message: Vec<MsgPart>,
+    /// Where the message string is written.
+    pub message_span: Span,
+    /// The condition.
+    pub cond: WhereExpr,
+    /// Whole item span.
+    pub span: Span,
+}
+
+impl FailDecl {
+    /// The message with each interpolation as written, braces of the text doubled.
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    #[must_use]
+    pub fn message_written(&self) -> String {
+        let mut raw = String::new();
+        for p in &self.message {
+            match p {
+                MsgPart::Text(t) => raw.push_str(&t.replace('{', "{{").replace('}', "}}")),
+                MsgPart::Expr(e) => {
+                    raw.push('{');
+                    raw.push_str(&e.written());
+                    raw.push('}');
+                }
+            }
+        }
+        crate::text::value_text(&Value::Str(raw))
+    }
+
+    /// The canonical spelling: `fail "too high: {n}" when some n: crate_node where attr layer of n < 0;`.
+    // frob:ticket 01MBB6TY2956KY7W8NCEE8MA3W
+    #[must_use]
+    pub fn written(&self) -> String {
+        format!(
+            "fail {} when {};",
+            self.message_written(),
+            self.cond.written()
+        )
+    }
+}
+
 /// A file-level item.
 #[derive(Clone, PartialEq, Eq, Debug)]
 pub enum Item {
+    /// `fail "message" when EXPR;`
+    Fail(FailDecl),
     /// `fn NAME(params) -> TYPE = EXPR;`
     Fn(FnDecl),
     /// `interface NAME [: SUPERS] { members }`
@@ -1466,6 +1549,7 @@ impl Item {
     /// The item's whole span.
     pub fn span(&self) -> Span {
         match self {
+            Self::Fail(f) => f.span,
             Self::Fn(f) => f.span,
             Self::Interface(i) => i.span,
             Self::Declare(d) => d.span,
@@ -1482,6 +1566,7 @@ impl Item {
     /// The comment-attachment id.
     pub fn id(&self) -> usize {
         match self {
+            Self::Fail(f) => f.id,
             Self::Fn(f) => f.id,
             Self::Interface(i) => i.id,
             Self::Declare(d) => d.id,
