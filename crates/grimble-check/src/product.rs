@@ -409,7 +409,62 @@ fn inapplicable(_: &Grimble, snap: &Snapshot<Grimble>, def: &'static RuleDef) ->
 // frob:ticket 01MB9EG957TNBAY8D3XHPVQ1VB
 // frob:ticket 01MB9EGDJXPY5WDX75EJ1QPVQP
 // frob:ticket 01MBA4S6AFX96MCK0HAEXGXK3P
+// frob:ticket 01MBA8SZSTJNVBDGK96YY36KJ5
 fn attach_history(
+    cx: &CollectCx<'_>,
+    digest: &str,
+    model: &ModelFiles,
+    base: Option<&str>,
+    bug_hotspot: bool,
+    hist_opts: &gob_git::HistoryOpts,
+    arch: &mut ArchReport,
+) {
+    // The verdicts are pure in the walk digest (paths and model), the window anchor, the HIST004 switch and
+    // the `[history]` knobs, so a warm run on an unchanged tree and base replays them without parsing the log.
+    let key = history_anchor(&cx.core.root, base).map(|anchor| {
+        let knobs = gob_walk::Digest::of(format!("{bug_hotspot}|{hist_opts:?}").as_bytes());
+        report_cache::key(
+            &format!("arch-hist-{anchor}-{knobs}"),
+            digest,
+            cx.cache.engine(),
+            0,
+        )
+    });
+    let hit = key
+        .as_ref()
+        .and_then(|k| cx.cache.get_artifact(k))
+        .and_then(|b| report_cache::decode_arch(&b));
+    let delta = if let Some(delta) = hit {
+        tracing::info!("history verdicts reused from cache");
+        delta
+    } else {
+        let mut delta = ArchReport::default();
+        history_verdicts(cx, model, base, bug_hotspot, hist_opts, &mut delta);
+        if let Some(k) = &key {
+            cx.cache.put_artifact(k, &report_cache::encode_arch(&delta));
+        }
+        delta
+    };
+    arch.findings.extend(delta.findings);
+    arch.subjects.extend(delta.subjects);
+    arch.not_applicable.extend(delta.not_applicable);
+}
+
+// frob:ticket 01MBA8SZSTJNVBDGK96YY36KJ5
+/// The commit the history window of `base` is anchored at, as text; `None` when git cannot say (the verdicts are then not cached).
+fn history_anchor(root: &std::path::Path, base: Option<&str>) -> Option<String> {
+    let repo = gob_git::Repo::discover(root).ok()?;
+    let head = repo.rev_parse("HEAD").ok()?;
+    let anchor = match base {
+        Some(b) => repo.merge_base("HEAD", b).ok()?.unwrap_or(head),
+        None => head,
+    };
+    Some(anchor.to_string())
+}
+
+// frob:ticket 01MBA8SZSTJNVBDGK96YY36KJ5
+/// Read the git history and fold the HIST001 to HIST004 verdicts into `arch`.
+fn history_verdicts(
     cx: &CollectCx<'_>,
     model: &ModelFiles,
     base: Option<&str>,
@@ -1327,8 +1382,11 @@ impl Product for Grimble {
             max_level_spread: u32::try_from(coh_table.max_level_spread).unwrap_or(u32::MAX),
             model: ModelLayers::from_model(&model),
         };
+        let started = std::time::Instant::now();
         let changed = changed_files(&cx.core.root, self.base.as_deref());
         let base_rev = crate::clone_alone_base::base_rev(&cx.core.root, self.base.as_deref());
+        cx.timing.push("base-diff", started.elapsed(), false);
+        let started = std::time::Instant::now();
         let path_opts = PathTable::load(&cx.core.root)?.options();
         let (mut arch, path, time, pair, err, res, typing, unity, coh) = reports(
             cx,
@@ -1339,18 +1397,24 @@ impl Product for Grimble {
             &changed,
             base_rev.as_deref(),
         );
+        cx.timing.push("reports", started.elapsed(), false);
+        let started = std::time::Instant::now();
         // HIST004 is a taste call: it runs only when the project sets a `[rules.HIST004]` severity.
         let bug_hotspot = overrides.severity.contains_key(grimble_arch::HIST_BUG);
         let hist_opts = crate::config::HistoryTable::load(&cx.core.root)?.options();
         attach_history(
             cx,
+            &digest,
             &model,
             self.base.as_deref(),
             bug_hotspot,
             &hist_opts,
             &mut arch,
         );
+        cx.timing.push("history", started.elapsed(), false);
+        let started = std::time::Instant::now();
         grimble_arch::analyze_nodes(&crate::stab_facts::stab_facts(&model), &mut arch);
+        cx.timing.push("stability", started.elapsed(), false);
         let log_table = LogTable::load(&cx.core.root)?;
         let log_opts = crate::log::pass::LogOptions {
             modules: log_table.modules,
@@ -1791,6 +1855,28 @@ mod tests {
         let without = format!("log-{}", gob_walk::Digest::of(b"log-v2\x1f\x1f\x1f\x1f"));
         assert_ne!(with_digest, without);
         assert_eq!(with_digest, log_kind(&opts));
+    }
+
+    // frob:tests crates/grimble-check/src/product.rs::history_anchor
+    // frob:ticket 01MBA8SZSTJNVBDGK96YY36KJ5
+    /// Outside a git repository the history has no anchor, so nothing is cached under a made-up key.
+    #[test]
+    fn no_repository_gives_no_history_anchor() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        assert_eq!(history_anchor(dir.path(), None), None);
+    }
+
+    // frob:tests crates/grimble-check/src/product.rs::attach_history
+    // frob:ticket 01MBA8SZSTJNVBDGK96YY36KJ5
+    /// The history verdicts survive the report cache unchanged, so a replay equals a fresh run.
+    #[test]
+    fn history_verdicts_round_trip_through_the_report_cache() {
+        let mut fresh = ArchReport::default();
+        grimble_arch::history_unavailable("no git here", &mut fresh);
+        let replay =
+            report_cache::decode_arch(&report_cache::encode_arch(&fresh)).expect("decodes");
+        assert_eq!(replay.not_applicable, fresh.not_applicable);
+        assert!(replay.findings.is_empty() && replay.subjects.is_empty());
     }
 
     /// A finding of `rule` in `file` at byte `at` with `message`.

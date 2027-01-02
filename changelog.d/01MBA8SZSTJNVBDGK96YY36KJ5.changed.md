@@ -1,0 +1,1 @@
+A warm `frob check` no longer links the Rust error-flow facts that nothing read (about a quarter of a warm run), and the HIST001 to HIST004 verdicts are cached by walk digest, history anchor and `[history]` knobs so an unchanged tree replays them without parsing the git log.

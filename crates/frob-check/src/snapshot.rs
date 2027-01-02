@@ -535,11 +535,16 @@ fn graph_stage(
 }
 
 // frob:ticket 01M6Q7V69XRNRTPER59N8GZ2CF
+// frob:ticket 01MBA8SZSTJNVBDGK96YY36KJ5
 /// Link the Rust error-flow facts of the walk (`workspace_rust_error_facts`), recording the stage timing.
 fn error_flow_stage(cx: &mut CollectCx<'_>) {
     let started = Instant::now();
-    let facts = rust_error_facts(cx.core);
-    tracing::info!(functions = facts.len(), "rust error-flow facts linked");
+    // Only the count is logged and nothing reads the facts, so the link (about a quarter of a warm run)
+    // is done only when someone is listening at debug level.
+    if tracing::enabled!(tracing::Level::DEBUG) {
+        let facts = rust_error_facts(cx.core);
+        tracing::debug!(functions = facts.len(), "rust error-flow facts linked");
+    }
     stage_done(cx.timing, "error-flow", started, ());
 }
 
