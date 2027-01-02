@@ -3,7 +3,6 @@
 // frob:ticket 01M3Z7141TW2H3HXJRK1QBHP7T
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt::Write as _;
 use std::path::Path;
 
 use gob_rules::{Finding, Severity, UnresolvedReason};
@@ -41,10 +40,11 @@ fn krate(root: &Path, name: &str, dep: Option<&str>) {
 /// A crate `name` with a library file and a path dependency on each of `deps`.
 // frob:ticket 01MB9EG7NZ769G7WM67N43JYD5
 fn crate_with(root: &Path, name: &str, deps: &[&str]) {
-    let table: String = deps
+    let table: Vec<String> = deps
         .iter()
         .map(|d| format!("{d} = {{ path = \"../{d}\" }}\n"))
         .collect();
+    let table = table.concat();
     write(
         root,
         &format!("{name}/Cargo.toml"),

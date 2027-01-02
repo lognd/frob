@@ -267,7 +267,8 @@ mod tests {
     };
 
     fn manifest(name: &str, deps: &[&str]) -> (String, String) {
-        let rows: String = deps.iter().map(|d| format!("{d} = \"1\"\n")).collect();
+        let rows: Vec<String> = deps.iter().map(|d| format!("{d} = \"1\"\n")).collect();
+        let rows = rows.concat();
         (
             name.to_owned(),
             format!("[package]\nname = \"{name}\"\n[dependencies]\n{rows}"),
