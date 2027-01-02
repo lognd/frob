@@ -237,7 +237,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [design/shared/rules.md](design/shared/rules.md) | Rules, gates, and the check pipeline | current | gob |
 | [design/shared/security.md](design/shared/security.md) | Security of packs, plugins, tool stages and the mirror | current | gob |
 | [design/shared/sibling-contract.md](design/shared/sibling-contract.md) | The sibling JSON contract (G03) | current | gob |
-| [design/shared/smell-litmus-research.md](design/shared/smell-litmus-research.md) | Smell litmus tests: history, structure and duplication signals a checker can compute | invalid | frob, grimble |
+| [design/shared/smell-litmus-research.md](design/shared/smell-litmus-research.md) | Smell litmus tests: history, structure and duplication signals a checker can compute | draft | frob, grimble |
 | [design/shared/throughput-2026-12/00-START-HERE.md](design/shared/throughput-2026-12/00-START-HERE.md) | More work through the pipe: how tickets land from now on | draft | frob |
 | [design/shared/throughput-2026-12/01-design.md](design/shared/throughput-2026-12/01-design.md) | How work lands: the design | draft | frob |
 | [design/shared/throughput-2026-12/02-tickets.md](design/shared/throughput-2026-12/02-tickets.md) | Tickets | draft | frob |
@@ -296,7 +296,7 @@ The older plain form, one `Key: value` line per key, is still read.
 | [reference/fidelity.md](reference/fidelity.md) | Fidelity accounting | current | frob |
 | [reference/grl/catalog.md](reference/grl/catalog.md) | GRL relation catalog | generated | - |
 | [reference/languages.md](reference/languages.md) | Languages | generated | - |
-| [reference/rules/](reference/rules/) | One page per entry (453 pages) | generated | - |
+| [reference/rules/](reference/rules/) | One page per entry (455 pages) | generated | - |
 | [reference/tool-stages.md](reference/tool-stages.md) | Tool stages (`[[check.tool]]`) | current | frob |
 | [reference/vocabulary.md](reference/vocabulary.md) | Vocabulary cheat sheet | generated | - |
 
