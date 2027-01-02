@@ -177,7 +177,6 @@ Reserved words (53 in `KEYWORDS`, generated; edit `keywords.rs`, not this list):
 | `works` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `tolerates` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `degrades` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
-| `optional` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `(removed)` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `deletes` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `erases` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `forgets` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `erases` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |
 | `purges` | pre-v2 spelling | not a keyword: respelled pre-v1; refused with MDL000 naming `erases` (language-v2.md 3.7) | - | [language-v2 3.7](language-v2.md) |

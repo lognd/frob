@@ -115,6 +115,7 @@ pub fn slug(heading: &str) -> String {
 
 /// The word rows of the `| Word |` tables under the `3.x` headings of `doc` (LANGUAGE.md section 3):
 /// backticked words of the first column with the status cell.
+// frob:ticket 01MAEZ68SR66R01EFW0MKPGQP2
 pub fn doc_rows(doc: &str, path: &str) -> Vec<DocRow> {
     let mut anchor = String::new();
     let mut in_section = false;
@@ -130,6 +131,9 @@ pub fn doc_rows(doc: &str, path: &str) -> Vec<DocRow> {
             in_table = false;
         } else if line.starts_with("| Word |") {
             in_table = in_section;
+        } else if !line.starts_with('|') {
+            // a blank or prose line ends the table, so a later table (near misses) is not read
+            in_table = false;
         } else if in_table && line.starts_with("| `") {
             let mut cells = line.trim_start_matches('|').split('|');
             let first = cells.next().unwrap_or("");

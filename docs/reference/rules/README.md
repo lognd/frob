@@ -207,7 +207,13 @@
 | [DECL002](DECL002.md) | attr-undeclared | error | manual | P+ | false | An attr key is written that no `declare attr` names. |
 | [DECL003](DECL003.md) | attr-type | error | manual | P+ | false | An attr value is not of the type its key was declared with. |
 | [DECL004](DECL004.md) | attr-constraint | error | manual | P+ | false | An attr value has the right type but breaks the constraint of its declaration. |
+| [DECL007](DECL007.md) | interface-cycle | error | manual | P+ | false | Interfaces extend each other in a cycle. |
+| [DECL010](DECL010.md) | interface-member-missing | error | manual | P+ | false | A node implements an interface but does not set every member. |
+| [DECL013](DECL013.md) | interface-key-outside | error | manual | P+ | false | An item sets an interface key but does not implement the interface. |
 | [DECL014](DECL014.md) | attr-declared-twice | error | manual | P+ | false | A key has two `declare attr` rows. |
+| [DECL016](DECL016.md) | interface-super-unlisted | error | manual | P+ | false | A node implements an interface but does not list its super. |
+| [DECL018](DECL018.md) | implements-twice | error | manual | P+ | false | A node lists the same interface twice. |
+| [DECL019](DECL019.md) | implements-foreign | error | manual | P+ | false | A pack file says that a node implements an interface. |
 
 ## DK
 
