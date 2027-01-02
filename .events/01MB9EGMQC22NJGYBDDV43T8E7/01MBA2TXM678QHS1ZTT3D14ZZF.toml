@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "S7 slice on dev/s7: model.flows now has example rows (flow reader, read_example_flows, parity test flow rows == kernel examined_flows). The full twin stays blocked. Question: (1) model.nodes has no attr column; conservative reading = add a model.attrs(node,key,value) relation, not widen nodes. (2) GRL has no reaches closure over a side relation, and the claim is transitive over declared flows, so the twin cannot be written with only a direct-edge join without diverging from the members. Proposed: land the closure over model.flows first (ticket 01MADYTK8PXCMRECGB0WGDSH79), then model.attrs, then the GRIMWHERE001 rule with the random-model parity test."
+at = "2027-01-02T02:14:38Z"
+actor = "lognd"
+rev = 1
