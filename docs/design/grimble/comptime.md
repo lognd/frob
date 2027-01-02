@@ -352,7 +352,7 @@ The research table (CP 6.4) shows three families:
 - **Structural satisfaction, with errors only at a use.** Go's FAQ: a type "automatically satisfies any interface that specifies a subset of its methods"; users add `var _ I = (*T)(nil)` to get a declaration-site check back. Zig's `anytype` draws complaints that errors land "possible deep down the hierarchy" (issue 1268, closed "not planned"). C++20 concepts work the same way, and Stroustrup argued for "automatic match in almost all cases" (Overload 92).
 - **Warn-only.** GHC's `-Wmissing-methods` and `-Wmissing-fields` are warnings, and "the missing fields are initialised with bottoms".
 
-Scala 3 replaced implicits because they "are easily over-used and mis-used" (Scala 3 reference; Odersky: they force "the programmer to think in terms of mechanism instead of intent").
+Scala 3 replaced implicits because they were easily overused and misused (Scala 3 reference; Odersky: they force "the programmer to think in terms of mechanism instead of intent").
 
 The owner's principle picks the first family. Stroustrup's argument is about retrofitting concepts onto existing third-party types, and a grimble model has no third-party nodes, so the argument does not apply here. What structural matching would buy grimble is one saved line per node. What it costs is U1, silent non-membership. Section 9, D5, argues both sides.
 

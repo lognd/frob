@@ -58,6 +58,7 @@ retrys = "retrys"
 frist = "frist"          # unknown tutorial topic fed to the did-you-mean tests
 SELEKT = "SELEKT"        # unparsable SQL keyword in the SQL classifier tests
 invokation = "invokation" # misspelt verb fed to the did-you-mean tests
+implicits = "implicits"  # the Scala feature name (implicit parameters), cited in the comptime research
 extrac = "extrac"        # truncated verb fed to the did-you-mean tests
 provder = "provder"
 chekc = "chekc"
