@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Hygiene 2027-01-02: left open on purpose. Code landed (caa60f42425; crates/grimble-bind/src/flow_approval.rs; tests it/flow_approval.rs, 23 pass at working a0543967038). Criterion 2 first half (widened only inert until approved, narrowed needs nothing) now has measured nextest evidence. Not verified: (1) 'fixtures 1 to 9 of l9-l12.md section 5 pass; repo checks clean' needs a repo-wide frob check / grimble check, not run (RAM); there is no fixture-number-to-test map. (2) The five dated grants becoming accepts: design/ holds no 'may ... until=' line now, but nothing measured shows it (language-v2.md L9 row says UNKNOWN). (3) language-v2.md L9 row lists the full price list of section 5 as not built. Also blocked-by ~2VK0NDP/L5 links."
+at = "2027-01-02T05:44:03Z"
+actor = "lognd"
+rev = 1
