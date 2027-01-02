@@ -1,0 +1,12 @@
+kind = "create"
+title = "grimble quartzite QZ8 first half: opt-in std.units.si pack (SI rows, Hz, baud, K, degC offset) and UNIT015 for log units"
+type = "task"
+category = "todo"
+priority = "medium"
+points = 5
+parent = "01MBAEB9VSEAHMJ90SD19J3AR0"
+labels = ["no-story"]
+acceptance = ["Given a model with no std.units.si pack, when it writes 5Hz, then UNIT001 is raised; given the pack is declared, 5Hz and 115200baud resolve and a baud value in a Hz slot is UNIT011", "Given a log symbol such as 3dB or -20dBm written as an attr value, when the model is checked, then UNIT015 is raised in here/wants/got/fix/see form, with or without the pack", "Given the pack and 80degC, when compared against 353.15K the offset is applied exactly; kind_op gives temperature minus temperature as delta and temperature plus delta as temperature"]
+at = "2027-01-02T14:23:35Z"
+actor = "lognd"
+rev = 1
