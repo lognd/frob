@@ -447,3 +447,123 @@ fn the_parent_accept_fix_line_says_when_no_member_is_refuted() {
     let msg = parent_accept_message(&[]);
     assert!(msg.contains("no member is refuted now"), "{msg}");
 }
+
+/// The claim `never A depends on B where attr layer of A CMP attr layer of B;` named `q`.
+fn cmp_claim(cmp: &str) -> String {
+    format!("claim q {{\n  never A depends on B where attr layer of A {cmp} attr layer of B;\n}}\n")
+}
+
+/// The CLAIM findings of the flow `a writes b` under the claim, for the layers of a and b.
+fn pair(la: &str, lb: &str, cmp: &str) -> Vec<(String, String, String)> {
+    let m = model(&[("a", la), ("b", lb)], &[("a", "b")], &cmp_claim(cmp));
+    findings(&m, "CLAIM")
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::compare
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+#[test]
+fn a_thousand_milliseconds_equal_one_second() {
+    let got = pair("1000 ms", "1 s", "=");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].2.contains("attr layer 1000 ms = 1 s"),
+        "{}",
+        got[0].2
+    );
+    assert!(pair("1000 ms", "1 s", "!=").is_empty());
+    assert!(pair("1000 ms", "2 s", "=").is_empty());
+    assert_eq!(pair("1000 ms", "2 s", "!=").len(), 1);
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::compare
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+#[test]
+fn orders_compare_quantities_exactly_in_mixed_units() {
+    assert_eq!(pair("1 s", "1500 ms", "<").len(), 1);
+    assert!(pair("2 s", "1500 ms", "<").is_empty());
+    assert_eq!(pair("1000 ms", "1 s", "<=").len(), 1);
+    assert!(pair("1000 ms", "1 s", "<").is_empty());
+    assert_eq!(pair("1 KiB", "1025 B", "<").len(), 1);
+    let m = model(
+        &[("a", "1 s"), ("b", "2 s")],
+        &[("a", "b")],
+        &cmp_claim("<="),
+    );
+    assert!(findings(&m, "MDL009").is_empty());
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::compare
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+#[test]
+fn a_decimal_is_compared_exactly_and_kept_as_written() {
+    let got = pair("99.9%", "99.90%", "=");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(
+        got[0].2.contains("attr layer 99.9% = 99.90%"),
+        "{}",
+        got[0].2
+    );
+    assert_eq!(pair("0.1", "0.10", "=").len(), 1);
+    assert!(pair("0.1", "0.2", "=").is_empty());
+    assert_eq!(pair("1", "2", "<").len(), 1);
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::compare
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+#[test]
+fn a_dimension_clash_keeps_the_member_undecided_in_here_wants_got_fix_see_form() {
+    for cmp in ["=", "!=", "<", "<="] {
+        let got = pair("5 MiB", "1 s", cmp);
+        assert_eq!(got.len(), 2, "{cmp}: {got:?}");
+        assert_eq!(got[0].0, "CLAIM003", "{cmp}");
+        let text = &got[0].2;
+        for part in [
+            "attr-undecided",
+            "  here:",
+            "  wants:",
+            "  got:",
+            "  fix:",
+            "  see:",
+        ] {
+            assert!(text.contains(part), "{cmp} {part}: {text}");
+        }
+        assert!(text.contains("Size") && text.contains("Time"), "{text}");
+    }
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::compare
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+#[test]
+fn a_bare_number_against_a_quantity_is_a_dimension_clash() {
+    let got = pair("5", "5 s", "=");
+    assert_eq!(got.len(), 2, "{got:?}");
+    assert!(got[0].2.contains("differ in dimension"), "{}", got[0].2);
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::compare
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+#[test]
+fn a_string_against_a_quantity_is_unequal_and_an_order_over_it_is_not_a_number() {
+    assert!(pair("\"1 s\"", "1 s", "=").is_empty());
+    assert_eq!(pair("\"x\"", "1 s", "!=").len(), 1);
+    let m = model(
+        &[("a", "\"x\""), ("b", "1 s")],
+        &[("a", "b")],
+        &cmp_claim("<"),
+    );
+    assert_eq!(findings(&m, "MDL009").len(), 1);
+}
+
+// frob:tests crates/grimble-model/src/where_claim.rs::compare
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+#[test]
+fn a_value_beyond_exact_arithmetic_is_undecided_not_false() {
+    let big = "1000000000000000000000000000000000000000 s";
+    let got = pair(big, "1 s", "=");
+    assert_eq!(got.len(), 2, "{got:?}");
+    assert!(
+        got[0].2.contains("does not fit exact arithmetic"),
+        "{}",
+        got[0].2
+    );
+}

@@ -168,7 +168,7 @@ impl Rational {
 pub struct Dimension(Vec<Rational>);
 
 impl Dimension {
-    fn zero(n: usize) -> Self {
+    pub(crate) fn zero(n: usize) -> Self {
         Self(vec![Rational::ZERO; n])
     }
 

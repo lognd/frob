@@ -9,6 +9,7 @@ use crate::claim::Graph;
 use crate::model::{EntityRec, Index};
 use crate::span::Span;
 use crate::text::value_text;
+use crate::units::{Exact, Rational, builtin};
 
 impl<'a> Spec<'a> {
     // frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
@@ -92,6 +93,55 @@ pub(crate) struct Carrier {
     /// The printed value, and the number when it is one.
     pub printed: String,
     pub number: Option<f64>,
+    /// What the value measures, for the exact comparison.
+    pub measure: Measure,
+}
+
+/// The exact reading of a value (types-quartzite.md Q9): the comparison never goes through text or a float.
+pub(crate) enum Measure {
+    /// Not a number or a quantity: a string, ident, date, list or an unknown unit.
+    Other,
+    /// A number or quantity that does not fit exact arithmetic (UNIT004).
+    Overflow,
+    /// An exact magnitude in base units, and the kind of its unit (`None` for a bare number).
+    Exact(Exact, Option<String>),
+}
+
+/// Why two values cannot be compared; `Left` says which side a single-sided reason is about.
+#[derive(PartialEq, Eq, Debug)]
+pub(crate) enum Clash {
+    /// An order over a value that is not a number or quantity (the left one when true).
+    NotNumber(bool),
+    /// A value outside exact arithmetic (the left one when true).
+    Overflow(bool),
+    /// The dimensions differ.
+    Dimension,
+    /// The dimensions agree and the kinds differ.
+    Kind,
+}
+
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+/// The exact reading of a value, read once when the carrier is built.
+fn measure_of(v: &Value) -> Measure {
+    let base = |q: &crate::ast::Quantity| match q.to_base(builtin()) {
+        Ok(e) => Measure::Exact(e, builtin().unit_kind(&q.unit).map(str::to_owned)),
+        Err(crate::units::UnitError::Overflow(_)) => Measure::Overflow,
+        Err(_) => Measure::Other,
+    };
+    match v {
+        Value::Number(n) => match Rational::parse_decimal(n) {
+            Some(value) => Measure::Exact(
+                Exact {
+                    value,
+                    dim: crate::units::Dimension::zero(builtin().bases().len()),
+                },
+                None,
+            ),
+            None => Measure::Overflow,
+        },
+        Value::Quantity(q) => base(q),
+        _ => Measure::Other,
+    }
 }
 
 /// True for the one-capital-letter variables of 4.1.
@@ -135,6 +185,7 @@ fn problem(file: usize, span: Span, m: &str) -> Problem {
 /// The carrier a node gives a `where` claim, or `None` when it has no such attribute; its problems go to `problems`.
 fn carrier(rec: &EntityRec<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) -> Option<Carrier> {
     let numeric = matches!(spec.cmp, CmpOp::Lt | CmpOp::Le);
+    let mut measure = Measure::Other;
     let (span, value) = rec.entity.clauses.iter().find_map(|c| match &c.kind {
         ClauseKind::Attr { key, value } if key.text == spec.key => Some((c.span, value)),
         _ => None,
@@ -167,15 +218,18 @@ fn carrier(rec: &EntityRec<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) ->
             ));
             (String::new(), None)
         }
-        Some(v) => (
-            value_text(v),
-            match v {
-                Value::Number(n) => n.parse::<f64>().ok(),
-                _ => None,
-            },
-        ),
+        Some(v) => {
+            measure = measure_of(v);
+            (
+                value_text(v),
+                match v {
+                    Value::Number(n) => n.parse::<f64>().ok(),
+                    _ => None,
+                },
+            )
+        }
     };
-    if numeric && number.is_none() {
+    if numeric && matches!(measure, Measure::Other) {
         problems.push(problem(
             rec.file,
             span,
@@ -191,6 +245,7 @@ fn carrier(rec: &EntityRec<'_>, spec: &Spec<'_>, problems: &mut Vec<Problem>) ->
         full: rec.full.clone(),
         printed,
         number,
+        measure,
     })
 }
 
@@ -262,16 +317,38 @@ pub(crate) fn lower(idx: &Index<'_>, file: usize, spec: &Spec<'_>) -> Lowered {
     }
 }
 
-// frob:ticket 01MB9EGFYFKQFQ49DP2RZ5JZP1
-/// Whether the comparison holds between the left and right values: `None` when an order compares a non-number.
-fn compare(cmp: CmpOp, l: &Carrier, r: &Carrier) -> Option<bool> {
-    match cmp {
-        CmpOp::Lt | CmpOp::Le => match (l.number, r.number) {
-            (Some(a), Some(b)) => Some(if cmp == CmpOp::Lt { a < b } else { a <= b }),
-            _ => None,
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+/// Whether the comparison holds between the left and right values. Two measures compare exactly after scaling, and only
+/// within one dimension and kind; anything else is a `Clash`, never `false`. `=` and `!=` on values that are not numbers
+/// compare the printed text.
+fn compare(cmp: CmpOp, l: &Carrier, r: &Carrier) -> Result<bool, Clash> {
+    match (&l.measure, &r.measure) {
+        (Measure::Overflow, _) => Err(Clash::Overflow(true)),
+        (_, Measure::Overflow) => Err(Clash::Overflow(false)),
+        (Measure::Exact(a, ka), Measure::Exact(b, kb)) => {
+            if a.dim != b.dim {
+                return Err(Clash::Dimension);
+            }
+            if ka != kb {
+                return Err(Clash::Kind);
+            }
+            Ok(holds(cmp, a.value.exact_cmp(b.value)))
+        }
+        _ => match cmp {
+            CmpOp::Eq => Ok(l.printed == r.printed),
+            CmpOp::Ne => Ok(l.printed != r.printed),
+            CmpOp::Lt | CmpOp::Le => Err(Clash::NotNumber(matches!(l.measure, Measure::Other))),
         },
-        CmpOp::Eq => Some(l.printed == r.printed),
-        CmpOp::Ne => Some(l.printed != r.printed),
+    }
+}
+
+/// Whether `cmp` holds for the order of the left value against the right.
+fn holds(cmp: CmpOp, ord: std::cmp::Ordering) -> bool {
+    match cmp {
+        CmpOp::Lt => ord.is_lt(),
+        CmpOp::Le => ord.is_le(),
+        CmpOp::Eq => ord.is_eq(),
+        CmpOp::Ne => ord.is_ne(),
     }
 }
 
@@ -282,6 +359,80 @@ fn read_order<'a>(spec: &Spec<'_>, x: &'a Carrier, y: &'a Carrier) -> (&'a Carri
     } else {
         (y, x)
     }
+}
+
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+/// The CLAIM003 reason of a comparison that cannot be decided: what is wrong, and where, what is wanted, what was got, the
+/// fix and the page.
+fn clash_message(spec: &Spec<'_>, (l, r): (&Carrier, &Carrier), clash: &Clash) -> String {
+    let side = |left: bool| if left { l } else { r };
+    let (head, wants, fix) = match clash {
+        Clash::NotNumber(left) => (
+            format!(
+                "attr-undecided: `attr {}` of `{}` is not a number, so `{}` cannot be decided",
+                spec.key,
+                side(*left).full,
+                spec.cmp.text()
+            ),
+            "a number or a quantity on both sides",
+            "write a number or a quantity, for example `attr K = 5 s`",
+        ),
+        Clash::Overflow(left) => (
+            format!(
+                "attr-undecided: `attr {}` of `{}` does not fit exact arithmetic",
+                spec.key,
+                side(*left).full
+            ),
+            "a value within about 10^38 in base units",
+            "write a smaller number or a larger unit, such as `1 TiB` for `1024 GiB`",
+        ),
+        Clash::Dimension => (
+            format!(
+                "attr-undecided: `attr {}` of `{}` and of `{}` differ in dimension, so `{}` is not decided",
+                spec.key,
+                l.full,
+                r.full,
+                spec.cmp.text()
+            ),
+            "one dimension on both sides",
+            "write both values in one dimension, for example both in seconds",
+        ),
+        Clash::Kind => (
+            format!(
+                "attr-undecided: `attr {}` of `{}` and of `{}` differ in kind, so `{}` is not decided",
+                spec.key,
+                l.full,
+                r.full,
+                spec.cmp.text()
+            ),
+            "one kind on both sides",
+            "write both values in units of one kind",
+        ),
+    };
+    format!(
+        "{head}\n  here: `{}` is {} and `{}` is {}\n  wants: {wants}\n  got: {}\n  fix: {fix}\n  see: `grimble explain where`",
+        l.full,
+        l.printed,
+        r.full,
+        r.printed,
+        got_text(l, r)
+    )
+}
+
+// frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+/// What the two values are, in the checker's words: `Time (s^1) and Size (B^1)`.
+fn got_text(l: &Carrier, r: &Carrier) -> String {
+    let one = |c: &Carrier| match &c.measure {
+        Measure::Exact(e, _) => {
+            format!(
+                "{} ({})",
+                builtin().class(&e.dim),
+                builtin().describe(&e.dim)
+            )
+        }
+        _ => "not a number".to_owned(),
+    };
+    format!("{} and {}", one(l), one(r))
 }
 
 /// The ordered pairs of distinct carriers for which the comparison holds, or cannot be decided.
@@ -295,18 +446,10 @@ fn members(spec: &Spec<'_>, domain: &[Carrier]) -> Vec<Member> {
             }
             let (l, r) = read_order(spec, x, y);
             let verdict = compare(spec.cmp, l, r);
-            if verdict == Some(false) {
+            if verdict == Ok(false) {
                 continue;
             }
-            let undecided = verdict.is_none().then(|| {
-                let bad = if l.number.is_none() { l } else { r };
-                format!(
-                    "attr-undecided: `attr {}` of `{}` is not a number, so `{}` cannot be decided",
-                    spec.key,
-                    bad.full,
-                    spec.cmp.text()
-                )
-            });
+            let undecided = verdict.err().map(|c| clash_message(spec, (l, r), &c));
             out.push(Member {
                 ends: (x.full.clone(), y.full.clone()),
                 note: format!(
@@ -378,7 +521,7 @@ pub(crate) fn root_of(
         let not_down = match (carrier(at), carrier(next)) {
             (Some(from_c), Some(to_c)) => {
                 let (lhs, rhs) = read_order(spec, from_c, to_c);
-                compare(spec.cmp, lhs, rhs) != Some(false)
+                compare(spec.cmp, lhs, rhs) != Ok(false)
             }
             _ => true,
         };
@@ -470,5 +613,49 @@ pub fn accept_member_anchor(
     match accept_target(rec, idx, Some((&node(a)?, &node(b)?))) {
         AcceptTarget::Member(anchor) => Some(anchor),
         _ => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A carrier of `value` base units of seconds (or bytes when `size`) and the given kind.
+    fn carrier(value: i128, size: bool, kind: Option<&str>) -> Carrier {
+        Carrier {
+            full: "n".to_owned(),
+            printed: value.to_string(),
+            number: None,
+            measure: Measure::Exact(
+                Exact {
+                    value: Rational::new(value, 1).unwrap(),
+                    dim: builtin().base_dim(if size { "B" } else { "s" }).unwrap(),
+                },
+                kind.map(str::to_owned),
+            ),
+        }
+    }
+
+    // frob:tests crates/grimble-model/src/where_claim.rs::compare
+    // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+    #[test]
+    fn equal_dimensions_of_different_kind_clash() {
+        let (a, b) = (
+            carrier(1, false, Some("duration")),
+            carrier(1, false, Some("instant")),
+        );
+        assert_eq!(compare(CmpOp::Eq, &a, &b), Err(Clash::Kind));
+        assert_eq!(compare(CmpOp::Lt, &a, &b), Err(Clash::Kind));
+        let c = carrier(1, false, Some("duration"));
+        assert_eq!(compare(CmpOp::Eq, &a, &c), Ok(true));
+        assert_eq!(compare(CmpOp::Ne, &a, &c), Ok(false));
+    }
+
+    // frob:tests crates/grimble-model/src/where_claim.rs::compare
+    // frob:ticket 01MBAHJBT9E1GMDQBPF38TYPB6
+    #[test]
+    fn different_dimensions_clash_before_kinds() {
+        let (a, b) = (carrier(1, false, None), carrier(1, true, None));
+        assert_eq!(compare(CmpOp::Eq, &a, &b), Err(Clash::Dimension));
     }
 }
