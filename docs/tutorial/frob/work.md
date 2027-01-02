@@ -6,7 +6,7 @@ next: evidence | Record the evidence a land needs
 defs: 99baca24229a8e7d
 ---
 
-Work starts from a ticket nobody else holds. `frob ticket list --doable` lists the tickets that can start: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first. `frob work TICKET` leases the ticket, makes a worktree and branch and moves it to in-progress. `frob work --next` claims the best doable ticket instead of naming one. `--here` leases it for this checkout, with no new worktree (without it the output's Briefing section names the crates and directories that usually change with the scope, from git history and never a gate):
+Work starts from a ticket nobody else holds. `frob ticket list --doable` lists the tickets that can start: todo, no open blocker, scope not leased; `--newcomer` keeps the good-first ones, smallest first. `frob work TICKET` leases the ticket, makes a worktree and branch and moves it to in-progress. `frob work --next` claims the best doable ticket instead of naming one. `--here` leases it for this checkout, with no new worktree. The output's Briefing section, when git history has one, names the crates and directories that usually change with the scope; it is never a gate:
 
 ```sh
 frob init
@@ -27,4 +27,4 @@ frob ticket requeue notes --reason "switching to another ticket" --text
 
 A blocked scope refuses the lease; `--wait SECS` queues for it, and `--steal` (with `--reason`) takes over a lease someone else holds.
 
-fails closed: a ticket with an open blocker, a leased scope or no ticket named is an error with the command to fix it, never a silent claim. Next, record the evidence a land needs.
+The verbs fail closed: a ticket with an open blocker, a leased scope or no ticket named is an error with the command to fix it, never a silent claim. Next, record the evidence a land needs.
