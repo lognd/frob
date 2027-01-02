@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "T1 remaining acceptance, local commit f111b3aaf4c on dev/t1left (unpushed). Done: (a) cold vs warm memoized vs plain history_window identical (tests/it/history_scale.rs); (b) 100k-commit git fast-import repo windowed cold under 2 s, plus a 100k-commit parse_log+transactions mining test (2 s release, 20 s budget in debug builds); (c) ticketless cherry-picks (same author, subject, changed paths) deduplicated in transactions; this is an approximation of git patch-id (design Q3), not patch-id itself. NOT done: (d) the persistent bitset cache (.frob/cache/history/<digest>.bin, u128/Vec<u64> node bitset per transaction, incremental rev-list old..new append, ancestor check, digest over anchor/config/owns/version) is not implemented; it is a separate cache layer with invalidation rules and cochange.rs Counts::of still counts in memory over the window. Also unmet: patch-id based dedupe under group=commit, and the group/max_nodes knobs are not verified here."
+at = "2027-01-02T05:20:38Z"
+actor = "lognd"
+rev = 1
