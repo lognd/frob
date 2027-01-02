@@ -1,0 +1,9 @@
++++
+id = "01MBA74XMVHFMFE9X32SYP1REC"
+start = "2027-01-02"
+end = "2027-01-03"
+goal = "0.533.14: green staging CI, GRL S8 twin, smell rule backtests, lithos compact claims"
+state = "planned"
+created = "2027-01-02T03:30:00Z"
+updated = "2027-01-02T03:30:00Z"
++++
