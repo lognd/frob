@@ -2,7 +2,8 @@
 id = "01MA5Z0WFEMYX937XAFRG2SHT6"
 title = "Discoverability DS7: empty-state and success next-step crumbs for init, ticket new, land and others"
 type = "task"
-category = "todo"
+category = "done"
+outcome = "done"
 priority = "medium"
 points = 3
 parent = "01MAGAR1Q8HHMK4RHBMC5F8954"
