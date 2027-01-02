@@ -7,7 +7,7 @@ priority = "medium"
 points = 3
 reporter = "lognd"
 created = "2027-01-01T14:39:41Z"
-updated = "2027-01-01T14:39:41Z"
+updated = "2027-01-02T06:50:14Z"
 labels = ["no-story", "standalone"]
 scope = ["crates/grimble-bind/src/plan.rs", "crates/grimble-bind/tests/it/vmod018.rs", "docs/reference/rules/VMOD018.md"]
 

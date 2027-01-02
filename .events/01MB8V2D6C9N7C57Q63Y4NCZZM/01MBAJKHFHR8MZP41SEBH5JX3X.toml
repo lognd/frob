@@ -1,0 +1,6 @@
+kind = "comment"
+subtype = "note"
+body = "Decision (2027-01-02, reach-rules.md 8.1, after a for/against hearing): B. VMOD018 does not read on_fault verified_by; only VMOD014 does, and the policy is judged at the system reach level when built. Reasons: a restart/unwind/rollback is not a call edge, real fault tests drive from outside (kill, partition) and VMOD018 already decides those as no, so A false-rejects the class; the node binds no unit so the target is all-or-any; component_obs returns early on empty must_targets, so the change as written is a no-op. Recommend dropping this ticket as wont-fix in favour of the pin-and-document task filed from it."
+at = "2027-01-02T06:50:14Z"
+actor = "lognd"
+rev = 1
