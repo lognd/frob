@@ -1,0 +1,11 @@
+kind = "create"
+title = "Make staging ci required green: test-module scanners, COH001/COH003 splits, CAP001 on the moved gob-check tests"
+type = "chore"
+category = "todo"
+priority = "medium"
+points = 3
+labels = ["standalone"]
+body = "Standalone: CI repair for staging ci required: scanners, COH splits, moved test module analysis"
+at = "2027-01-02T14:32:19Z"
+actor = "lognd"
+rev = 1
