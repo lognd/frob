@@ -319,24 +319,28 @@ fn refused(r: gob_lock::ReviewRefusal) -> EvidenceError {
     }
 }
 
+// frob:ticket 01MBAGQFYMXX6WD8404GM1R757
+/// The reviewer asked: `--reviewer NAME`, else the base ref's `[review] reviewer`.
+fn reviewer_name(ask: &Ask<'_>, cfg: &gob_review::ReviewConfig) -> Option<String> {
+    ask.reviewer
+        .map(str::to_owned)
+        .or_else(|| cfg.reviewer.clone())
+}
+
 // frob:ticket 01MAMTBRC743WJYJW76RB1K4R0
 /// Judge the packet through [`gob_review::review_packets`], then recheck that nothing moved meanwhile.
 fn judge(
     ws: &Workspace,
     id: TicketId,
     ask: &Ask<'_>,
-    changes: &Changes,
+    (cfg, changes): (&gob_review::ReviewConfig, &Changes),
 ) -> Result<gob_review::Reviewed> {
-    let cfg = gob_review::review_at_base(&ws.root);
     let listed = gob_review::reviewers_at_base(&ws.root);
     let asked = BTreeMap::from([("waiver".to_owned(), packet(id, ask, changes))]);
     let req = gob_review::Request {
         root: &ws.root,
-        cfg: &cfg,
-        name: ask
-            .reviewer
-            .map(str::to_owned)
-            .or_else(|| cfg.reviewer.clone()),
+        cfg,
+        name: reviewer_name(ask, cfg),
         listed: &listed.names,
         base_ref: listed.base_ref.as_deref(),
         review: ask.verdict_file.is_none(),
@@ -367,8 +371,17 @@ pub fn review_waiver(ws: &Workspace, id: TicketId, ask: &Ask<'_>) -> Result<Reco
     if let Err((message, remedy)) = check_reason(&ask.claim.reason) {
         return Err(reason_error(message, remedy));
     }
+    // frob:ticket 01MBAGQFYMXX6WD8404GM1R757
+    // Refuse an unconfigured runner before the ticket's base history is walked: that walk is the whole cost of this verb.
+    let cfg = gob_review::review_at_base(&ws.root);
+    gob_review::require_runner(
+        ask.verdict_file.is_none(),
+        reviewer_name(ask, &cfg).as_deref(),
+        &cfg,
+    )
+    .map_err(refused)?;
     let changes = of_ticket(ws, id)?;
-    let done = judge(ws, id, ask, &changes)?;
+    let done = judge(ws, id, ask, (&cfg, &changes))?;
     let docs: Vec<String> = done.docs.into_values().collect();
     let appended = crate::events::append_review(
         &ws.ledger,

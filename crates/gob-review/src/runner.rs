@@ -275,13 +275,7 @@ pub fn review_packets(
     packets: &BTreeMap<String, Packet>,
 ) -> Result<Reviewed, ReviewRefusal> {
     let cfg = req.cfg;
-    if req.review && (req.name.is_none() || cfg.runner.is_empty()) {
-        return Err(refusal(
-            "E-REVIEW-NO-RUNNER",
-            "no review runner is configured: `[review] reviewer` and `[review] runner` are read from the base ref's frob.toml (never the branch's own), so the subject stays unresolved".to_owned(),
-            "set `[review] reviewer = \"NAME\"` and `runner = [\"program\", ...]` on the base branch, or pass --reviewer NAME --verdict FILE",
-        ));
-    }
+    require_runner(req.review, req.name.as_deref(), cfg)?;
     let name = req.name.as_deref().ok_or_else(|| {
         refusal(
             "E-REVIEW-NOT-LISTED",
@@ -335,6 +329,29 @@ pub fn review_packets(
         }
     }
     Ok(out)
+}
+
+// frob:ticket 01MBAGQFYMXX6WD8404GM1R757
+/// `E-REVIEW-NO-RUNNER` when a runner review (`review`) has no reviewer name or no configured runner.
+///
+/// Callers that do costly work before [`review_packets`] (a diff of the ticket's commits) call this first so an unconfigured repository refuses at once.
+///
+/// # Errors
+///
+/// `E-REVIEW-NO-RUNNER`.
+pub fn require_runner(
+    review: bool,
+    name: Option<&str>,
+    cfg: &ReviewConfig,
+) -> Result<(), ReviewRefusal> {
+    if review && (name.is_none() || cfg.runner.is_empty()) {
+        return Err(refusal(
+            "E-REVIEW-NO-RUNNER",
+            "no review runner is configured: `[review] reviewer` and `[review] runner` are read from the base ref's frob.toml (never the branch's own), so the subject stays unresolved".to_owned(),
+            "set `[review] reviewer = \"NAME\"` and `runner = [\"program\", ...]` on the base branch, or pass --reviewer NAME --verdict FILE",
+        ));
+    }
+    Ok(())
 }
 
 /// Record one judged verdict in `out`: an approval in `marks`, a rejection in `rejected` when the

@@ -20,7 +20,7 @@ pub use policy::{
 };
 pub use runner::{
     Approved, CommandReviewer, Request, Reviewed, TryReviewer, judge_document, judge_verdict,
-    recheck, review_packets, run_review,
+    recheck, require_runner, review_packets, run_review,
 };
 pub use store::{
     DIR as VERDICT_DIR, digest as verdict_digest, rel_path as verdict_path, row_meets_review,

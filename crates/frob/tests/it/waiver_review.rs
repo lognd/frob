@@ -308,6 +308,22 @@ fn a_type_outside_waiver_review_closes_under_a_waiver_without_a_verdict() {
     assert_eq!(code(&out), 0, "{}", text(&out));
 }
 
+// frob:ticket 01MBAGQFYMXX6WD8404GM1R757
+// frob:tests crates/frob-evidence/src/waiver.rs::review_waiver
+#[test]
+fn a_base_without_a_review_runner_refuses_the_waiver_with_no_runner() {
+    let dir = repo(&["independent-reviewer"], "approve");
+    let toml = std::fs::read_to_string(dir.path().join("frob.toml")).expect("read");
+    let cut = toml.find("\n[review]").expect("review table");
+    std::fs::write(dir.path().join("frob.toml"), &toml[..cut]).expect("write");
+    git(dir.path(), &["commit", "-q", "-am", "no review runner"]);
+    let id = bug(dir.path());
+    let out = waive(dir.path(), &id, "regression", REASON, &[]);
+    assert_ne!(code(&out), 0, "{}", text(&out));
+    assert_eq!(error_code(&out), "E-REVIEW-NO-RUNNER");
+    assert_eq!(review_events(dir.path(), &id), 0);
+}
+
 // frob:tests crates/frob-evidence/src/verbs.rs::WaiveVerb
 #[test]
 fn waive_needs_review_and_a_kind_exactly_for_the_regression_scope() {

@@ -1,0 +1,1 @@
+`frob ticket evidence waive --review` refuses with E-REVIEW-NO-RUNNER before it walks the base history for the ticket's commits, so a repository with no configured review runner answers in a fraction of the time.
