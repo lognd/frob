@@ -368,10 +368,11 @@ pub fn flow007_inapplicable(model: &Model) -> Option<&'static str> {
 /// Evaluate FLOW006 and FLOW007.
 // frob:ticket 01MA2PM9096HBD96RX665J64MK
 pub fn evaluate(cx: &Cx<'_>, out: &mut Output) {
-    let table = build(cx);
+    // frob:ticket 01MBAETKDWTS7BKPQ4X3AAY43S
+    let table = crate::timed("crossing-build", || build(cx));
     flow006(cx, &table, out);
     flow007(cx, &table, out);
-    crate::seam::evaluate(cx, &table, out);
+    crate::timed("seam-eval", || crate::seam::evaluate(cx, &table, out));
     crate::budget::evaluate(cx, &table, out);
     crate::dep_claims::evaluate(cx, &table, out);
 }

@@ -60,8 +60,10 @@ pub struct Cx<'a> {
 impl Cx<'_> {
     /// The crossing table of the symbol graph, built once per bind.
     // frob:ticket 01MAD3ZRHRYJNSXF54DKB870B6
+    // frob:ticket 01MBAETKDWTS7BKPQ4X3AAY43S
     pub(crate) fn crossing_table(&self) -> &crate::crossing::CrossingTable {
-        self.crossing.get_or_init(|| crate::crossing::build(self))
+        self.crossing
+            .get_or_init(|| crate::timed("crossing-build-shared", || crate::crossing::build(self)))
     }
 
     /// True when an undecidable capability use in `e` gates the run (`[grimble] unknowns`).
