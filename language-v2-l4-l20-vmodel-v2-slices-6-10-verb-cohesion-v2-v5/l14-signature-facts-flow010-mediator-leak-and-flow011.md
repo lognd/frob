@@ -8,7 +8,7 @@ points = 5
 parent = "01MA2PT6WWD7NS2KGW2ARP70E1"
 reporter = "lognd"
 created = "2026-12-19T14:30:18Z"
-updated = "2027-01-02T05:43:06Z"
+updated = "2027-01-02T05:43:12Z"
 labels = ["standalone"]
 
 [[acceptance]]
@@ -25,7 +25,7 @@ bound = true
 
 [[acceptance]]
 text = "From the older slice ticket ~ZMPE4C4: An unresolved type is never clean"
-bound = false
+bound = true
 +++
 
 Standalone: language slice L14

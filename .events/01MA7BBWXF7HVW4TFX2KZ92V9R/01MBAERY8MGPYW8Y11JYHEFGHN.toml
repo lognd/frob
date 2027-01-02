@@ -1,0 +1,28 @@
+kind = "evidence"
+accepts = [4]
+captured_at = "2027-01-02T05:43:12Z"
+digest = "7d459f9a349eb5f01e617b39a63017a6771dccef0032e357c6c705f0f62b7a9f"
+exit_code = 0
+head = "68c3a46e8575ace6e00c51c946fef606712f28d5"
+inline = '''
+    Finished `test` profile [unoptimized] target(s) in 0.65s
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+ Nextest run ID 79967a59-cfb3-4141-b43f-2438d07ec8b0 with nextest profile: default
+    Starting 4 tests across 2 binaries (1256 tests skipped)
+        PASS [   0.094s] grimble-bind::it flow_sig::a_type_no_file_declares_is_unresolved_not_clean
+        PASS [   0.104s] grimble-bind::it flow_sig::an_any_parameter_is_unresolved_not_clean
+        PASS [   0.107s] grimble-bind::it flow_sig::a_typescript_parameter_typed_any_is_unresolved_not_clean
+        PASS [   0.109s] grimble-bind::it flow_sig::a_missing_python_annotation_is_unresolved_not_clean
+\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}\u{2500}
+     Summary [   0.117s] 4 tests run: 4 passed, 1256 skipped
+'''
+passed = true
+provider = "nextest"
+ref = "-p grimble-bind flow_sig::a_type_no_file_declares flow_sig::an_any_parameter flow_sig::a_missing_python_annotation flow_sig::a_typescript_parameter_typed_any"
+size = 865
+status = "measured"
+test_count = 4
+tests_digest = "48b237af212d45672877e89a02caa1ff105479438ee3d2930434672100dc51ec"
+at = "2027-01-02T05:43:12Z"
+actor = "lognd"
+rev = 1
